@@ -9,7 +9,7 @@
 <link rel="preload" href="old-gym.webp" as="image">
 <link rel="preload" href="playfair-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="playfair-display-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="campus-play-B6J3D7EJ.js"><link rel="stylesheet" href="campus-style-8083eac84e76.css">
+<link rel="modulepreload" href="campus-play-YZFE7F5F.js"><link rel="stylesheet" href="campus-style-cc8eaeb0215d.css">
 </head>
 <body>
 <div id="bootWait" role="status"><img src="compass.svg" alt="" width="58" height="58"><strong>Vanderbilt</strong><span>Menyiapkan kampus · Loading campus</span><i></i><a href="">Muat ulang · Reload</a></div>
@@ -41,6 +41,7 @@
   <h1>Vanderbilt</h1>
   <p class="intro" data-t="intro">Jelajahi Vanderbilt University dalam 3D.</p>
   <div id="experience"><button id="enterTour" aria-haspopup="dialog">Vanderbilt Tour</button><button id="enterGame" aria-haspopup="dialog">Student Life</button></div>
+  <button id="joinHome" class="glass" aria-haspopup="dialog">Main online</button>
   <div class="actions">
    <button id="studentStart" class="primary"><i data-icon="cap"></i><strong>Kehidupan mahasiswa</strong><small>Hari ini</small></button>
    <button id="tourStart" class="glass"><i data-icon="route"></i><span data-vu="tour">Tur 3D · 25 lokasi</span></button>
@@ -75,7 +76,7 @@
   <button id="skyHud" class="glass"></button><aside id="lifeHud" class="glass" hidden><button id="lifeOpen"></button><div id="priorities"></div><div class="lifeShortcuts"><button id="lifeAct"></button><button id="studentPhone"></button></div></aside>
   <button id="loc" class="glass"><i data-icon="pin"></i><span><strong id="area"></strong><small id="passport"></small></span></button>
   <div class="utilities">
-   <button id="playLang" class="glass" aria-haspopup="dialog"><i data-icon="globe"></i><b>ID</b></button>
+   <button id="online" aria-keyshortcuts="o" class="glass" aria-haspopup="dialog"><i data-icon="friends"></i><span>Online</span><em>Online <b>…</b></em></button><button id="playLang" class="glass" aria-haspopup="dialog"><i data-icon="globe"></i><b>ID</b></button>
    <button id="openMap" class="glass"><i data-icon="map"></i><span data-t="map">Map</span> <kbd>M</kbd></button>
    <button id="cam" class="round glass"><i data-icon="camera"></i></button>
    <button id="pause" class="round glass"><i data-icon="pause"></i></button>
@@ -85,7 +86,7 @@
   <div id="indoorCue" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffdb89" d="M12 2L21 21L12 17L3 21Z"/></svg><span></span></div>
   <div id="roomTools" hidden><button id="roomWalk24" class="glass"></button><button id="liftBtn" class="glass"></button><button id="shopBtn" class="glass"></button></div>
   <div id="flyReadout" class="glass" hidden></div>
-
+  <div id="peerTags"></div><button id="wave" hidden class="glass"></button>
   <div id="partnerBadge" hidden></div><div id="marker" hidden><div><i data-icon="pin"></i><span></span></div></div>
   <nav id="views" class="glass" hidden></nav>
   <div id="freeTour"><button id="visitPlan" class="glass"></button>
@@ -98,7 +99,7 @@
   <div id="tip" class="glass"></div>
   <button id="interact" class="primary" hidden></button>
   <button id="gamehelp" class="glass"><i data-icon="gamepad"></i><span data-t="controls">Controls</span><kbd>H</kbd></button>
-  <div id="touchpad"><div id="directions" role="group">
+  <div id="touchpad"><div id="stick" role="group"><i></i></div><div id="directions" role="group">
    <button data-arrow="ArrowUp"><i data-icon="direction"></i></button>
    <button data-arrow="ArrowLeft"><i data-icon="direction"></i></button>
    <button data-arrow="ArrowDown"><i data-icon="direction"></i></button>
@@ -141,5 +142,5 @@
  <div id="tourProgress"></div>
 </section>
 <dialog id="modal"><div class="panel"><button class="close round" aria-label="Close"><i data-icon="x"></i></button><div id="inside"></div></div></dialog>
-<script type="module" src="campus-play-B6J3D7EJ.js"></script>
+<script type="module" src="campus-play-YZFE7F5F.js"></script>
 </body></html>
