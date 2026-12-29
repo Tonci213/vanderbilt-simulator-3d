@@ -1,0 +1,45 @@
+.meetPanel .subtitles:has(#replyInput:not([hidden])){max-height:47dvh;overscroll-behavior:contain}
+.meetPanel .speechActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.meetPanel .speechActions[hidden]{display:none}
+.meetPanel .speechActions>button{justify-content:flex-start;gap:9px;padding:8px 11px;overflow-wrap:anywhere}
+.meetPanel .speechActions>button:only-child{grid-column:1/-1}
+.meetPanel .speechActions>button>span{flex:1;min-width:70px}
+.meetPanel .speechActions>button.predicted{background:#1c514c;border-color:#8de2c1}
+.replyNumber{display:grid;place-items:center;color:#ffda95;border:1px solid #edc77b70;border-radius:50%;font:600 .77rem/1 Inter,Arial,sans-serif;height:23px;width:23px;flex:none}
+.predicted .replyNumber{background:#a7f1d3;color:#102823;border-color:transparent}
+#replyInput{margin:10px 0 0}
+.answerBar{display:flex;align-items:center;gap:6px}
+.answerBar input{min-width:0;flex:1;background:#09151f;color:#fffaee;box-sizing:border-box;border:1px solid #8da6b663;padding:0 14px;border-radius:22px;height:42px;font:450 1rem/1.2 Inter,Arial,sans-serif}
+.answerBar input::placeholder{color:#b7cbd5;opacity:1}
+.answerBar button,.answerBar select{background:#23394a;color:#f9e6bd;min-height:42px;font-weight:600;font-size:.87rem;gap:6px;border:1px solid #b4c4ce4d;padding:0 14px;border-radius:25px}
+.answerBar select{min-width:59px;text-align:center;padding:0 4px;cursor:pointer}
+.answerBar svg{width:20px;height:20px;flex:none}
+.answerBar button[aria-pressed=true]{color:#ffe4d9;background:#713632;border-color:#ffbcaa}
+.answerBar button.hearing svg{animation:voiceSignal 1.2s ease-in-out infinite}
+@keyframes voiceSignal{50%{transform:scale(1.16);filter:drop-shadow(0 0 4px #ffc6b3)}}
+@media(prefers-reduced-motion:reduce){.answerBar button.hearing svg{animation:none}}
+.answerBar button[type=submit]{color:#0d1c26;background:#ffda95}
+.answerBar button:disabled{opacity:.64;cursor:default}
+#replyInput :focus-visible{outline:2px solid #ffda95;outline-offset:2px}
+#answerNotice,#answerHint:not(:empty){color:#b9e4dc;font-size:.85rem;line-height:1.4;padding:7px 5px 0;overflow-wrap:anywhere}
+#answerNotice{color:#c1d4df;font-size:.81rem}
+#replyInput:has(.answerMic[aria-pressed=true]) input{border-color:#f9b6a0;background:#281d24}
+#replyInput:has(.answerMic[aria-pressed=true]) #answerHint{color:#ffdbc9}
+@media(max-width:600px),(max-height:540px){
+ .meetPanel .subtitles:has(#replyInput:not([hidden])){max-height:56dvh}
+ .meetPanel .speechActions{gap:5px}
+ .meetPanel .speechActions>button{padding:7px 8px;font-size:.8rem;line-height:1.3;gap:6px}
+ .replyNumber{width:19px;height:19px;font-size:.72rem}
+ #replyInput{margin-top:7px}
+ .answerBar{gap:4px}
+ .answerBar input{padding:0 10px;height:40px}
+ .answerBar input::placeholder{font-size:.79rem}
+ .answerBar button,.answerBar select{padding:0 7px;min-height:40px;font-size:.81rem;gap:3px}
+ .answerBar select{min-width:48px;padding:0 2px}
+ .answerBar button[type=submit]{padding:0;width:40px}
+ .answerBar button[type=submit] span{display:none}
+ .meetPanel .subtitles:has(#replyInput:focus-within){max-height:73dvh}
+ #answerHint:not(:empty),#answerNotice{font-size:.78rem}
+}
+@media(max-width:355px){.meetPanel .speechActions{grid-template-columns:1fr}.answerBar .answerMic svg{display:none}}
+@media(max-height:440px){.meetPanel .subtitles:has(#replyInput:not([hidden])){max-height:60dvh}.meetPanel .subtitles:has(#replyInput:focus-within){max-height:84dvh}}

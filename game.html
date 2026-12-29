@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vanderbilt Simulator · Student Life & Campus Tour</title>
+<meta name="description" content="Spend four seasons as a student, ride a 54-stop circuit, or explore a 3D interpretation of Vanderbilt University in Nashville. An unofficial campus game.">
+<meta name="theme-color" content="#10191d">
+<link rel="icon" href="compass.svg">
+<link rel="preload" href="old-gym.webp" as="image">
+<link rel="preload" href="playfair-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="playfair-display-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="student.css">
+<link rel="stylesheet" href="closet.css">
+<link rel="stylesheet" href="support.css">
+<link rel="stylesheet" href="courses.css">
+<link rel="stylesheet" href="fieldgoal.css">
+<link rel="stylesheet" href="shifts.css">
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="friendships.css">
+<link rel="stylesheet" href="navigate.css">
+<link rel="stylesheet" href="directory.css">
+<link rel="stylesheet" href="daily.css">
+<link rel="stylesheet" href="views.css">
+<link rel="stylesheet" href="rentals.css">
+<link rel="stylesheet" href="lobby.css">
+<link rel="stylesheet" href="inside.css">
+<link rel="stylesheet" href="pass.css">
+<link rel="stylesheet" href="transport.css">
+<link rel="stylesheet" href="dorm.css">
+<link rel="stylesheet" href="everyday.css">
+<link rel="stylesheet" href="explore.css">
+<link rel="stylesheet" href="tourDetails.css">
+<link rel="stylesheet" href="narrator.css">
+<link rel="stylesheet" href="replyInput.css">
+<link rel="stylesheet" href="welcome.css">
+<link rel="stylesheet" href="family.css">
+<link rel="stylesheet" href="dress.css">
+<link rel="stylesheet" href="lifeArt.css">
+<link rel="stylesheet" href="storyPanel.css">
+<link rel="stylesheet" href="autoTour.css">
+<link rel="stylesheet" href="campus24.css">
+<link rel="stylesheet" href="audioStudio.css">
+<link rel="stylesheet" href="liveMap.css">
+</head>
+<body>
+<div id="bootWait" role="status"><img src="compass.svg" alt="" width="58" height="58"><strong>Vanderbilt</strong><span>Menyiapkan kampus · Loading campus</span><i></i><a href="">Muat ulang · Reload</a></div>
+<div id="home" inert>
+ <div id="scene" aria-hidden="true"><img src="old-gym.webp" class="active" fetchpriority="high" alt=""><img src="kirkland.webp" alt=""><img src="library.webp" alt=""><img src="peabody.webp" alt=""><canvas id="courtyard"></canvas></div>
+ <header>
+  <div class="brand"><img src="compass.svg" width="42" height="42" alt="">Campus Explorer</div>
+  <div class="utilities">
+   <button id="editAvatar" class="glass" aria-haspopup="dialog"></button>
+   <button id="help" class="round glass" aria-label="Cara bermain"><i data-icon="gamepad"></i></button>
+  <details id="graphicsPicker">
+   <summary class="round glass"><i></i></summary>
+   <div class="graphics">
+   <h2 data-t="graphics">Graphics quality</h2>
+   <div id="quality" class="glass" role="group" aria-label="Graphics">
+    <button data-q="0"><i data-icon="low"></i><span data-t="low">Low</span></button>
+    <button data-q="1"><i data-icon="medium"></i><span data-t="medium">Medium</span></button>
+    <button data-q="2"><i data-icon="high"></i><span data-t="high">High</span></button>
+   </div>
+   </div>
+  </details>
+   <button id="lang" class="glass" aria-haspopup="dialog"><i data-icon="globe"></i><b>Bahasa Indonesia</b><span class="chevron"></span></button>
+   <button data-sound class="round glass"><i data-icon="mute"></i></button>
+   <button data-full class="round glass"><i data-icon="expand"></i></button>
+  </div>
+ </header>
+ <main>
+  <div class="kicker"><i data-icon="pin"></i>Nashville, Tennessee</div>
+  <h1>Vanderbilt</h1>
+  <p class="intro" data-t="intro">Jelajahi Vanderbilt University dalam 3D.</p>
+  <div id="experience"><button id="enterTour" aria-haspopup="dialog">Vanderbilt Tour</button><button id="enterGame" aria-haspopup="dialog">Student Life</button></div>
+  <div class="actions">
+   <button id="studentStart" class="primary"><i data-icon="cap"></i><strong>Kehidupan mahasiswa</strong><small>Hari ini</small></button>
+   <button id="tourStart" class="glass"><i data-icon="route"></i><span data-vu="tour">Tur 3D · 25 lokasi</span></button>
+   <button id="start" class="glass"><i data-icon="walk"></i><span data-t="start">Jelajah bebas</span></button>
+  </div>
+  <div class="homeTools"><button id="dormStart">Asrama S1</button><button id="bridgeStart"></button><button id="roomsStart"><i data-icon="walk"></i><span></span></button><button id="hallStart"><i data-icon="pin"></i>Alumni Hall</button><button id="busStart">VandyRide</button><button id="idStart"></button><button id="skyHome"></button><button id="helpCampus"></button></div>
+ </main>
+ <aside id="starts">
+  <div class="launchLabel"><h2><i data-icon="flag"></i><span data-t="spawn">Starting point</span></h2><a id="homePan" class="photoLink" target="_blank" rel="noopener noreferrer"><i data-icon="sphere"></i><span></span><i data-icon="out"></i></a></div>
+  <div class="cards">
+   <button data-start="-1"><img src="old-gym.webp" alt=""><i data-icon="check"></i><span>Old Gym</span></button>
+   <button data-start="0"><img src="kirkland.webp" alt=""><i data-icon="check"></i><span>Kirkland Hall</span></button>
+   <button data-start="1"><img src="library.webp" alt=""><i data-icon="check"></i><span>Central Library</span></button>
+   <button data-start="2"><img src="peabody.webp" alt=""><i data-icon="check"></i><span>Wyatt Center</span></button>
+  </div>
+ </aside>
+ <div class="homeFoot"><button id="about"><i data-icon="info"></i><span data-t="unofficial">Unofficial campus simulation</span></button>
+ <button id="motionToggle" class="glass"><i data-icon="pause"></i>360°</button></div>
+</div>
+<div id="loading" hidden>
+ <div class="loadBadge"><img src="compass.svg" alt=""></div>
+ <strong data-t="loading" role="status">Building your campus…</strong>
+ <p id="loadPurpose"></p><div class="loadProgress">
+  <div id="loaderBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+  <div class="loadMeta"><span id="loadingName"></span><b id="loadValue">0%</b></div>
+ </div>
+</div>
+<div id="game" hidden>
+ <canvas id="world" tabindex="0" aria-label="3D campus"></canvas>
+ <div id="hud">
+  <div id="savedNotice" class="glass" role="status" hidden></div><div id="turn" hidden></div>
+  <button id="skyHud" class="glass"></button><aside id="lifeHud" class="glass" hidden><button id="lifeOpen"></button><div id="priorities"></div><div class="lifeShortcuts"><button id="lifeAct"></button><button id="studentPhone"></button></div></aside>
+  <button id="loc" class="glass"><i data-icon="pin"></i><span><strong id="area"></strong><small id="passport"></small></span></button>
+  <div class="utilities">
+   <button id="online" aria-keyshortcuts="o" class="glass" aria-haspopup="dialog"><i data-icon="friends"></i><span>Online</span><em>Online <b>…</b></em></button><button id="playLang" class="glass" aria-haspopup="dialog"><i data-icon="globe"></i><b>ID</b></button>
+   <button id="openMap" class="glass"><i data-icon="map"></i><span data-t="map">Map</span> <kbd>M</kbd></button>
+   <button id="cam" class="round glass"><i data-icon="camera"></i></button>
+   <button id="pause" class="round glass"><i data-icon="pause"></i></button>
+  </div>
+  <button id="doorAction" hidden class="primary"></button>
+  <div id="doorPin" hidden></div><button id="roomInfo" class="glass" hidden><i data-icon="info"></i><span></span></button>
+  <div id="indoorCue" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffdb89" d="M12 2L21 21L12 17L3 21Z"/></svg><span></span></div>
+  <div id="roomTools" hidden><button id="roomWalk24" class="glass"></button><button id="liftBtn" class="glass"></button><button id="shopBtn" class="glass"></button></div>
+  <div id="flyReadout" class="glass" hidden></div>
+  <div id="peerTags"></div><button id="wave" hidden class="glass"></button>
+  <div id="partnerBadge" hidden></div><div id="marker" hidden><div><i data-icon="pin"></i><span></span></div></div>
+  <nav id="views" class="glass" hidden></nav>
+  <div id="freeTour"><button id="visitPlan" class="glass"></button>
+   <button class="glass" id="backTour" hidden><i data-icon="route"></i></button>
+   <a id="freePan" class="photoLink glass" target="_blank" rel="noopener noreferrer"><i data-icon="sphere"></i><span></span><i data-icon="out"></i></a>
+  </div>
+  <aside id="insight" class="glass" aria-live="polite" aria-atomic="true" hidden></aside>
+  <button id="minimap" class="glass"><canvas width="320" height="320" id="mini"></canvas><b>N</b></button>
+  <button id="busAction" class="primary" hidden></button><div id="modes" class="glass"></div>
+  <div id="tip" class="glass"></div>
+  <button id="interact" class="primary" hidden></button>
+  <button id="gamehelp" class="glass"><i data-icon="gamepad"></i><span data-t="controls">Controls</span><kbd>H</kbd></button>
+  <div id="touchpad"><div id="directions" role="group">
+   <button data-arrow="ArrowUp"><i data-icon="direction"></i></button>
+   <button data-arrow="ArrowLeft"><i data-icon="direction"></i></button>
+   <button data-arrow="ArrowDown"><i data-icon="direction"></i></button>
+   <button data-arrow="ArrowRight"><i data-icon="direction"></i></button>
+  </div><button id="jump" class="round glass"><i data-icon="jump"></i></button></div>
+ </div>
+<div id="liftMotion" hidden><div><b></b><span></span></div><small role="status"></small><i></i></div>
+<div id="entryStatus" role="status" aria-live="polite" hidden></div>
+<section id="aboard" hidden></section>
+</div>
+<section id="tour" hidden aria-label="Vanderbilt University">
+ <div id="tourTop">
+  <div class="tourModes"><button id="tourHome" class="tourGlass"><i data-icon="home"></i></button>
+  <button id="droneTour" class="tourGlass" aria-pressed="false">Drone</button><button id="tourMobility" class="tourGlass"></button><button id="skyTour" class="tourGlass"><i data-icon="day"></i></button><button id="walkOut" class="tourGlass"><i data-icon="walk"></i><span data-vu="free"></span></button></div>
+ </div>
+ <div id="photoCompare">
+  <button id="comparePhoto" class="tourGlass" aria-pressed="false" aria-controls="comparePanel" hidden></button>
+  <button id="comparePanel" hidden></button>
+ </div>
+ <div class="tourBottom">
+  <div id="tourCopy" aria-live="polite">
+   <button id="stopList"><span class="tourLogo"><img alt="" src="compass.svg"></span><span><small id="stopCount"></small><strong id="stopName"></strong></span><i data-icon="upsmall"></i></button>
+   <div id="tourCaption"></div>
+  </div>
+  <div class="stopChange">
+   <button id="stopBack" class="tourGlass"><i data-icon="left"></i></button>
+   <span id="showMedia" aria-hidden="true"></span>
+   <button id="stopForward" class="tourGlass"><i data-icon="right"></i></button>
+  </div>
+  <div class="tourTools">
+   <button id="openStops"><i data-icon="route"></i></button>
+   <button id="rotateTour"><i data-icon="rotate"></i></button>
+   <button id="narrate"><i data-icon="sound"></i></button>
+   <button id="captions"><i data-icon="cc"></i></button>
+   <button id="routeLang"><i data-icon="globe"></i></button>
+   <button id="tourFull" data-full></button>
+  </div>
+ </div>
+ <div id="statusTour" role="status" hidden></div>
+ <div id="tourProgress"></div>
+</section>
+<dialog id="modal"><div class="panel"><button class="close round" aria-label="Close"><i data-icon="x"></i></button><div id="inside"></div></div></dialog>
+<script type="module" src="app.js"></script>
+</body></html>

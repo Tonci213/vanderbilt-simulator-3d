@@ -1,0 +1,101 @@
+#roomsStart span{white-space:nowrap}
+#game.indoors :is(#freeTour,#skyHud,#views,#modes,#turn,#tip,#insight,#minimap b){display:none}
+#roomInfo,#doorAction,#indoorCue,#doorPin,#online,#wave{font-weight:600;line-height:1.24;border-radius:24px;gap:8px;padding:12px 18px;text-align:center}
+#doorAction,#indoorCue,#doorPin{left:50%;transform:translateX(-50%);background:#142735ed;box-shadow:0 5px 18px #101c2450;border:1px solid #ffda8a5c;color:#ffdc95}
+#doorAction{bottom:calc(var(--padding) + 83px);color:#24251f;background:linear-gradient(160deg,#fff4cf,#f5c679);border-color:#ffdfab;max-width:84vw;z-index:5;font-size:1rem;white-space:normal;min-height:48px}
+#doorAction kbd{border-color:#6e5729a3}
+#hud:has(#doorAction:not([hidden])) :is(#turn,#interact,#pathDots){display:none}
+#doorPin{transform:translate(-50%,-100%);white-space:nowrap;padding:7px 15px;font-size:.83rem}
+#indoorCue{bottom:calc(var(--padding) + 14px);display:flex;align-items:center;padding:10px 17px;font-size:.9rem}
+#indoorCue svg{height:20px;width:20px}
+#roomInfo,#wave{bottom:var(--padding);right:calc(var(--padding) + 158px)}
+#roomInfo{background:#12222ee8;color:#ffdc95}
+#game:not(.indoors) #wave{right:var(--padding);bottom:calc(var(--padding) + 65px)}
+#game.indoors #wave{bottom:calc(var(--padding) + 58px);right:var(--padding)}
+#online{font-size:.88rem;height:44px;padding:0 14px}
+#online[data-connected=true],#wave,#peerTags span{background:#123a38ed;color:#b1ffe3;border:1px solid #62dbb88f}
+#online[data-connected=true] svg{color:#8bfbd1}
+#peerTags{inset:0;overflow:hidden;pointer-events:none}
+#peerTags span{position:absolute;border-radius:18px;transform:translate(-50%,-100%);padding:4px 11px;font-size:.79rem;font-weight:600;white-space:nowrap}
+#peerTags .hello{background:#f4dea1;color:#21291a;border-color:#fff2c9}
+#peerTags span:before{content:'';display:inline-block;height:6px;width:6px;border-radius:50%;background:currentColor;margin-right:6px}
+#modal.roomPanel{width:min(94vw,680px)}
+.roomPanel #inside{padding:clamp(24px,4vw,40px)}
+.roomPanel h3{font-family:var(--serif);font-size:clamp(1.6rem,4.5vw,2.25rem);padding-right:12px;line-height:1.25}
+.roomPanel #inside .roomFine,.roomPanel #inside .roomMore{font-size:.89rem;color:#bfd0d3}
+.roomPanel #inside .roomFine{margin:14px 0 20px}
+.roomPanel .legend{font-size:.8rem;color:#ffdf9d;margin-bottom:12px}
+.roomFacts{display:flex;align-items:center;gap:18px}
+.roomFacts canvas{width:32%;aspect-ratio:1;border-radius:20px;border:1px solid #d5d1ad52}
+.roomSources,.roomButtons,.peerStatus{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.roomSources a{border:1px solid #d8dbbf55;background:#151f26;border-radius:10px;color:var(--gold);font-weight:570;text-decoration:none;padding:10px 13px;font-size:.87rem}
+.roomSources a:hover,.buildingIndex button:hover{background:#334453}
+.roomButtons button{flex:auto}
+.peerStatus{color:#afffe3;background:#103430;border-radius:13px;padding:15px}
+.studyCover{display:flex;flex-direction:column;gap:5px;width:100%;overflow:hidden;border-radius:16px;align-items:flex-start;background:linear-gradient(90deg,#0d201ff7,#16232b6b),url('rooms/peabodylib.webp') center 54% / cover;text-shadow:0 1px 5px #121714;padding:20px}
+.studyCover strong{font:650 1.54rem/1.4 var(--serif)}
+.studyCover small{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+.studyCover small,.studyCover span{color:#ffdf97}
+#searchRoom{width:100%;padding:13px 18px;border-radius:12px;border:1px solid #ffffff36;background:#07141e75;color:white;font:inherit;margin:18px 0 8px}
+.buildingIndex{max-height:36dvh;overflow:auto;display:grid;grid-template-columns:1fr 1fr;scrollbar-width:thin;gap:5px}
+.buildingIndex button{text-align:left;justify-content:space-between;padding:12px;border-radius:10px;background:#ffffff09}
+.buildingIndex small{display:block;color:#bdcfd3;font-weight:440;margin-top:5px;font-size:.8rem}
+.buildingIndex svg{color:#e8c789;width:17px}
+@media(max-width:950px),(pointer:coarse){
+ #online{height:39px;width:39px;padding:0}
+ #online span,#doorAction kbd{display:none}
+ #roomInfo,#game.indoors #wave,#game:not(.indoors) #wave{right:var(--padding);bottom:179px;padding:10px 13px;font-size:.83rem}
+ #game.indoors #wave{bottom:227px}
+ #indoorCue{bottom:91px;padding:7px 13px}
+ #doorAction{bottom:82px;padding:10px 14px;font-size:.91rem}
+}
+@media(max-width:680px){
+ #online{width:34px;height:34px}
+ #hud #loc{max-width:calc(100vw - 219px);padding:7px 9px}
+ #hud #loc strong,#hud #loc small{max-width:calc(100vw - 246px);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+ #hud #loc i,#roomInfo span{display:none}
+ #roomInfo{border-radius:50%;width:40px;height:40px}
+ .roomFacts{display:block}.roomFacts canvas{float:left;width:40%;margin:8px 13px 7px 0}
+ .legend{clear:both}
+ .buildingIndex{grid-template-columns:1fr}
+ #home .homeTools #roomsStart{grid-column:1/-1;grid-row:1}
+ #game #hud #doorAction,#indoorCue{bottom:152px;max-width:68vw}
+}
+@media(max-height:560px){
+ #game #hud #doorAction,#indoorCue{bottom:22px;max-width:51vw}
+ #roomInfo,#game.indoors #wave,#game:not(.indoors) #wave{bottom:102px}
+ #game.indoors #wave{bottom:150px}
+ .buildingIndex{max-height:none}
+}
+#game.rehearsal #lifeHud :is(.needsBar,.meterRow,.needAlert){display:none}
+#game.rehearsal #lifeHud .lifeShortcuts{grid-template-columns:1fr}
+#game.indoors #minimap{border-radius:22px}
+#game.indoors #indoorCue{pointer-events:none}
+#hud #peerTags{z-index:0}
+#inside .roomPreview{display:block;width:100%;max-height:31vh;object-fit:cover;border-radius:15px;margin:10px 0 20px}
+#inside .buildingIndex{gap:12px;max-height:min(46dvh,520px);padding:4px}
+#inside .buildingIndex button{position:relative;flex-direction:column;text-align:left;align-items:stretch;padding:0;justify-content:flex-start;gap:0;overflow:hidden;flex-shrink:0;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff08}
+#inside .buildingIndex button:hover{border-color:var(--gold);background:#f7d18c10}
+#inside .buildingIndex span{display:block;padding:12px;font-size:1rem}
+#inside .buildingIndex small{font-size:.88rem;line-height:1.4}
+.buildingIndex img{display:block;object-fit:cover;width:100%;aspect-ratio:2.2;transition:transform .35s}
+.buildingIndex button:hover img{transform:scale(1.045)}
+.buildingIndex svg{position:absolute;top:8px;right:8px;background:#0d1e28de;width:33px;height:33px;padding:7px;border-radius:50%}
+#roomsStart svg{display:none}
+#roomsStart:before{content:"";display:block;width:16px;height:17px;background:linear-gradient(90deg,transparent 50%,#ffda95 50%);box-shadow:inset 0 0 0 2px #ffda95;border-radius:8px 8px 0 0}
+#hud #online[data-connected=true]{background:#153e3ce6}
+#hud #online[data-connected=true]:before{content:'';background:#82f5c9;border:1px solid #153e3c;position:absolute;border-radius:50%;width:9px;height:9px;top:2px;right:2px}
+#hud #online{position:relative}
+@media(max-width:680px){#inside .buildingIndex{max-height:none;grid-template-columns:1fr 1fr;gap:8px}#inside .buildingIndex span{padding:9px;font-size:.91rem}#inside .buildingIndex small{font-size:.83rem}#inside .roomPreview{margin-top:20px}#inside .buildingIndex img{aspect-ratio:1.6}}
+
+#game.entering #hud {opacity:0;visibility:hidden;pointer-events:none}
+#game.entering #world {cursor:default}
+#entryStatus[hidden]{display:none!important}
+/* Physical LEDs carry visual feedback. Announce the same states to assistive technology. */
+#entryStatus{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%);pointer-events:none}
+.vpKey span[data-tone=red]::before{background:#ff6668}
+.vpGate[data-lamp=red]{--lamp:#ff6b70;--flare:#d92a32ac}
+.vpRetry select{background:#1b2d36;border:1px solid #ffffff40;border-radius:9px;padding:7px 10px;color:inherit;font:inherit;max-width:100%}
+.vpRetry{flex-wrap:wrap}
+.vpRetry{display:flex;gap:9px;font-size:13px;align-items:center;text-align:left;margin:14px auto;cursor:pointer}
+.vpRetry input{flex:none;height:17px;width:17px;accent-color:#b99555}

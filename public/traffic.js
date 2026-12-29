@@ -1,0 +1,188 @@
+// Cars follow right-hand offsets of mapped city streets. The timer and
+// speed choices apply to this game only, not live signal or traffic data.
+import {avenues} from './trafficData.js';
+import {rows} from './trafficBays.js';
+import {bridgeUV} from './peabodyFrame.js';
+import {floorOf} from './bridge.js';
+import {vehicleMeshes} from './trafficModels.js';
+import {roads} from './campusData.js';
+const {sin,cos,abs,max,min,hypot,sqrt,ceil,PI}=Math;
+const paths=avenues();
+let active;
+const empty={distance:Infinity,speed:0,signal:null,road:'',limit:20,horn:false,stop:false,reason:null};
+function closestStreet(x,z){
+ let radius=121,road='';
+ for(const r of roads){
+  if(!r.name)continue;
+  const a=r.points;
+  for(let i=1;i<a.length;i++){
+   let [m,n]=a[i-1],[p,q]=a[i];
+   if(x<min(m,p)-11||x>max(m,p)+11||z<min(n,q)-11||z>max(n,q)+11)continue;
+   p-=m;q-=n;
+   const t=min(1,max(0,((x-m)*p+(z-n)*q)/(p*p+q*q||1)));
+   const dist=(x-m-t*p)**2+(z-n-t*q)**2;
+   if(dist<radius){radius=dist;road=r.name}
+  }
+ }
+ return {road,limit:/21st|West End|Broadway/.test(road)?25:20}
+}
+export function phaseAt(t,side=false){
+ const d=t%38;
+ return side?(d<24?'red':d<33?'green':d<36?'yellow':'red'):(d<19?'green':d<22?'yellow':'red')
+}
+function light(x,z,t){
+ if(abs(x-375)>69||abs(z-44)>68)return null;
+ const [u,v]=bridgeUV(x,z);
+ return abs(u)<10?phaseAt(t):u>10&&v>-21&&v< -5?phaseAt(t,true):null
+}
+function lineStop(x,z,vx,vz,t,half,speed){
+ if(abs(x-375)>66||abs(z-44)>65)return Infinity;
+ const [u,v]=bridgeUV(x,z);
+ const side=vx<-.77&&v< -8&&v> -20&&u>=16;
+ if(!side&&(abs(u)>8||abs(vz)<.73))return Infinity;
+ const signal=phaseAt(t,side);
+ const d=(side?u-16:vz<0?v+1.2:-27.55-v)-half;
+ // A vehicle already committed to the junction clears it before the
+ // conflicting phase. No emergency stops in the middle on amber.
+ if(signal==='green'||d<-.14||signal==='yellow'&&d<speed*speed/10)return Infinity;
+ return max(0,d)
+}
+function detect(c,state,walkers,vehicles,half=2.35){
+ const {x,z,vx,vz,speed}=c;
+ let remaining=lineStop(x,z,vx,vz,state.time,half+.34,speed);
+ let reason=Number.isFinite(remaining)?'red':null;
+ function limit(d,kind){
+   if(d<remaining){remaining=max(0,d);reason=kind}
+ }
+ for(const p of walkers){
+   if(p===c||abs(p.x-x)>35||abs(p.z-z)>35||p.y>1.7||floorOf(p)>1)continue;
+   const a=p.x-x,b=p.z-z,along=a*vx+b*vz,side=a*vz-b*vx;
+   if(along<0)continue;
+   const lateral=(sin(p.yaw)*vz+cos(p.yaw)*vx)*(p.speed||0);
+   const next=side+lateral*min(1.25,along/max(1,speed));
+   if(abs(side)<1.67||abs(next)<1.65||side*next<0)limit(along-half-1.55,'walker');
+ }
+ for(const p of vehicles){
+   if(p===c||abs(p.x-x)>36||abs(p.z-z)>36)continue;
+   const a=p.x-x,b=p.z-z,along=a*vx+b*vz,side=a*vz-b*vx;
+   if(along<=.02)continue;
+   const len=p.half??2.36,v=p.vx??sin(p.face??p.yaw),w=p.vz??-cos(p.face??p.yaw);
+   const align=abs(v*vx+w*vz),cross=abs(v*vz-w*vx);
+   const width=1.2+(p.width||.96)*align+len*cross;
+   if(abs(side)>width){
+    if(cross<.45||along>22)continue;
+    const meet=(side)/(w*vx-v*vz);
+    if(meet<0||meet>max(4,p.speed||0)*1.4||!p.priority&&meet>along)continue;
+   }
+   limit(along-half-len*align-cross-1.5,'vehicle');
+ }
+ return {reason,remaining}
+}
+function occupied(c,x,z,r){
+ const a=x-c.x,b=z-c.z;
+ return abs(a)<r+2.7&&abs(b)<r+2.7&&abs(a*c.vx+b*c.vz)<r+2.36&&abs(a*c.vz-b*c.vx)<r+.99
+}
+export const trafficBlocked=(x,z,r=.4)=>!!active?.blocked(x,z,r);
+export function trafficAt(x,z){
+ if(!active)return {...empty,...closestStreet(x,z)};
+ let distance=Infinity,nearest;
+ for(const p of active.cars){
+   const d=(x-p.x)**2+(z-p.z)**2;
+   if(d<distance){distance=d;nearest=p}
+ }
+ const signal=light(x,z,active.time);
+ return {...closestStreet(x,z),distance:sqrt(distance),signal,horn:active.time<active.beepUntil,
+   speed:nearest?.speed||0,stop:signal==='red',reason:nearest?.reason||null}
+}
+export function trafficRule(x,z,yaw,people,speed=0){
+ const o=closestStreet(x,z);
+ if(!active)return {...o,remaining:Infinity,reason:null};
+ return {...o,...detect({x,z,vx:sin(yaw),vz:-cos(yaw),speed},active,people||active.people,
+  [...active.cars,...active.buses],1.85)}
+}
+export function shuttleRoom(bus,player){
+ if(!active)return Infinity;
+ const u=active.people;
+ const people=player&&!player.room&&!player.onBus&&!player.drone&&player.mode!=='cart'?[...u,player]:u;
+ const vehicles=player?.mode==='cart'?[...active.cars,player]:active.cars;
+ return detect({...bus,vx:sin(bus.yaw),vz:-cos(bus.yaw)},active,people,vehicles,4).remaining
+}
+export function parkingSpots(){
+ const result=[];
+ for(const [lot,x,z,yaw,...status] of rows){
+   for(let i=0;i<status.length;i++){
+    const a=-yaw+(i%4===1?PI:0);
+    result.push({x:x+cos(yaw)*i*2.95,z:z-sin(yaw)*i*2.95,lot,yaw:a,vx:sin(a),vz:-cos(a),
+     color:(status[i]-1)%13,kind:Math.floor((status[i]-1)/13),occupied:status[i]>0})
+   }
+ }
+ return result
+}
+export function simulateTraffic(register=false){
+ let serial=0;
+ const cars=[],parked=parkingSpots();
+ for(const route of paths){
+   const gap=route.mph===25?71:95,n=ceil(route.total/gap);
+   const bias=(serial*.283+.27)%1;
+   for(let i=0;i<n;i++){
+     const car={id:serial,route,d:(i+bias)/n*route.total,color:(7*serial)%13,kind:serial%3,speed:6,cruise:route.mph*.445*(.8+.034*(serial%6))};
+     route.place(car);cars.push(car);serial++
+   }
+ }
+ const grids=new Map(),key=(x,z)=>Math.floor(x/18)*1e4+Math.floor(z/18);
+ for(const p of parked)if(p.occupied)for(const a of [-4,4])for(const b of [-4,4]){
+   const k=key(p.x+a,p.z+b);
+   if(!grids.has(k))grids.set(k,[]);
+   const row=grids.get(k);
+   if(!row.includes(p))row.push(p);
+ }
+ const ctx={cars,parked,time:0,people:[],buses:[],beepUntil:-1,blocked(x,z,r=.4){
+   return cars.some(c=>occupied(c,x,z,r))||!!grids.get(key(x,z))?.some(c=>occupied(c,x,z,r))
+ }};
+ let last=null,lastBeep=-12;
+ function tick(s,people=[],t=0){
+  const dt=last===null?.016:min(.12,max(0,t-last));last=t;
+  ctx.time=t;ctx.people=people;
+  const focus=s.tourShot||s;
+  const riding=s.mode==='cart'||s.mode==='vandy'||s.mode==='busTour';
+  const walkers=!riding&&!s.onBus&&!s.drone?[...people,s]:people;
+  ctx.buses=(s.fleet||[]).map(b=>({...b,half:4.1,width:1.26,priority:true}));
+  const priority=[...ctx.buses];
+  if(riding)priority.push({...s,priority:true,width:1.29,half:2.6});
+  if(s.tourParked)priority.push({...s.tourParked,priority:true,width:1.29,half:2.6});
+  const near=cars.filter(c=>abs(c.x-focus.x)<375&&abs(c.z-focus.z)<375);
+  const vehicles=[...priority,...near];
+  const wet=s.climate?.weather==='rain'||s.climate?.weather==='snow';
+  for(const c of cars){
+   const local=abs(c.x-focus.x)<340&&abs(c.z-focus.z)<340;
+   const rule=local?detect(c,ctx,walkers,vehicles):null;
+   const d=rule?.remaining??Infinity;
+   c.reason=rule?.reason;
+   const desired=min(c.cruise*(wet?.7:1),sqrt(9*d));
+   c.brake=c.speed>desired+.15||d<1.2;
+   c.speed=min(dt?d/dt:Infinity,c.speed+dt*2.75,max(c.speed-dt*7,desired));
+   if(local&&c.reason==='vehicle'&&c.speed<1&&t-lastBeep>19&&hypot(s.x-c.x,s.z-c.z)<51){
+     ctx.beepUntil=t+.3;lastBeep=t;
+   }
+  }
+  for(const c of cars){
+   c.d+=dt*c.speed;
+   if(c.d>c.route.total){
+     const [x,z]=c.route.point(0);
+     if(vehicles.some(p=>p!==c&&abs(p.x-x)<6&&abs(p.z-z)<6)||walkers.some(p=>abs(p.x-x)<4&&abs(p.z-z)<4)){
+       c.d=c.route.total;c.speed=0
+     }else c.d-=c.route.total
+   }
+   c.route.place(c)
+  }
+ }
+ ctx.tick=tick;if(register)active=ctx;
+ return ctx
+}
+export function createTraffic(scene,T,quality){
+ const model=simulateTraffic(),paint=vehicleMeshes(scene,T,quality,model.parked);
+ active=model;
+ return {blocked:model.blocked,tick(s,npcs,t){
+   model.tick(s,npcs,t);paint(s.tourShot||s,model.cars,phaseAt(t),phaseAt(t,true),s.climate)
+ }}
+}

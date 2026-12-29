@@ -1,0 +1,26 @@
+#hud #pathDots{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-2}
+#pathDots i{display:block;position:absolute;left:-12px;top:-6px;width:24px;height:12px;border-radius:100%;border:2px solid #ffdc77;background:#ffc5396e;box-shadow:0 2px 3px #452a0bd9,0 0 9px 2px #ffc43f82;will-change:transform}
+#pathDots i:before{content:"";display:block;position:absolute;inset:1px 3px;border-radius:100%;background:#fff9c9;box-shadow:0 0 4px #ffbf38}
+#hud #turn{position:absolute;bottom:calc(var(--padding) + 87px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;background:linear-gradient(130deg,#10212cf2,#11202bed);border:1px solid #ffdc922e;border-radius:24px;padding:8px 14px 8px 11px;width:max-content;max-width:min(390px,40vw);box-shadow:0 3px 12px #07151c38;font:560 .87rem/1.2 Inter,Arial,sans-serif;color:#fff7e2;pointer-events:none}
+#turn svg{width:21px;height:21px;fill:#ffda85;stroke:#ffdc8c;stroke-linejoin:round;flex:none}
+#turn span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#turn b{color:#ffdd99;border-left:1px solid #ffe8b747;padding-left:10px;font:600 .84rem/1.17 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(min-width:801px) and (max-width:1120px) and (pointer:fine){
+ #hud:has(#turn:not([hidden])) #freeTour{max-width:28vw;bottom:calc(83px + var(--padding))}
+ #hud:has(#interact:not([hidden])) #turn{display:none}
+}
+@media(pointer:coarse),(max-width:800px){
+ #hud #turn{bottom:87px;gap:6px;padding:7px 10px;max-width:min(66vw,331px);font-size:.78rem}
+ #turn b{font-size:.76rem;padding-left:7px}
+ #turn svg{width:18px;height:18px}
+ #hud:has(#interact:not([hidden])) #turn{display:none}
+ #hud:has(#turn:not([hidden])) #freeTour{left:auto;right:var(--padding);bottom:86px;top:auto;transform:none;max-width:15vw}
+ #hud:has(#turn:not([hidden])) #freePan{height:38px;width:38px;min-width:38px;justify-content:center;gap:0;padding:4px}
+ #hud:has(#turn:not([hidden])) #freePan span,#hud:has(#turn:not([hidden])) #freePan>*:last-child{display:none}
+}
+@media(max-height:560px){
+ #hud #turn{bottom:78px;max-width:46vw;min-width:108px;padding-block:6px}
+ #hud:has(#turn:not([hidden])) #freeTour{bottom:auto;top:15px}
+}
+@media(max-height:560px) and (max-width:560px){#hud #turn{max-width:55vw}}
+

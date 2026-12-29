@@ -1,0 +1,55 @@
+import {places,features,canAdvance,collides,obstacles} from './geography.js';
+import {flights} from './terrain.js';
+import {taskById} from './errands.js';
+const titles={admissions:'Old Gym · Admissions',science:'Science and Engineering Building',benson:'Benson Hall',studio:'Bronson Ingram Studio Arts',bookstore:'Vanderbilt Bookstore',westrow:'West End Neighborhood'};
+export const buildings=[...places,...Object.keys(titles).map(k=>features[k]),taskById.breath.p,taskById.draft.p];
+export const roomKey=p=>p?.id||p?.feature;
+export const roomName=p=>p.name||titles[p.feature];
+const cast=new Map(buildings.map(p=>[roomKey(p),p]));
+export const building=id=>cast.get(id);
+const memo=new Map();
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+// Land at a traversable point on the front steps. A camera viewpoint can be
+// tens of metres from the entrance and is never used as the admission radius.
+export function portal(p){
+ const id=roomKey(p),cache=memo.get(id);
+ if(cache&&cache.mesh===obstacles.at(-1))return cache;
+ const front=p.front||[p.x,p.z];
+ const stairs=flights.filter(f=>f.id===id&&f.n>1).sort((a,b)=>dist([a.x,a.z],front)-dist([b.x,b.z],front));
+ const lines=stairs.map(f=>[[f.x+f.s*(f.length+1.1),f.z+f.c*(f.length+1.1)],[f.x-f.s*Math.max(0,f.back-.62),f.z-f.c*Math.max(0,f.back-.62)]]);
+ // Alumni's public door sits beyond a deep terrace, not at the top
+ // stair nosing. Use the full paved approach, ending clear of the wall.
+ if(id==='alumni'&&stairs[0]){
+  const f=stairs[0];lines[0][1]=[f.x-f.s*3.36,f.z-f.c*3.36]
+ }
+ const target=lines[0]?.[1]||front;
+ lines.push([p.door,front],[p.spawn,front]);
+ let best=p.spawn,score=Infinity;
+ for(const [a,b] of lines){
+  if(!a||collides(...a,.48))continue;
+  const probe={x:a[0],z:a[1],mode:'walk'},n=Math.ceil(dist(a,b)*6)||1;
+  for(let i=0;i<=n;i++){
+   const spot=[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n];
+   if(!canAdvance(probe,...spot,.48))break;
+   const cost=dist(spot,target);
+   if(cost<score){score=cost;best=spot}
+   [probe.x,probe.z]=spot
+  }
+ }
+ // A tour camera may be set off to one side. Use the door normal or
+ // the axis of the nearest flight for the reader, avatar and view outside.
+ const stairsAtDoor=stairs.find(f=>dist([f.x,f.z],best)<=Math.max(3,f.back+f.length));
+ const heading=stairsAtDoor?-stairsAtDoor.a:p.front&&Number.isFinite(p.a)?-p.a:p.yaw||0;
+ const out={id,p,heading,spot:best,x:best[0],z:best[1],mesh:obstacles.at(-1),name:roomName(p)};
+ memo.set(id,out);return out
+}
+export function doorNear(s,range=3.35){
+ if(s.room||s.y>.2||s.belowBridge)return null;
+ let nearest=null;
+ for(const p of buildings){
+  if(Math.hypot(p.x-s.x,p.z-s.z)>150)continue;
+  const q=portal(p),d=Math.hypot(s.x-q.x,s.z-q.z);
+  if(d<=range&&(range>3.5||canAdvance({...s,mode:'walk'},q.x,q.z,.34))){nearest=q;range=d}
+ }
+ return nearest
+}

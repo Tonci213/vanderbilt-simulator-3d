@@ -1,0 +1,60 @@
+#hud #insight:not(.fold),#tourCopy{background:linear-gradient(141deg,#1a3548f5,#0b202ff5 83%);border:1px solid #799bad9c;box-shadow:inset 0 1px #c9e1ef30,0 4px 0 #081b28,0 18px 43px #05192444;border-radius:21px;pointer-events:auto}
+#hud #insight:not(.fold){width:min(388px,36vw);max-height:min(59dvh,100dvh - 240px);overflow:auto;padding:19px}
+#insight h4{font:600 clamp(1.45rem,2vw,1.92rem)/1.17 var(--serif);letter-spacing:-.03em;color:#fff9ed;margin:8px 8px 13px 0}
+#insight .storyCopy23 p,#tourCopy .storyCopy23 p,.picked .storyCopy23 p{font-size:.948rem;color:#eef5f8;line-height:1.51;font-weight:460;margin:0;text-wrap:pretty}
+#insight .storyCopy23 p+p,#tourCopy .storyCopy23 p+p,#inside .storyCopy23 p+p{margin-top:.62em}
+.storyLinks23{display:flex;flex-wrap:wrap;align-items:center;gap:9px 15px;border-top:1px solid #ffffff29;margin-top:13px;padding-top:11px}
+.storyLinks23 a{display:inline-flex;align-items:center;gap:5px;font-weight:675;font-size:.87rem;text-decoration:none;color:#ffdb96;line-height:1.32}
+.storyLinks23 a:hover{text-decoration:underline;text-underline-offset:3px}
+.storyLinks23 a svg:first-child{width:17px;height:17px;flex:0 0 auto}
+.storyLinks23 a svg:last-child{width:13px;height:13px;flex:0 0 auto}
+#insight #hearPlace{border-radius:12px;min-height:34px;height:auto;width:auto;padding:7px 12px;font-size:.83rem;color:#b6f6e4;font-weight:650;background:#234349;border:1px solid #4a766e}
+#insight .insight-actions{margin-top:13px}
+#hud:has(#insight:not([hidden]):not(.fold)) #freePan{display:none}
+#tourCopy{padding:17px 20px;min-width:0;max-width:570px}
+#tourCopy #tourCaption{max-height:unset;display:block;margin:10px 0 0;overflow:visible}
+#tour #tourCaption[hidden]{display:none!important}
+.storyCopy23,#hud #insight,.picked{scrollbar-width:thin;scrollbar-color:#829fae60 transparent;overscroll-behavior:contain}
+#tour .storyCopy23,#pickedStop .storyCopy23,#inside .picked .storyCopy23{overflow:auto;max-height:clamp(90px,25dvh,308px);padding-right:5px}
+#inside #pickedStop .storyCopy23,#inside .picked .storyCopy23{margin-top:7px;max-height:clamp(82px,14dvh,180px)}
+#inside .picked .storyCopy23 p,#inside #pickedStop .storyCopy23 p{font-size:.91rem;line-height:1.43;font-weight:450}
+#inside .picked .storyLinks23,#inside #pickedStop .storyLinks23{margin-top:8px;padding-top:8px}
+#inside .mapfoot{align-items:start}
+#inside .mapactions{flex-direction:column}
+#inside .picked{flex:1;min-width:0}
+#tour #showMedia{display:block;overflow:hidden}
+@media(max-width:1050px){
+ #tourCopy{padding:14px;max-width:550px}
+ #insight .storyCopy23 p,#tourCopy .storyCopy23 p{font-size:.87rem;line-height:1.43}
+ #tour .storyCopy23{max-height:17dvh}
+ #hud #insight:not(.fold){padding:15px;width:min(345px,39vw)}
+}
+@media(max-width:800px),(max-height:590px){
+ #hud #insight:not(.fold){padding:12px;width:min(340px,100vw - 103px);max-height:42dvh}
+ #insight h4{font-size:1.27rem;margin:6px 14px 8px 0}
+ #insight .storyCopy23 p,#tourCopy .storyCopy23 p,#inside .picked .storyCopy23 p{font-size:.84rem;line-height:1.4}
+ #insight .storyCopy23{max-height:clamp(65px,16dvh,154px);overflow:auto}
+ #insight .insight-actions{margin-top:9px}
+ #insight #hearPlace{font-size:.76rem;padding:4px 9px;min-height:28px}
+ .storyLinks23{padding-top:8px;margin-top:8px;gap:6px 11px}
+ .storyLinks23 a{font-size:.8rem}
+ #tourCopy{padding:11px 13px;border-radius:16px}
+ #tour .storyCopy23{max-height:16dvh}
+ #inside .mapactions{flex-direction:row}
+}
+@media(max-width:520px),(max-height:490px){
+ #insight .storyLinks23 a,#tourCopy .storyLinks23 a{font-size:.76rem}
+ #insight .storyLinks23 a svg:last-child,#tourCopy .storyLinks23 a svg:last-child{display:none}
+ #tourCopy #tourCaption{margin-top:6px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #hud #insight:not(.fold){width:min(304px,40vw);max-height:calc(100dvh - 155px)}
+ #tourCopy .storyCopy23{max-height:19dvh}
+ #tour.airborne #tourCaption{max-height:28dvh;overflow:auto}
+ #inside .mapactions{flex-direction:column}
+}
+
+
+#hud #views {max-width:min(96vw,720px);flex-wrap:wrap;justify-content:center}
+#hud #views button,#hud #views a{padding-inline:10px}
+@media(max-width:710px){#hud #views button,#hud #views a{padding-inline:7px}}

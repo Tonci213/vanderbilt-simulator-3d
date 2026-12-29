@@ -1,0 +1,73 @@
+#modal.dormExplore{width:min(902px,95vw);max-height:92dvh;scrollbar-gutter:stable}
+.dormExplore .panel{padding:clamp(18px,2.15vw,32px);background:radial-gradient(ellipse at 6% 0,#213b43 0%,#14252e 53%,#112028 100%)}
+.dormExplore .eyebrow{margin-right:52px}
+.dormExplore h3{margin:6px 42px 20px 0;font-size:clamp(1.65rem,3vw,2.23rem)}
+.dormExplore :is(.dormTabs,.dormHalls){display:flex;gap:6px;align-items:stretch;margin-bottom:18px;flex-wrap:wrap}
+.dormExplore .dormTabs{background:#0003;padding:4px;border-radius:13px}
+.dormExplore :is(.dormTabs,.dormHalls) button{flex:1;min-height:42px;padding:8px 10px;border-radius:10px;color:#c8d5d8;font-size:.9rem}
+.dormExplore .dormHalls button{font-size:.84rem;min-height:39px;border:1px solid #ffffff30}
+.dormExplore .dormHalls button[aria-pressed=true]{border-color:#e3bf80;color:#ffe1b1;background:#edc58012}
+.dormExplore .dormTabs button[aria-pressed=true]{color:#11272f;background:#f8d798;font-weight:700}
+.dormExplore button:hover,.dormExplore .dormOfficial:hover{background-color:#ffffff18;color:white}
+.dormExplore .primary:hover{color:#182023}
+.dormBody{display:grid;grid-template-columns:minmax(0,1.29fr) minmax(268px,1fr);gap:clamp(16px,2.15vw,30px);align-items:start}
+.dormBody figure{margin:0;position:relative}
+.dormBody figure img,.dormQuestion img{display:block;width:100%;border-radius:16px;aspect-ratio:800/478;object-fit:cover}
+.dormBody figcaption{position:absolute;left:12px;bottom:12px;background:#12232bda;color:#ffefcc;letter-spacing:.02em;border:1px solid #fff4;padding:6px 13px;border-radius:24px;font-size:.81rem;font-weight:610}
+.dormTypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:11px}
+.dormTypes button{flex-direction:column;gap:6px;border-radius:11px;background:#fff1;padding:4px 4px 8px;font-size:.8125rem;justify-content:flex-start;align-items:center;border:1px solid transparent}
+.dormTypes button[aria-pressed=true]{border-color:var(--gold);color:#ffe3b1;background:#e2b05b20}
+.dormTypes img{width:100%;object-fit:cover;height:clamp(46px,6.5vw,74px);border-radius:7px}
+.dormText small{display:block;font-size:.82rem;color:var(--gold);font-weight:560;letter-spacing:.04em;margin:2px 0 6px}
+.dormText strong{display:block;font-family:var(--serif);font-size:clamp(1.44rem,2.2vw,1.84rem);font-weight:580;line-height:1.19}
+#inside .dormCopy{font-size:.957rem;line-height:1.56;margin:11px 0}
+#inside .dormNext{padding:0 0 0 11px;border-left:2px solid #b6dace;color:#b3e9dc;margin:15px 0;font-size:.908rem;line-height:1.41}
+.dormActions,.dormQuestion>div{display:flex;flex-direction:column;gap:9px}
+.dormExplore .primary,.dormExplore .dormOfficial{min-height:45px;height:auto;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 14px;font-size:.94rem}
+.dormExplore a{color:var(--gold);text-decoration:none;line-height:1.46}
+.dormExplore a:hover{text-decoration:underline;text-underline-offset:3px}
+.dormExplore .dormOfficial{background:#ffffff09;border:var(--thin)}
+.dormNote{margin-top:20px;padding-top:14px;border-top:1px solid #ffffff20;font-size:.818rem;color:#bacecf;line-height:1.6}
+.dormGallery{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.dormGallery h4{font:550 1.42rem/1.1 var(--serif);margin:13px 0}
+.dormGallery article{border-top:1px solid #fff2;padding:11px 0}
+.dormGallery article b{font-size:.95rem}
+.dormGallery article div{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.dormGallery article a{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:550;padding:7px 11px;border-radius:12px;background:#ffffff0d;color:#acf0d6}
+.dormQuestion{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:22px}
+.dormQuestion h3{margin:0 38px 0 0}
+.dormQuestion .dormLink{font-size:.86rem;padding-top:4px;text-align:center}
+.dormQuestion .dormAnswer{color:#ffdfad;background:#f4aa3310;border-radius:12px;font-size:.93rem;padding:12px;margin:0 0 5px}
+.dormQuestion .dormAnswer.ok{color:#aeefd7;background:#6ef0c416}
+#hud #dormPrompt{left:50%;transform:translateX(-50%);top:calc(var(--padding) + 58px);max-width:55vw;background:#13252ef0;border:1px solid #ffe2a877;color:#ffe2a8;box-shadow:0 5px 18px #0b1a2333;border-radius:26px;padding:10px 17px;min-height:42px;font-size:.914rem;z-index:3}
+#hud #dormPrompt:hover{background:#2b4652}
+#hud #dormPrompt[hidden],#game:not(.indoors) #dormPrompt{display:none!important}
+@media(max-width:700px){
+ .dormBody,.dormGallery,.dormQuestion{grid-template-columns:1fr;gap:14px}
+ .dormBody figure img{height:clamp(140px,24dvh,230px)}
+ .dormExplore .dormTabs{gap:1px}
+ .dormExplore .dormTabs button{padding:7px 6px;font-size:.79rem}
+ .dormExplore .dormHalls button{flex-basis:46%;font-size:.8rem}
+ .dormExplore .dormHalls{margin-bottom:11px}
+ .dormExplore .dormTypes button{font-size:.745rem}
+ .dormQuestion img{height:min(23dvh,178px)}
+ .dormExplore h3{margin-bottom:13px}
+ .dormExplore .dormText small{margin:0 0 3px}
+ .dormText strong{font-size:1.31rem}
+ #inside .dormCopy,#inside .dormNext{font-size:.888rem;margin:8px 0 10px}
+ .dormExplore .dormNote{font-size:.78rem}
+ #hud #dormPrompt{font-size:.8rem;max-width:64vw;padding:8px 13px;min-height:39px;top:calc(var(--padding) + 52px)}
+ #hud:has(#lifeHud:not([hidden])) #dormPrompt{top:calc(var(--padding) + 123px)}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #hud #dormPrompt{left:auto;right:var(--padding);transform:none;top:calc(var(--padding) + 44px);min-height:34px;font-size:.78rem;padding:6px 11px}
+ .dormBody{grid-template-columns:1.13fr 1fr}
+}
+.dormChecklist{display:grid;gap:3px;font-size:.845rem;background:#07182066;padding:11px 14px;margin:12px 0 16px;border-radius:12px;color:#d0e9e3}
+.dormChecklist b{color:var(--gold);font-weight:650;margin-bottom:3px}
+.dormAudio{display:flex;align-items:center;gap:8px;margin:8px 0 12px}
+.dormAudio #dormSound{background:#93ffe410;border:1px solid #80d1b866;min-height:38px;padding:8px 13px;border-radius:26px;color:#a7f8db;font-size:.87rem;font-weight:620;gap:8px}
+#dormSound[aria-pressed=true] span,#dormSound:not([aria-pressed=true]) b{display:none}
+.dormAudio #dormSound[aria-pressed=true],.dormAudio #dormSound:hover{color:#173533;background:#a7f8db}
+#dormSound svg{width:17px;height:17px}
+#dormVoiceNote{font-size:.78rem;color:#e1edef;line-height:1.3}

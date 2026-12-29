@@ -1,0 +1,219 @@
+import {trafficRule,trafficBlocked} from './traffic.js';
+import {ridingSurface} from './bikeSafety.js';
+import {record} from './phone.js';
+import {icon} from './icons.js';
+import {building,roomName} from './doors.js';
+import {closestStop,driveAt,driveMark,courseLength} from './service.js';
+import {sidewalk} from './transport.js';
+import {bridgeHeight} from './bridge.js';
+import {stairHeight} from './terrain.js';
+const $=id=>document.getElementById(id);
+const gear='https://www.library.vanderbilt.edu/technology/hardwaresoftware/equipment/?library=Science+and+Engineering+Library';
+const policy='https://studenthandbook.vanderbilt.edu/battery-operated-mobility-devices';
+const link=(url,text)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+text+' ↗</a>';
+const prices={scooter:46,car:90,calculator:18,pencil:2,meal:7};
+const money=n=>'$'+Number(n).toFixed(2);
+export function account(g,amount,title){
+ const value=Math.round((g.values[3]+amount)*100)/100;
+ if(value<0||value>999||!Number.isFinite(value))return false;
+ g.values[3]=value;record(g,amount,title);return true
+}
+export function createPocket({s,life,lang,tr,show,close,notice,route,aim,repaint,walk,fx,clear}){
+ let pending=null,reason='',driver=null,lastHint=0,crowdHint=0;
+ const game=()=>life.state(),wallet=()=>game().values[3];
+ const usable=()=>life.active&&!life.sample;
+ const bag=()=>game().kit??={};
+ const owns=k=>!!bag()[k];
+ const room=()=>s.room?.id;
+ const here=(key,level='')=>room()===key&&(s.room.level||'')===level;
+ const item={
+  scooter:['E-scooter','Skuter listrik','Patinete eléctrico'],car:['Campus mini car','Mobil mini','Minicoche'],
+  calculator:['Scientific calculator','Kalkulator ilmiah','Calculadora científica'],
+  pencil:['Pencil set','Set pensil','Lápices'],meal:['Lunch','Makan siang','Almuerzo'],
+  rent:['Shared scooter','Sewa skuter','Patinete de alquiler'],bike:['Bike rental','Sewa sepeda','Alquiler de bici'],
+  job:['Bookstore shift','Giliran di toko buku','Turno en la librería']
+ };
+ const word=k=>item[k][lang()];
+ const balance=()=>'<div class="pocketBal">'+icon('wallet')+'<span>'+tr('Game wallet','Dompet gim','Saldo del juego')+'</span><b>'+money(wallet())+'</b></div>';
+ const choices=[];
+ function row(glyph,title,sub,side,run){
+  const i=choices.push(run)-1;
+  return '<button data-buy="'+i+'" class="buyRow" '+(!run?'disabled':'')+'>'+icon(glyph)+'<span>'+title+'<small>'+sub+'</small></span><b>'+(side||icon('right'))+'</b></button>'
+ }
+ function panel(title,body,links='',home=false){
+  show('<div class="eyebrow">Vanderbilt · Student Life</div><h3>'+title+'</h3>'+balance()+
+  (reason?'<p role="status" class="receipt">'+reason+'</p>':'')+body+'<div class="roomSources">'+links+'</div><p class="roomFine">'+tr('Prices, work, vehicle routes and credits are simulated.','Harga, pekerjaan, rute kendaraan, dan saldo hanya berlaku di gim.','Precios, empleo, rutas y saldo simulados.')+'</p><div class="roomButtons">'+(home?'':'<button id="pBack" class="neutral">'+tr('Wallet','Dompet','Billetera')+'</button>')+'<button class="primary" data-close>'+tr('Continue','Lanjut','Continuar')+'</button></div>','roomPanel pocket');
+  reason='';
+  const actions=choices.splice(0);
+  for(const button of document.querySelectorAll('[data-buy]'))button.onclick=()=>{if(button.isConnected)actions[+button.dataset.buy]?.()};
+  if($('pBack'))$('pBack').onclick=open
+ }
+ function transact(amount,key){
+  if(!usable()||!account(game(),amount,item[key]))return false;
+  life.saveGame();return true
+ }
+ function save(){life.saveGame();fx('bell');repaint()}
+ function follow(target,label){
+  close();pending=s.room?target:null;
+  if(s.room){notice(tr('Walk out first. Then follow the dots.','Keluar gedung dulu, lalu ikuti titik emas.','Sal primero y sigue los puntos.'));return}
+  if(driver)walk();
+  if(driver)return;
+  route(target);notice(label||roomName(target))
+ }
+ const go=(id,key)=>{aim(key);follow(building(id))};
+ function trade(k,next){
+  if(owns(k)&&k!=='meal')return next();
+  if(!transact(-prices[k],k)){reason=tr('Take a shift to earn more.','Ambil giliran kerja untuk menambah saldo.','Trabaja un turno para ganar más.');return open()}
+  const g=game();
+  if(k==='meal'){g.meal=Math.min(100,g.meal+52);g.values[0]=Math.min(100,g.values[0]+24)}
+  else bag()[k]=true;
+  reason=word(k)+' · −'+money(prices[k]);save();next()
+ }
+ const arriveHere=()=>here('bookstore')||here('rand')||here('commons')||here('stevenson','stevenson-desk');
+ const label=()=>here('bookstore')?'Bookstore':here('rand')||here('commons')?word('meal'):here('stevenson','stevenson-desk')?tr('Loans','Pinjam','Préstamos'):tr('Wallet','Dompet','Billetera');
+ function tools(){
+  const desk=here('stevenson','stevenson-desk'),store=here('bookstore'),g=game(),has=owns('calculator')||owns('loan');
+  const order=(k,sub)=>row('book',word(k),sub,owns(k)?'✓':money(prices[k]),owns(k)?null:()=>store?trade(k,tools):go('bookstore'));
+  const loan=()=>{
+   if(!desk&&room()==='stevenson'){close();aim('stevenson-desk');s.liftOpen();return}
+   if(!desk)return go('stevenson','stevenson-desk');
+   bag().loan=!bag().loan;save();tools()};
+  const today='store-'+life.clock().dateKey;
+  let body='<p>'+tr('Your study group needs a calculator to split a supply budget. Borrow one or buy your own.','Teman kelompokmu perlu kalkulator untuk membagi anggaran perlengkapan. Pinjam dulu atau beli sendiri.','Tu grupo necesita una calculadora para repartir un presupuesto. Pide una o compra la tuya.')+'</p>';
+  body+=row('book',owns('loan')?tr('Return TI-84 Plus','Kembalikan TI-84 Plus','Devolver TI-84 Plus'):tr('Borrow TI-84 Plus','Pinjam TI-84 Plus','Pedir TI-84 Plus'),tr('Stevenson · Level 2 · Service desk','Stevenson · Lift 2 · Meja peminjaman','Stevenson · Nivel 2 · Préstamos'),desk?'$0':icon('route'),loan);
+  body+=order('calculator','Vanderbilt Bookstore')+order('pencil','Vanderbilt Bookstore');
+  body+=row('cap',tr('Group budget','Anggaran kelompok','Presupuesto del grupo'),has?tr('Try a problem','Kerjakan soal','Resolver ejercicio'):tr('Find a calculator first','Cari kalkulator dulu','Consigue una calculadora'),owns('solved')?'✓':'+5',has&&!owns('solved')?quiz:null);
+  body+=row('portfolio',word('job'),tr('Sort a pickup order','Siapkan pesanan buku','Preparar un pedido'),g.shifts.includes(today)?'✓':'+$12',g.shifts.includes(today)?null:()=>store?shift(today):go('bookstore'));
+  panel(tr('Study supplies','Peralatan kuliah','Material de estudio'),body,link(gear,tr('Equipment list','Katalog peminjaman','Catálogo de préstamos')))
+ }
+ function quiz(){
+  const body='<p>'+tr('Five students share $96 of supplies after a $16 discount. What does each pay?','Lima mahasiswa membeli perlengkapan seharga total $96. Setelah potongan $16, berapa bagian masing-masing?','Cinco estudiantes comparten una compra de $96 con un descuento de $16. ¿Cuánto paga cada uno?')+'</p>';
+  panel(tr('Split the bill','Bagi biaya','Dividir la cuenta'),body+[19.2,16,20].map(n=>row('wallet',money(n),'','',()=>{
+    if(n!==16){reason=tr('Subtract the discount, then divide by five.','Kurangi diskon dulu, lalu bagi lima.','Resta el descuento y divide entre cinco.');return quiz()}
+    if(!owns('solved')){bag().solved=true;game().values[1]=Math.min(100,game().values[1]+5);save()}
+    reason=tr('Exactly! $80 ÷ 5 = $16. Learning +5','Benar! $80 ÷ 5 = $16. Belajar +5','¡Exacto! $80 ÷ 5 = $16. Estudio +5');tools()
+  })).join(''))
+ }
+ function shift(key,i=0){
+  const tasks=['BIO 120 · B7','EDUC 203 · A5','MATH 101 · C4'],task=tasks[i];
+  if(!here('bookstore')||game().shifts.includes(key))return tools();
+  if(game().values[0]<8){reason=tr('Eat or rest first.','Makan atau istirahat dulu.','Come o descansa primero.');return open()}
+  panel(word('job')+' · '+(i+1)+'/3','<p>'+tr('Match the course AND shelf on the ticket.','Cocokkan kode mata kuliah dan rak pada tiket.','Busca el curso y estante del recibo.')+'</p><div class="pocketTicket">'+task+'</div>'+
+  [task,task.slice(0,-1)+'2',tasks[(i+1)%3]].sort().map(a=>row('book',a,'','',()=>{
+   if(a!==task){reason=tr('Check the course and shelf.','Cek kembali kode dan rak.','Revisa el código y el estante.');return shift(key,i)}
+   if(i<2)return shift(key,i+1);
+   if(!game().shifts.includes(key)&&transact(12,'job')){
+    game().shifts.push(key);game().values[0]-=8;game().elapsed+=150;save();
+    reason=tr('Order ready. You earned $12.','Pesanan siap. Kamu mendapat $12.','Pedido listo. Ganaste $12.')
+   }
+   tools()
+  })).join(''))
+ }
+ function open(){
+  if(!usable())return;
+  const meal=here('rand')||here('commons');
+  panel(tr('My wallet','Dompetku','Mi billetera'),
+   row('portfolio',tr('Find a shift','Cari giliran kerja','Buscar turno'),'Central Library · Rec Center','+$12 / $15',life.phone.jobs)+
+   row('book',tr('Books, equipment & shifts','Buku, peralatan & kerja','Libros, equipo y trabajo'),'Bookstore · Stevenson',owns('solved')?'✓':'',tools)+
+   row('cup',word('meal'),meal?tr('Eat now · Energy +24','Makan sekarang · Energi +24','Comer · Energía +24'):'Rand · Commons',money(prices.meal),()=>meal?trade('meal',open):go('rand'))+
+   (!meal?row('cup','The Commons Center',tr('Find lunch','Cari makan siang','Almuerzo'),icon('route'),()=>go('commons')):'')+
+   row('own',tr('My transportation','Kendaraanku','Mis vehículos'),word('scooter')+' · '+word('car'),'',rides)+
+   row('wallet',tr('Transactions','Riwayat transaksi','Transacciones'),tr('Check your earnings and spending','Periksa upah dan pengeluaran','Ingresos y gastos'),'',life.phone.wallet)+
+   (here('bookstore')?row('portfolio',word('job'),'Vanderbilt Bookstore','+$12',tools):''),
+   link('https://www.vanderbilt.edu/enrollmentbulletin/student-services/student-employment/','Student Employment · FWS')+link('https://www.vanderbilt.edu/isss/','ISSS'),true)
+ }
+ function rules(){
+  const lines=[
+   tr('Register before riding. Use designated outdoor racks and charging areas.','Daftarkan skuter sebelum berkendara. Gunakan rak dan area pengisian daya khusus di luar.','Regístralo antes de usarlo. Utiliza aparcamientos y zonas de carga al aire libre.'),
+   tr('Yield to walkers. Dismount at posted zones and in crowds. No riding indoors, in garages or on covered walks.','Dahulukan pejalan kaki. Turun di zona bertanda dan saat ramai. Dilarang berkendara di dalam gedung, garasi, dan jalur beratap.','Cede el paso. Baja en zonas señalizadas o concurridas. No circules en interiores, garajes ni pasos cubiertos.'),
+   tr('Keep the scooter and battery outside. Use a front light and rear light or reflector after dark.','Skuter dan baterai harus tetap di luar. Saat gelap gunakan lampu depan dan lampu atau reflektor belakang.','Deja patinete y batería afuera. De noche utiliza luz delantera y luz o reflector trasero.')
+  ];
+  return '<ul class="rules">'+lines.map(l=>'<li>'+l+'</li>').join('')+'</ul>'
+ }
+ function rides(){
+  if(!usable())return;
+  const owned=(k,glyph,sub)=>row(glyph,word(k),sub,owns(k)?'✓':money(prices[k]),()=>vehicle(k));
+  const here=driver||s.mode==='scooter'||s.mode==='bike';
+  panel(tr('My transportation','Kendaraanku','Mis vehículos'),
+   (here?row('walk',tr('Park & walk','Parkir dan jalan','Aparcar y caminar'),'',icon('walk'),()=>{close();walk()}):'')+
+   owned('scooter','bike',tr('Personal · Register before riding','Pribadi · Daftarkan sebelum dipakai','Personal · Registra antes de usar'))+
+   owned('car','own',tr('Own a car · Street circuit','Mobil sendiri · Sirkuit jalan raya','Coche propio · Circuito urbano'))+
+   '<p>'+tr('Need more funds? Work a shift from your phone.','Saldo kurang? Buka Ponsel dan ambil giliran kerja.','¿Falta saldo? Trabaja un turno desde el móvil.')+'</p>')
+ }
+ function vehicle(k){
+  const car=k==='car',own=owns(k);
+  const st=closestStop(s),point=sidewalk(st);
+  const available=!room()&&s.mode==='walk'&&!s.onBus&&(car?Math.hypot(s.x-point[0],s.z-point[1])<7.2:true);
+  const name=car?st.name:tr('Personal','Pribadi','Personal');
+  const dest={id:'parking-'+st.id,name:st.name,x:point[0],z:point[1],door:point,spawn:point};
+  const register=k==='scooter'&&own&&!owns('registered');
+  const goal=tr('Follow the dots, then open My transportation here.','Ikuti titik emas, lalu buka Kendaraanku di sini.','Sigue los puntos y abre Mis vehículos allí.');
+  const text=!own?tr('Buy','Beli','Comprar'):!car&&own&&!available?tr('Walk outdoors','Berjalan di luar','Camina afuera'):register?tr('Register in game','Daftarkan dalam gim','Registrar en el juego'):available?tr('Ride','Mulai perjalanan','Conducir'):tr('Walk to pickup','Berjalan ke lokasi','Ir a recogerlo');
+  const policyLinks=link(policy,'Vanderbilt · Mobility')+link('https://www.vanderbilt.edu/movevu/scooter/','MoveVU');
+  panel(word(k),(car?'<p>'+tr('Drive the street loop using ↑ and ↓. Park at a marked stop. Stop for red lights and pedestrians. Keep a safe distance. This circuit and its speed limits are simulated.','Gunakan ↑ dan ↓ untuk mengemudi di sirkuit jalan raya. Parkir dekat pemberhentian. Berhenti saat lampu merah. Dahulukan pejalan kaki dan jaga jarak. Rute dan batas kecepatan hanya simulasi.','Conduce con ↑ y ↓ en el circuito. Aparca junto a una parada. Respeta el semáforo, cede el paso y guarda distancia. Circuito y límites simulados.')+'</p>':rules())+
+   row(car?'own':'bike',text,name,!own?money(prices[k]):icon('route'),()=>{
+    if(!own)return trade(k,()=>vehicle(k));
+    if(!car&&!available){close();notice(tr('Select Walk outdoors first.','Pilih Jalan di luar gedung dulu.','Primero elige A pie al aire libre.'));return}
+    if(!car&&!ridingSurface(s,s.x,s.z)){close();notice(tr('Find a paved path to start your ride.','Cari jalur beraspal atau berpaving untuk mulai berkendara.','Busca un camino pavimentado para empezar.'));return}
+    if(register){bag().registered=true;save();vehicle(k);return}
+    if(driver){close();return notice(tr('Park first','Parkir dulu','Aparca primero'))}
+    if(!available){follow(dest,goal);return}
+    close();clear();
+    if(car){
+     const m=driveMark(st);
+     driver={m};
+     position()
+    }
+    Object.assign(s,{mode:car?'cart':'scooter',first:false,speed:0,y:0,pitch:-.16,zoom:1,viewPreset:null});
+    repaint();fx('tap')
+   }),car?'':policyLinks)
+ }
+ function position(){
+  const {m}=driver,p=driveAt(m);
+  s.x=p.x;s.z=p.z;s.face=s.yaw=p.yaw
+ }
+ function stop(){
+  if(!driver)return true;
+  const st=closestStop(s);
+  if(Math.hypot(st.x-s.x,st.z-s.z)>16){
+    notice(tr('Drive to a stop to park','Kemudikan ke pemberhentian untuk parkir','Conduce a una parada para aparcar'));return false
+  }
+  [s.x,s.z]=sidewalk(st);driver=null;return true
+ }
+ function steer(dt,fw,people){
+  if(!driver)return false;
+  const info=trafficRule(s.x,s.z,s.face+(fw<0?Math.PI:0),people,s.speed);
+  const limit=fw<0?3:info.limit*.44704, safe=Math.sqrt(8*Math.max(0,info.remaining));
+  const v=Math.min(limit,safe,Math.abs(s.speed||0)+dt*4);
+  let delta=fw*Math.min(dt*v,Math.max(0,info.remaining));
+  const target=driveAt((driver.m+delta+courseLength)%courseLength);
+  if(trafficBlocked(target.x,target.z,1.25))delta=0;
+  if(fw&&(!delta||info.remaining<4)&&Date.now()>lastHint){
+    lastHint=Date.now()+2400;
+    notice(info.reason==='red'?tr('Red light · Wait for green','Lampu merah · Tunggu hijau','Semáforo rojo · Espera al verde'):info.reason==='walker'?tr('Yield to pedestrians','Dahulukan pejalan kaki','Cede el paso a peatones'):tr('Keep a safe gap','Jaga jarak aman','Guarda distancia'))
+  }
+  driver.m=(driver.m+delta+courseLength)%courseLength;
+  position();s.speed=dt>0?Math.abs(delta/dt):0;s.steer=0;
+  const st=closestStop(s);
+  const hint=Math.hypot(s.x-st.x,s.z-st.z)<16;
+  if(hint&&Date.now()>lastHint){lastHint=Date.now()+3700;notice(st.name+' · '+tr('Choose Walk to park','Pilih Jalan untuk parkir','Elige A pie para aparcar'))}
+  return true
+ }
+ function permit(x,z,people){
+  if(s.mode!=='scooter')return true;
+  if(stairHeight(x,z)>.04||bridgeHeight(x,z)>.12||s.belowBridge||people.filter(p=>!p.family&&Math.hypot(p.x-x,p.z-z)<3.2).length>=4){
+   if(Date.now()>=crowdHint){
+    notice(tr('Walking zone. Choose Walk (1) to park.','Zona pejalan kaki. Pilih Jalan (1) untuk parkir.','Zona peatonal. Elige A pie (1) para aparcar.'));
+    crowdHint=Date.now()+5100
+   }
+   return false
+  }
+  return !people.some(p=>!p.family&&Math.hypot(p.x-x,p.z-z)<1.3&&Math.hypot(p.x-s.x,p.z-s.z)>Math.hypot(p.x-x,p.z-z))
+ }
+ return {open:()=>usable()&&(here('bookstore')||here('stevenson','stevenson-desk')?tools():open()),rides,label,steer,stop,permit,usable,get driving(){return !!driver},
+  debit:(n,kind)=>transact(-n/100,kind==='scooter'?'rent':'bike'),cents:()=>Math.round(wallet()*100),
+  reset(){pending=null;driver=null},
+  arrive(r){if(!usable())return;if(pending&&building(r.id)===pending)pending=null;if(arriveHere())notice(label()+' · '+tr('Use the wallet button','Pilih tombol dompet','Usa el botón de billetera'))},
+  leave(){if(usable()&&pending){const target=pending;pending=null;route(target)}}
+ }
+}

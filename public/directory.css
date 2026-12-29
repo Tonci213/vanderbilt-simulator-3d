@@ -1,0 +1,57 @@
+#modal.officePanel{width:min(640px,96vw);max-height:94dvh;overscroll-behavior:contain;background:linear-gradient(150deg,#1e3f48,#142632 45%,#0f1c26);color:#f9fcff;}
+.officePanel .panel{padding:0}
+.officePanel .close{z-index:2}
+.officePanel .od{--pad:clamp(14px,3.2vw,26px);display:flex;flex-direction:column;max-height:min(93dvh,820px);min-height:0}
+.officePanel .od header{position:static;display:block;flex:none;padding:var(--pad) var(--pad) 12px;border-bottom:1px solid #e7f5ff2b}
+.officePanel .od .eyebrow{padding-right:32px}
+.officePanel .od h3{margin:4px 36px 14px 0;line-height:1.16;font-size:clamp(1.58rem,4.6vw,2rem)}
+.odQuery{display:flex;gap:11px;align-items:center;padding:0 14px;border-radius:13px;background:#091b24aa;border:1px solid #b6cdda55;color:#d5efd9}
+.odQuery:focus-within{outline:2px solid var(--gold)}
+.odQuery input{font:inherit;font-size:1rem;min-width:0;flex:1;background:none;padding:10px 0;border:none;color:white;outline:none;color-scheme:dark}
+.odQuery input::placeholder{color:#acbfca;opacity:1}
+.odQuery svg{width:18px;height:18px}
+.odTabs{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.odTabs button,.odNo button{font-weight:550;font-size:.83rem;min-height:34px;border:1px solid #b2d2dc42;border-radius:20px;padding:6px 11px;background:#c2ddf30b}
+.odTabs button[aria-pressed=true],.odTabs button:hover,.odNo button:hover{color:#10212a;background:#ffdf9f}
+.odList{padding:0 var(--pad);overflow:auto;overscroll-behavior:contain;min-height:90px;scrollbar-color:#556973 transparent;scrollbar-width:thin}
+.odList details+details{border-top:1px solid #c1e1fc24}
+.odList summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:14px 2px 12px;border-radius:8px}
+.odList summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.odList summary::-webkit-details-marker{display:none}
+.odList summary i{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;border-radius:50%;background:#8edbc71c;color:#a0e9d0}
+.odList details[open] summary i{background:#f6cc781e;color:#ffe0ab}
+.odList summary span{display:grid;gap:3px;flex:1}
+.odList summary b{font-weight:620;font-size:1rem;line-height:1.33}
+.odList summary:hover b,.odList details[open] summary b{color:var(--gold)}
+.odList summary small,.odList .odVisit small{display:block;color:#b9ccda;font-size:.84rem;line-height:1.44}
+.odList summary svg{width:20px;height:20px}
+.odList summary>svg{width:17px;opacity:.9;transform:rotate(180deg)}
+.odList details[open] summary>svg{transform:none}
+.odDetail{padding:0 14px 14px 50px}
+.officePanel #inside .odDetail p{font-size:.965rem;color:#e6edf2;line-height:1.57;margin:0 0 4px}
+.odDetail a,.odVisit button,.officePanel .od footer button{display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;min-height:36px;font-size:.91rem;text-align:left;line-height:1.35}
+.odDetail a{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+.odDetail a svg,.odVisit svg,.officePanel .od footer svg{height:17px;width:17px;flex-shrink:0}
+.odVisit{display:grid;justify-items:start;gap:6px;margin-top:5px}
+.odVisit button{padding:9px 13px;border-radius:11px;background:#b8eadb;color:#102e29;font-weight:650}
+.odVisit button:hover{background:#dcfff1}
+.od .odNo{padding:15px 0}
+.officePanel .od footer{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px var(--pad);background:#142634;border-top:1px solid #bad1ec38;color:#b4cad6;font-size:.84rem}
+.officePanel .od footer button{color:#fff7e3}
+.officePanel .od footer button:hover{color:var(--gold)}
+@media(max-width:480px){
+ .odList summary{gap:9px}
+ .odDetail{padding:0 3px 14px}
+ .odTabs button{font-size:.8rem;padding:6px 9px}
+}
+@media(max-height:510px){
+ .officePanel .od header{padding-top:9px;padding-bottom:7px}
+ .officePanel .od h3{display:none}
+ .officePanel .od .eyebrow{line-height:1;margin:0 0 8px}
+ .odQuery{margin-right:40px}
+ .odQuery input{padding:6px 0}
+ .odTabs{margin-top:6px}
+ .odTabs button{min-height:28px;padding:3px 8px;font-size:.78rem}
+ .officePanel .od footer{padding-block:1px}
+ .odList{min-height:76px}
+}

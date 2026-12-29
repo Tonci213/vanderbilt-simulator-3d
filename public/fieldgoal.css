@@ -1,0 +1,43 @@
+#modal.kickPanel{width:min(810px,96vw);max-height:95dvh;overflow:auto}
+.kickPanel .panel{padding:0}
+.kickHeading{padding:23px 72px 16px 26px}
+.kickHeading h3{margin:4px 0 0;line-height:1.2;font-size:clamp(1.4rem,3.7vw,1.86rem)}
+.kickView{position:relative;background:#263650;overflow:hidden}
+#kickPitch{display:block;width:100%;height:clamp(226px,min(49dvh,68vw),470px);touch-action:manipulation;cursor:pointer}
+.kickScore{position:absolute;top:13px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none;align-items:center}
+.kickScore>span,.kickResult{font-weight:650;font-size:.9rem;letter-spacing:.025em;background:#101c29dd;border-radius:30px;border:1px solid #f1dbb537;padding:6px 13px}
+#kickPips{display:flex;align-items:center;gap:7px;padding:6px 9px}
+#kickPips i{background:#ffffff17;border:1px solid #ffffff44;border-radius:50%;width:21px;height:21px;font-size:.78rem;font-style:normal;display:grid;place-items:center}
+#kickPips i.scored{color:#143829;background:#9cedc1}
+#kickPips i.missed{color:#482620;background:#ffbd9a}
+.kickResult{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(1rem,3.2vw,1.27rem);padding:7px 18px;color:var(--gold);white-space:nowrap;pointer-events:none}
+.kickResult:empty{display:none}
+.kickMeter{position:relative;height:8px;max-width:475px;margin:2px auto 14px;background:linear-gradient(to right,#c17f6e,#d8b473 34.5%,#96e4bc 34.5% 65.5%,#d8b473 65.5%,#c17f6e);border-radius:8px}
+.kickMeter i{height:16px;width:1px;background:#223a3e;position:absolute;left:50%;top:-4px}
+.kickMeter b{position:absolute;width:7px;height:22px;border-radius:5px;top:50%;left:5%;transform:translate(-50%,-50%);background:#fff;box-shadow:0 0 0 2px #18313a,0 1px 6px #122736}
+.kickControls{padding:21px 25px}
+#inside #kickInstructions{font-size:.97rem;text-align:center;line-height:1.42;margin:12px 0 15px;color:#f5f4ec}
+.kickActions{display:flex;gap:10px;justify-content:center}
+.kickActions button{min-height:46px;height:auto;padding:10px 20px}
+.kickActions .primary{flex:1;max-width:360px;touch-action:manipulation}
+.kickActions .primary:disabled{filter:saturate(.33);cursor:default}
+@media(max-width:550px){
+ .kickHeading{padding:19px 61px 14px 18px}
+ .kickControls{padding:20px 17px}
+ .kickActions button{font-size:.9rem;padding:10px 13px}
+ .kickScore{left:8px;right:8px;top:8px}
+ .kickScore>span{font-size:.8rem;padding:5px 9px}
+ #kickPips i{width:18px;height:18px}
+ .kickHeading h3{font-size:1.33rem}
+ #inside #kickInstructions{font-size:.9rem}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .kickHeading{display:none}
+ .kickPanel .close{top:6px;right:6px;width:32px;height:32px;background:#112334ee}
+ .kickScore{top:5px;right:48px}
+ .kickControls{padding:10px 15px 8px}
+ .kickActions button{min-height:35px;padding:6px 15px}
+ #inside #kickInstructions{font-size:.8rem;margin:4px 0}
+ .kickMeter{margin:0 auto 8px}
+ #kickPitch{height:calc(93dvh - 107px)}
+}

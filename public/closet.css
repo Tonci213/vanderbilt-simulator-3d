@@ -1,0 +1,173 @@
+/* The preview stays in view as a player adjusts their hair or clothing. */
+#modal.avatarDialog{width:min(858px,95vw);max-height:96dvh;overflow:hidden;background:#12222a}
+.avatarDialog .panel{padding:0}
+.avatarDialog .close{top:17px;right:17px;background:#0a161eb5;border:var(--thin);z-index:4}
+.avatarDialog .close:hover{background:#43525a}
+.avStudio{display:grid;grid-template-columns:45% 55%;height:min(698px,94dvh)}
+.avStage{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;min-height:0;min-width:0;overflow:hidden;background:#73502b;--sky:#d8974e;--air:#ffbe53;--ground:#526167;--scene:url(old-gym.webp)}
+.avStage[data-season=winter]{--sky:#74a7da;--air:#fff;--ground:#466777;--scene:url(kirkland.webp)}
+.avStage[data-season=spring]{--sky:#e9a2ad;--air:#ffeafa;--ground:#4c807c;--scene:url(peabody.webp)}
+.avStage[data-season=summer]{--sky:#50bbc5;--air:#ffec99;--ground:#60754f;--scene:url(library.webp)}
+.avStage:before,.avStage:after{content:"";position:absolute;inset:-15px;z-index:-1}
+.avStage:before{background:var(--scene) 65% center/cover;filter:blur(6px) saturate(.82)}
+.avStage:after{background:linear-gradient(180deg,#111e28a6,transparent 20%,transparent 60%,var(--ground) 81%,#142730 98%),radial-gradient(ellipse at 52% 42%,#fff3c497,transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--sky) 50%,transparent),#1426306e)}
+.avSeason,.avControl{display:flex;align-items:center;justify-content:center;position:relative;z-index:2}
+.avSeason{margin:20px 17px 2px;padding:4px;gap:3px;border-radius:17px;background:#12212ad4;border:var(--thin)}
+.avSeason button{flex:1;flex-direction:column;gap:4px;font-size:.78rem;line-height:1.3;padding:8px 0;border-radius:13px;min-width:0}
+.avSeason button[aria-pressed=true]{color:var(--ink);background:var(--gold);font-weight:640}
+.avSeason button:hover:not([aria-pressed=true]){background:#fff2}
+.avSeason svg{width:20px;height:20px}
+.avControl{gap:8px}
+.avControl button{border:var(--thin);background:#0c192396;padding:8px 14px;font-size:.85rem;min-height:41px;border-radius:28px}
+.avControl .avZoom{padding:0;width:41px}
+.avControl button:hover{background:#243c47}
+.avControl svg{width:18px;height:18px}
+.avNote{font-size:.8rem;line-height:1.42;color:#f4f2e9;text-align:center;max-width:305px;padding:13px 17px 17px;align-self:center}
+.avSurface{position:relative;isolation:isolate;min-height:0;flex:1;user-select:none}
+.avSurface canvas,.avSketch,.avAir{width:100%;height:100%;position:absolute;display:block;inset:0}
+.avSurface canvas{touch-action:none;cursor:grab;display:none;outline-offset:-5px}
+.avSurface canvas:active{cursor:grabbing}
+.avSurface.hasModel canvas{display:block}
+.avSurface.hasModel .avSketch{display:none}
+.avStage:not(:has(.hasModel)) .avSpin{display:none}
+.avSketch{overflow:hidden}
+.avSketch svg{position:absolute;inset:5%;width:90%;height:90%}
+.avSurface.isClose .avSketch svg{height:190%;width:190%;left:-45%;top:0}
+.avPedestal{position:absolute;bottom:1.8%;width:69%;height:11%;left:15.5%;border-radius:50%;box-shadow:0 3px #feedbd,0 8px #907249,0 11px #573c28,0 19px 19px #13202b70;background:radial-gradient(ellipse,#423e3a91,#82674631 44%,#fff2cb33 60%),#ccaa7a;border:1px solid #fff0c5}
+.avPedestal:after{content:"";position:absolute;inset:9% 3%;border-radius:50%;border:1px solid #f9d293}
+.avSurface.isClose .avPedestal{display:none}
+.avAir span{position:absolute;top:-40px;width:8px;height:10px;background:var(--air);border-radius:75% 15%;animation:avDrift 8s linear infinite}
+.avStage:is([data-season=winter],[data-season=summer]) .avAir span{border-radius:50%;height:6px;width:6px;box-shadow:0 0 8px var(--air)}
+@keyframes avDrift{0%{opacity:0;transform:translateX(-10px)}15%,66%{opacity:.8}100%{opacity:0;transform:translate(60px,470px) rotate(310deg)}}
+.avForm{display:flex;flex-direction:column;min-width:0;min-height:0;background:linear-gradient(130deg,#1a3039,#101f29 72%)}
+.avHeading{margin:23px 29px 12px}
+.avHeading .eyebrow{font-size:.72rem;margin-bottom:3px}
+.avHeading h3{margin:0;line-height:1.17;font-size:2rem}
+.avOptions{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#567079 transparent;flex:1;display:flex;flex-direction:column;gap:13px;justify-content:space-evenly;justify-content:safe space-evenly;padding:5px 29px 19px}
+.avOptions>*{flex:none}
+.avOptions .avNote{display:none}
+.avOptions,.avOptions button{font-size:.9rem;font-weight:530}
+.avGender{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.avGender button{justify-content:flex-start;gap:8px;min-height:47px;padding:4px 10px;border:1px solid #ffffff24;background:#ffffff0a;border-radius:15px}
+.avGender button:hover{background:#ffffff15}
+.avGender button[aria-pressed=true]{border-color:var(--gold);background:#ffd48417;color:var(--gold)}
+.avGender button svg:first-child{width:35px;height:35px;border-radius:50%;background:#f4d9a542;flex:none}
+.avGender button svg:last-child{margin-left:auto;width:15px;height:15px;stroke-width:2.9;visibility:hidden;flex:none}
+.avGender button[aria-pressed=true] svg:last-child{visibility:visible}
+.avName{display:grid;gap:7px}
+.avName input{display:block;min-height:44px;font:460 1rem/1.25 Inter,Arial,sans-serif;min-width:0;padding:8px 13px;color:white;border:var(--thin);border-radius:11px;background:#09192383;font-size:1rem;width:100%}
+.avName input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.avName input::placeholder{color:#adbec4;font-size:.88rem}
+.avHairLabel,.avHair,.avSwatch,.avSwatch>div,.avAccessories,.avFooter{display:flex;align-items:center;justify-content:space-between}
+.avHairLabel strong{font-size:.84rem;color:var(--gold);font-weight:570}
+.avHair{gap:7px;margin-top:-5px}
+.avHair button,.avAccessories button{min-width:0;flex:1;border:1px solid #ffffff23;border-radius:12px;background:#ffffff09}
+.avHair button{height:55px}
+.avHair button svg{width:100%;height:100%;padding:3px}
+.avHair button:hover,.avAccessories button:hover{background:#ffffff10}
+.avHair button[aria-pressed=true],.avAccessories button[aria-pressed=true]{background:#ffd48414;border-color:var(--gold)}
+.avSwatch{gap:5px}
+.avSwatch>span{line-height:1.23}
+.avSwatch>div{gap:4px}
+.avSwatch button{height:39px;width:39px;border-radius:50%;flex:none;position:relative}
+.avSwatch button:before{content:"";background:linear-gradient(140deg,#ffffff25,transparent 66%),var(--av-chip);inset:4px;border:1px solid #ffffff30;border-radius:50%;position:absolute;box-shadow:inset 0 -3px 5px #1e0e131f}
+.avSwatch button:hover{background:#ffffff28}
+.avSwatch button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}
+.avAccessories{gap:9px}
+.avAccessories button{gap:8px;min-height:45px;justify-content:flex-start;padding:0 12px}
+.avAccessories button b{margin-left:auto;display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid #ffffff40;flex:none}
+.avAccessories button b svg{opacity:0;width:13px;height:13px;stroke-width:3}
+.avAccessories button[aria-pressed=true]{color:var(--gold)}
+.avAccessories button[aria-pressed=true] b{background:var(--gold);color:var(--ink)}
+.avAccessories button[aria-pressed=true] b svg{opacity:1}
+.avFooter{padding:16px 29px 23px;gap:11px;border-top:1px solid #ffffff1c;background:#0e1d26}
+.avFooter .primary{flex:1;min-width:0;padding-inline:11px}
+.avFooter .neutral{min-height:50px}
+@media(max-width:784px){
+ .avGender button{gap:6px;font-size:.83rem;padding-inline:8px;min-height:44px}
+ .avGender button svg:first-child{width:30px;height:30px}
+ .avOptions{padding:5px 20px 15px}
+ .avHeading{margin:19px 20px 12px}
+ .avSwatch>div{gap:1px}
+ .avSwatch button{height:35px;width:35px}
+ .avFooter{padding:13px 20px 16px;gap:8px}
+ .avAccessories button{padding-inline:8px}
+ .avSeason{margin:14px 12px 3px}
+ .avSeason button{font-size:.74rem}
+}
+@media(max-width:680px) and (min-height:501px){
+ #modal.avatarDialog{width:min(466px,96vw);max-height:96dvh}
+ .avatarDialog .close{top:10px;right:10px}
+ .avStudio{grid-template-columns:1fr;grid-template-rows:clamp(173px,34dvh,320px) minmax(0,1fr);height:min(94dvh,880px)}
+ .avStage{display:block}
+ .avStage>.avNote{display:none}
+ .avStage:after{background:linear-gradient(0deg,#152a34d6,transparent 38%),radial-gradient(ellipse,#ffeacd88,transparent),linear-gradient(color-mix(in srgb,var(--sky) 43%,transparent),#18253070)}
+ .avSurface{position:absolute;inset:0}
+ .avPedestal{width:41%;left:29.5%;bottom:2%;height:10%}
+ .avSeason{position:absolute;flex-direction:column;top:50%;left:9px;transform:translateY(-50%);margin:0;gap:2px;padding:3px}
+ .avSeason button{flex:none;width:66px;padding:6px 1px;font-size:.72rem;gap:3px}
+ .avSeason svg{width:16px;height:16px}
+ .avControl{position:absolute;right:11px;bottom:14px;flex-direction:column}
+ .avControl button{width:40px;padding:4px}
+ .avControl button span{display:none}
+ .avHeading{margin:11px 17px 4px}
+ .avHeading h3{font-size:1.48rem}
+ .avHeading .eyebrow{display:none}
+ .avOptions{gap:10px;padding:7px 17px 14px}
+ .avOptions .avNote{display:block;padding:0;color:#c9d4da}
+ .avName{display:flex;align-items:center;gap:14px}
+ .avName span{line-height:1.2;max-width:28%}
+ .avName input{min-height:41px}
+ .avName input::placeholder{font-size:.8rem}
+ .avAccessories button{font-size:.85rem;gap:5px}
+ .avHair button{height:50px}
+ .avFooter{padding:11px 15px 13px}
+ .avFooter .primary,.avFooter .neutral{font-size:.9rem;min-height:44px;height:44px;padding-inline:12px}
+}
+@media(max-height:604px){
+ .avSeason button{min-height:34px}
+ .avSeason span{display:none}
+ .avHeading{margin-block:11px 6px}
+ .avHeading .eyebrow{display:none}
+ .avHeading h3{font-size:1.4rem}
+ .avFooter{padding-block:9px}
+ .avFooter .primary,.avFooter .neutral{font-size:.86rem;min-height:41px;height:41px}
+ .avStage>.avNote{display:none}
+ .avControl{margin-bottom:8px}
+}
+@media(max-width:680px) and (max-height:500px){
+ .avStudio{grid-template-columns:39% 61%}
+ .avAccessories button b,.avControl button span,.avFooter button svg{display:none}
+ .avControl button{width:40px;padding:4px}
+ .avSwatch,.avAccessories{flex-wrap:wrap}
+ .avOptions{padding-inline:10px}
+ .avGender button{padding-inline:5px}
+ .avGender button svg:last-child{display:none}
+}
+@media(max-width:375px){
+ .avGender button{padding-inline:6px;font-size:.81rem}
+ .avGender button svg:last-child{display:none}
+ .avOptions{padding-inline:11px}
+ .avSwatch button{width:31px;height:31px}
+ .avSwatch>div{gap:0}
+ .avAccessories button{font-size:.81rem}
+ .avFooter .neutral svg{display:none}
+ .avSeason button{width:56px}
+}
+@media(prefers-reduced-motion:reduce){.avAir{display:none}}
+
+/* Identity fields populate the simulated pass only. */
+.avIdentity{display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.15fr);gap:6px 10px}
+.avIdentity .avName{display:grid;min-width:0;gap:5px;align-content:start}
+.avIdentity .avName span{max-width:none;white-space:nowrap}
+.avIdentity .avName input,.avIdentity select{min-height:42px;padding:8px 10px}
+.avIdentity select{box-sizing:border-box;cursor:pointer;font:460 .92rem/1.25 Inter,Arial,sans-serif;min-width:0;color:#fff;border:var(--thin);border-radius:11px;width:100%;padding-right:30px;appearance:none;text-overflow:ellipsis;background:#09192383 url("data:image/svg+xml,%3Csvg width='14' height='10' viewBox='0 0 14 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m2 2 5 5 5-5' fill='none' stroke='%23f7d18c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center}
+.avIdentity select option{font:inherit;background:#12232e;color:#fff}
+.avIdentity select:focus{outline:2px solid var(--gold);outline-offset:1px}
+#avIdentityHelp{color:#c0d2dc;line-height:1.45;font-weight:440;grid-column:1/-1;font-size:.815rem}
+@media(max-width:384px),(max-width:490px) and (max-height:500px){
+ .avIdentity .avName span{font-size:.795rem}
+ .avIdentity{gap:5px 7px;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+ .avIdentity select{font-size:.85rem}
+}
+@media(max-width:340px){.avIdentity{grid-template-columns:1fr}}

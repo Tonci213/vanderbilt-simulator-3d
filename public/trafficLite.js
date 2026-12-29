@@ -1,0 +1,57 @@
+import {simulateTraffic,phaseAt} from './traffic.js';
+import {bridgeXY,angle} from './peabodyFrame.js';
+const colors=['#ede9e4','#a53840','#466997','#535867','#8d9dab','#286571','#e7aa33','#445244','#303039','#d2d7e1','#4d8b9e','#c57943','#904031'];
+const dark='#19242a',glass='#344e62',chrome='#c4ced7';
+export function liteTraffic(){
+ const model=simulateTraffic(true),decor=[];
+ for(const car of [...model.parked,...model.cars]){
+  car.size=2.6;car.auto=true;car.top=1.65;
+  if(car.occupied!==false)decor.push(car);
+ }
+ for(const [us,vs,yaw] of [[[1.59,5.45],[-22.18],0],[[-5.97,-2.3],[-5],Math.PI],[[-9.27],[-16.44,-12.95],Math.PI/2]])
+  for(const u of us)for(const v of vs){
+   const [x,z]=bridgeXY(u+.231*Math.sin(yaw),v+.231*Math.cos(yaw));
+   decor.push({auto:true,x,z,size:1,top:6.45,trafficLight:yaw===Math.PI/2,a:yaw-angle})
+  }
+ return {tick:model.tick,collect(enqueue){for(const obj of decor)enqueue(obj)}}
+}
+export function drawTraffic(o,X,Y,Z,polygon,time,dist){
+ if(o.trafficLight!==undefined){
+  const m=Math.cos(o.a),n=Math.sin(o.a);
+  if((X-o.x)*n+(Z-o.z)*m<0)return;
+  const lamp=(i,y)=>[o.x+m*i,y,o.z-n*i];
+  const l=phaseAt(time,o.trafficLight);
+  for(let i=0;i<3;i++){
+   const y=6.24-i*.42;
+   polygon([lamp(-.138,y-.14),lamp(.138,y-.14),lamp(.138,y+.14),lamp(-.138,y+.14)],['red','yellow','green'][i]===l?['#ff3722','#ffc236','#23ff8e'][i]:dark)
+  }
+  return
+ }
+ const {x,z,vx,vz,kind}=o,body=colors[o.color];
+ const p=(i,y,j)=>[x-vz*i+vx*j,y,z+vx*i+vz*j];
+ const side=(X-x)*(-vz)+(Z-z)*vx>0?1:-1,dir=(X-x)*vx+(Z-z)*vz>0?1:-1;
+ const H=kind===1?1.73:kind===2?1.55:1.46,z1=kind===2?2.045:2.25,y1=kind===1?1.07:.934;
+ const lo=kind===1?-1.78:-1.56,hi=1.38,ft=kind===1?.92:.67,bk=kind===1?-1.58:-.97;
+ const panel=(x0,y0,x1,y2,len,c)=>polygon([p(x0,y0,len),p(x1,y0,len),p(x1,y2,len),p(x0,y2,len)],c);
+ polygon([p(-1,.023,-z1),p(1,.023,-z1),p(1,.023,z1),p(-1,.023,z1)],'#2426259c');
+ polygon([p(side*.93,.3,-z1),p(side*.93,.3,z1),p(side*.93,y1,z1),p(side*.93,y1,-z1)],body);
+ panel(-.93,.3,.93,y1,z1*dir,body);
+ if(dist<68){
+  for(const i of [-1,1]){
+   const j=i*(z1-.74);
+   for(const [r,c] of [[.33,dark],[.18,chrome],[.126,'#3d4448']]){
+    if(dist>34&&r<.16)continue;
+    polygon(Array.from({length:10},(_,k)=>p(side,.34+Math.sin(k*.62832)*r,j+Math.cos(k*.62832)*r)),c)
+   }
+   panel(i*.47,y1-.23,i*.85,y1-.074,z1*dir,dir>0?'#fff7ca':o.brake?'#ff3527':'#cc3433')
+  }
+  panel(-.2,.44,.2,.59,z1*dir,'#e5ebe8')
+ }
+ if(Y>y1)polygon([p(-.93,y1,-z1),p(.93,y1,-z1),p(.93,y1,z1),p(-.93,y1,z1)],body);
+ const start=dir===1?hi:lo,end=dir===1?ft:bk;
+ polygon([p(-.86,y1,start),p(.86,y1,start),p(.805,H,end),p(-.805,H,end)],'#43607a');
+ polygon([p(side*.86,y1,lo),p(side*.86,y1,hi),p(side*.805,H,ft),p(side*.805,H,bk)],glass);
+ if(dist<62)polygon([p(side*.86,y1,0),p(side*.86,y1,-.1),p(side*.805,H,-.1),p(side*.805,H,0)],dark);
+ if(Y>H)polygon([p(-.82,H,bk),p(.82,H,bk),p(.82,H,ft),p(-.82,H,ft)],body)
+}
+

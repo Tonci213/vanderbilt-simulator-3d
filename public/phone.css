@@ -1,0 +1,189 @@
+/* In-game handset. Only the page inside the screen scrolls. */
+#modal.phonePanel{
+ --phone-gap:20px;
+ --phone-green:#96ecc9;
+ --phone-glass:linear-gradient(120deg,#cfddff1a,#a7deff0b);
+ --phone-edge:1px solid #cfedff26;
+ width:min(392px,94vw);
+ height:min(710px,93dvh);
+ max-height:94dvh;
+ padding:0;
+ overflow:hidden;
+ border:6px solid #0c101b;
+ border-radius:42px;
+ color:#f7f9ff;
+ background:#0d1c2f;
+ box-shadow:0 0 0 1px #8494a8,0 0 0 3px #304153,0 0 0 4px #afbcca52,0 30px 100px #000b;
+}
+.phonePanel .panel{
+ height:100%;padding:0;isolation:isolate;
+ background:radial-gradient(ellipse 110% 61% at 112% 0%,#3c676d82,transparent 78%),
+ radial-gradient(ellipse 94% 52% at -19% 66%,#42487973,transparent 89%),
+ radial-gradient(ellipse 95% 41% at 94% 124%,#205969ad,transparent),
+ linear-gradient(151deg,#182e48,#101b32 58%,#0f192b);
+}
+.phonePanel .panel::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse 105% 38% at 33% 17%,transparent 84%,#acc8f30b 84.4%,transparent 84.7%),
+ radial-gradient(ellipse 120% 50% at 56% 99%,transparent 76%,#c6e9ff09 76.4%,transparent 76.8%),
+ radial-gradient(circle at 17% 22%,#ffffff29 0 .7px,transparent 1.15px) 0 0/77px 103px,
+ radial-gradient(circle at 80% 53%,#fff2 0 .75px,transparent 1.2px) 0 0/127px 135px;
+}
+.phonePanel .panel::after{
+ content:"";position:absolute;bottom:9px;left:37%;width:26%;height:4px;border-radius:8px;background:#d2deec94;
+ pointer-events:none;
+}
+.phonePanel .panel>.close{
+ z-index:5;top:17px;right:14px;width:34px;height:34px;background:#0715265e;border:var(--phone-edge)
+}
+.phonePanel .panel>.close:hover{background:#456377}
+.phonePanel .close svg{width:17px;height:17px}
+.phonePanel #inside{display:flex;flex-direction:column;height:100%;padding-bottom:22px}
+.phonePanel .phoneTop{
+ position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;
+ flex:none;padding:16px 61px 12px var(--phone-gap);border-bottom:1px solid #fff1;
+}
+.phonePanel .phoneTop::before{
+ content:"";position:absolute;top:6px;left:50%;width:58px;height:6px;transform:translateX(-50%);
+ border-radius:6px;background:linear-gradient(90deg,#070f19 0 80%,#0e1c2e 90%,#070f19);box-shadow:0 1px #ffffff0f;
+}
+.phonePanel #phoneHome,.phonePanel .phoneTop strong{
+ display:flex;align-items:center;gap:7px;font-size:.89rem;letter-spacing:-.01em;font-weight:610;line-height:1.22;min-height:35px;
+ font-variant-numeric:tabular-nums;
+}
+.phonePanel #phoneHome{justify-content:flex-start;text-align:left}
+.phonePanel #phoneHome:hover{color:var(--gold)}
+.phonePanel .phoneTop svg{width:17px;height:17px}
+.phonePanel .phoneTop strong{color:var(--phone-green);font-weight:660;white-space:nowrap}
+.phonePanel .phoneBody{
+ overflow:auto;flex:1;min-height:0;padding:16px var(--phone-gap) 6px;
+ scrollbar-width:thin;scrollbar-color:#bed9ff5c transparent;overscroll-behavior:contain;
+}
+.phonePanel .phoneBody:has(.appTiles){display:flex;flex-direction:column;padding-top:17px}
+.phonePanel .phoneBody>*{flex-shrink:0}
+.phonePanel .phoneBody h3{font-size:1.95rem;line-height:1.12;font-weight:540;letter-spacing:-.035em;margin:0 0 15px}
+.phonePanel #inside h2{font-size:.76rem;line-height:1.4;letter-spacing:.105em;color:#fbd592;margin:18px 0 10px}
+.phonePanel #inside .phoneBody p{margin:0 0 15px;font-size:.97rem;line-height:1.5;color:#d8e6f5}
+.phonePanel .myCard,.phonePanel .contacts>div,.phonePanel .courseStat,.phonePanel .bill{
+ display:flex;align-items:center;gap:12px;
+}
+.phonePanel .myCard{padding:4px 0 7px;margin-bottom:11px}
+.phonePanel .myCard>div{min-width:0;flex:1}
+.phonePanel .myCard b,.phonePanel .myCard small,.phonePanel .phoneRow b,.phonePanel .phoneRow small{display:block}
+.phonePanel .myCard b{font-size:1.03rem;line-height:1.3;letter-spacing:-.015em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.phonePanel .myCard small,.phonePanel .phoneRow small{font-size:.81rem;color:#ccdbef;line-height:1.4;font-weight:450;margin-top:3px}
+.phonePanel svg.faceBadge{
+ width:54px;height:54px;border-radius:50%;overflow:hidden;flex:none;
+ background:radial-gradient(ellipse at 42% 24%,#fffce4,#ebbd87);
+ background:radial-gradient(ellipse at 42% 24%,#fff4d7,color-mix(in srgb,var(--base,#d9ab6d) 68%,white));
+ box-shadow:0 0 0 2px #e4eafb57,0 4px 12px #0618306e;
+}
+.phonePanel .myCard>span,.phonePanel .contacts span,.phonePanel .phoneRow strong{
+ display:inline-flex;align-items:center;gap:4px;flex:none;line-height:1.2;font-weight:620;font-size:.89rem;white-space:nowrap;
+}
+.phonePanel .myCard>span{color:var(--phone-green);border-radius:13px;padding:7px 10px;background:#7af0c211}
+.phonePanel .myCard>span svg,.phonePanel .contacts span svg,.phonePanel .phoneRow strong svg{width:17px;height:17px}
+.phonePanel .phoneInbox,.phonePanel .coopSwitch,.phonePanel .phoneRow,.phonePanel .courseStat{
+ width:100%;padding:13px 14px;min-height:49px;border:var(--phone-edge);background:var(--phone-glass);border-radius:16px;text-align:left;line-height:1.36;
+}
+.phonePanel .phoneInbox{gap:12px;justify-content:flex-start;font-size:.9rem;font-weight:495;background:linear-gradient(118deg,#f1bd6b21,#dbc49f0a);border-color:#ecd7a336;color:#fff0d8}
+.phonePanel .phoneInbox>svg{color:var(--gold)}
+.phonePanel .appTiles{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 5px;
+ flex:1;align-content:space-evenly;margin:16px -4px 19px;
+}
+.phonePanel .appTiles button{
+ flex-direction:column;gap:8px;padding:4px 0 0;line-height:1.24;min-width:0;
+ font-weight:540;font-size:.88rem;border-radius:16px;color:#f3f8ff;text-shadow:0 2px 4px #0004;
+}
+.phonePanel .appTiles i{
+ position:relative;isolation:isolate;width:59px;height:59px;border-radius:29%;overflow:hidden;color:#17263c;
+ background:linear-gradient(135deg,#ffffff48,transparent 66%,#16204216),var(--tile);
+ box-shadow:0 7px 13px #050d2042,inset 0 1px 1px #ffffff85,inset 0 -3px 4px #17244420;
+ transition:transform .2s ease,filter .2s ease;
+}
+.phonePanel .appTiles i::before{content:"";position:absolute;top:-38%;left:-55%;height:95%;width:156%;border-radius:50%;background:linear-gradient(155deg,#ffffff26,#ffffff10);transform:rotate(-20deg);z-index:-1}
+.phonePanel .appTiles svg{width:28px;height:28px;stroke-width:1.85;filter:drop-shadow(0 1px 0 #fff4)}
+.phonePanel .appTiles button:hover i,.phonePanel .appTiles button:focus-visible i{transform:translateY(-3px) scale(1.045);filter:brightness(1.08)}
+.phonePanel .appTiles button:active i{transform:scale(.94)}
+.phonePanel .coopSwitch{font-size:.9rem;gap:10px;justify-content:flex-start;padding:10px 13px}
+.phonePanel .coopSwitch svg{color:#d4b5ff}
+.phonePanel .coopSwitch strong{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:.8rem;font-weight:570;color:#d8e3f1}
+.phonePanel .coopSwitch strong::after{
+ content:"";width:34px;height:20px;border-radius:14px;
+ background:radial-gradient(circle at 10px 50%,white 0 6.6px,transparent 7.3px),#53667b;
+}
+.phonePanel .coopSwitch[aria-pressed=true] strong{color:var(--phone-green)}
+.phonePanel .coopSwitch[aria-pressed=true] strong::after{background:radial-gradient(circle at 24px 50%,#192d3c 0 6.6px,transparent 7.3px),var(--phone-green)}
+.phonePanel .phoneCaption{display:block;color:#ccdaf0;font-size:.84rem;line-height:1.48;margin:10px 2px 2px}
+.phonePanel .phoneRow,.phonePanel .courseStat,.phonePanel .bill{justify-content:space-between}
+.phonePanel .phoneRow{margin-bottom:8px;gap:8px;min-height:60px;padding:11px 13px}
+.phonePanel .phoneRow b{font-size:.95rem;line-height:1.23;font-weight:600}
+.phonePanel .phoneRow strong{color:var(--gold)}
+.phonePanel .phoneRow:disabled{cursor:default;background:#08162840;border-color:#ffffff10;color:#a9b8cd;transform:none}
+.phonePanel .phoneRow:disabled small{color:#9fb1c7}
+.phonePanel .phoneRow:disabled strong{color:#93a7c2}
+.phonePanel .phoneRow:disabled strong:has(svg){color:#9de4c9}
+.phonePanel :is(.phoneRow:not(:disabled),.phoneInbox,.coopSwitch):hover{background:#ffffff1e;border-color:#d7eff655}
+.phonePanel .courseStat{margin-bottom:15px;border-color:#71dbbc3d;background:linear-gradient(125deg,#4cc9aa1c,#4cc9aa0c);gap:8px}
+.phonePanel .courseStat b{font-size:.94rem;font-weight:610}
+.phonePanel .courseStat strong{color:var(--phone-green);white-space:nowrap;font-size:.91rem}
+.phonePanel #inside .phoneBody .phoneNote{color:#bcf2d5;background:#7bc9ad13;border:1px solid #85e5c132;border-radius:13px;padding:10px 12px;font-size:.88rem;margin:4px 0 11px}
+.phonePanel .contacts>div{padding:10px 2px;border-bottom:1px solid #ffffff13}
+.phonePanel .contacts .faceBadge{width:40px;height:40px}
+.phonePanel .contacts strong{font-size:.96rem;font-weight:580}
+.phonePanel .contacts span{margin-left:auto;color:#ffb5c9;font-size:.85rem}
+.phonePanel .contacts span svg{fill:#ffb5c929}
+.phonePanel #room3D{position:relative;width:100%;height:225px;background:#132438;border-radius:17px;overflow:hidden;margin-bottom:11px;border:var(--phone-edge)}
+.phonePanel #room3D svg{display:block;width:100%;height:100%}
+.phonePanel .phoneBody:has(#room3D) .phoneRow{min-height:47px;padding:7px 11px;margin-bottom:6px;border-radius:13px}
+.phonePanel .phoneBody:has(#room3D) .phoneRow small{margin-top:1px;line-height:1.25}
+.phonePanel .phoneBody:has(#room3D) h3{margin-bottom:10px}
+.phonePanel .payment{
+ display:flex;align-items:center;flex-direction:column;gap:5px;justify-content:center;min-height:140px;
+ background:radial-gradient(ellipse at 80% 10%,#78ddd52b,transparent 78%),linear-gradient(135deg,#2d5c5c,#1b3844);
+ border-radius:20px;padding:20px 12px;margin:0 0 14px;border:1px solid #87eacc38;
+}
+.phonePanel .payment b{font-size:2.4rem;font-weight:660;letter-spacing:-.035em;color:#b2f3d4}
+.phonePanel .payment span{color:#d4eeeb;font-weight:520;font-size:.9rem}
+.phonePanel .payment>svg{width:38px;height:38px;background:var(--phone-green);padding:8px;border-radius:50%;color:#1b3a38;stroke-width:2.4}
+.phonePanel .bill{padding:10px 3px;border-bottom:1px solid #ffffff19;font-size:.89rem;line-height:1.4;gap:10px;color:#d7e6f4}
+.phonePanel .bill b{font-size:.91rem;font-variant-numeric:tabular-nums;color:#f9dda0;white-space:nowrap}
+.phonePanel .bill+.wide{margin-top:17px}
+.phonePanel button.wide{font-size:.93rem;border-radius:14px;height:auto;min-height:46px;line-height:1.25;padding:10px 14px;margin-top:5px}
+.phonePanel button.wide+.wide{margin-top:9px}
+.phonePanel button.littleLink{font-size:.875rem;margin:5px 0 0;padding:9px 0;line-height:1.35}
+.phonePanel .littleLink:hover{text-decoration:underline}
+@media(max-height:740px),(max-width:370px){
+ #modal.phonePanel{--phone-gap:16px}
+ .phonePanel .phoneBody,.phonePanel .phoneBody:has(.appTiles){padding-top:12px}
+ .phonePanel .myCard{margin-bottom:5px}
+ .phonePanel .appTiles{gap:10px 3px;margin-block:11px 15px}
+ .phonePanel .appTiles i{width:51px;height:51px}
+ .phonePanel .appTiles button{gap:6px}
+ .phonePanel .phoneInbox{padding:9px 11px;min-height:42px;font-size:.875rem}
+ .phonePanel svg.faceBadge{width:46px;height:46px}
+ .phonePanel #room3D{height:clamp(164px,29dvh,220px)}
+}
+@media(max-height:620px){
+ .phonePanel .appTiles i{width:44px;height:44px}
+ .phonePanel .appTiles svg{width:24px;height:24px}
+ .phonePanel .appTiles{gap:6px 2px;margin-block:8px 10px}
+ .phonePanel .appTiles button{gap:4px}
+ .phonePanel .coopSwitch{min-height:42px;padding-block:8px}
+ .phonePanel .phoneTop{padding-top:11px;padding-bottom:8px}
+ .phonePanel .panel>.close{top:11px}
+ .phonePanel .myCard svg.faceBadge{width:40px;height:40px}
+}
+@media(max-width:345px){
+ #modal.phonePanel{--phone-gap:12px}
+ .phonePanel .phoneTop{gap:4px;padding-right:53px}
+ .phonePanel #phoneHome{font-size:.83rem}
+ .phonePanel .phoneTop strong{font-size:.83rem;gap:4px}
+ .phonePanel .panel>.close{right:10px}
+ .phonePanel .myCard{gap:9px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .phonePanel .phoneBody{animation:sf-screen-in .18s ease-out both}
+ @keyframes sf-screen-in{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
