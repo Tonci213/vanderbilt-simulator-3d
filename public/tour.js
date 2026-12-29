@@ -1,4 +1,5 @@
-import {renderStory} from './placeStory.js';
+import {photoAt} from './photoAtlas.js';
+import {renderStory,storyFor} from './placeStory.js';
 import {tourText,showTourSheet} from './tourDetails.js';
 import {stops,viewFor,same} from './tourRoute.js';
 import {icon} from './icons.js';
@@ -44,7 +45,7 @@ const labels={
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const external=(url,text,cl='')=>'<a target="_blank" rel="noopener noreferrer" href="'+escape(url)+'" class="'+cl+'">'+text+icon('out')+'</a>';
 const two=n=>String(n).padStart(2,'0');
-const photo=(p,credit=media[p.i][0])=>credit.path?'<img loading="lazy" alt="'+escape(credit.title)+'" src="'+credit.path+'">':'<span class="mapThumb">'+icon(p.i===14?'bike':'map')+'</span>';
+const photo=(p,credit=photoAt(p)||media[p.i][0])=>credit.path?'<img loading="lazy" referrerpolicy="no-referrer" alt="'+escape(credit.title)+'" src="'+credit.path+'">':'<span class="mapThumb">'+icon(p.i===14?'bike':'map')+'</span>';
 const featured=new Map([['statue',0],['admissions',1],['benson',7],['science',15],['bookstore',20],['studio',21],['westrow',23]]);
 const focal=lots.filter(p=>featured.has(p.feature));
 export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages,show,close,languageMenu,buildings,begin,state,clear,onExit,home,modal}){
@@ -188,7 +189,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
   previous='';if(isOn())renderStop()
  }
  function renderCompare(){
-  const p=stops[index],file=media[p.i][0];
+  const p=stops[index],file=photoAt(p)||media[p.i][0];
   const button=$('#comparePhoto'),panel=$('#comparePanel');
   button.hidden=!file.path;
   s.compare=!!file.path&&compare;
@@ -204,6 +205,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
   $('#stopName').textContent=p.name;
   $('#stopCount').textContent=atGate?'West End Avenue  ·  23rd Avenue N':'Vanderbilt University  ·  '+two(index+1)+' / 25';
   $('#tourCaption').innerHTML=renderStory(p,lang());
+  if(!inStory())narrator?.bindFull?.(voiceKey(p),$('#tourCaption'),null,storyFor(p,lang()).paragraphs);
   $('#showMedia').innerHTML=photo(p);
   $('#tourProgress').style.width=atGate?'0%':(index+1)*4+'%';
   tag($('#stopBack'),L('prev')+' · '+stops[(index+24)%25].name);

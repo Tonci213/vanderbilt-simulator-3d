@@ -1,6 +1,6 @@
 // The same metre-by-metre path as the two shuttles, including the first
 // pickup, the detour beneath the bridge, and the return to the Old Gym gate.
-import {drawTerrain} from './map.js';
+import {drawTerrain,clipMini,miniRim} from './map.js';
 const {hypot,ceil,min,max,round,PI}=Math;
 const charts=new WeakMap(), panels=new WeakMap(), cards=new WeakMap();
 const ink='#0d222e',gold='#ffda85',mint='#82f1ce',blue='#158aff',paper='#fffaf2';
@@ -45,7 +45,15 @@ function viewport(w,h,pts,wide){
  let lo=Infinity,hi=-Infinity,top=Infinity,bottom=-Infinity;
  for(const [x,z] of pts){lo=min(lo,x);hi=max(hi,x);top=min(top,z);bottom=max(bottom,z)}
  const x=(lo+hi)/2,y=(top+bottom)/2;
- const k=min(w/(wide?1460:126),w*.72/max(1,hi-lo),h*(wide?.87:.63)/max(1,bottom-top));
+ // A rectangular fit loses diagonal and curved legs in a circular aperture.
+ // Use every sample, leaving space for numbered stops, compass and scale.
+ let k;
+ if(wide)k=min(w/1460,w*.72/max(1,hi-lo),h*.87/max(1,bottom-top));
+ else{
+  let radius=24;
+  for(const [a,b] of pts)radius=max(radius,hypot(a-x,b-y));
+  k=min(w,h)*.308/radius
+ }
  return {w,h,k,x,y,big:true,X:v=>w*.5+(v-x)*k,Y:v=>h*.5+(v-y)*k}
 }
 function keyPin(c,x,y,label,u,fill){
@@ -61,8 +69,11 @@ function campusTag(c,x,y,label,u){
 export function drawTourRoute(canvas,s,drive,lang=0,wide=false){
  const {width:w,height:h}=canvas,c=canvas.getContext('2d');
  const {legs,all}=chart(drive),{start,end,progress,line}=legState(drive),pts=legs[start];
- const v=viewport(w,h,wide?all:pts,wide),{X,Y,k}=v,u=min(w/(wide?1000:720),h/(wide?810:322));
- c.save();drawTerrain(c,canvas,v);c.lineJoin=c.lineCap='round';
+ const v=viewport(w,h,wide?all:pts,wide),{X,Y,k}=v;
+ const u=wide?min(w/1000,h/810):min(w,h)/436;
+ c.save();
+ if(!wide)clipMini(c,w,h);
+ drawTerrain(c,canvas,v);c.lineJoin=c.lineCap='round';
  c.fillStyle=wide?'#0d202b75':'#0f28363f';c.fillRect(0,0,w,h);
  const a=pts[0],b=pts.at(-1),ax=X(a[0]),ay=Y(a[1]),bx=X(b[0]),by=Y(b[1]);
  if(wide){
@@ -87,7 +98,7 @@ export function drawTourRoute(canvas,s,drive,lang=0,wide=false){
   c.save();c.translate(X(x),Y(z));c.rotate(line.angle(d,1));
   c.scale(u,u);c.strokeStyle=ink;c.lineWidth=4;c.beginPath();c.moveTo(-8,5);c.lineTo(0,-4);c.lineTo(8,5);c.stroke();c.restore()
  }
- const far=hypot(ax-bx,ay-by),spread=wide&&far<74*u;
+ const far=hypot(ax-bx,ay-by),spread=far<74*u;
  const dx=spread?(68*u-far)/2*(bx-ax)/(far||1):0,dy=spread?(68*u-far)/2*(by-ay)/(far||1):0;
  if(spread)trace(c,[[ax-dx,ay-dy],[bx+dx,by+dy]],q=>q,q=>q,3*u,paper);
  keyPin(c,ax-dx,ay-dy,nn(start),u,mint);keyPin(c,bx+dx,by+dy,nn(end),u,gold);
@@ -103,10 +114,19 @@ export function drawTourRoute(canvas,s,drive,lang=0,wide=false){
   const rad=drive.moving?(da<db?line.angle(0,2):line.angle(line.length,2)):line.angle(0,2);
   dot(c,px+Math.sin(rad)*37*u,py-Math.cos(rad)*37*u,9*u,blue,paper,3*u)
  }
- dot(c,41*u,43*u,26*u,'#071c26db','#f2f7ee99',2*u);type(c,41*u,43*u,'N',25*u);
- const m=[500,200,100,50,25,10,5,2].find(i=>i*k<135*u)||1,len=m*k;
- c.fillStyle='#071c26e0';c.fillRect(0,h-48*u,len+45*u,48*u);
- type(c,23*u+len/2,h-29*u,m+' m',21*u);c.fillStyle=paper;c.fillRect(22*u,h-14*u,len,4*u);
+ const m=[500,200,100,50,25,10,5,2].find(i=>i*k<(wide?135:100)*u)||1,len=m*k;
+ if(wide){
+  dot(c,41*u,43*u,26*u,'#071c26db','#f2f7ee99',2*u);type(c,41*u,43*u,'N',25*u);
+  c.fillStyle='#071c26e0';c.fillRect(0,h-48*u,len+45*u,48*u);
+  type(c,23*u+len/2,h-29*u,m+' m',21*u);c.fillStyle=paper;c.fillRect(22*u,h-14*u,len,4*u)
+ }else{
+  miniRim(c,w,h,progress);
+  c.translate(w/2,h/2);c.scale(u,u);
+  dot(c,0,-188,19,'#081e2bf0','#fbf1c38f',1.8);type(c,0,-187,'N',24);
+  c.beginPath();c.roundRect(-55,166,110,36,18);c.fillStyle='#081e2be8';c.fill();
+  type(c,0,180,m+' m',21);
+  c.fillStyle=paper;c.fillRect(-len/u/2,193,len/u,3)
+ }
  c.restore()
 }
 // Standalone canvas composition for capture. The interactive view below
@@ -115,16 +135,18 @@ export function drawTourCard(canvas,s,drive,lang=0){
  const {width:w,height:h}=canvas,c=canvas.getContext('2d'),u=w/720;
  const {start,end,left,fraction}=legState(drive);
  let surface=cards.get(canvas);
- if(!surface){surface=document.createElement('canvas');surface.width=w;surface.height=round(322*u);cards.set(canvas,surface)}
+ if(!surface){surface=document.createElement('canvas');surface.width=surface.height=480;cards.set(canvas,surface)}
  drawTourRoute(surface,s,drive,lang);
- c.save();c.scale(u,h/598);c.fillStyle=ink;c.fillRect(0,0,720,598);
- type(c,34,46,translate(lang,'TOUR ROUTE','RUTE TUR','RUTA DEL TOUR'),31,mint,'left');
- type(c,686,46,left+' m',30,paper,'right');
- c.drawImage(surface,0,88,720,322);
- c.fillStyle='#38515b';c.fillRect(0,406,720,7);c.fillStyle=mint;c.fillRect(0,406,720*fraction,7);
- for(const [i,at,color] of [[start,462,mint],[end,546,gold]]){
-  keyPin(c,57,at,nn(i),.87,color);
-  type(c,105,at,title(drive.stops[i],lang),33,color,'left',585)
+ c.clearRect(0,0,w,h);c.save();c.scale(u,h/598);
+ c.drawImage(surface,12,4,396,396);
+ const pill=(x,y,w,h)=>{c.beginPath();c.roundRect(x,y,w,h,h/2);c.fillStyle='#10232cd9';c.fill();c.lineWidth=2;c.strokeStyle='#edfff460';c.stroke()};
+ pill(380,305,330,78);
+ type(c,406,344,translate(lang,'ROUTE','RUTE','RUTA'),30,mint,'left');
+ type(c,682,344,left+' m',31,paper,'right');
+ c.fillStyle='#38515b';c.fillRect(413,366,264,5);c.fillStyle=mint;c.fillRect(413,366,264*fraction,5);
+ for(const [i,at,color] of [[start,449,mint],[end,548,gold]]){
+  pill(9,at-41,702,82);keyPin(c,57,at,nn(i),.87,color);
+  type(c,105,at,title(drive.stops[i],lang),33,color,'left',582)
  }
  c.restore()
 }
@@ -132,7 +154,7 @@ function createPanel(root,drive){
  const card=document.createElement('aside');
  card.className='tourNavigator';
  card.innerHTML='<button type="button" class="tourNavToggle" aria-expanded="false" aria-controls="tripIndex"><span></span><b></b><i aria-hidden="true"></i></button>'+
-  '<canvas aria-hidden="true" width="720" height="322"></canvas>'+
+  '<canvas aria-hidden="true" width="480" height="480"></canvas>'+
   '<div class="tourNavProgress"><i></i></div>'+
   '<div class="tourNavStops" aria-live="polite">'+
   [0,1].map(()=>'<div><b></b><p><small></small><span></span></p></div>').join('')+
@@ -147,9 +169,10 @@ function createPanel(root,drive){
   card.classList.toggle('chartOpen',state.wide);
   state.list.hidden=!state.wide;
   state.button.setAttribute('aria-expanded',String(state.wide));
-  state.map.width=state.wide?1200:720;state.map.height=state.wide?1000:322;
+  state.map.width=state.wide?1200:480;state.map.height=state.wide?1000:480;
   state.key='';state.render?.()
  };
+ state.map.onclick=()=>{if(!state.wide)state.button.click()};
  state.items=drive.stops.map(()=>{
   const li=document.createElement('li');li.innerHTML='<b></b><span></span>';state.list.append(li);return li
  });
@@ -169,8 +192,9 @@ export function updateTourMap(root,drive,s,lang=0,name=stop=>title(stop,lang)){
   const tr=(...words)=>words[lang]||words[0];
   panel.key=key;panel.render=()=>updateTourMap(root,drive,s,lang,name);
   card.setAttribute('aria-label',tr('Live tour route','Rute tur langsung','Recorrido en vivo'));
-  section.textContent=wide?tr('Close route','Tutup rute','Cerrar ruta'):tr('View all stops','Lihat semua titik','Ver paradas');
-  button.title=section.textContent;
+  section.textContent=wide?tr('Close route','Tutup rute','Cerrar ruta'):tr('Route','Rute','Ruta');
+  button.title=wide?section.textContent:tr('View all stops','Lihat semua titik','Ver paradas');
+  button.setAttribute('aria-label',button.title);
   list.setAttribute('aria-label',tr('Stops in order','Urutan pemberhentian','Orden de paradas'));
   const from=drive.moving?tr('From','Dari','Desde'):tr('Here','Di sini','Aquí');
   const to=end===0?tr('Return','Kembali','Regreso'):tr('Next','Berikutnya','Siguiente');

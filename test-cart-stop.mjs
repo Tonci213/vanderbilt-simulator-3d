@@ -49,7 +49,7 @@ stop.update(false);stop.update(true);assert(!!s.gateCart);
 stop.update(false);assert(!s.gateCart&&pin.hidden);assert.equal(obstacles.length,count);
 let html='',running=false,started=0,auto=[];
 globalThis.requestAnimationFrame=f=>f();
-const welcome=createWelcome({s,rideCampus:kind=>auto.push(kind),life:{active:false},family:{html:()=>'',bind(){},commit(){}},show:h=>html=h,save(){},close(){},tr:t=>t,get:(_,v)=>v,running:()=>running,begin:()=>running=true,cart:()=>started++});
+const welcome=createWelcome({s,rideCampus:kind=>auto.push(kind),life:{active:false,entry:()=>({pitch:'First year',content:'Mission 1',caption:'Meet Maya'}),play(){},welcome(){}},family:{html:()=>'',bind(){},commit(){}},show:h=>html=h,save(){},close(){},tr:t=>t,get:(_,v)=>v,running:()=>running,begin:()=>running=true,cart:()=>started++});
 welcome.intro();assert.doesNotMatch(html,/Vandy Cart|Bus Tour|rideCart24|rideBus24/);
 await el('begin21').onclick();assert(running);assert.deepEqual(auto,[]);
 welcome.plan();assert(html.includes('autoCart21'));el('autoCart21').onclick();el('autoBus21').onclick();

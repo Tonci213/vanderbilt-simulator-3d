@@ -1,3 +1,4 @@
+import {chatState} from './whisper.ts';
 // Short-lived game presence. The roster contains only temporary session
 // IDs and optional display names. Positions are reserved for nearby peers.
 import {floors} from '../public/floorCatalog.js';
@@ -57,5 +58,6 @@ export async function presence(req:Request,db?:D1Database){
  const me=result.results[0] as {sid:string,waved:number}|undefined;if(!me)return json({error:join?'full':'retry'},join?429:409);
  type Peer={sid:string,nickname:string,px:number,pz:number,heading:number,beneath:number,waved:number};
  const peers=(near.results as Peer[]).map(p=>({sid:p.sid,nickname:p.nickname,x:p.px/2,z:p.pz/2,yaw:p.heading/8,below:!!p.beneath,wave:now-p.waved<3500&&Math.hypot(x-p.px,z-p.pz)<=17&&!!p.beneath===d.below}));
- return json({ticket,sid:me.sid,peers,roster:all.results,wave:now-Number(me.waved)<3500})
+ const chat=await chatState(db,me.sid);
+ return json({ticket,sid:me.sid,chat,peers,roster:all.results,wave:now-Number(me.waved)<3500})
 }

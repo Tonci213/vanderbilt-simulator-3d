@@ -47,12 +47,51 @@ function lineStop(x,z,vx,vz,t,half,speed){
  if(signal==='green'||d<-.14||signal==='yellow'&&d<speed*speed/10)return Infinity;
  return max(0,d)
 }
+// A requested pedestrian crossing reserves all intersecting lanes. A vehicle
+// already over the stripes clears them first. The player waits at the curb.
+let reserved=null;
+export function reserveCrosswalk(zone){reserved=zone}
+function passAt(p,zone,half=p.half??2.36){
+ const x=p.x-zone.x,z=p.z-zone.z;
+ if(abs(x)>zone.length+42||abs(z)>zone.length+42)return;
+ const vx=p.vx??sin(p.yaw),vz=p.vz??-cos(p.yaw);
+ const u=x*zone.ux+z*zone.uz,v=z*zone.ux-x*zone.uz;
+ const along=vx*zone.ux+vz*zone.uz,across=vz*zone.ux-vx*zone.uz;
+ const width=p.width??.99;
+ const sideReach=half*abs(across)+width*abs(along)+1.45;
+ const endReach=half*abs(along)+width*abs(across);
+ if(abs(v)<sideReach-.02&&u>-endReach&&u<zone.length+endReach)return {occupied:true,side:v};
+ if(abs(across)<.24||v*across>=0)return;
+ const at=u-v/across*along;
+ if(at<-.6||at>zone.length+.6)return;
+ return {distance:(abs(v)-sideReach)/abs(across),side:v}
+}
+export function crosswalkTraffic(zone){
+ const result={blocked:false,waiting:0,left:'clear',right:'clear'};
+ if(!active)return result;
+ for(const p of [...active.cars,...active.buses]){
+  const hit=passAt(p,zone);
+  if(!hit||hit.distance>30)continue;
+  const side=hit.side<0?'left':'right';
+  if(hit.occupied||p.speed>.35&&hit.distance<max(7,p.speed*2.3)){
+   result.blocked=true;result[side]='moving'
+  }else if(p.speed<=.35&&hit.distance<8){
+   result.waiting++;
+   if(result[side]==='clear')result[side]='stopped'
+  }
+ }
+ return result
+}
 function detect(c,state,walkers,vehicles,half=2.35){
  const {x,z,vx,vz,speed}=c;
  let remaining=lineStop(x,z,vx,vz,state.time,half+.34,speed);
  let reason=Number.isFinite(remaining)?'red':null;
  function limit(d,kind){
    if(d<remaining){remaining=max(0,d);reason=kind}
+ }
+ if(reserved){
+   const hit=passAt(c,reserved,half);
+   if(hit&&!hit.occupied&&hit.distance<=38)limit(hit.distance-1.15,'walker');
  }
  for(const p of walkers){
    if(p===c||abs(p.x-x)>35||abs(p.z-z)>35||p.y>1.7||floorOf(p)>1)continue;

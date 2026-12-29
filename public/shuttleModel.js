@@ -3,6 +3,7 @@
 // Photo references: news.vanderbilt.edu/files/Vandyride-front-shot-600x469.png
 // and vumc-reporter.s3.amazonaws.com/uploads/purple-route-1-tease.jpg.
 import * as T from './three.module.min.js';
+import {chairs} from './shuttleBoard.js';
 import {student} from './studentModel.js';
 
 const halfPI=Math.PI/2;
@@ -157,7 +158,6 @@ export function makeStop(name){
   finish();return g;
 }
 
-const chairs=[[.392,.19],[-.895,1.245],[.895,2.30]];
 // Eye points are in front of the avatar mesh. Sight lines cross the centres
 // of the front windshield and two separate, unobstructed window bays.
 export const seatViews=[
@@ -183,11 +183,21 @@ function person(variant,avatar,driver=false) {
   }
   rig.pose(.1,{season:'fall'},null,0);
   root.userData.pose=rig.pose;
+  root.userData.lower=t=>{
+    torso.position.z=(root.userData.hasPack?-.115:0)*t;
+    torso.rotation.x=.045*t-.2*Math.sin(t*Math.PI);
+    for(const limb of sides){
+      limb.thigh.rotation.x=1.458*t;
+      limb.calf.rotation.x=-1.50*t;
+      limb.shoulder.rotation.x=.265*t;
+      limb.arm.rotation.x=.26+.74*t
+    }
+  };
   return root;
 }
 // Reuse the rig on seat changes, and dispose only its private geometry and
 // bone texture on alighting. studentModel owns the shared clothing material.
-export function setPassenger(bus,seatIndex,avatar,climate) {
+export function setPassenger(bus,seatIndex,avatar,climate,pose) {
   const state=bus.userData;
   const key=avatar&&JSON.stringify(avatar);
   if(state.passenger&&(!avatar||key!==state.profile)){
@@ -203,7 +213,9 @@ export function setPassenger(bus,seatIndex,avatar,climate) {
     state.profile=key;bus.add(state.passenger);
   }
   const [x,z]=chairs[seatIndex]||chairs[0];
-  state.passenger.position.set(x,1.246,z);
+  const sit=pose?.sit??1;
+  state.passenger.position.set(pose?.x??x,1.246+.383*(1-sit),pose?.z??z);
+  state.passenger.userData.lower(sit);
   state.passenger.userData.pose(.2,climate||{season:'fall'},null,0);
 }
 function seated(bus,variant,x,y,z,driver=false) {
@@ -335,10 +347,10 @@ function cabin({box,mark,post},vu){
     box(ink,x-.118,y+.087,-1.6,.021,.184,1);
   }
   for(const z of [-2.073,-1.128])post(chrome,.646,1.521,z,.026,1.686);
-  post(amber,.646,1.42,-1.128,.034,.745);
-  box(ink,.846,1.189,-1.128,.421,.047,.061);
-  box('#101418',1.035,1.31,-1.128,.1,.295,.191);
-  for(let i=0;i<3;i++)box(chrome,1.089,1.273,-1.165+i*.031,.008,.052+.014*i,.008);
+  post(amber,.646,1.42,-2.073,.034,.745);
+  box(ink,.846,1.189,-2.023,.421,.047,.061);
+  box('#101418',1.035,1.31,-1.99,.1,.295,.191);
+  for(let i=0;i<3;i++)box(chrome,1.089,1.273,-2.021+i*.031,.008,.052+.014*i,.008);
 }
 
 function front({box,post,mark,put},vu){
@@ -520,7 +532,7 @@ export function makeShuttle(kind='vandy') {
   bus.userData.openDoor=entryDoors(bus);
   const status={red:0xff535b,yellow:0xffc339,blue:0x54b6ff,green:0x43fbaa};
   const lamp=new T.Mesh(cube,new T.MeshBasicMaterial({color:status.yellow}));
-  lamp.position.set(1.088,1.395,-1.128);
+  lamp.position.set(1.088,1.395,-1.99);
   lamp.scale.set(.009,.039,.131);
   bus.add(lamp);
   bus.userData.light=color=>lamp.material.color.setHex(status[color]??status.yellow);
@@ -698,8 +710,8 @@ export function paintShuttleTrim(b,project,g,eye,local){
         path([[x,y,-2.07],[x,y,-1.13],[x-.233,y,-1.13],[x-.233,y,-2.07]],frame);
         path([[x,y,-2.07],[x,y,-1.13],[x,y-.033,-1.13],[x,y-.033,-2.07]],amber)
       }
-      panel(-1.293,1.122,.143,.318,ink);
-      panel(-1.28,1.369,.118,.059,({green:'#39fb85',red:'#fa523d',blue:'#3184ff'})[b.light]||'#ffdf2e')
+      panel(-2.058,1.122,.143,.318,ink);
+      panel(-2.045,1.369,.118,.059,({green:'#39fb85',red:'#fa523d',blue:'#3184ff'})[b.light]||'#ffdf2e')
     }
   }
   if(Z<-3.208){

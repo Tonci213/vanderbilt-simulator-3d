@@ -156,50 +156,106 @@ export function customHall(b,p,box,post,node){
  }
 
  if(id==='ingram'){
-  // Limestone-trimmed collegiate Gothic lawn elevation with an octagonal
-  // lantern, deep paired tracery, and a second clock tower behind the ridge.
+  // Lawn side, looking towards West End. The clock behind the lantern in
+  // visits/04.jpg belongs to Kirkland, which is modelled on its own lot.
+  // Reference: HASTINGS / Vanderbilt-University-E.-Bronson-Ingram_04-1.jpg
+  // https://www.dmsas.com/project/e-bronson-ingram-college/
   const front=volume(9.9,d-6.2,2);
-  N(roof,slate,0,10,front-8.5,w+.36,5.6,17.4);
-  N(roof,slate,0,10,-f+8,w+.36,4.8,16.5);
+  const graphite=0x373e45, sandstone=0xd7c8b1;
+  // One steep roof across the actual depth of this wing, instead of a
+  // pair of compressed parallel ridges. The arcade side steps up a storey.
+  N(roof,graphite,-20.24,10,front*.5-f*.5,32.89,5.45,front+f+.65);
+  masonry(16.2,front*.5-f*.5,40.4,2.58,front+f,9.88);
+  N(roof,slate,16.2,12.46,front*.5-f*.5,40.89,5.86,front+f+.65);
   for(let y of [1.04,5.97,9.45])B(stone,0,y,front+.07,w,.22,.34);
-  for(let i=0;i<13;i++){
-   const x=(i-6)*5.42;
-   if(Math.abs(x+15)<5||Math.abs(x+28)<5||Math.abs(x)<2)continue;
-   pointed(x,1.46,front,2.82,4.13);
-   window(x,6.72,front,1.72,2.02);
-   if(i%3!==1){
-    B(slate,x,11.38,front-1.64,2.65,2.52,3.1);
-    window(x,10.49,front-.075,1.69,1.86);
-    gable(x,12.63,front,2.82,1.65,3.82);
+  B(cream,16.2,12.39,front+.15,40.4,.28,.91);
+  // Deep canted bay, limestone chequerwork and the gable west of the lantern.
+  const oriel=-27.8;
+  masonry(oriel,front-2.1,8.6,12.31,7.28);
+  const oz=front+1.6;
+  gable(oriel,12.31,oz,8.6,4.24,22);
+  for(let i of [-1,0,1])window(oriel+i*2.31,9.51,oz,1.12,2.43,1,3);
+  B(cream,oriel,12.38,oz+.13,8.47,.19,.49);
+  for(const s of signs)for(let j=0;j<4;j++){
+   B(stone,oriel+s*(2.9-j*.54),13.04+j*.54,oz+.08,.58,.18,.32);
+  }
+  window(oriel,13.22,oz,1.07,1.59,1,2);
+  B(stone,oriel,5.14,oz+1.3,5.6,7.45,2.77);
+  window(oriel,2.15,oz+2.68,4.52,5.41,4,5,cream);
+  for(let j of [-1,0,1])B(stone,oriel+j*1.13,4.88,oz+2.94,.14,5.53,.33);
+  for(let y of [1.33,2.05,7.67,8.92])B(cream,oriel,y,oz+1.41,5.92,.24,3.21);
+  for(const s of signs){
+   for(let j=0;j<11;j++)B(sandstone,oriel+s*2.85,1.83+j*.657,oz+2.55,j%2?.28:.63,.35,.58);
+   B(shadow,oriel+s*2.11,8.26,oz+2.75,.18,.84,.18);
+  }
+  // Lower wing has two paired lancets and three slate dormers per bay.
+  for(const mid of [-34.13,-21.08,-7.51]){
+   const pair=mid===-7.51;
+   for(const sign of pair?signs:[0]){
+    const x=mid+sign*1.51;
+    pointed(x,2.31,front,2.24,4.38);
+    for(const t of signs)line(stone,x+t*1.13,5.47,x,4.39,front+.24,.098,.29);
+   }
+   for(const t of pair?[-1,0,1]:[0]){
+    const x=mid+t*2.3;
+    B(graphite,x,11.15,front-2.87,2.02,2.44,5.78);
+    window(x,10.15,front+.06,1.31,2.08,2,3,bronze);
+    gable(x,12.35,front+.12,2.06,1.06,8);
+    N(triangle,slate,x,12.35,front+.17,1.96,1.03,1);
    }
   }
-  for(const x of [-28,14,29]){
-   masonry(x,front-.2,8.4,13.1,3.5);
-   const z=front+1.56;
-   gable(x,13.1,z,8.42,4.22,9);
-   for(let s of [-1,0,1])window(x+s*2.3,10.01,z,1.12,2.6,1,3);
-   window(x,14,z,.81,1.26,1,2);
-   B(stone,x,5.02,z+.7,5.65,7.93,1.66);
-   window(x,1.81,z+1.55,4.54,6.04,4,4,cream);
-   for(let j of [-1,0,1])B(stone,x+j*1.13,4.88,z+1.78,.14,6.24,.2);
-   B(cream,x,9.01,z+.82,6,.31,1.96);
+  // Recessed cloister facing the lawn. The arched openings lie between
+  // actual piers, with the stone tracery in front of the recessed sash.
+  const aisle=f-1.17;
+  for(let i=0;i<6;i++){
+   const x=6+i*4.2;
+   window(x,.62,front,3.53,3.76,3,4,bronze);
+   B(stone,x,5.09,aisle-1.96,4.22,.24,5.04);
+   B(red,x,5.42,aisle,4.22,.91,.89);
+   for(const t of signs){
+    const spring=x+t*1.91;
+    B(stone,spring,2.44,aisle,.39,4.88,1.49);
+    for(const y of [.39,3.05,4.92])B(cream,spring,y,aisle,.52,.23,1.78);
+    line(cream,spring,3.11,x+t*1.3,4.21,aisle+.68,.29,.72);
+    line(cream,x+t*1.3,4.21,x,4.94,aisle+.68,.29,.72);
+    line(stone,x+t*1.9,2.96,x,4.45,aisle+.56,.12,.29);
+    line(stone,x+t*1.64,3.42,x+t*1.64,4.99,aisle+.51,.13,.35);
+    B(stone,spring,7.41,front+.12,.24,3.17,.66);
+   }
+   for(let y of [5.04,5.89])B(cream,x,y,aisle+.28,4.25,.18,1.27);
+   B(shadow,x,4.31,aisle-1.91,.21,.55,.26);
+   window(x,6.54,front,2.13,2.42,2,3);
+   if(i%2===0){
+    masonry(x,front-1.57,3.57,3.39,5.78,9.09);
+    gable(x,12.45,front+1.38,3.61,1.95,10.25);
+    pointed(x,9.97,front+1.35,1.42,2.15,1);
+   }else window(x,9.99,front,2.13,1.89);
   }
-  for(let x of [-24,-8,21]){
-   masonry(x,front-5,1.5,4.61,1.75,11.8);
-   B(stone,x,16.35,front-5,1.78,.31,2);
+  // Projecting gateway and secondary stone arch.
+  for(const x of [0,31.16]){
+   const z=f-.67;
+   masonry(x,z-3.01,7.66,13.85,6.02);
+   gable(x,13.85,z+.05,7.69,4.49,23);
+   for(const y of [5.64,9.61,13.82])B(cream,x,y,z+.24,7.78,.26,.75);
+   for(const s of signs){
+    B(stone,x+2.6*s,2.84,z+.09,.55,5.6,.89);
+    for(let j=0;j<8;j++)B(sandstone,x+s*2.94,.58+j*.64,z+.31,j%2?.47:.23,.36,.41);
+    for(const y of [6.29,10.14])window(x+s*1.46,y,z,1.94,2.69,2,3);
+    line(cream,x+2.55*s,3.3,x,5.76,z+.41,.35,.71);
+   }
+   window(x,14.61,z,.81,1.17,1,2);
+   pointed(x,.14,z,4.61,5.46);
+   if(!x)entry(0,z+.33,2,1.46,.08,3.44,bronze);
   }
-  pointed(0,.28,front,4.4,6.56);entry(0,front+.33,2,1.43,.09,3.59,bronze);
-  for(let i=0;i<2;i++)window((i-.5)*1.93,7,front,1.36,1.83);
-  // Keep both towers round or square after the shallow lawn facade is
-  // fitted to the mapped footprint. The clock is set on the ridge behind.
-  function towerFrame(x,z,fn){
-    local(x,z,0,()=>{
-      parent.scale.set(w/cores.ingram.w,1,d/cores.ingram.d);
-      fn()
-    })
+  for(const x of [-22,-5,10,23,34]){
+   const y=x<0?15.9:18.89;
+   masonry(x,-2,1.29,4.63,3.99,y-3.39);
+   for(const h of [y+.54,y+1.21])B(stone,x,h,-2,1.55,.21,4.62);
   }
-  towerFrame(-15,7.8,()=>{
-  const tx=0,tz=0,rad=4.17;
+  // Restore the true octagonal section, independent of foreground depth.
+  local(-15,7.44,0,()=>{
+   parent.scale.set(w/cores.ingram.w,1,d/cores.ingram.d);
+   const tx=0,tz=0,rad=4.17;
   for(const [y,h,r,color] of [[10.8,21.6,rad,red],[.51,1,4.46,stone],[7.92,.27,4.37,cream],[18.76,.27,4.31,cream],[22,.45,4.39,stone],[24.77,5.18,4.11,shadow],[27.54,.32,4.35,cream]]){
    post(parent,color,tx,y,tz,r,h).rotation.y=PI/8;
   }
@@ -210,33 +266,26 @@ export function customHall(b,p,box,post,node){
     window(0,1.72,.05,2.24,5.35,2,6);
     pointed(0,8.45,.05,2.29,9.67);
     for(const y of [10.78,13.19])B(stone,0,y,.32,2.42,.36,.28);
+    for(const t of signs){
+     B(sandstone,t*1.31,13.14,.19,.277,10.49,.34);
+     B(stone,t*1.59,9.73,.11,.28,17.99,.34);
+     for(let j=0;j<9;j++)B(stone,t*1.28,2.04+j*.6,.19,.37,.28,.29);
+     for(const u of [20.99,20.13,19.27])B(shadow,t*.58,u,.14,.24,.42,.21);
+    }
+    for(const y of [1.17,7.41,18.39,21.69,22.07,26.13,27.44])B(cream,0,y,.15,3.42,.19,.35);
     for(let j of [-1,0,1]){
      B(stone,j*1.16,20.31,.085,.14,2.83,.21);
      B(stone,0,20.26+j*.83,.11,2.55,.134,.21);
     }
-    pointed(0,22.18,-.04,2.44,3.82);
+    for(const t of signs){
+     pointed(t*.637,22.24,.016,1.02,3.13,1);
+     line(cream,1.26*t,24.96,0,26.02,.261,.187,.32);
+    }
     for(const s of signs)pointed(.65*s,26.38,0,.92,.97,1);
     B(stone,-1.55,23.02,.06,.33,8.86,.42);
     N(needle,cream,-1.55,28.17,.06,.24,1.66,.24);
    });
   }
-  });
-  towerFrame(4,-4,()=>{
-  const x=0,z=0;
-  masonry(x,z,5.46,21.66,5.46);
-  for(let y of [17.21,20.86,21.8])B(cream,x,y,z,5.78,.34,5.78);
-  const clock=paint('clock',256,256,(c,w,h)=>{
-   c.fillStyle='#ddd5c2';c.fillRect(0,0,w,h);
-   c.translate(128,128);c.fillStyle='#3c464b';c.beginPath();c.arc(0,0,124,0,2*PI);c.fill();
-   c.fillStyle='#eee4cf';c.beginPath();c.arc(0,0,109,0,2*PI);c.fill();
-   c.fillStyle='#373c3c';
-   for(let j=0;j<12;j++){c.fillRect(-3,-104,6,15);c.rotate(PI/6)}
-   c.rotate(.85);c.fillRect(-4,-86,8,90);c.rotate(-2.1);c.fillRect(-5,-56,10,59);
-  });
-  for(let i=0;i<4;i++)local(x+sin(i*PI/2)*2.74,z+cos(i*PI/2)*2.74,i*PI/2,()=>{
-   P(clock,0,15.86,.03,1.89,1.89);pointed(0,17.56,0,1.75,2.98);
-   for(let u of [-2,0,2])B(stone,u,22.28,0,1.12,.72,.54);
-  });
   });
  }
  if(id==='kissam'){

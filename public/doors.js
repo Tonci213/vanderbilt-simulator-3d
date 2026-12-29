@@ -1,7 +1,7 @@
 import {places,features,canAdvance,collides,obstacles} from './geography.js';
 import {flights} from './terrain.js';
 import {taskById} from './errands.js';
-const titles={admissions:'Old Gym · Admissions',science:'Science and Engineering Building',benson:'Benson Hall',studio:'Bronson Ingram Studio Arts',bookstore:'Vanderbilt Bookstore',westrow:'West End Neighborhood'};
+const titles={admissions:'Old Gym · Admissions',science:'Engineering and Science Building',benson:'Benson Hall',studio:'E. Bronson Ingram Studio Arts Center',bookstore:'Vanderbilt Bookstore',westrow:'West End Neighborhood'};
 export const buildings=[...places,...Object.keys(titles).map(k=>features[k]),taskById.breath.p,taskById.draft.p];
 export const roomKey=p=>p?.id||p?.feature;
 export const roomName=p=>p.name||titles[p.feature];

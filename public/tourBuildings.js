@@ -4,8 +4,8 @@ import * as T from './three.module.min.js';
 const titles = {
   bookstore: 'Vanderbilt Bookstore',
   benson: 'Benson Hall',
-  science: 'Science and Engineering Building',
-  studio: 'Bronson Ingram Studio Arts'
+  science: 'Engineering and Science Building',
+  studio: 'E. Bronson Ingram Studio Arts Center'
 };
 const labels = Object.keys(titles);
 let lettering;
@@ -301,7 +301,16 @@ export function tourBuilding(b, p, box, post, node) {
     curtain(flank,-1.01,3.79,0,10.6,9.91,8,5);
     for(let j=0;j<6;j++)block(concrete,-7.27,.082*(6-j),f+.52+j*.39,12.24,.164*(6-j),.415);
     block(iron,-3.71,4.64,10.75,6.09,.17,2.36);
-    for(const x of [-5.51,-4.3,-3.09,-1.88])block(0x263d49,x,1.75,9.45,1.14,3.5,.26);
+    for(const x of [-5.51,-4.3,-3.09,-1.88]){
+      block(0x263d49,x,2.16,9.45,1.14,2.52,.26);
+      block(cream,x,2.08,9.62,.81,.067,.093);
+    }
+    // Door bank framed by the west pavilion's curtain wall.
+    box(pod,iron,0,1.66,5.55,3.21,3.32,.26);
+    for(const side of sides){
+      box(pod,glass,side*.774,1.82,5.701,1.37,2.63,.079);
+      box(pod,cream,side*.163,1.31,5.783,.063,.67,.059);
+    }
   }
 
   if (feature === 'studio') {
@@ -358,6 +367,13 @@ export function tourBuilding(b, p, box, post, node) {
       }
     }
     block(concrete,-3.61,.27,14.66,8.24,.54,1.63);
+    // Glass double door at the end of the round studio stair's arcade.
+    block(iron,1.47,1.75,12.536,2.16,3.45,.102);
+    for(const s of sides){
+      block(glass,1.47+s*.53,1.92,12.602,.926,2.49,.069);
+      block(cream,1.47+s*.117,1.36,12.649,.045,.59,.061);
+      block(iron,1.47+s*.53,2.71,12.651,.946,.081,.061);
+    }
     for(let j=0;j<5;j++)block(concrete,-3.61,.054*(5-j),15.65+.36*j,8.24,.108*(5-j),.37);
   }
   if(feature==='westrow') {

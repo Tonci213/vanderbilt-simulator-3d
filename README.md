@@ -6,11 +6,19 @@ An independent, interactive campus tour and student life simulation set in Nashv
 
 ## Play on GitHub Pages
 
-Choose **Vanderbilt Tour** to visit the campus or **Student Life** to start a simulation. No GitHub sign-in is required. The Pages version runs in your browser. Game progress is saved on this device and does not transfer from a different website.
+[Student Life](https://tonci213.github.io/vanderbilt-simulator-3d/#student-life) starts a four-chapter story at Old Gym. Follow the gold trail, face your classmate and choose an action. Each of 16 decisions adds an entry to your campus guide. Open Mission to revisit the goal, choose an optional situation or read your guide.
+
+[Vanderbilt Tour](https://tonci213.github.io/vanderbilt-simulator-3d/#tour) includes a [housing preview](https://tonci213.github.io/vanderbilt-simulator-3d/#dorms), a 54-stop circuit and building reference photos. Some photographs are loaded from the credited publisher. Voice availability depends on the selected language and device. Tap Auto to change automatic reading.
+
+[Play online](https://tonci213.github.io/vanderbilt-simulator-3d/#online) to join at Old Gym. A nickname is optional. Nearby visitors can see your avatar, session name and game position while you share a space. Wave or invite a player to a one-to-one chat. Both players must agree before exchanging messages. Messages are processed on the game server and are not end-to-end encrypted. Avoid sensitive information. Leaving the session ends the conversation. Story progress stays individual.
+
+On phones and tablets, drag the circular pad to walk and swipe the world to turn the camera. On desktop use the arrow keys. At a marked crossing, follow the prompts with the on-screen button or Z. In Student Life, wait at a VandyRide stop and select a seat when the shuttle boards you.
+
+No GitHub sign-in is required. The Pages version runs in your browser. Game progress is saved on this device and does not transfer from a different website.
 
 ## Publishing
 
-The source is on `main`. GitHub Pages serves the root of `gh-pages`, which includes the compiled game, media, fonts and credits. Publish changes by updating that branch. The server-backed version on `main` also supports online players through a Worker and D1. The static Pages build omits online presence.
+The source is on `main`. GitHub Pages serves the root of `gh-pages`, which includes the compiled game, media, fonts and credits. Publish changes by updating that branch. Run `node scripts/build-pages.mjs` after installing dependencies to generate the static client in an empty `out-pages/` folder. GitHub Pages hosts the game. The existing Cloudflare Worker and D1 handle multiplayer separately. The Worker accepts the specific GitHub Pages origin for this project. Other deployments must configure their own endpoint and allowed origin in `public/peers.js` and `worker/multiplayer.ts`.
 
 ## Development
 

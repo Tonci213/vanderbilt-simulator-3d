@@ -40,7 +40,7 @@ export function createPass({s,show,close,tr=(en,id)=>id,fx,edit}){
   session?.();
   show('<section class="vpWallet"><div class="eyebrow">Campus Explorer</div><h3>'+tr('My campus card','Kartu mahasiswa','Mi tarjeta universitaria')+'</h3>'+
     card()+
-    '<p>'+tr('Walk toward a door and your avatar will tap automatically. On VandyRide, tap the card yourself.','Berjalanlah ke arah pintu. Avatar akan memindai kartu secara otomatis. Saat naik VandyRide, ketuk kartumu sendiri.','Camina hacia la puerta y tu avatar pasará la tarjeta automáticamente. En VandyRide, toca la tarjeta tú mismo.')+'</p>'+
+    '<p>'+tr('Your avatar taps automatically at building doors and when boarding VandyRide.','Avatar memindai kartu secara otomatis di pintu gedung dan saat naik VandyRide.','Tu avatar pasa la tarjeta automáticamente al entrar en un edificio y al subir a VandyRide.')+'</p>'+
     '<div class="vpKey">'+['yellow','green','blue','red'].map((c,i)=>'<span data-tone="'+c+'">'+[tr('Ready','Siap dipindai','Listo'),tr('Granted','Akses diterima','Permitido'),tr('Restricted area','Di luar izin akses','Área restringida'),tr('Card rejected','Kartu ditolak','Tarjeta rechazada')][i]+'</span>').join('')+'</div>'+
     '<label class="vpRetry">'+tr('Try at the next door','Simulasi pintu berikutnya','Simular en la próxima puerta')+
     '<select id="vpTest"><option value="green">'+tr('Normal access','Akses biasa','Acceso normal')+'</option><option value="blue" '+(s.tryRestricted?'selected':'')+'>'+tr('Restricted area','Area terbatas','Área restringida')+'</option><option value="red" '+(s.tryDenied?'selected':'')+'>'+tr('Rejected card','Kartu ditolak','Tarjeta rechazada')+'</option></select></label>'+

@@ -1,3 +1,4 @@
+import {everydayQuestions} from './everyday.js';
 // An optional question at each meeting keeps the two original outcomes intact.
 // Opening a question neither spends the student's credits nor advances the task.
 const question=(ask,reply)=>[ask.split('|'),reply.split('|')];
@@ -80,6 +81,6 @@ const side={
   'We can leave the week for later. Would ten minutes help, or would you rather I just listen?|Jadwal seminggu bisa menunggu. Mau coba cari waktu sepuluh menit atau cukup aku dengarkan dulu?|La semana puede esperar. ¿Buscamos diez minutos o prefieres que te escuche?')
 };
 export function friendQuestion(phase,id,lang){
- const pair=side[id]||main[phase];
+ const pair=side[id]||everydayQuestions[id]||main[phase];
  return pair&&{question:pair[0][lang],answer:pair[1][lang]}
 }

@@ -1,0 +1,40 @@
+/* Main mission card. The journal is built only from completed actions. */
+#modal.board21.game23 .story21{height:clamp(118px,21dvh,214px)}
+#modal.game23 #inside .yearPitch{font-size:clamp(.88rem,1.6vw,1rem);line-height:1.45;margin:13px 0}
+.sceneBrief,.earnedTip,.myGuide{background:linear-gradient(112deg,#214457,#132f40);border:1px solid #6296a675;border-radius:17px;padding:15px 17px;margin:12px 0;color:#f7faf8;text-align:left;line-height:1.4}
+.sceneTag,.sceneHow,.myGuide summary,.yearList{display:flex;align-items:center;gap:8px}
+.sceneTag{color:#ffda94;font-size:.81rem;font-weight:680;line-height:1.25;margin-bottom:6px}
+.sceneTag svg,.sceneHow svg,.myGuide svg,.yearList svg{width:18px;height:18px;flex:none}
+.sceneBrief>strong{font-size:1.19rem;letter-spacing:-.02em}
+#modal #inside .sceneBrief p,#modal #inside .myGuide p,#modal #inside .earnedTip p{color:#e1edf0;line-height:1.43;margin:5px 0;font-size:.93rem}
+.sceneHow{padding-top:9px;margin-top:10px;border-top:1px solid #abcdd83b;color:#aff0dc;font-size:.88rem;font-weight:580}
+.sceneBrief em{display:block;font-size:.95rem;color:#ffda94;margin:9px 0 0;font-style:normal;font-weight:600}
+#modal .yearList{color:#ffe1a8;justify-content:center;margin:4px 0 6px;min-height:40px}
+.decisionPrompt{color:#ffd886;font-weight:680;font-size:.94rem;line-height:1.3;margin:0 0 9px}
+.speechActions button small{margin-top:3px;line-height:1.3}
+.meetPanel .subtitles:has(.decisionPrompt){max-height:56dvh}
+.myGuide{padding:0 14px;background:#163139}
+.myGuide summary,.optionalRoutes>summary{cursor:pointer;list-style:none;min-height:48px;font-weight:670;color:#bbe8d9}
+.myGuide summary::-webkit-details-marker,.optionalRoutes>summary::-webkit-details-marker{display:none}
+.myGuide summary span{margin-left:auto;font-size:.83rem}
+.myGuide summary:after,.optionalRoutes>summary:after{content:'+';font-size:1.35rem}
+.myGuide[open] summary:after,.optionalRoutes[open]>summary:after{content:'−'}
+.myGuide h4{margin:8px 0 4px;color:#ffda94}
+.myGuide article{display:flex;gap:10px;border-top:1px solid #ffffff21;padding:13px 0}
+.myGuide article b{font-weight:600;min-width:30px;height:30px;display:grid;place-items:center;background:#c1e8da;color:#0a2e3c;border-radius:50%;font-size:.8rem}
+.myGuide article small{color:#b3d2d1}
+.optionalRoutes>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #ffffff25;color:#ffda94}
+.earnedTip{background:#113f3e;border-color:#81cfad70}
+.earnedTip>b{font-size:.97rem;font-weight:580}
+.earnedTip .sceneTag{color:#9df0cf}
+#modal .dormEntry{gap:8px;display:flex;justify-content:center;align-items:center;border-radius:13px;color:#b6f4e0;background:#29545866;width:100%;margin:8px 0;min-height:44px;padding:9px 12px;font-size:.91rem;font-weight:650}
+#modal .dormEntry svg{width:19px;height:19px}
+@media(max-width:600px),(max-height:530px){
+ .sceneBrief,.earnedTip{padding:10px 13px;margin:9px 0}
+ .sceneBrief>strong{font-size:1.05rem}
+ #modal #inside .sceneBrief p,#modal #inside .earnedTip p,.sceneHow,.decisionPrompt{font-size:.84rem}
+ .sceneTag{font-size:.76rem}
+ .sceneHow{padding-top:7px;margin-top:7px}
+ .meetPanel .subtitles:has(.decisionPrompt){max-height:66dvh}
+ #modal .yearList{margin:0;font-size:.85rem}
+}

@@ -60,7 +60,7 @@ export function service(){
     continue
    }
    if(b.stop){
-    const wait=aboard?(ride.arrived||ride.progress<1):!ride&&nearCurb(p,b.stop);
+    const wait=aboard?(ride.arrived||ride.progress<1):!ride&&p.skipPickup!==b.stop&&nearCurb(p,b.stop);
     if(!wait)b.pause=max(0,b.pause-dt);
     else b.pause=max(.65,b.pause);
     b.door=min(1,max(0,b.door+dt*(b.pause>.5?3:-3)));

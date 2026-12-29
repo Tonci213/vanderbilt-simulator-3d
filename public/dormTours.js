@@ -1,3 +1,4 @@
+import {compareCard} from './photoAtlas.js';
 // Each model link is a sample that Vanderbilt Student Affairs associates
 // with a room type. Some houses share a sample. No occupancy data is used.
 import {icon} from './icons.js';
@@ -114,6 +115,7 @@ export function createDormTours({show,close,tr,lang,visit,narrator,inStory=()=>f
   const button=$('dormSound'),note=$('dormVoiceNote');
   if(!button||!narrator||inStory())return;
   const id='dorm:'+key;
+  narrator.bindFull?.(id,button.parentElement,note,[text]);
   const listen=auto=>{
    if(narrator.isPlaying(id))return narrator.stop();
    note.textContent='';
@@ -135,7 +137,7 @@ export function createDormTours({show,close,tr,lang,visit,narrator,inStory=()=>f
   const controls=inside?'':'<div class="dormTypes">'+dormFloors[r.id].map(o=>'<button aria-pressed="'+(o.key===r.key)+'" data-d-key="'+o.key+'"><img src="dorm-'+o.key+'.webp" alt=""><span>'+t(o.label)+'</span></button>').join('')+'</div>';
   modal((inside?'<div class="eyebrow">'+tr('Room guide','Panduan kamar','Guía de la habitación')+'</div><h3>'+name+'</h3>':heading()+tabs(isFirst?0:1)+option)+
    '<section class="dormBody"><div><figure><img src="dorm-'+r.key+'.webp" alt="'+t(r.label)+'"><figcaption>'+level+'</figcaption></figure>'+controls+'</div>'+
-   '<div class="dormText"><small>'+address+'</small><strong>'+(inside?t(r.label):name)+'</strong><p class="dormCopy">'+t(descriptions[r.style])+'</p>'+listenButton()+progress+
+   '<div class="dormText"><small>'+address+'</small><strong>'+(inside?t(r.label):name)+'</strong><p class="dormCopy">'+t(descriptions[r.style])+'</p>'+listenButton()+progress+(!inside?compareCard(r.id,lang(),false):'')+
    (inside?'':'<p class="dormNext">'+tr('Walk in from outside, then use the elevator to visit floor ','Mulai di luar, dekati pintu, lalu naik lift ke lantai ','Entra desde el exterior y sube en ascensor a la planta ')+r.level+'.</p>')+
    '<div class="dormActions">'+(inside?'<button id="dormGo" class="primary" data-close>'+tr('Keep exploring','Lanjut jelajah','Seguir explorando')+'</button>':'<button id="dormGo" class="primary">'+icon('walk')+tr('Walk to the door','Jelajahi asrama','Ir a la entrada')+'</button>')+
    link(r.tour,icon('sphere')+tr('Real room · 360°','Kamar asli · 360°','Habitación real · 360°'),'dormOfficial')+'</div></div></section>'+

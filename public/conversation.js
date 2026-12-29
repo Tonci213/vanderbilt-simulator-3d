@@ -1,3 +1,4 @@
+import {greeting} from './farewells.js';
 import {opening,exchange,campusChat} from './exchanges.js';
 import {speak,stopSpeech,prime} from './speaker.js';
 import {portrait} from './closet.js';
@@ -11,7 +12,7 @@ export const badge=look=>'<svg class="faceBadge" style="--base:'+outfitColors[lo
 const $=id=>document.getElementById(id);
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 export function createConversation({s,tr,lang,show,close,support,enabled=()=>false,toggle=()=>{}}){
- function open({person,phase,place,buttons,note,custom,ask,friendship=0,followup,later}){
+ function open({person,phase,place,buttons,note,decision,custom,ask,friendship=0,followup,later}){
   if(!canMeet(s,person))return false;
   const cam=frameMeeting(s,person);
   const player=s.avatar.name||tr('You','Kamu','Tú'),name=person.name;
@@ -36,6 +37,7 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
   if(d?.intro)messages.push(...d.intro.map((line,i)=>[i%2===1,line[lang()]]));
   else if(main)messages.push(...opening(phase,lang()));
   if(!messages.length)messages.push([false,lead],...campusChat(phase,lang()));
+  if(main)messages.unshift([true,greeting(person,phase,lang())]);
   let pivot=messages.length,questionStart=0,clarified=false,detach=null;
   function endReply(){detach?.();detach=null}
   function clarify(){
@@ -68,7 +70,7 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
    if(!canMeet(s,person))return close();
    endReply();clearTimeout(delay);serial++;stopSpeech();s.meeting=cam;
    if(!level){
-    activeOptions=(main?words.filter((_,i)=>i%2===1):personal.map(row=>row[0])).map((label,i)=>({label,act:()=>reply(i)}));
+    activeOptions=(main?words.filter((_,i)=>i%2===1):personal.map(row=>row[0])).map((label,i)=>({label,note:decision?.labels[i],act:()=>reply(i)}));
     if(followup&&!clarified)activeOptions.push({label:followup.question,act:clarify});
     if(later)activeOptions.push(later)
    }else activeOptions=buttons(cam.reply);
@@ -106,7 +108,7 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
     box.innerHTML=(n===0&&note?'<small class="storyNote">'+safe(note)+'</small>':routeNote?'<small class="routeNote">'+safe(line)+'</small>':n>0?'<small>'+safe(messages[n-1][0]?player:name)+' · '+safe(messages[n-1][1])+'</small>':'')+'<span>'+safe(spoken)+'</span>';
     const length=messages.length-from;
     const caption=tr('Skip to choices','Ke pilihan','Ir a opciones');
-    status.innerHTML=more?'<div class="talkProgress"><span aria-hidden="true">'+Array.from({length},(_,i)=>'<i class="'+(i<=pos-from?'filled':'')+'"></i>').join('')+'</span><button id="skipLine">'+tr('Next line','Lanjut','Siguiente')+'</button>'+(messages.length-n>2?'<button id="skipStory">'+caption+'</button>':'')+'</div>':'';
+    status.innerHTML=more?'<div class="talkProgress"><span aria-hidden="true">'+Array.from({length},(_,i)=>'<i class="'+(i<=pos-from?'filled':'')+'"></i>').join('')+'</span><button id="skipLine">'+tr('Next line','Lanjut','Siguiente')+'</button>'+(messages.length-n>2?'<button id="skipStory">'+caption+'</button>':'')+'</div>':decision&&!level?'<div class="decisionPrompt">'+safe(decision.question)+'</div>':'';
     const actions=document.querySelector('.speechActions');
     endReply();actions.hidden=more;
     const live=()=>s.meeting===cam&&$('spokenLine')===box&&serial===key;
@@ -128,7 +130,7 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
        const pause=result==='ok'?(/[?]$/.test(spoken)?245:165):Math.max(1950,Math.min(7000,500+spoken.length*53));
        delay=setTimeout(next,pause);return
       }
-      if(result==='unavailable')status.textContent=tr('No voice available. Read along or try another device voice.', 'Suara belum tersedia. Ikuti teksnya atau coba suara lain di perangkat.', 'Voz no disponible. Sigue el texto o prueba otra voz.');
+      if(result==='unavailable'&&!decision)status.textContent=tr('No voice available. Read along or try another device voice.', 'Suara belum tersedia. Ikuti teksnya atau coba suara lain di perangkat.', 'Voz no disponible. Sigue el texto o prueba otra voz.');
      }});
    };
    $('hear').onclick=()=>{toggle();soundLabel();stopSpeech();doLine(pos)};

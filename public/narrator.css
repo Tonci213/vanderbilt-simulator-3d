@@ -8,3 +8,14 @@
 #insight #hearNote{color:var(--gold)}
 @media(max-width:710px),(max-height:590px){#game:not(.living) #insight:not(.fold){max-height:43dvh;overflow:auto}#insight .insight-actions{gap:8px}#insight .insight-actions a{font-size:.75rem}}
 
+/* Shared, optional reading controls. The two buttons wrap on small screens. */
+:is(#insight,#tourCaption,.visitAudio,#autoTour) .fullGuide{display:flex;flex:1 0 100%;align-items:center;gap:6px 9px;flex-wrap:wrap;margin:5px 0 10px;line-height:1.34;text-shadow:none}
+:is(#insight,#tourCaption,.visitAudio,#autoTour) .fullGuide button{display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:36px;width:auto;height:auto;padding:6px 11px;border:1px solid #8edac366;background:#224740;color:#ccffec;border-radius:12px;line-height:1.3;font-size:.86rem;font-weight:650}
+:is(#insight,#tourCaption,.visitAudio,#autoTour) .fullGuide button[aria-pressed=true]{color:#0e2e27;background:#a9f3db;border-color:#b9f9e2}
+:is(#insight,#tourCaption,.visitAudio,#autoTour) .fullGuide [data-full-auto]::before{content:'';width:7px;height:7px;border-radius:50%;border:1px solid currentColor}
+:is(#insight,#tourCaption,.visitAudio,#autoTour) .fullGuide [data-full-auto][aria-pressed=true]::before{background:currentColor}
+.fullGuide [data-full-note]{flex:1 0 100%;font-size:.805rem;color:#d7e4e8}
+.fullGuide [data-full-note]:empty,#autoTour.moving .fullGuide{display:none}
+.visitAudio{flex-wrap:wrap}
+#tourCaption .fullGuide{margin:7px 0 0}
+@media(max-height:560px){#tourCaption .fullGuide [data-full-note]{max-height:3em;overflow:auto}#tourCaption .fullGuide button{min-height:30px}}

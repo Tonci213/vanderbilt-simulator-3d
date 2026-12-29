@@ -58,7 +58,8 @@ function layout(id,width,depth,rotation=0,p=cores[id]){
 // sloped path is a simulation of a step-free alternative, not a survey.
 export const alumniApproach={
  edge:9.23,top:1.024,run:1.81,steps:6,land:3.98,width:2.5,x:12.55,
- ramp:12.65,rampWidth:2.06,parapets:[[7.185,7.96],[14.55,1.17]]
+ ramp:12.65,rampWidth:2.06,parapets:[[7.185,7.96],[14.55,1.17]],
+ plaque:{x:9.82,y:.88,width:1.46,height:.58}
 };
 {
  const {flight,wall}=layout('alumni');
@@ -69,7 +70,6 @@ export const alumniApproach={
  flight(start,end-rampWidth/2,rampWidth,ramp,0,top,{side:1});
  for(const v of [end-rampWidth,end])wall(start+ramp/2,v,ramp,.08,1.92);
  wall(0,5.04,4.06,.68);
- wall(9.82,9.67,1.34,.10,1.15);
  for(const s of sides){
   for(const [u,w] of parapets)wall(s*u,edge,w,.61,1.82);
   flight(s*x,edge,width,land,1,top);

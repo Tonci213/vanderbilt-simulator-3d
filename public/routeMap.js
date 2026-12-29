@@ -2,7 +2,8 @@
 // the live simulation. No geolocation, external tiles or live tracking.
 import {roads,buildings,pave} from './campusData.js';
 import {vandyLine,vandyStops} from './rideRoute.js';
-import {stopDistance} from './service.js';
+import {stopDistance,driveAt,driveMark,courseLength,nextFor} from './service.js';
+import {drawTourRoute} from './liveMap.js';
 
 const W=388,H=320,scale=.202;
 const {max,round,hypot,sin,cos,PI}=Math;
@@ -158,7 +159,7 @@ export function routeMap(s,dep,dest,tr=(en,id)=>id){
  const start=stops.findIndex(q=>q.id===dep?.id),end=stops.findIndex(q=>q.id===dest?.id);
  const blocks=[{x:363,y:25,r:18},{x:224,y:79,hw:58,hh:6},
   {x:306,y:197,hw:32,hh:6},{x:220,y:212,hw:21,hh:6},{x:78,y:173,hw:36,hh:6}];
- const controls=stops.map((st,i)=>marker(st,i,start,end,blocks,tr,!!s.onBus)).join('');
+ const controls=stops.map((st,i)=>marker(st,i,start,end,blocks,tr,!!s.onBus&&(!s.onBus.pose||s.onBus.exiting))).join('');
  const caption=tr('VandyRide · Game map','VandyRide · Peta gim','VandyRide · Mapa del juego');
  return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 388 354" style="display:block;width:100%;height:auto;border-radius:15px;overflow:hidden;font-family:Inter,Arial,sans-serif" role="group" aria-label="'+caption+'">'+
   terrain()+
@@ -167,4 +168,43 @@ export function routeMap(s,dep,dest,tr=(en,id)=>id){
   '<text x="78" y="177">'+tr('ATHLETICS','OLAHRAGA','DEPORTES')+'</text></g>'+
   '<g transform="translate(363 25)"><circle r="17" fill="'+ink+'" opacity=".94"/><path fill="'+ivory+'" d="M0-12 6 3 0 0-6 3z"/><text text-anchor="middle" y="12" font-size="10" font-weight="730" fill="'+ivory+'">N</text></g>'+
   route(start,end)+vehicles(s,blocks)+controls+legend(tr)+'</svg>'+stopsStrip(boardingSequence(dep,dest),tr)
+}
+
+
+// Share the tour dial renderer, but use VandyRide's actual lane, stops and
+// odometer. A stop has two positions. Use the bus lane, not the sidewalk.
+const ridePanels=new WeakMap();
+const itinerary=vandyStops.map((stop,i)=>{
+ const at=driveMark(stop),length=stopDistance(stop,vandyStops[(i+1)%vandyStops.length]);
+ const point=d=>driveAt(at+Math.max(0,Math.min(length,d)));
+ return {length,sample(d){const p=point(d);return [p.x,p.z]},angle:d=>point(d).yaw}
+});
+function createRideMini(root){
+ const button=document.createElement('button'),canvas=document.createElement('canvas');
+ button.id='rideMini';button.type='button';button.setAttribute('aria-haspopup','dialog');
+ canvas.width=canvas.height=420;
+ button.append(canvas);root.append(button);
+ button.onclick=()=>root.querySelector('#tripMap')?.click();
+ const state={button,canvas,drive:{stops:vandyStops,itinerary},last:0};
+ ridePanels.set(root,state);return state
+}
+export function updateRideMini(root,s,lang=0){
+ const ride=s.onBus;
+ if(!root?.append||!ride?.bus)return;
+ const {bus,destination}=ride;
+ const panel=ridePanels.get(root)??createRideMini(root),{button,canvas,drive}=panel;
+ const arrived=bus.stop===destination,station=arrived?destination:nextFor(bus);
+ const end=vandyStops.indexOf(station),start=(end+vandyStops.length-1)%vandyStops.length;
+ const key=[lang,start,arrived,!!bus.stop].join('/'),now=performance.now();
+ if(key===panel.key&&(bus.m===panel.m||now-panel.last<70))return;
+ if(panel.key!==key){
+  const label=['VandyRide map','Peta VandyRide','Mapa de VandyRide'][lang]||'VandyRide';
+  button.title=label+' · '+vandyStops[start].name+' → '+station.name;
+  button.setAttribute('aria-label',button.title);panel.key=key
+ }
+ panel.last=now;panel.m=bus.m;
+ const elapsed=(bus.m-driveMark(vandyStops[start])+courseLength)%courseLength;
+ drive.index=end;drive.moving=true;
+ drive.progress=arrived?1:Math.min(1,elapsed/itinerary[start].length);
+ drawTourRoute(canvas,{x:bus.x,z:bus.z,face:bus.yaw},drive,lang)
 }

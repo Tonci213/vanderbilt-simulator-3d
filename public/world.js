@@ -24,7 +24,9 @@ import {secondary} from './secondary.js';
 import {stadium} from './stadium.js';
 import {makeRider,releaseGuest} from './riders.js';
 import {grove,dressGrove} from './nature.js';
-import {clearView,viewFor} from './tourRoute.js';
+import {clearView} from './tourRoute.js';
+import {clearLamp} from './frontage.js';
+import {doorPanels} from './doorPanels.js';
 import {entrance} from './entrance.js';
 import {tourBuilding} from './tourBuildings.js';
 import {decorate,customHall} from './details.js';
@@ -251,8 +253,10 @@ function neighborhood(scene,glass){
   box(b,'#544f49',0,h+.32,0,w-.4,.24,d-.4);
   box(b,'#a9a397',0,h+.65,0,w*.26,1.6,d*.4);
   box(b,'#e3d4bb',0,.55,0,w+.27,1.1,d+.27);
-  box(b,'#dac8ac',0,2.05,d/2,4,4.1,.7);
-  box(b,'#2c383d',0,1.75,d/2+.36,3,3.5,.12);
+  if(!['magnolia','memorial'].includes(p.id)){
+   box(b,'#dac8ac',0,2.05,d/2,4,4.1,.7);
+   box(b,'#2c383d',0,1.75,d/2+.36,3,3.5,.12);
+  }
   if(p.id)decorate(b,{...p,h},box,post,node);
   if(p.feature)tourBuilding(b,p,box,post,node);
   if(!p.id&&!p.feature&&t===0)for(let s of [-1,1]){
@@ -357,13 +361,16 @@ function grounds(scene,quality,glass){
   c.fillStyle='#efc982';c.textAlign='center';c.font='bold 113px Georgia';c.fillText('V',64,157);
   c.font='24px Georgia';c.fillText('✦',64,209);
  }),side:T.DoubleSide});
+ streetFurniture(g,T,{box,post,node,group,canvas,lamp,bench});
  for(let line of walks){
   if(rand()>.25)continue;
+  const s=rand()>.5?1:-1;
   for(let j=1;j<line.length;j++){
    let [x,z]=line[j-1],[u,v]=line[j],d=Math.hypot(u-x,v-z),a=Math.atan2(u-x,v-z);
    for(let l=9;l<d-3;l+=24){
-    let s=rand()>.5?1:-1,X=x+sin(a)*l+s*cos(a)*2.87,Z=z+cos(a)*l-s*sin(a)*2.87;
+    const X=x+sin(a)*l+s*cos(a)*2.87,Z=z+cos(a)*l-s*sin(a)*2.87;
     if(tourLane(X,Z)||keepOpen(X,Z)||plannedGarden(X,Z)||nearBridge(X,Z,4.4)||clearView(X,Z)||paved(X,Z)||collides(X,Z,1)||distanceFrom(X,Z,walks)<2.4||distanceFrom(X,Z,streets)<8)continue;
+    if(!clearLamp(X,Z,lamps)||trees.some(t=>hypot(t.x-X,t.z-Z)<3.2))continue;
     lamp(X,Z);
     if(rand()<.36){
       const q=group(g,X,Z,a);
@@ -377,21 +384,7 @@ function grounds(scene,quality,glass){
    }
   }
  }
- streetFurniture(g,T,{box,post,node,group,canvas,lamp,bench});
- for(let p of places){
-  if(p.id==='alumni'||p.id==='magnolia'||p.id==='rand')continue; // Dedicated facades keep the steps free.
-  let b=group(g,p.x,p.z,p.a);
-  for(let s of [-1,1]){
-   const spot=localToWorld(p,s*6.2,p.d/2+5.3);
-   if(!keepOpen(...spot)&&!tourLane(...spot)&&!paved(...spot)&&!collides(...spot,.6)&&Math.hypot(spot[0]-p.spawn[0],spot[1]-p.spawn[1])>5)lamp(...spot);
-  }
-  const ref=viewFor(p),name=ref.exact?ref.entry.name:p.name;
-  const sign=new T.MeshLambertMaterial({map:canvas(768,192,(c,w,h)=>{
-    c.fillStyle='#212424';c.fillRect(0,0,w,h);c.textAlign='center';c.fillStyle='#ecc880';c.font='500 32px Georgia';c.fillText('V A N D E R B I L T',w/2,55);c.fillStyle='#fff4dc';c.font='61px Georgia';c.fillText(name,w/2,140,720)
-  })});
-  for(let k of [-1,1])box(b,iron,7+k*1.58,.78,p.d/2+4,.11,1.56,.11);
-  box(b,iron,7,1.27,p.d/2+4,4.1,1.14,.16);node(b,plane,sign,7,1.27,p.d/2+4.09,4,1,1);
- }
+ doorPanels(g,background,lots,{box,node,group,canvas});
  flatten(scene,g,glass);
  return {fallen,lamps};
 }
@@ -744,7 +737,7 @@ export function build(canvasEl,quality,gl,profile=null){
     if(p.group.parent!==stage)stage.add(p.group,p.shadow);
     p.group.position.set(x,floor+(chat?0:y),z);p.group.rotation.y=-face;
     p.group.userData.feet=m==='walk'&&!s.room?feet(s,floor,face):null;
-    p.update(chat?talkingTime:t,chat?0:s.speed,chat?0:s.steer,clothes,{boarding:!!s.boardCamera,talking:speaking&&chat.me,waving:!chat&&s.waveUntil>t,conversation:!!chat,viseme:speaking&&chat.me?amplitude:undefined,gaze:chat?chat.facing-chat.bearing:0,rentalColor:s.rentalColor,familySize:s.familySize,familyRoles:s.familyRoles,reverse:s.reverse},e);
+    p.update(chat?talkingTime:t,chat?0:s.speed,chat?0:s.steer,clothes,{boarding:!!s.boardCamera,talking:speaking&&chat.me,waving:!chat&&s.waveUntil>t,conversation:!!chat,viseme:speaking&&chat.me?amplitude:undefined,gaze:chat?chat.facing-chat.bearing:0,rentalColor:s.rentalColor,familySize:s.familySize,familyRoles:s.familyRoles,reverse:s.reverse},e||s.busTap);
     shadowAt(p.shadow,x,z,e?.exit?y:floor,face,.065);
    }
   }

@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js';
 import {vandyLine,vandyStops} from './rideRoute.js';
+import {boardingView} from './shuttleBoard.js';
 import {busPoint} from './service.js';
 import {paintShuttleTrim,makeStop,makeShuttle,setPassenger,shuttleFaces,seatViews} from './shuttleModel.js';
 const {sin,cos,hypot,atan2,min,max}=Math;
@@ -48,12 +49,13 @@ export function createTransitScene(scene){
    obj.userData.openDoor(b.door);
    obj.userData.light?.(b.light||'yellow');if(near(obj,s,48))obj.userData.animate?.(t,s.climate,b);
    const ride=s.onBus?.bus===b?s.onBus:null;
-   const seat=ride&&ride.progress>=.94?ride.seat:-1;
-   if(obj.seat!==seat){
-    if(obj.seat>=0)setPassenger(obj,obj.seat,null);
-    if(seat>=0)setPassenger(obj,seat,s.avatar,s.climate);
-    obj.seat=seat
+   const seat=ride&&(ride.pose?ride.pose.sit>0:ride.progress>=.94)?ride.seat:-1;
+   if(obj.seat!==seat&&obj.seat>=0)setPassenger(obj,obj.seat,null);
+   if(seat>=0&&(obj.seat!==seat||ride.pose||obj.sitting)){
+    setPassenger(obj,seat,s.avatar,s.climate,ride.pose)
    }
+   obj.seat=seat;obj.sitting=!!ride?.pose;
+   if(obj.userData.passenger)obj.userData.passenger.visible=!!ride?.pose||!!ride?.exterior;
   }
  }
 }
@@ -62,9 +64,15 @@ function fromTo(p,q){
  return {x,y:y-1.69,z,yaw:atan2(u-x,z-w),pitch:atan2(v-y,hypot(u-x,w-z)),zoom:1,first:true}
 }
 function lerp(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t)}
-export function cameraState(s){
+export function cameraState(s,lite=false){
  if(s.drone)return {...s,...s.drone,first:true,zoom:1};
  if(!s.onBus)return s;
+ if(s.onBus.pose){
+  if(!lite||!s.onBus.pose.inside)return boardingView(s);
+  // Canvas uses the seated window overlay inside the bus, rather than
+  // displaying an aisle avatar against the exterior street geometry.
+  s={...s,onBus:{...s.onBus,progress:1,pose:null}}
+ }
  const {bus:b,seat:i,progress:p,exterior}=s.onBus;
  const {seat,lookAt}=seatViews[i];
  let view;
@@ -84,7 +92,7 @@ export function liteTransit(){
  const props=vandyStops.map(st=>({...stationInfo(st),sign:true,size:3}));
  function collect(s,enqueue){
   for(const p of props)enqueue(p);
-  for(const b of s.fleet||[])if(!s.onBus||b!==s.onBus.bus||s.onBus.exterior)enqueue({x:b.x,z:b.z,bus:b,size:5})
+  for(const b of s.fleet||[])if(!s.onBus||b!==s.onBus.bus||s.onBus.exterior||s.onBus.pose&&!s.onBus.pose.inside)enqueue({x:b.x,z:b.z,bus:b,size:5})
  }
  function draw(o,state,project,polygon,g,X,Y,Z){
   if(o.bus){
@@ -117,7 +125,7 @@ export function liteTransit(){
  return {collect,draw}
 }
 export function liteWindow(g,w,h,ride){
- if(!ride||ride.exterior)return;
+ if(!ride||ride.exterior||ride.pose)return;
  const approach=min(1,max(0,((ride.progress??1)-.45)/.55));
  if(!approach)return;
  const front=ride.seat===0,bright='#f4d891',edge='#263037';

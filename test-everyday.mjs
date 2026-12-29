@@ -23,6 +23,14 @@ for(const a of everyday){
  assert(d.intro.length%2&&d.intro.length>=3);
  assert(d.tails.every(t=>t.length%2===0&&t.length>=2))
 }
+assert.equal(new Set(everyday.map(a=>a.id)).size,16);
+assert.equal(Object.keys(dailyRoutes).length,8);
+for(const key of ['picnic','travel','housing','first','teamwork','quiet','lostCard','language']){
+ const r=dailyRoutes[key];
+ assert.equal(r.steps.length,2,key);
+ assert.notEqual(r.steps[0],r.steps[1]);
+ for(const field of [r.title,r.context,r.link])assert(field.length===3&&field.every(t=>t.trim().length));
+}
 let played=0;
 for(const [route,story] of Object.entries(dailyRoutes)){
  let [x,z]=gateStart.spawn;
@@ -32,12 +40,14 @@ for(const [route,story] of Object.entries(dailyRoutes)){
   assert(routeTo({x,z,mode:'walk'},dest).length,id+' route disconnected');
   [x,z]=dest
  }
- for(let lang=0;lang<3;lang++)for(const branch of [0,1]){
+ const seenOpenings=[new Set(),new Set(),new Set()];
+ for(let lang=0;lang<3;lang++)for(const first of [0,1])for(const last of [0,1]){
   const s={x:0,y:0,z:0,yaw:0,mode:'walk',avatar:normalizeLook({})};
   let saved,dialogue,view;
   const life=createLife({s,get:()=>JSON.stringify({step:0,log:[],values:[80,20,20,24],route,trips:{[route]:0}}),save:(_,v)=>saved=JSON.parse(v),show:h=>view=h,close:noop,start:async()=>true,tr:(...args)=>args[lang],lang:()=>lang,restore:noop,restoreInterior:noop,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{open:o=>dialogue=o},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
   life.welcome();await item('#playYear').onclick();
   for(const id of story.steps){
+   const branch=id===story.steps[0]?first:last;
    const a=everyday.find(q=>q.id===id);
    assert.equal(life.current(),a.p);
    s.room=null;
@@ -52,6 +62,7 @@ for(const [route,story] of Object.entries(dailyRoutes)){
    }
    assert(life.arrived(),id);
    life.hud();life.activity();assert.equal(dialogue.custom.words,a.dialogue.words);if(id===story.steps[1])assert.notEqual(dialogue.custom.intro[0][lang],a.dialogue.intro[0][lang]);
+   if(id===story.steps[1])seenOpenings[lang].add(dialogue.custom.intro[0][lang]);
    assert.equal(life.knows(life.partner()),true);
    assert(dialogue.followup.question&&dialogue.followup.answer);
    const before=[s.x,s.z];
@@ -72,7 +83,9 @@ for(const [route,story] of Object.entries(dailyRoutes)){
   }
   assert(saved.history.includes(route));assert(!saved.route);assert.equal(saved.step,0);life.suspend()
  }
+ for(const languages of seenOpenings)assert.equal(languages.size,2,route+' second scene must remember both choices');
 }
+assert.equal(played,192);
 console.log(played+' everyday choices verified. All walks connected. Upper floors, notes, room progress and return to main story passed.');
 const s={x:0,z:0,y:0,yaw:0,mode:'walk',avatar:normalizeLook({}),climate:{hour:9}};
 const person={x:0,z:-1.85,yaw:Math.PI,speed:1.4,variant:1,name:'Maya'};
@@ -111,7 +124,7 @@ for(let lang=0;lang<3;lang++){
   assert(question?.length>8&&answer?.length>14);
   distinct.add(question)
  }
- assert.equal(distinct.size,37)
+ assert.equal(distinct.size,45);assert.equal(distinct.size,21+tasks.length+everyday.length)
 }
 const life=createLife({s,get:()=>JSON.stringify({step:1,log:[0],values:[80,20,20,24],bonds:{Maya:1}}),save:noop,show:noop,close:noop,start:async()=>true,tr:(en,id)=>id,lang:()=>1,restore:noop,restoreInterior:noop,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{open:()=>chats.push('open')},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
 assert(!life.knows(person));
@@ -124,4 +137,4 @@ for(const sample of [{...person,name:'Nico',variant:12},{...person,online:true},
 assert.equal(chats.length,1);
 life.talk(person);assert.equal(chats.length,2);
 life.suspend();assert(!life.knows(person));life.talk(person);assert.equal(chats.length,2);
-console.log('37 optional questions across 3 languages, deferring without progress loss, known-friend gating and nonblocking silent wave cooldowns verified.');
+console.log('45 optional questions across 3 languages, deferring without progress loss, known-friend gating and nonblocking silent wave cooldowns verified.');

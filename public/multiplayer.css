@@ -1,0 +1,31 @@
+#home #joinHome {margin-top:clamp(9px,1.7vh,22px);padding:11px 24px;gap:10px;min-height:45px;border:1px solid #bff9e5a8;border-radius:32px;color:#d5fff4;background:linear-gradient(135deg,#0f3c3eee,#112c40ed);font-weight:720;font-size:1rem;box-shadow:0 4px 0 #0818288c,0 8px 18px #0418224a}
+#home #joinHome:hover,#home #joinHome:focus-visible{border-color:#aef6da;background:#145555;transform:translateY(-2px)}
+#joinHome svg,#modal .online24 svg{height:21px;width:21px;vertical-align:middle}
+#modal.meetOnline{width:min(94vw,540px);background:linear-gradient(155deg,#173747,#0c1d2d 70%);color:#fff}
+#modal.meetOnline .panel{padding:clamp(19px,4vw,29px)}
+#modal.meetOnline h3{font-size:clamp(1.65rem,4vw,2.25rem);margin:12px 32px 10px 0;line-height:1.1}
+#modal.meetOnline .eyebrow{display:flex;align-items:center;gap:8px;color:#a0ebd6;padding-right:38px;font-size:.83rem}
+#modal.meetOnline p{font-size:1rem;line-height:1.5;margin:12px 0}
+#modal.meetOnline .roomFine{color:#bdd3da;font-size:.9rem;line-height:1.45}
+#modal.meetOnline .netField{display:grid;gap:8px;color:#ffe0a4;font-weight:640;font-size:.95rem;margin:18px 0 8px}
+#modal.meetOnline input#netName{font:500 1rem Inter,system-ui,sans-serif;color:white;background:#0a1e2a;border:1px solid #799aab;border-radius:12px;padding:14px;width:100%;user-select:text}
+#netName::placeholder{color:#c2d4df}
+.netButtons{display:flex;flex-wrap:wrap;gap:10px;margin-block:16px 6px}
+.netButtons button{flex:1 1 auto;font-size:.94rem;gap:7px;min-height:46px;line-height:1.25;padding:10px 14px}
+.netButtons .subtleNet{color:#d6e0e5;background:#41546b59;border:1px solid #9eb8ca69}
+.netButtons .subtleNet:hover{background:#39566c}
+#modal .online24 .noPeers24{font-size:.96rem}
+#online[data-alert="true"]{box-shadow:0 0 0 2px #fbd689}
+#hud #online:not([data-connected=true])::before{display:none}
+#online b{font-variant-numeric:tabular-nums}
+#peerTags span{max-width:175px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#peerChatDock[hidden]{display:none}
+#modal.meetOnline #peerChatDock[data-chat-status="active"] ~ .roomFine{display:none}
+@media(max-width:650px),(max-height:580px){
+ #home #joinHome{font-size:.94rem;min-height:39px;padding:7px 17px;margin-top:9px}
+ #modal.meetOnline .eyebrow{font-size:.76rem}
+ #hud #online{font-size:.78rem;min-width:43px;text-align:center}
+ #modal.meetOnline #visitors24{max-height:20dvh}
+ #modal.meetOnline .panel{padding:17px}
+ #modal.meetOnline .netButtons{gap:8px}
+}

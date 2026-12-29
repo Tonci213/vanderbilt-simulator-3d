@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync('drizzle/0000_nappy_raider.sql','utf8'));
 db.exec(readFileSync('drizzle/0001_superb_synch.sql','utf8'));
+db.exec(readFileSync('drizzle/0002_typical_dreaming_celestial.sql','utf8'));
 const binding={prepare(sql){
  const stmt=db.prepare(sql);
  return {bind(...args){return {run(){return stmt.run(...args)},all(){return {results:stmt.all(...args)}}}}}

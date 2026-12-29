@@ -3,10 +3,32 @@
 #autoTour .tourNavigator{
  --mint:#99f0ce;--next:#ffda85;
  position:absolute;left:max(var(--rideGap),env(safe-area-inset-left));bottom:max(var(--rideGap),env(safe-area-inset-bottom));
- display:flex;flex-direction:column;width:clamp(238px,21vw,334px);background:#0c202df7;
- pointer-events:auto;border:1px solid #ddf8ff46;border-radius:20px;overflow:hidden;
- box-shadow:0 6px 20px #07121942,0 2px 6px #0003;isolation:isolate;
+ --dial:clamp(158px,min(16vw,23dvh),216px);
+ display:flex;flex-direction:column;width:clamp(235px,20vw,315px);
+ background:transparent;pointer-events:none;isolation:isolate;
 }
+/* The 3D view shows through between the dial and each piece of text. */
+#autoTour .tourNavigator:not(.chartOpen){gap:7px;align-items:flex-start}
+#autoTour .tourNavigator:not(.chartOpen) canvas{
+ order:-1;pointer-events:auto;width:var(--dial);border-radius:50%;cursor:pointer;aspect-ratio:1;
+ filter:drop-shadow(0 3px 7px #06181c59)
+}
+#autoTour .tourNavigator:not(.chartOpen) :is(.tourNavToggle,.tourNavStops>div){
+ width:fit-content;max-width:100%;background:#0a202bba;color:#fff;
+ -webkit-backdrop-filter:blur(11px);backdrop-filter:blur(11px);
+ border-radius:24px;border:1px solid #f2f9fb55;
+ box-shadow:inset 0 1px #ffffff0a,0 2px 7px #08142329;text-shadow:0 1px 2px #0008
+}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavToggle{gap:11px;pointer-events:auto;min-width:var(--dial);padding:7px 15px;min-height:38px}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavToggle:is(:hover,:focus-visible){background:#102a36e8}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavStops{gap:5px;padding:0;max-width:100%}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavStops>div{gap:8px;padding:5px 14px 5px 6px}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavStops>div:first-child::after{display:none}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavStops b{text-shadow:none}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavProgress{display:none}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavStops small{font-weight:710}
+#autoTour .tourNavigator:not(.chartOpen) .tourNavStops p{font-weight:650}
+
 #autoTour .tourNavToggle{justify-content:space-between;padding:9px 14px;min-height:42px;background:#162f3e;gap:9px}
 #autoTour .tourNavToggle:hover,#autoTour .tourNavToggle:focus-visible{background:#22485a}
 #autoTour .tourNavToggle span{flex:1;text-align:left;line-height:1.16}
@@ -29,6 +51,8 @@
 #autoTour .tourNavStops small{display:block;font-size:.76rem;font-weight:600;color:var(--mint);margin-bottom:2px}
 #autoTour .tourNavStops>div+div small{color:var(--next)}
 #autoTour .tourNavigator.chartOpen{
+ pointer-events:auto;background:#0c202df2;border:1px solid #ddf8ff46;border-radius:20px;
+ box-shadow:0 6px 20px #07121942,0 2px 6px #0003;
  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto 4px auto;
  width:min(720px,100vw - clamp(376px,32vw,474px) - 4 * var(--rideGap),92dvh);
  max-height:calc(100dvh - 74px - 2 * var(--rideGap));overflow:auto;
@@ -43,7 +67,7 @@
 #autoTour #tripIndex .passed{color:#aec6cc}
 #autoTour #tripIndex .passed b{color:var(--mint);background:#11443b}
 @media(max-width:1010px),(max-height:700px){
- #autoTour .tourNavigator:not(.chartOpen){width:217px}
+ #autoTour .tourNavigator:not(.chartOpen){width:217px;--dial:clamp(134px,21dvh,171px)}
  #autoTour .tourNavStops{gap:7px;padding:10px}
  #autoTour .tourNavStops small,#autoTour .tourNavStops>div:first-child::after{display:none}
  #autoTour .tourNavStops b{width:25px;height:25px;font-size:.8rem}
@@ -55,18 +79,26 @@
  #autoTour .chartOpen #tripIndex li{padding:7px 4px;font-size:.84rem}
 }
 @media(max-width:760px) and (orientation:portrait),(max-width:540px){
- #autoTour .tourNavigator:not(.chartOpen){width:min(45vw,202px);left:auto;right:var(--rideGap);bottom:auto;top:max(var(--rideGap),env(safe-area-inset-top));border-radius:15px}
- #autoTour .tourNavigator:not(.chartOpen) .tourNavStops{display:none}
- #autoTour .tourNavigator:not(.chartOpen) .tourNavToggle{padding:6px 9px;font-size:.8rem;min-height:39px;gap:6px}
- #autoTour .tourNavigator:not(.chartOpen) .tourNavToggle b{display:none}
+ #autoTour .tourNavigator:not(.chartOpen){
+  width:min(45vw,200px);--dial:min(40vw,18dvh,154px);left:auto;right:max(var(--rideGap),env(safe-area-inset-right));
+  bottom:auto;top:max(var(--rideGap),env(safe-area-inset-top));gap:6px;align-items:flex-end
+ }
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavStops{justify-items:end;max-width:min(69vw,232px)}
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavStops>div:first-child{display:none}
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavStops p{font-size:.8rem}
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavToggle{padding:6px 10px;font-size:.8rem;min-height:36px;gap:7px}
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavToggle i{width:11px}
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavStops>div{padding-right:11px}
  #autoTour .tourNavigator.chartOpen{width:calc(100vw - 2 * var(--rideGap));top:calc(max(var(--rideGap),env(safe-area-inset-top)) + 46px);bottom:auto;max-height:calc(44dvh - 66px);max-height:calc(100dvh - min(56dvh,530px) - 68px - env(safe-area-inset-top))}
  #autoTour .chartOpen .tourNavStops{padding:7px;overflow-wrap:anywhere}
  #autoTour .chartOpen .tourNavStops p{font-size:.81rem}
  #autoTour #rideFinish{max-width:calc(53vw - var(--rideGap));line-height:1.13}
 }
 @media(max-height:510px) and (orientation:landscape){
- #autoTour .tourNavigator:not(.chartOpen){width:min(34vw,182px);border-radius:14px}
- #autoTour .tourNavigator:not(.chartOpen) .tourNavStops,#autoTour .tourNavigator:not(.chartOpen) .tourNavToggle b{display:none}
+ #autoTour .tourNavigator:not(.chartOpen){width:min(37vw,200px);--dial:clamp(108px,32dvh,144px);gap:5px}
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavStops>div:first-child{display:none}
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavToggle{padding:6px 10px;min-height:36px;gap:7px}
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavStops p{font-size:.78rem}
  #autoTour .tourNavigator.chartOpen{max-height:calc(100dvh - 74px)}
  #autoTour .chartOpen .tourNavStops{display:none}
  #autoTour .chartOpen #tripIndex{min-height:max(100%,132px)}
@@ -74,10 +106,61 @@
 @media(max-height:510px) and (max-width:540px){
  #autoTour .tourNavigator.chartOpen{max-height:calc(100dvh - 72px)}
 }
+@media(max-height:690px) and (max-width:540px),(max-height:345px){
+ #autoTour .tourNavigator:not(.chartOpen) .tourNavStops{display:none}
+}
+@media(max-width:540px) and (orientation:landscape){
+ #autoTour .tourNavigator:not(.chartOpen){--dial:clamp(78px,28dvh,112px)}
+}
+/* Shared, fully transparent button surrounds. Never crop a mission bearing
+   or the lift/door icons on the indoor map with a square panel. */
+#game #hud #minimap,#game #rideMini{
+ padding:0;border:0;background:transparent;border-radius:50%;box-shadow:none;overflow:visible;
+ backdrop-filter:none;-webkit-backdrop-filter:none
+}
+#game #hud #mini,#game #rideMini canvas{
+ width:100%;height:100%;aspect-ratio:1;border-radius:50%;display:block;
+ filter:drop-shadow(0 3px 6px #03161d61)
+}
+#game #hud #minimap:is(:hover,:focus-visible) canvas,#game #rideMini:is(:hover,:focus-visible) canvas{outline:2px solid #fff1bf}
+#game #hud #minimap b,#game:not(.indoors) #hud #minimap[data-distance]:not([data-distance=""])::after{
+ position:absolute;line-height:1;display:grid;place-items:center;font-size:.75rem;font-weight:720;
+ background:#0b242ee0;color:#fff;border:1px solid #ffefbfaa;border-radius:20px;
+ pointer-events:none;box-shadow:0 1px 4px #0619204a
+}
+#game #hud #minimap b{width:20px;height:20px;top:-10px;left:calc(50% - 10px)}
+#game.indoors #hud #minimap b{display:none}
+#game.indoors #hud #minimap canvas{outline:2px solid #ffefbfc9;outline-offset:-1px}
+#game:not(.indoors) #hud #minimap[data-distance]:not([data-distance=""])::after{
+ content:attr(data-distance);padding:5px 9px;bottom:0;right:-3px;color:#ffe69b;
+ white-space:nowrap;font-variant-numeric:tabular-nums
+}
 @media(min-width:801px) and (min-height:561px) and (pointer:fine){
- #game.living:not(.indoors) #hud #minimap{width:clamp(154px,23dvh,210px);height:clamp(154px,23dvh,210px);bottom:var(--padding);top:auto;border-radius:24px;border:2px solid #d3eadea6;background:#0e252d;box-shadow:0 9px 23px #051e2966}
- #game.living:not(.indoors) #hud #minimap b{left:8px;top:8px;width:22px;height:22px;line-height:22px}
- #game.living:not(.indoors) #lifeHud{max-height:calc(100dvh - clamp(154px,23dvh,210px) - 130px)}
+ #game.living #hud #minimap{width:clamp(154px,23dvh,210px);height:clamp(154px,23dvh,210px);bottom:var(--padding);top:auto}
+ #game.living #lifeHud{max-height:calc(100dvh - clamp(154px,23dvh,210px) - 135px)}
+}
+@media(max-width:800px),(max-height:560px),(pointer:coarse){
+ #game:not(.indoors) #hud #minimap[data-distance]:not([data-distance=""])::after{bottom:-12px;right:50%;transform:translateX(50%);font-size:.72rem;padding:3px 7px}
+ #game #hud #minimap b{font-size:.66rem;width:16px;height:16px;top:-8px;left:calc(50% - 8px)}
+}
+/* The live shuttle route remains available when the walking HUD is hidden.
+   Its button reopens the full route with all nine stops and the legend. */
+#game #rideMini{
+ --size:clamp(146px,min(19vw,25dvh),208px);
+ position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));
+ width:var(--size);height:var(--size);display:none
+}
+#game.riding #rideMini{display:block}
+@media(max-width:885px),(max-height:526px){
+ #game #rideMini{--size:clamp(100px,min(30vw,23dvh),157px);bottom:calc(90px + env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left))}
+ #game:has(.busSeats) #rideMini{bottom:calc(150px + env(safe-area-inset-bottom))}
+}
+@media(max-height:414px){
+ #game #rideMini{--size:min(24dvh,86px);bottom:78px}
+ #game:has(.busSeats) #rideMini{bottom:122px}
+}
+@media(max-height:345px){
+ #game:has(.busSeats) #rideMini{display:none}
 }
 #modal.map .plan{overflow:hidden;border-radius:15px}
 #modal.map #bigmap{outline:1px solid #e7fcff30;outline-offset:-1px}

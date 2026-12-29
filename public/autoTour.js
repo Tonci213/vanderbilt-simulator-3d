@@ -1,3 +1,5 @@
+import {photoAt} from './photoAtlas.js';
+import {autoFull,defaultClips,guideControls,attachGuide,createReader} from './fullGuide.js';
 import {icon} from './icons.js';
 import {storyFor,escapeText as esc} from './placeStory.js';
 import {createTourDrive} from './tourDrive.js';
@@ -8,26 +10,52 @@ import {beginAlight} from './tourExit.js';
 import {beginBoard} from './tourBoard.js';
 import {tourAudio} from './stopVoice.js';
 import {stopShot,exteriorShot} from './visitFraming.js';
-import {tourSheet} from './tourDetails.js';
+
 
 const pad=n=>String(n).padStart(2,'0');
 const pace=text=>Math.max(6,1.4+text.trim().split(/\s+/).length*.46);
 const guideLink=(url,name,glyph)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+icon(glyph)+esc(name)+icon('out')+'</a>';
 
 
-// Only the captions use this clock. YouVisit controls its own audio.
+// Device reading follows paragraph boundaries. YouVisit manages its own audio.
 export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=>[],sound=()=>true}){
  let playStarted=0,localOwn=false,loading=false,resumeVoice=false,voiceError=false,serial=0;
  let boarding=null,vehicleKind='',localSrc='',local=null,voiceEnabled=true,orbit=true;
+ const reader=createReader();
+ let fullUI,resumePart=null;
+ function stopFull(){
+  reader.stop();resumePart=null;fullUI?.status('ready')
+ }
+ function readFull(from=0){
+  if(!root||!drive||exit||moving())return;
+  if(!sound()){fullUI?.status('muted');return}
+  stopFull();loading=voiceError=resumeVoice=false;
+  const token=++serial;
+  local?.pause();
+  paused=false;voiceEnabled=true;
+  if(!from){elapsed=0;showPage(0)}
+  controls();audioStatus();
+  reader.speak(pages.map(p=>p.text),lang(),{
+   from,
+   page(i){if(token===serial&&root&&i!==page)showPage(i)},
+   done(ok){
+    if(token!==serial||!root)return;
+    fullUI.status(ok?'':'error');
+    audioStatus()
+   }
+  });
+  if(reader.active)fullUI.status('speaking')
+ }
  const channel=()=>local??=(typeof Audio!=='undefined'?new Audio():null);
  function hush(){
-  serial++;loading=resumeVoice=voiceError=false;
+  stopFull();serial++;loading=resumeVoice=voiceError=false;
   const a=local;
   if(a){a.onended=a.onerror=a.onplay=a.onloadedmetadata=null;a.pause();a.removeAttribute('src');a.load()}
   localSrc=''
  }
  function readStop(resume=false){
-  if(!localSrc||!voiceEnabled||!channel()||!drive||moving())return;
+  if(!localSrc||!voiceEnabled||!sound()||!channel()||!drive||moving())return;
+  stopFull();
   const a=local,expected=++serial;
   playStarted=performance.now();loading=true;voiceError=false;resumeVoice=false;
   function valid(){return root&&expected===serial}
@@ -41,10 +69,15 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
  function selectAudio(id,src){
   const mine=personalClip(id,lang());
   localOwn=!!mine;localSrc=mine||src;
-  if(localSrc)readStop();
+  if(voiceEnabled&&sound()&&autoFull()&&!mine)readFull();
+  else if(localSrc&&sound()&&(mine||defaultClips()))readStop();
   const token=serial;
   if(!mine&&globalThis.indexedDB)warmLibrary().then(()=>{
    if(!root||moving()||serial!==token||drive.current.id!==id||!personalClip(id,lang()))return;
+   // A slow IndexedDB read must not interrupt a paragraph already in progress.
+   if(reader.active||resumePart!==null){
+    localOwn=true;localSrc=personalClip(id,lang());audioStatus();return
+   }
    hush();localOwn=true;localSrc=personalClip(id,lang());
    if(!paused)readStop();audioStatus()
   });
@@ -71,6 +104,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
    '</div><div class="rideTrack" aria-hidden="true"><i></i></div>'+
    '<div class="rideTitle" aria-live="polite" aria-atomic="true"><small id="rideWhere"></small><h3 id="rideName"></h3></div>'+
    '<div id="rideGuide" tabindex="0" aria-label="'+tr('Guide text and panorama','Teks panduan dan panorama','Texto y panorama')+'">'+
+    guideControls()+
     '<div id="rideText" aria-live="polite" aria-atomic="true"></div>'+
     '<div id="ridePages"></div><div id="rideLinks"></div>'+
     '<div class="rideAudio"><div class="rideAudioHead">'+icon('sound')+
@@ -145,13 +179,13 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   $('#rideGuide').scrollTop=0
  }
  function photo(p,l){
-  const img=currentUrl&&!['vu13','vu19','vu21'].includes(drive.current.id)&&tourSheet(p,l).images.find(i=>i.real),figure=$('#ridePhoto');
+  const img=photoAt(drive.current.id),figure=$('#ridePhoto');
   figure.hidden=!img;
   if(!img){figure.innerHTML='';return}
   const credit=(url,text)=>'<a href="'+esc(url)+'" rel="noopener noreferrer" target="_blank">'+esc(text)+'</a>';
-  const label=img.real?credit(img.source,img.author)+' · '+(img.licenseUrl?credit(img.licenseUrl,img.license):esc(img.license)):
+  const label=img.remote?esc(img.title)+' · '+credit(img.source,img.author):img.path?credit(img.source,img.author)+' · '+(img.licenseUrl?credit(img.licenseUrl,img.license):esc(img.license)):
    tr('Simulated interior','Ilustrasi interior 3D','Interior simulado');
-  figure.innerHTML='<img src="'+esc(img.path)+'" alt="'+esc(img.title)+'"><figcaption>'+label+'</figcaption>'
+  figure.innerHTML='<a href="'+esc(img.path)+'" target="_blank" rel="noopener noreferrer"><img decoding="async" referrerpolicy="no-referrer" src="'+esc(img.path)+'" alt="'+esc(img.title)+'"></a><figcaption>'+label+'</figcaption>'
  }
  function detail(){
   const stop=drive.current,p=stop.p,l=lang(),guide=storyFor(p,l);
@@ -185,8 +219,12 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   paused=on;
   if(paused){
    s.speed=0;s.steer=0;
+   if(reader.active){
+    resumePart=reader.position;reader.stop();fullUI.status('paused')
+   }
    if(local&&(!local.paused||loading)){resumeVoice=true;local.pause();loading=false}
-  }else if(resumeVoice&&voiceEnabled)readStop(true);
+  }else if(resumePart!==null&&voiceEnabled)readFull(resumePart);
+  else if(resumeVoice&&voiceEnabled)readStop(true);
   if(!moving())audioStatus()
   controls()
  }
@@ -236,12 +274,15 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   if(kind==='manual'){previousFocus=null;finish(false);refresh();return}
   drive=createTourDrive(s,kind,v);
   root=body(kind);
+  fullUI=attachGuide(root,lang(),{start:()=>readFull(),stop:stopFull,playing:()=>reader.active||resumePart!==null});
   $('#rideListen').onclick=$('#rideAudioName').onclick=()=>{
    if(folded)fold();
    if(moving())return;
+   stopFull();
    if(!localSrc&&currentUrl){hold(true);window.open(currentUrl,'_blank','noopener,noreferrer')}
    else if(local&&!local.paused){voiceEnabled=false;resumeVoice=loading=false;local.pause()}
-   else{voiceEnabled=true;resumeVoice=false;hold(false);readStop()}
+   else if(sound()){voiceEnabled=true;resumeVoice=false;hold(false);readStop()}
+   else fullUI.status('muted');
    audioStatus()
   };
   $('#rideRecord').onclick=()=>{
@@ -261,7 +302,15 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   $('#rideNext').onclick=next;
   $('#ridePause').onclick=()=>hold(!paused);
   $('#rideSpeed').onclick=()=>{fast=!fast;controls()};
-  $('#rideReplay').onclick=()=>{if(!moving()){elapsed=0;s.tourShot=stopShot(drive.current);showPage(0);resumeVoice=false;hold(false);readStop();meter()}};
+  $('#rideReplay').onclick=()=>{
+   if(moving())return;
+   const full=reader.active||resumePart!==null||autoFull()&&!localOwn;
+   stopFull();elapsed=0;s.tourShot=stopShot(drive.current);showPage(0);
+   resumeVoice=false;hold(false);
+   if(full&&voiceEnabled)readFull();
+   else if(sound()&&(localOwn||defaultClips()))readStop();
+   meter()
+  };
   $('#rideFold').onclick=fold;
   $('#rideLinks').onclick=$('#ridePhoto').onclick=e=>{
    const a=e.target.closest('a');if(!a)return;
@@ -289,6 +338,9 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   }
   if(!drive)return;
   if(exit){if(exit.tick(dt))stop();return}
+  if(!sound()&&(reader.active||resumePart!==null||local&&!local.paused)){
+   stopFull();local?.pause();resumeVoice=loading=false;audioStatus()
+  }
   if(paused||studioActive())return;
   if(moving()){
    if(drive.tick(dt*(fast?2:1),0)){
@@ -299,6 +351,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
    elapsed=Math.min(duration,elapsed+dt);
    drive.tick(dt,0);
    if(orbit)s.tourShot=exteriorShot(drive.current,elapsed/duration);
+   if(reader.active){meter();return}
    if(elapsed>=duration&&!loading&&(!localSrc||!local||local.paused||local.ended)){next();return}
    else while(page+1<pages.length&&elapsed>=pages[page].end)showPage(page+1)
   }
@@ -309,7 +362,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   if(boarding){boarding.cancel();boarding=null}
   hush();
   const was=drive,walk=!!exit;
-  drive=exit=null;
+  drive=exit=null;fullUI=null;
   root?.remove();root=null;currentUrl='';
   s.tourParked=s.tourShot=null;
   if(!walk)was?.dispose();finish(walk);refresh();
@@ -329,5 +382,5 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
  if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>{
   if(document.hidden&&drive&&!exit&&!paused)hold(true)
  });
- return {start,tick,get speaking(){return !!local&&!local.paused&&!local.ended},get active(){return !!(drive||boarding)},get passengers(){return boarding?.people??exit?.people},stop,key}
+ return {start,tick,get speaking(){return reader.active||!!local&&!local.paused&&!local.ended},get active(){return !!(drive||boarding)},get passengers(){return boarding?.people??exit?.people},stop,key}
 }

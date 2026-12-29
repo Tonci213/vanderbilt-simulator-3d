@@ -76,7 +76,7 @@ function glazing(n, rows=2, light=false) {
     c.strokeStyle=frame;c.lineWidth=12;c.strokeRect(0,0,w,h);
     c.fillStyle='rgba(16,11,3,.22)';c.fillRect(0,0,w,12);
   });
-  m.name='glass';
+  m.name='glass';m.emissiveMap=m.map;
   return m;
 }
 function dial() {
@@ -278,6 +278,37 @@ export function landmark(type, w, d) {
       wall(s*(hw-.3),6.77,hd-.06,.65,13.25,.51);
       for(const y of [2,6,10,13.43])box(limestone,s*(hw-.3),y,hd+.01,.77,.34,.72);
     }
+    // Renovated limestone name band, stepped reveals and ogee caps.
+    // https://www.centricarchitecture.com/assets/images/work/prj-89/00740_004.jpg
+    // https://news.vanderbilt.edu/files/21.jpg
+    tier(0,11.164,z+.122,13.61,.645,.343);
+    plate(inscription('KIRKLAND HALL','#e3d3b7','#715f4e'),0,11.164,z+.299,8.76,.494);
+    const floral=new THREE.CylinderGeometry(.091,.115,.236,8);
+    for(const sign of [-1,1]){
+      for(const x of [.77,4.08,5.6]){
+        for(const y of [7.66,11.7]){
+          const high=y+(y>10?1.92:2.58);
+          for(const t of [-1,1]){
+            const u=sign*x+t*.596;
+            box(trimShadow,u,y+(high-y)*.5,z+.124,.077,high-y,.141);
+            box(highlight,u,y+(high-y)*.5,z+.188,.049,high-y,.066);
+            put(floral,limestone,u,high,z+.214);
+            globe(highlight,u,high+.078,z+.277,.071);
+            rod(highlight,sign*x,high+.592,z+.18,sign*x+t*.704,high+.105,z+.18,.061);
+          }
+        }
+      }
+      // Rusticated basement courses and rainwater heads at the returns.
+      for(let row=0;row<6;row++)for(let j=0;j<6;j++){
+        const x=sign*(10.33+1.755*j+(row%2)*.88);
+        box(0x776658,x,.16+row*.328,hd+.047,.017,.307,.02);
+      }
+      for(const x of [10.61,20.14]){
+        col(0x5a433a,sign*x,7.11,hd+.231,.073,11.24);
+        put(new THREE.CylinderGeometry(.232,.085,.31,6),0x8f7961,sign*x,12.64,hd+.236);
+        for(const y of [2.03,5.96,9.95,12.87])col(0x986c49,sign*x,y,hd+.231,.105,.091);
+      }
+    }
     // Stepped stone crest, a shield, and corbels under the parapet.
     for(const [a,y] of [[3.28,15.48],[2.18,15.86],[1.06,16.24]])
       tier(0,y,z-.13,a,.48,.57,highlight);
@@ -314,7 +345,25 @@ export function landmark(type, w, d) {
     box(trimShadow,0,3.12,z+.10,4.03,2.48,.2);
     arch(0,4.34,z+.17,2.23,2.96,0,trimShadow,.23);
     arch(0,4.34,z+.416,1.26,1.35,0,pane,.09);
+    // Oak double door and leaded transom within the stone archivolts.
     door(0,landing,z+.22,2.03,2.42);
+    arch(0,4.34,z+.539,1.135,1.325,0,0x455464,.059);
+    for(const sign of [-1,1]){
+      for(const t of [.33,.67,1]){
+        rod(0xb89d78,sign*1.097*t,4.36,z+.628,0,4.345+1.27*t,z+.628,.023);
+        rod(0xb89d78,0,4.34+.44*t,z+.629,sign*.525*t,4.35+.82*t,z+.629,.016);
+      }
+      const x=sign*.492;
+      box(0xa27850,x,3.142,z+.449,.94,2.39,.065);
+      plate(glazing(1,3,false),x,3.401,z+.491,.706,1.478);
+      for(const side of [-1,1]){
+        box(0x523724,x+side*.183,2.277,z+.49,.295,.462,.061);
+        box(0x926646,x+side*.183,2.277,z+.529,.247,.395,.032);
+      }
+      col(0xe0b36c,sign*.133,2.951,z+.57,.029,.476);
+      box(0x9d7449,sign*.133,2.951,z+.535,.067,.497,.049);
+    }
+    box(0xa37c53,0,4.333,z+.632,2.3,.102,.099);
     for(let j=0;j<4;j++){
       const r=1.34+j*.235;
       arch(0,4.34,z+.5+j*.085,r,1.53+j*.46,.208,j%2?limestone:highlight,.17);
@@ -323,6 +372,8 @@ export function landmark(type, w, d) {
         col(j%2?limestone:highlight,x,3.13,zz,.119,2.44);
         col(trimShadow,x,2.05,zz,.147,.25);
         col(limestone,x,4.34,zz,.161,.18);
+        for(const y of [2.19,4.17,4.398])col(trimShadow,x,y,zz,.147,.044);
+        for(const t of [-1,1])globe(highlight,x+t*.074,4.314,zz+.109,.072);
       }
     }
     for(const sign of [-1,1]){
@@ -352,6 +403,13 @@ export function landmark(type, w, d) {
     col(0x91a98c,0,6.84,z+1.17,.161,.56);
     for(const y of [6.55,7.12])col(metal,0,y,z+1.17,.186,.06);
     globe(highlight,0,7.95,z+.62,.17);
+    // Stone spandrel behind the peak, with a quatrefoil below its finial.
+    const tympanum=new THREE.Shape([[-1.28,6.21],[0,7.805],[1.28,6.21]].map(v=>new THREE.Vector2(...v)));
+    faceShape(tympanum,limestone,0,0,z+.33,.28);
+    for(let k=0;k<4;k++){
+      const a=k*Math.PI/2;
+      put(new THREE.CircleGeometry(.116,12),0x594539,.116*Math.cos(a),7.25+.116*Math.sin(a),z+.633);
+    }
     // The tower sits asymmetrically on the left shoulder of the front block.
     const tx=0, tz=0, tw=5.52;
     frame=metricFrame(-8.84,hd-(tw/2-.065)*d/cores[type].d);
@@ -376,7 +434,18 @@ export function landmark(type, w, d) {
       for(const sign of [-1,1])box(limestone,sign*.77,33.17,q+.114,.127,4.07,.26);
       arch(0,35.18,q+.02,.71,1.1,0,pane,.096);
       arch(0,35.18,q+.12,.85,1.29,.15,limestone,.19);
-      for(let i=0;i<15;i++)box(0x6b6459,0,31.29+i*.302,q+.12,1.31-(i>12?(i-12)*.255:0),.099,.15);
+      for(let i=0;i<16;i++)box(0x928779,0,31.29+i*.302,q+.164,1.31-(i>12?(i-12)*.255:0),.102,.216).rotation.x=.282;
+      // Chamfered clock drum with a real shadow line and stone corbel arcade.
+      for(let j=-4;j<=4;j++){
+        box(limestone,j*.588,30.217,q+.213,.235,.24,.32);
+        box(trimShadow,j*.588,30.095,q+.2,.151,.109,.264);
+      }
+      for(const side of [-1,1]){
+        rod(highlight,side*.83,35.293,q+.28,0,36.52,q+.28,.079);
+        box(0xb8a487,side*.852,33.125,q+.204,.072,4.24,.182);
+        for(const y of [31.188,35.252])box(highlight,side*.802,y,q+.175,.318,.21,.36);
+      }
+      put(new THREE.CylinderGeometry(1.285,1.285,.28,40),0x493d36,0,28.67,q+.105).rotation.x=Math.PI/2;
       put(new THREE.CylinderGeometry(1.18,1.18,.315,40),metal,0,28.67,q+.18).rotation.x=Math.PI/2;
       put(new THREE.TorusGeometry(1.103,.037,6,40),0xc89e56,0,28.67,q+.343);
       put(new THREE.CircleGeometry(1.09,40),dial(),0,28.67,q+.349);

@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {vector,makeStick} from './public/thumbstick.js';
+for(let d=0;d<360;d+=5)for(const r of [1,3,5,14,25,40,69,185]){
+ const a=Math.PI*d/180,v=vector(Math.cos(a)*r,Math.sin(a)*r,40);
+ assert(Math.hypot(v.x,v.y)<=1.00001);
+ if(r<=4)assert.equal(Math.hypot(v.x,v.y),0);
+ else assert(Math.abs(v.x*Math.sin(a)+v.y*Math.cos(a))<1e-6)
+}
+const callbacks={};
+globalThis.window=globalThis.document={addEventListener(k,f){callbacks[k]=f}};
+const el={getBoundingClientRect(){return {width:120,top:40,left:30,height:120}},firstElementChild:{style:{}},classList:{add(){},remove(){}},setPointerCapture(id){this.capture=id},releasePointerCapture(){this.capture=null},hasPointerCapture(i){return this.capture===i}};
+const stick=makeStick(el,{admit:()=>true,advance(){},turn(){}});
+for(const reset of ['resize','blur','pagehide','visibilitychange','onlostpointercapture','onpointerup','onpointercancel']){
+ const e={pointerId:1,button:0,clientX:90,clientY:40,preventDefault(){}};
+ el.onpointerdown(e);assert(stick.held);assert.equal(stick.y,1);
+ el.onpointermove({...e,pointerId:2,clientY:130});assert.equal(stick.y,1);
+ el.onpointermove({...e,clientX:150,clientY:100});assert.equal(stick.x,1);
+ (callbacks[reset]||el[reset])(e);assert.equal(stick.held,false);assert.equal(stick.x,0);assert.equal(stick.y,0)
+}
+console.log('Joystick magnitude, dead zone, multi-touch and reset passed.')

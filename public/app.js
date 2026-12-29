@@ -1,3 +1,4 @@
+import {updateRideMini} from './routeMap.js';
 import {recording} from './stopVoice.js';
 import {roomWalker} from './roomRoute.js';
 import {greetIndoors,settleGreeting} from './indoorGreeting.js';
@@ -10,6 +11,8 @@ import {createAutoTour} from './autoTour.js';
 import {viewCoordinates,extraViews,album} from './facadeViews.js';
 import {createFamily} from './family.js';
 import {outfitFor} from './looks.js';
+import {makeStick} from './thumbstick.js';
+import {createCrosswalk} from './crosswalk.js';
 import {createWelcome,defaultLanguage} from './welcome.js';
 import {createCartStop,requestFits} from './cartStop.js';
 import {tourFamily,steerCart} from './party.js';
@@ -104,6 +107,7 @@ function populate(dt){
  }
  if(second)npcs.push(second);
  npcs.push(...(autoTour.passengers??tourFamily(s,dt,!life.active,npcs)));
+ if(life.active&&!tour.isOn())npcs=life.farewells.cast(npcs,dt);
 }
 const stampText=()=>stamps.size+' / '+places.length+' '+L('stamps');
 let vy=0,pan=null,roomWalk;
@@ -113,12 +117,15 @@ const arrowLabels={ArrowUp:['Forward','Maju','Avanzar'],ArrowDown:['Back','Mundu
 function highlightArrows(){
  for(const el of arrows)el.classList.toggle('held',keys.has(el.dataset.arrow)||[...held.values()].includes(el.dataset.arrow));
 }
-function clear(){keys.clear();held.clear();pan=null;highlightArrows();}
+let stick;
+function clear(){stick?.reset();keys.clear();held.clear();pan=null;highlightArrows();}
 function describe(el,name){el.title=name;el.setAttribute('aria-label',name)}
 function paintUI(){
+ $('#joinHome').innerHTML=icon("friends")+"<span>"+tr("Play online","Main online","Jugar en línea")+"</span>";
  welcome.paint();s.rentalsEnabled=life.active&&!life.sample;
  $('#roomsStart span').textContent=tr('Enter buildings','Masuk gedung','Entrar a edificios');
  for(const b of arrows)describe(b,arrowLabels[b.dataset.arrow][lang]);
+ $('#stick').setAttribute('aria-label',tr('Move by dragging the joystick','Geser joystick untuk berjalan','Arrastra el control para caminar'));
  $('#directions').setAttribute('aria-label',tr('Movement','Gerakan','Movimiento'));
  describe($('#openMap'), L('map')+' M');
  document.documentElement.lang=languages[lang].code;
@@ -227,7 +234,7 @@ $('#about').onclick=about;
 function help(){
  const movement=[[tr('Forward / back','Maju / mundur','Avanzar o retroceder'),'↑  ↓'],[tr('Turn left / right','Belok kiri / kanan','Girar a izquierda o derecha'),'←  →']];
  const list=touch()?[
-  ...movement,[tr('Look around','Lihat sekitar','Mirar alrededor'),tr('Drag the scene','Geser layar','Desliza el dedo')],[tr('Travel modes','Moda jelajah','Modos de transporte'),tr('Bottom toolbar','Panel bawah','Barra inferior')],[L('up'),tr('Right button','Tombol kanan','Botón derecho')],[tr('Visit a place','Kunjungi lokasi','Visitar un lugar'),tr('Tap the map','Ketuk peta','Toca el mapa')]
+  [tr('Move in any direction','Jalan ke segala arah','Moverte en cualquier dirección'),tr('Drag the left stick','Geser joystick kiri','Arrastra el mando izquierdo')],[tr('Look around','Lihat sekitar','Mirar alrededor'),tr('Drag the scene','Geser layar','Desliza el dedo')],[tr('Travel modes','Moda jelajah','Modos de transporte'),tr('Bottom toolbar','Panel bawah','Barra inferior')],[L('up'),tr('Right button','Tombol kanan','Botón derecho')],[tr('Visit a place','Kunjungi lokasi','Visitar un lugar'),tr('Tap the map','Ketuk peta','Toca el mapa')]
  ]:[
   ...movement,[tr('Look around','Lihat sekitar','Mirar alrededor'),tr('Drag the mouse','Seret mouse','Arrastra el ratón')],[tr('Run / boost','Lari / percepat','Correr o acelerar'),'Shift'],[L('up'),'Space'],life.active?[tr('Walk, VandyRide, rent, ID','Jalan, VandyRide, sewa, kartu','A pie, VandyRide, alquiler, tarjeta'),'1 2 3 4']:[tr('Walk, Vandy Cart, bike','Jalan, Vandy Cart, sepeda','A pie, Vandy Cart, bici'),'1 2 3'],[tr('Ring your bell','Bunyikan bel','Tocar el timbre'),'R'],[tr('Inspect a place','Info lokasi','Ver el lugar'),'E'],[tr('Camera / map','Kamera / peta','Cámara o mapa'),'C / M'],[tr('Controls / pause','Kontrol / jeda','Controles o pausa'),'H / Esc']
  ];
@@ -257,6 +264,7 @@ function pause(){
 }
 $('#pause').onclick=pause;
 function returnHome(){
+ crosswalk.reset();
  autoTour.stop();campusSound.silent();
  cartStop.update(false);
  s.familySize=0;s.familyRoles=[];s.familyPace=1;
@@ -355,12 +363,13 @@ function nearby(){
    $('#fold').onclick=()=>{folded=!folded;nearby()};
    if(!folded){
     if(!life.active)$('#hearPlace').onclick=()=>{$('#hearNote').textContent='';if(narrator.isPlaying(key))narrator.stop();else narrator.replay(key,words,t,options())}
+    if(!life.active)narrator.bindFull(key,card.querySelector('.insight-actions'),$('#hearNote'),storyFor(subject,lang).paragraphs);
    }
   }
  }
  if(!life.active&&!modal.open){
   const eligible=key&&!intro&&!crossing&&!tour.isOn()&&s.mode==='walk'&&!s.drone&&!s.entry&&!s.onBus&&!s.room&&
-   (activeStop?hypot(p.point[0]-s.x,p.point[1]-s.z)<15:d<16)&&s.speed<.36&&!s.steer&&!pan&&!keys.size&&!held.size&&!folded;
+   (activeStop?hypot(p.point[0]-s.x,p.point[1]-s.z)<15:d<16)&&s.speed<.36&&!s.steer&&!pan&&!keys.size&&!held.size&&!stick?.held&&!folded;
   if(!eligible||focusSince!==key){focusSince=eligible?key:'';restTime=t}
   if(eligible&&!opened21.has(key)&&t-restTime>.87){
    opened21.add(key);if(activeStop)stampStop(p);else collectStamp(p)
@@ -522,8 +531,9 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(s.entry||s.liftRide){e.preventDefault();return}
- if(modal.open){if(['INPUT','SELECT'].includes(e.target.tagName))return;if(['KeyP','KeyM','KeyH'].includes(k)&&!e.repeat)close();return}
- if(s.onBus){if(['KeyM','KeyE','KeyC','Escape','KeyP'].includes(k)){e.preventDefault();if(!e.repeat)transit.key(k)}return}
+ if(modal.open){if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(['KeyP','KeyM','KeyH'].includes(k)&&!e.repeat)close();return}
+ if(s.onBus){if(['Digit1','Digit2','Digit3','KeyM','KeyE','KeyC','Escape','KeyP'].includes(k)){e.preventDefault();if(!e.repeat)transit.key(k)}return}
+ if(!e.repeat&&crosswalk.key(k)){e.preventDefault();return}
  if(!e.repeat&&!s.room){
   if(!life.active&&!tour.isOn()&&(k==='KeyB'||k==='Digit5')){e.preventDefault();changeMode(k==='KeyB'?'busTour':'vandy');return}
   if(k==='Digit5'&&life.active){changeMode('own');return}
@@ -608,6 +618,8 @@ for(const b of arrows){
   setTimeout(()=>{if(held.has(id)){advance();held.delete(id);highlightArrows()}},140);
  };
 }
+stick=makeStick($('#stick'),{admit:()=>running&&!s.entry&&!s.liftRide&&!modal.open&&!s.onBus&&!autoTour.active,
+ advance,turn:()=>tour.turn()});
 $('#jump').onpointerdown=jump;
 const key=k=>Number(keys.has(k)||(held.size>0&&[...held.values()].includes(k)));
 let gait=0;
@@ -615,9 +627,11 @@ function step(dt){
  if(life.active&&!tour.isOn()&&!s.room)transit.tick(dt);
  if(s.onBus)return;
  tour.tick(dt);
- const fw=key('ArrowUp')-key('ArrowDown'),side=key('ArrowRight')-key('ArrowLeft');
+ const freeStick=stick.held&&s.mode==='walk'&&!s.drone&&!flight.active;
+ const fw=stick.held?stick.y:key('ArrowUp')-key('ArrowDown'),side=stick.held?(freeStick?0:stick.x):key('ArrowRight')-key('ArrowLeft');
+ const strafe=freeStick?stick.x:0;
  if(roomWalk.active){
-  if(fw||side)roomWalk.cancel();
+  if(fw||side||strafe)roomWalk.cancel();
   else if(roomWalk.advance(dt)){
    vy=0;gait+=dt*s.speed;if(gait>1.58){gait=0;fx('step')}
    return
@@ -628,10 +642,10 @@ function step(dt){
  if(shop.steer(dt,fw,npcs))return;
  if(s.mode==='vandy'){steerCart(s,dt,fw,side,npcs);return}
  s.yaw+=side*dt*1.83;
- const len=Math.abs(fw),factor=(key('ShiftLeft')||key('ShiftRight'))?1.85:1;
+ const len=hypot(fw,strafe),factor=(key('ShiftLeft')||key('ShiftRight'))?1.85:1;
  const rolling=s.mode==='bike'||s.mode==='scooter';
  const v=rolling?(s.mode==='bike'?7.4*(s.familyPace??1):5.5)*(s.climate.weather==='rain'?.7:1):3.9*factor;
- const dx=fw*sin(s.yaw)*v*dt,dz=-fw*cos(s.yaw)*v*dt;
+ const dx=(fw*sin(s.yaw)+strafe*cos(s.yaw))*v*dt,dz=(-fw*cos(s.yaw)+strafe*sin(s.yaw))*v*dt;
  const oldX=s.x,oldZ=s.z;
  if(len>.01){
   if(!firstMove){
@@ -642,7 +656,7 @@ function step(dt){
   const host=life.active&&!tour.isOn()&&!life.checkpoint()&&life.partner();
   const contact=(x,z)=>{
    const blocked=p=>hypot(x-p.x,z-p.z)<r+.34&&hypot(x-p.x,z-p.z)<hypot(s.x-p.x,s.z-p.z);
-   return (!s.room&&floorOf(s)<1&&trafficBlocked(x,z,r))||(host&&blocked(host))||s.room?.readers.some(blocked)
+   return (!s.room&&floorOf(s)<1&&trafficBlocked(x,z,r))||(host&&blocked(host))||s.room?.readers.some(blocked)||npcs.some(p=>p.departing&&blocked(p))
   };
   for(let j=0;j<parts;j++){
    let x=s.x+dx/parts,z=s.z+dz/parts;
@@ -654,6 +668,7 @@ function step(dt){
     if(!ok)break;
     continue
    }
+   if(!crosswalk.allow(x,z))break;
    if(encounter(s,x,z,npcs))break;
    if(!contact(x,z)&&moveAllowed(s,x,z,r)){s.x=x;s.z=z;continue}
    if(!contact(x,s.z)&&moveAllowed(s,x,s.z,r))s.x=x;
@@ -661,20 +676,22 @@ function step(dt){
   }
  }
  s.speed=hypot(s.x-oldX,s.z-oldZ)/max(dt,.0001);s.steer=side;
- const target=s.yaw+(fw<0&&s.mode==='walk'?PI:0);
+ const target=s.yaw+(freeStick&&len>.01?atan2(strafe,fw):fw<0&&s.mode==='walk'?PI:0);
  s.face+=atan2(sin(target-s.face),cos(target-s.face))*min(1,dt*16);
  vy-=dt*17;s.y+=vy*dt;if(s.y<0){vy=0;s.y=0}
  if(fw!==0&&!modal.open)indoors.approach(fw,tour.isOn());
  if(s.mode==='walk'&&s.y===0&&s.speed>.1){gait+=dt*s.speed;if(gait>1.58){gait=0;fx('step')}}
 }
 const cartStop=createCartStop(s,tr,()=>rideCampus('vandy'));
+const crosswalk=createCrosswalk({s,tr,notice,now:()=>t,active:()=>running&&!tour.isOn()&&!autoTour.active&&!flight.active});
 function hud(){
+ crosswalk.update();
  if(autoTour.active)return;
  cartStop.label(engine);
  if(s.entry||s.liftRide||flight.active)return;
  levels.hud();dorms.hud(s.room?.dormKey,s);
- if(s.onBus){transit.paint();return}
- if(tour.isOn()){peers.leave();guide({s,active:false});tour.walk();if(tour.isOn())return}
+ if(s.onBus){transit.paint();updateRideMini($('#game'),s,lang);return}
+ if(tour.isOn()){guide({s,active:false});tour.walk();if(tour.isOn())return}
  peers.paint(engine,t);
  const quest=life.active?life.checkpoint()||life.partner():null;
  if(s.room){
@@ -765,7 +782,7 @@ function tick(){
  if(!modal.open&&!document.hidden){
   cartStop.update(!life.active&&!tour.isOn()&&!autoTour.active);
   advance();
-  if(!modal.open)try{engine.render(s,peers.cast(npcs,t),t,s.climate.period);hud()}catch(err){console.error(err);recover();return}
+  if(!modal.open)try{engine.render(crosswalk.view(),peers.cast(npcs,t),t,s.climate.period);hud()}catch(err){console.error(err);recover();return}
  }else if(modal.open&&s.readerDirty&&!document.hidden){
   s.readerDirty=false;
   try{engine.render(s,npcs,t,s.climate.period)}catch(err){console.error(err);close();recover();return}
@@ -820,7 +837,7 @@ async function start(loadingLabel=''){
     qualityUsed=q;
   }
   await loadStep(90);pointer($('#world'));game.hidden=false;home.hidden=true;s.first=false;t=lastHud=0;clear();teleport(firstPlace);engine.resize();running=true;$('#world').focus();
-  if(!life.active)tip(tr('↑ ↓ Move  ·  ← → Turn','↑ ↓ Maju/mundur  ·  ← → Belok','↑ ↓ Avanzar o retroceder  ·  ← → Girar')+'\n'+tr('For an automatic tour choose Vandy Cart or Bus Tour below.','Untuk tur otomatis, pilih Vandy Cart atau Bus Tour di bawah.','Elige Vandy Cart o Tour en bus abajo para la visita automática.'),7);
+  if(!life.active&&touch())tip(tr('Drag the left stick to move. Swipe to look around.','Geser joystick kiri untuk berjalan. Usap layar untuk melihat sekitar.','Mueve el mando izquierdo para caminar. Desliza para mirar.'),5);else if(!life.active)tip(tr('↑ ↓ Move  ·  ← → Turn','↑ ↓ Maju/mundur  ·  ← → Belok','↑ ↓ Avanzar o retroceder  ·  ← → Girar')+'\n'+tr('For an automatic tour choose Vandy Cart or Bus Tour below.','Untuk tur otomatis, pilih Vandy Cart atau Bus Tour di bawah.','Elige Vandy Cart o Tour en bus abajo para la visita automática.'),7);
   await loadStep(100);last=performance.now();frame=requestAnimationFrame(tick)
  }catch(e){
   console.error(e);returnHome();show(title('Vanderbilt Simulator',tr('Campus could not load','Kampus gagal dimuat','No se pudo cargar el campus'))+'<p>'+tr('Check your connection and try again.','Periksa koneksi lalu coba lagi.','Comprueba tu conexión e inténtalo de nuevo.')+'</p>'+btn(L('close')))
@@ -921,8 +938,8 @@ const conversation={...dialogue,open(options){
 const life=createLife({s,get,save,directory,notice,clearWay:()=>{transit.cancel();waypoint=null},findWay:()=>waypoint?tr('Open your day and follow the path to your friend.','Buka agenda lalu pilih Ikuti jalur ke temanmu.','Abre tu agenda y sigue la ruta hasta tu amigo.'):hint(s,lang),show,close,settings:after=>closet.open(after),conversation,support,lang:()=>lang,tr,back:returnHome,fx,refresh:paintUI,
  start:async name=>{await start(name);return running}
 });
-const peers=createPeers({s,show,close,tr,notice,edit:back=>closet.open(back,'person'),active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
-const transit=createTransport({s,pass,tr,show,close,notice,
+const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),edit:back=>closet.open(back,'person'),active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
+const transit=createTransport({s,pass,tr,show,close,notice,fx,
  mission:()=>life.active?life.checkpoint()||life.current():waypoint?.bus?waypoint.resume:waypoint,
  walk:()=>changeMode('walk'),
  guide:st=>{const spot=[st.x,st.z];waypoint={bus:true,id:'ride-'+st.id,name:'VandyRide · '+st.name,x:st.x,z:st.z,spawn:spot,door:spot,resume:waypoint?.bus?waypoint.resume:waypoint}},
@@ -1036,6 +1053,7 @@ window.addEventListener('resize',()=>engine?.resize());paintUI();
 home.inert=false;
 $('#bootWait')?.remove();
 // The story link opens the picker and never overwrites the last position.
+if(location.hash==='#online')peers.join(true);
 if(location.hash==='#peabody-library')life.rehearse();
 if(location.hash==='#old-gym')welcome.intro();
 if(location.hash==='#my-card')pass.open();

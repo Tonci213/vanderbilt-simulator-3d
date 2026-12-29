@@ -67,8 +67,25 @@ export function kirklandSteps(T,{put,box,rod,globe,col}){
   for(const v of [10.40,12.48]){
    box(0xbaab98,s*10.88,1.39,v,4.34,2.78,.22);
    box(cap,s*10.88,2.871,v,4.38,.15,.284);
+   for(const t of [-1,1]){
+    const q=v+t*.115;
+    for(let j=1;j<=7;j++){
+      box(0x9b846f,s*10.88,j*.345,q,4.34,.022,.018);
+      for(let i=0;i<4;i++)box(0xa18c75,s*(9.09+i*1.018+(j%2)*.502),(j-.5)*.345,q,.024,.345,.019);
+    }
+    box(0xac967b,s*10.88,2.704,q,4.36,.068,.074);
+    box(cap,s*10.88,2.719,q,4.36,.059,.128);
+   }
    rod(iron,s*8.76,3.31,v,s*center,3.31,v,.029);
    for(let j=0;j<10;j++)col(iron,s*(8.86+j*.441),3.095,v,.018,.43);
+  }
+  // Model the ashlar joints in the retaining cheeks, following the actual
+  // arc of each sloping flight. No added width at the tread edge.
+  for(const r of [radius+half+.274,radius-half-.274])for(let i=0;i<steps;i++){
+   const f=i/steps,g=(i+1)/steps;
+   const [x,z]=pos(s,r,f),[u,v]=pos(s,r,g);
+   for(let y=.338;y<top(g)+.48;y+=.336)rod(0x9a8670,x,y,z,u,y,v,.013);
+   for(let j=i%2;j*.336<top(g)+.25;j+=2)col(0xa48e79,x,j*.336+.168,z,.009,.329);
   }
   for(const r of [radius-half-.125,radius+half+.125]){
    const rail=(t,h)=>{const [x,z]=pos(s,r,t);return [x,top(t)+h,z]};

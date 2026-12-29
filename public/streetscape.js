@@ -5,6 +5,12 @@ import {lawnTrees,recPlanting} from './grounds21.js';
 import {axis,curbs} from './pavements.js';
 import {byId,localToWorld,toLocal} from './geography.js';
 const {abs,PI,atan2,hypot}=Math;
+// Both renderers reserve the verges before distributing other lights.
+// The first three bridge lamps follow a single line parallel to the deck.
+export const approachLamps=[
+ ...[-1,1].map(s=>localToWorld(byId.alumni,s*7.75,16.28)),
+ ...[[17.5,-3.35],[34.5,-3.35],[61.63,-3.35],[58.25,8.25],[-11.79,31.89]].map(([u,v])=>bridgeXY(u,v))
+];
 export function plannedGarden(x,z){
  if(x>332&&x<456&&z>12&&z<110)return true;
  // Preserve views from the two mapped sidewalks to their school markers.
@@ -125,9 +131,6 @@ export function streetFurniture(parent,T,{box,post,node,group,canvas,lamp,bench}
  }
  // Flank the path, keeping the central approach and both side exits open.
  const hall=byId.alumni;
- for(const side of [-1,1]){
-  lamp(...localToWorld(hall,side*8.55,15.53));
-  bench(...localToWorld(hall,side*18.64,17.55),hall.a+PI);
- }
- for(const [x,z] of [[15,-3.31],[34.5,-4.39],[61.63,-4.36],[60,5.94],[-11.54,31.89]])lamp(...bridgeXY(x,z));
+ for(const side of [-1,1])bench(...localToWorld(hall,side*18.64,17.55),hall.a+PI);
+ for(const pos of approachLamps)lamp(...pos);
 }

@@ -142,7 +142,7 @@ export const tourNotes = [
     source:admissions
   },
   {
-    id:'hawkins', name:'Science and Engineering Building', xy:[816,681],
+    id:'hawkins', name:'Engineering and Science Building', xy:[816,681],
     summary:[
       'What would you build in the Wond’ry, the workshop that shares this building with nanotechnology labs?',
       'Apa yang ingin kamu buat di Wond’ry, ruang kreasi yang satu gedung dengan laboratorium nanoteknologi?',
@@ -196,7 +196,7 @@ export const tourNotes = [
     source:admissions
   },
   {
-    id:'slc', name:'Bronson Ingram Studio Arts', xy:[885,683],
+    id:'slc', name:'E. Bronson Ingram Studio Arts Center', xy:[885,683],
     summary:[
       'At the Student Gallery, art students can present a solo show or bring their work together in a group exhibition.',
       'Di Student Gallery, mahasiswa seni bisa menggelar pameran tunggal atau memamerkan karya bersama teman-temannya.',

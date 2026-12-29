@@ -1,3 +1,4 @@
+import {compareCard} from './photoAtlas.js';
 import {tourSheet} from './tourDetails.js';
 import {stops} from './tourRoute.js';
 import {visitPoints} from './visitPoints.js';
@@ -74,6 +75,6 @@ export function renderStory(p,lang,showLinks=true){
  const panorama=d.exact?'YouVisit 360°':['Nearby 360°','Sekitar 360°','Cerca 360°'][lang]+' · '+d.entry.name;
  const interior=['Inside','Interior','Interior'][lang];
  const actions=out(d.google,'Google Maps','pin')+(d.exact&&!p.arrival?out(d.entry.link,panorama,'sphere'):'')+(d.interior&&p.record?out(d.interior,interior,'home'):'');
- return '<div class="storyCopy23" tabindex="0">'+d.paragraphs.map(t=>'<p>'+escapeText(t)+'</p>').join('')+'</div>'+(showLinks?'<div class="storyLinks23">'+actions+'</div>':'')
+ return '<div class="storyCopy23" tabindex="0">'+d.paragraphs.map(t=>'<p>'+escapeText(t)+'</p>').join('')+'</div>'+(showLinks?'<div class="storyLinks23">'+actions+'</div>':'')+compareCard(p,lang)
 }
 

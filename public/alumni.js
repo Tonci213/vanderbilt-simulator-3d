@@ -14,6 +14,7 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
  // https://cdn.vanderbilt.edu/vu-web/insidedores-wpcontent/20190418063656/alumni.jpg
  // https://www.reviewwindows.com/projects/vanderbilt-university-campus-alumni-hall/
  // https://upload.wikimedia.org/wikipedia/commons/d/d4/Alumni_Hall.png
+ // https://news.vanderbilt.edu/files/9cf5c099ee089ff4788ce1a775c00a85-1200x900-c-default.png
  // The buff mortar is especially visible among the variegated red stretchers.
  const red=surface('alumni-bond',768,768,(g,w,h)=>{
   let n=5627;
@@ -54,11 +55,33 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
   m.name='glass';m.emissiveMap=m.map;
   m.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
-    'vec3 pane=texture2D(emissiveMap,vEmissiveMapUv).rgb;totalEmissiveRadiance*=vec3(.25,.21,.16)+smoothstep(.008,.125,pane.g)*vec3(.95,.93,.72);');
+    'vec3 pane=texture2D(emissiveMap,vEmissiveMapUv).rgb;totalEmissiveRadiance*=vec3(.07,.06,.05)+smoothstep(.009,.16,pane.g)*vec3(.39,.38,.29);');
   };
   return m;
  }
  const glass=glazing('great',12),simple=glazing('small',8);
+ // Each oak door panel contains one decorative light, much smaller
+ // than the stone-framed casement windows on either side.
+ const doorGlass=surface('alumni-entry-glass',96,104,(g,w,h)=>{
+  const tint=g.createLinearGradient(0,0,w*.35,h);
+  tint.addColorStop(0,'#91a9ae');tint.addColorStop(.54,'#425e6a');tint.addColorStop(1,'#172c31');
+  g.fillStyle=tint;g.fillRect(0,0,w,h);
+  g.strokeStyle='#192125';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);
+  g.beginPath();g.moveTo(w/2,4);g.lineTo(w-4,h/2);g.lineTo(w/2,h-4);g.lineTo(4,h/2);g.closePath();
+  g.lineWidth=4;g.stroke();g.strokeStyle='#e5dcc185';g.lineWidth=1;g.stroke();
+ });
+ doorGlass.name='glass';doorGlass.emissiveMap=doorGlass.map;
+ // The Memorial Room's casements light from behind the lead grid at dusk.
+ const warm=glazing('memorial',12);warm.emissiveMap=null;
+ warm.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+    'totalEmissiveRadiance*=.08+smoothstep(.01,.13,texture2D(map,vMapUv).g)*.87;');
+ };
+ const lanternGlass=surface('alumni-light',32,32,(g,w,h)=>{
+  g.fillStyle='#efd9a7';g.fillRect(0,0,w,h);
+  g.fillStyle='#f9e9c6';g.fillRect(7,4,18,24);
+ });
+ lanternGlass.name='glass';
  function trim(x,y,z,width,depth=.21,h=.15){
   box(stone,x,y,z,width,h,depth);
   box(cap,x,y+.47*h,z,width+.055,.044,depth+.042);
@@ -69,7 +92,11 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
   const t=width/n;
   for(let i=0;i<n;i++){
    const u=x+(i-(n-1)/2)*t;
-   plate(large?glass:simple,u,y+h/2,z+.127,t-.091,h-.087);
+   plate(large?(y>5?warm:glass):simple,u,y+h/2,z+.127,t-.091,h-.087);
+   if(large){
+    box(shade,u,y+h-.05,z+.148,t-.084,.069,.064);
+    for(const q of pairs)box(0x665040,u+q*(t*.5-.079),y+h*.5,z+.134,.027,h-.095,.057);
+   }
    if(i)box(cap,u-t/2,y+h/2,z+.154,.091,h+.01,.15);
   }
   trim(x,y-.025,z+.128,width+.28,.21,.098);
@@ -86,7 +113,7 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
   box(iron,x,y+.267,z+.08,.121,.39,.15);
   box(iron,x,y+.428,z+.209,.055,.046,.445);
   col(iron,x,y+.311,d,.021,.238);
-  box(simple,x,y,d,.195,.323,.195);
+  box(lanternGlass,x,y,d,.195,.323,.195);
   for(const a of pairs)for(const b of pairs)box(iron,x+a*.103,y,d+b*.103,.021,.367,.021);
   box(iron,x,y-.191,d,.279,.061,.279);
   put(new T.ConeGeometry(.249,.135,4),iron,x,y+.228,d).rotation.y=pi/4;
@@ -116,11 +143,15 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
   for(let k=0;k<panes;k++)for(let r=0;r<5;r++){
    const u=x+(k-(panes-1)*.5)*step,v=y+.327+r*.417;
    box(0x8e623c,u,v,z+.282,step-.063,.344,.024);
-   if(r>0)plate(simple,u,v,z+.302,step-.121,.257);
+   if(r>0)plate(doorGlass,u,v,z+.302,step-.121,.257);
    else box(0x513121,u,v,z+.297,step-.124,.25,.025);
   }
   if(!main)box(0x39251c,x,y+1.147,z+.304,.022,2.286,.017);
-  for(const off of main?[rx-.039]:[-.056,.056])box(0xd9ac63,x+off,y+.96,z+.342,.028,.314,.062);
+  for(const off of main?[rx-.039]:[-.056,.056]){
+   box(0x513121,x+off,y+.96,z+.29,.084,.412,.045);
+   for(const dy of [-.14,.14])box(0xb9874b,x+off,y+.96+dy,z+.325,.044,.052,.079);
+   box(0xd9ac63,x+off,y+.96,z+.358,.034,.322,.037);
+  }
   trim(x,y+2.697,z+.144,frameWidth+.074,.32,.092);
   box(base,x,y+.018,z+.208,frameWidth,.042,.456);
  }
@@ -162,6 +193,26 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
   box(shade,x,9.32,z+reach+.13,.15,.57,.19);
   box(stone,x,9.24,z+reach+.23,.222,.134,.188);
   box(stone,x,9.79,z+reach+.155,.16,.094,.13);
+  if(!full){
+   // Sculpted keystones and the projecting, canted window heads.
+   for(const direction of pairs){
+    const u=x+direction*(width/2-.146);
+    box(shade,u,9.332,z+reach+.105,.164,.52,.173);
+    box(cap,u,9.448,z+reach+.208,.141,.265,.117).rotation.z=pi/4;
+    box(stone,u,9.77,z+reach+.116,.317,.127,.241);
+    for(const y of [4.506,5.35,8.839,9.72]){
+     side(x+direction*((width+run)/2+.075),z+reach/2+.079,direction*Math.atan2(reach,run),()=>{
+       box(y===9.72?patina:cap,0,y,.132,length+.104,.08,.151);
+     });
+    }
+   }
+   box(patina,x,9.901,z+reach+.077,width+.169,.082,.173);
+   for(let i=-1;i<=1;i++){
+    const u=x+i*(width*.436);
+    box(shade,u,4.262,z+reach+.023,.347,.157,.226);
+    globe(stone,u,4.207,z+reach+.122,.093);
+   }
+  }
   if(x===0&&!full&&!wide){
    for(let i=0;i<8;i++)globe(cap,.09*Math.cos(i*pi/4),9.51+.09*Math.sin(i*pi/4),z+reach+.248,.049);
    globe(shade,0,9.51,z+reach+.26,.064);
@@ -198,6 +249,11 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
    put(new T.CylinderGeometry(.207,.093,.286,8),patina,b*9.45,10.879,.244);
    col(copper,b*9.45,11.06,.244,.228,.086);
    for(const y of [2.16,4.62,8.78])col(copper,b*9.45,y,.244,.093,.057);
+   for(let i=0;i<11;i++){
+     const x=b*(i+.5)*.87;
+     box(shade,x,11.72,.132,.128,.151,.331);
+     box(stone,x,11.79,.154,.189,.103,.371);
+   }
   }
  });
 
@@ -348,6 +404,15 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
    trim(u,h,v,.685,.724,.105);
    globe(cap,u,h+.336,v,.277);
   }
+  // Contrasting stair nosings, close-set balusters and top rails.
+  for(const [w,v] of [[2.88,edge],[width/2-.17,end]]){
+    const theta=Math.atan2(deck,run);
+    for(const x of v===edge?[s*w]:[s*wing-w,s*wing+w]){
+      box(iron,x,deck*.5+.822,v+run/2,.075,.063,Math.hypot(deck,run)+.18).rotation.x=theta;
+      for(let j=0;j<steps;j++)col(iron,x,deck*(1-(j+.5)/steps)+.418,v+run*(j+.5)/steps,.016,.801);
+      for(const t of [0,1])globe(iron,x,deck*(1-t)+.823,v+run*t,.067);
+    }
+  }
   // Terrace furniture and two octagonal teal parasols.
   const xx=s*6.505,z=7.51;
   col(iron,xx,2.4,z,.035,2.81);
@@ -355,24 +420,34 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
   put(new T.ConeGeometry(.816,.37,8),0x11776b,xx,3.826,z);
   put(new T.CylinderGeometry(1.63,1.63,.104,8),0x105958,xx,3.261,z);
   globe(iron,xx,4.019,z,.055);
+  for(let i=0;i<8;i++){
+   const a=(i+.5)*pi/4;
+   side(xx+Math.sin(a)*1.513,z+Math.cos(a)*1.513,a,()=>{
+     box(i%2?0x12665c:0x175c52,0,3.246,0,1.245,.151,.043);
+     box(0x98b6a0,0,3.178,.022,1.247,.023,.046);
+   });
+  }
   col(iron,xx,1.76,z,.747,.069);
   for(const a of [0,pi/2,pi,pi*1.5]){
    side(xx+Math.sin(a)*1.047,z+Math.cos(a)*1.047,a,()=>{
     col(iron,0,1.465,0,.297,.049);
+    for(let j=0;j<5;j++)box(iron,0,1.514+j*.093,.227,.476,.024,.027);
+    for(const t of pairs)box(iron,t*.24,1.68,.051,.028,.038,.414);
     for(let i=-1;i<=1;i++)box(iron,i*.168,1.702,.234,.031,.457,.031);
     box(iron,0,1.943,.234,.477,.063,.039);
     for(const p of pairs)for(const q of pairs)box(iron,.17*p,1.228,.19*q,.04,.458,.037);
    });
   }
  }
- // Wayfinding sign on the right-hand retaining wall.
+ // The lawn-side sign is mounted on the right-hand brick retaining wall.
+ // https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/151/2010/07/05153440/Student-Centers-Event-Spaces.pdf#page=6
  const wayfinding=surface('alumni-lawn-sign',512,218,(g,w,h)=>{
   g.fillStyle='#782b31';g.fillRect(0,0,w,h);
-  g.font='bold 75px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#fff6e7';g.fillText('Alumni Hall',w*.5,h*.49);
-  g.fillStyle='#c6a58c';g.fillRect(29,h*.79,w-58,2);
+  g.font='bold 80px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#fff6e7';g.fillText('Alumni Hall',w*.5,h*.51,w-58);
+  g.fillStyle='#c6a58c';for(const v of [.2,.8])g.fillRect(29,h*v,w-58,2);
  });
- for(const s of pairs)box(iron,9.82+s*.612,.576,9.65,.062,1.142,.055);
- box(iron,9.82,.852,9.683,1.343,.597,.057);
- plate(wayfinding,9.82,.855,9.717,1.313,.558);
+ const plaque=alumniApproach.plaque;
+ box(iron,plaque.x,plaque.y,edge+.256,plaque.width+.045,plaque.height+.045,.057);
+ plate(wayfinding,plaque.x,plaque.y,edge+.29,plaque.width,plaque.height);
 }

@@ -15,6 +15,13 @@
       "when": 1798572430933,
       "tag": "0001_superb_synch",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798586551764,
+      "tag": "0002_typical_dreaming_celestial",
+      "breakpoints": true
     }
   ]
 }

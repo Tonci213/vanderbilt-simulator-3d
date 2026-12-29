@@ -1,0 +1,31 @@
+#hud #crosswalkCoach{
+ --cross-color:#ffb688;z-index:12;left:50%;top:max(84px,10dvh);transform:translateX(-50%);
+ display:flex;align-items:flex-start;gap:13px;width:min(395px,calc(100vw - 30px));
+ color:#f6fcff;background:linear-gradient(135deg,#102335fa,#142b32f5);
+ border:1px solid #b3dfe444;border-radius:19px;padding:13px 16px 14px 13px;
+ box-shadow:0 7px 27px #08171f54;font:500 .91rem/1.35 Inter,Arial,sans-serif;
+}
+#hud #crosswalkCoach[hidden],#crosswalkCoach button[hidden],#crosswalkCoach :is(small,span):empty{display:none}
+#hud #crosswalkCoach[data-phase=walk]{--cross-color:#a5f8d6}
+#hud #crosswalkCoach[data-warning=true]{border-color:#ffb58e;box-shadow:0 0 0 2px #ffac7645,0 7px 27px #08171f54}
+#crosswalkCoach .walkSignal{background:#061320;border:1px solid #45626d;border-radius:12px;display:grid;justify-items:center;padding:6px;min-width:54px;color:var(--cross-color)}
+#crosswalkCoach svg{width:34px;height:34px}
+#crosswalkCoach span{font-size:.8rem;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+#crosswalkCoach[data-phase=walk] .waitHand,#crosswalkCoach[data-phase=wait] .walkPerson{display:none}
+#crosswalkCoach strong{color:var(--cross-color);font-size:1rem;display:block;line-height:1.23}
+#crosswalkCoach p{margin:4px 0}
+#crosswalkCoach small{display:block;color:#c1d7e0;font-size:.8rem}
+#crosswalkCoach button{background:#ffdda1;color:#18252b;min-height:40px;padding:8px 15px;border-radius:13px;margin-top:9px;font-size:.88rem;touch-action:manipulation}
+#crosswalkCoach[data-phase=walk] button{background:var(--cross-color)}
+#hud:has(#crosswalkCoach:not([hidden])) :is(#tip,#turn){visibility:hidden}
+@media(max-width:800px),(max-height:560px){
+ #hud #crosswalkCoach{top:max(62px,env(safe-area-inset-top));gap:8px;width:min(354px,calc(100vw - 22px));padding:10px 12px;font-size:.84rem;border-radius:14px}
+ #crosswalkCoach .walkSignal{min-width:44px;padding:5px}
+ #crosswalkCoach svg{width:27px;height:27px}
+ #crosswalkCoach strong{font-size:.94rem}
+ #crosswalkCoach small{font-size:.76rem}
+ #crosswalkCoach button{min-height:36px;margin-top:5px}
+}
+@media(max-height:475px){
+ #hud #crosswalkCoach{top:49px;max-height:calc(100dvh - 93px);overflow:auto;pointer-events:auto}
+}

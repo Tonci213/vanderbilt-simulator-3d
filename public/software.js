@@ -1,5 +1,7 @@
 import {liteTraffic,drawTraffic} from './trafficLite.js';
 import {worksLite} from './worksLite.js';
+import {streetDoor,clearLamp} from './frontage.js';
+import {roomName} from './doors.js';
 import {setTourTrees} from './visitFraming.js';
 import {tourLane,tourLens} from './tourDrive.js';
 import {recLite} from './recLite.js';
@@ -23,7 +25,7 @@ import {meetingLens,followDistance} from './meeting.js';
 // and collisions as the main world. Only leaves and moving people are sprites.
 import {oldGymGate,places,lots,obstacles,edges,collides,bounds,localToWorld,toLocal,distanceToBuilding} from './geography.js';
 import {stripes as crosswalks,intersection,lanePaint,gardenBeds} from './pavements.js';
-import {plantGardens,plannedGarden} from './streetscape.js';
+import {plantGardens,plannedGarden,approachLamps} from './streetscape.js';
 import {buildings,background,pave,roads} from './campusData.js';
 import {skyConditions,drawPrecipitation} from './atmosphere.js';
 import {clearView} from './tourRoute.js';
@@ -297,19 +299,21 @@ export function software(canvas,quality=1) {
  for(let i=0;i<26;i++)clouds.push({a:r()*tau,v:.07+r()*.47,w:.06+r()*.15});
  for(let i=0;i<180;i++)stars.push({a:r()*tau,v:r()*1.5,size:.3+r()*1.2});
 
- for(const p of places) {
+ // Only place a lamp in a lawn verge, well away from steps or a bus lane.
+ const vergeLights=approachLamps.slice();
+ for(const side of [-1,1])for(const depth of [-11.5,-24.5]){
+   vergeLights.push(localToWorld(oldGymGate,side*4.97,depth));
+ }
+ for(const p of places){
    if(isField(p))continue;
-   for(const k of [-1,1]) for(const depth of [8,23,38]) {
-     const u=depth+p.d/2, v=k*4.6;
-     const [x,z]=localToWorld(p,v,u);
-     if(!collides(x,z,.4)&&!onField(x,z)) {
-       objects.push({x,z,size:4,lamp:true,flag:depth===23?k:0});shade(x,z,.56);
-     }
+   for(const k of [-1,1]){
+     const [x,z]=localToWorld(p,k*10.1,p.d/2+19);
+     if(onField(x,z)||clearView(x,z)||tourLane(x,z,3.5)||!clearLamp(x,z,vergeLights))continue;
+     vergeLights.push([x,z]);
    }
  }
- for(const side of [-1,1])for(const depth of [-11.5,-24.5]){
-   const [x,z]=localToWorld(oldGymGate,side*4.97,depth);
-   objects.push({x,z,size:4,lamp:true});
+ for(const [x,z] of vergeLights){
+   objects.push({x,z,size:4,lamp:true});shade(x,z,.56);
  }
  // A faceted section is baked once and clipped just like an ordinary wall.
  // Profiles are [height, radius, color, optional horizontal offset].
@@ -475,7 +479,7 @@ export function software(canvas,quality=1) {
    const sx=p.w/29,sz=p.d/29;
    for(const sign of [-1,1]){
     const [x,z]=localToWorld(p,sign*7.49*sx,-sign*1.45*sz);
-    building({...p,x,z,w:11.6*sx,d:17.21*sz,modelW:11.6,modelD:17.21,feature:'house',h:7.1});
+    building({...p,x,z,w:11.6*sx,d:17.21*sz,modelW:11.6,modelD:17.21,feature:'house',mainPorch:sign<0,h:7.1});
    }
    return;
   }
@@ -517,6 +521,20 @@ export function software(canvas,quality=1) {
     const poly=(color,points,maxD=460)=>list.push([color,points.map(([u,y])=>P(u,y)),maxD]);
     const box=(u,y,b,h,c,range)=>poly(c,[[u,y],[u+b,y],[u+b,y+h],[u,y+h]],range);
     const end=(y,h,c)=>box(-len,y,len*2,h,c);
+    const plaque=(label,x,y,width,h)=>{
+      box(x-width/2,y-h/2,width,h,'#1d302f');
+      for(const s of [-1,1])box(x-width*.48,y+s*h*.4,width*.96,h*.035,'#dfa952',80);
+      list.push(['label',[P(x-width*.46,y),P(x+width*.46,y),P(x,y+h*.31)],88,label]);
+    };
+    const glazedDoors=(x,y,n,w,h)=>{
+      box(x-n*w*.5-.08,y,n*w+.16,h,'#263d49');
+      for(let i=0;i<n;i++){
+        const left=x+(i-n*.5)*w;
+        box(left+.06,y+.23,w-.12,h-.36,'light');
+        box(left+.06,y+h*.68,w-.12,.09,'#263d49');
+        box(left+w*(i%2?.14:.8),y+.72,.056,.72,'#edd8a5');
+      }
+    };
     faces.push({center,dirx,dirz,list});
     end(bottom,top-bottom,base);
     if(id==='rand'&&!k){sarrattElevation({box,P,list});continue}
@@ -638,6 +656,7 @@ export function software(canvas,quality=1) {
           box(j*.137-.03,1.92,.06,.48,'#ddbb6d');
         }
         for(let j=0;j<6;j++)box(-1.73,.156*j,3.46,.156,j%2?stone:trim);
+        plaque('Old Gym · Admissions',0,4.89,2.76,.32);
       }
       continue;
     }
@@ -667,18 +686,17 @@ export function software(canvas,quality=1) {
      box(-2.89,20.51,5.78,.38,cream);
      poly('#505862',[[-2.72,20.89],[0,27.26],[2.72,20.89]]);
      for(let j=0;j<16;j++)box(-2.64+j*.041,j*.2,5.28-j*.082,.207,j%2?trim:cream);
+     plaque('Benson Hall',0,8.37,4.54,.45);
      continue;
     }
-    if(front&&feature==='westrow'){
-     for(const s of [-1,1]){
-      const x=s*7.5;
-      poly('#713b2a',[[x-5.9,top],[x,top+3.08],[x+5.9,top]]);
-      box(x-.85,.4,1.7,2.54,pane);box(x-1.59,3.02,3.18,.28,'#393634');
-      for(let j=-1;j<=1;j++)for(const y of [1.1,4.34])if(j||y>2){
-       box(x+j*3.2-.77,y-.08,1.54,2.02,stone);box(x+j*3.2-.62,y,1.24,1.86,pane);
-      }
-      box(x-1.5,top+2.3,.97,1.4,base);
+    if(front&&feature==='house'){
+     poly('#713b2a',[[-5.9,top],[0,top+3.08],[5.9,top]]);
+     box(-.85,.4,1.7,2.54,pane);box(-1.59,3.02,3.18,.28,'#393634');
+     if(p.mainPorch)plaque('WEST END NEIGHBORHOOD',0,3.47,3.59,.4);
+     for(let j=-1;j<=1;j++)for(const y of [1.1,4.34])if(j||y>2){
+      box(j*3.2-.77,y-.08,1.54,2.02,stone);box(j*3.2-.62,y,1.24,1.86,pane);
      }
+     box(-1.5,top+2.3,.97,1.4,base);
      continue;
     }
     if(front&&feature==='science'){
@@ -693,7 +711,8 @@ export function software(canvas,quality=1) {
       for(let i=0;i<=8;i++)box(x+i*width/8,y,.165,ht,stone);
       for(let j=0;j<=5;j++)box(x,y+ht*j/5,width,.15,stone);
      }
-     box(-4.91,0,5.3,3.51,pane);
+     glazedDoors(-3.71,.9,4,1.21,2.52);
+     plaque(roomName(p),-3.71,4.64,6.06,.56);
      continue;
     }
     if(front&&feature==='studio'){
@@ -704,6 +723,9 @@ export function software(canvas,quality=1) {
       box(-7.98,3.05,7.79,8.65,'#834636');
       for(let j=0;j<3;j++)for(const y of [4.18,7.43])box(-7.73+2.61*j,y,2.1,y>6?3.35:1.86,pane);
       box(-8.15,11.68,8.13,.24,'#42434b');
+      box(-.48,0,3.91,9.04,'#d6c2b0');
+      glazedDoors(1.47,.02,2,1.05,3.45);
+      plaque(roomName(p),-4.12,3.74,4.42,.56);
       continue;
     }
     for(let j=0;j<rows;j++) {
@@ -719,10 +741,6 @@ export function software(canvas,quality=1) {
       box(u-b,y+l*.6,b*2,.09,trim,75); box(u-.04,y,.08,l,trim,75);
       box(u-b-.23,y-.2,b*2+.46,.16,cream,102);
      }
-    }
-    if(k===1&&feature==='benson'){
-      box(-5.53,4.03,11.06,1.14,'#614131');
-      list.push(['label',[P(-5.12,4.6),P(5.12,4.6),P(0,5.03)],88,'BENSON HALL']);
     }
     if(k===0&&gothic) {
      for(const u of [-len,-6.3,5.9,len-.4]){
@@ -841,11 +859,10 @@ export function software(canvas,quality=1) {
      }
      end(11,1.3,stone);end(12.25,.25,cream);
     }
-    const sign=p.name||({studio:'Bronson Ingram Studio Arts',science:'Science and Engineering Building',bookstore:'Vanderbilt Bookstore',benson:'Benson Hall'})[feature];
+    const sign=p.name||(feature==='bookstore'?'Vanderbilt Bookstore':'');
     if(sign&&id!=='magnolia') {
       const y=civic||id==='library'?11.6:gothic?9.34:6.86;
-      box(-6.01,y-.58,12.02,1.16,'#614131');
-      list.push(['label',[P(-5.6,y),P(5.6,y),P(0,y+.46)],88,sign.toUpperCase()]);
+      plaque(sign.toUpperCase(),0,y,min(11,Math.max(4.4,sign.length*.39)),.71);
     }
    }
   }
@@ -887,6 +904,27 @@ export function software(canvas,quality=1) {
  for(const b of corridorWings(background.length?background:buildings.filter(b=>!b.key))){
    if(b.key==='alumni')continue;
    if(b.works){worksLite(b,objects,flat);continue}
+   const entrance=streetDoor(b);
+   if(entrance){
+     const {x,z,nx,nz,height,name,width}=entrance;
+     const P=(u,y)=>[x+nz*u*width/2.8+nx*.114,y,z-nx*u*width/2.8+nz*.114];
+     const list=[];
+     const rect=(u,y,w,h,color)=>list.push([color,[P(u,y),P(u+w,y),P(u+w,y+h),P(u,y+h)],115]);
+     rect(-1.43,0,2.86,height-.26,'#dccbb1');
+     rect(-1.28,.02,2.56,height-.49,'#483935');
+     for(const u of [-1.19,.052]){
+       rect(u,.32,1.137,height-1.39,'#233a41');
+       rect(u,height-1,1.137,.425,'#5b7175');
+       rect(u+.09,1.06,.957,.079,'#e6b979');
+     }
+     if(name){
+       rect(-1.54,height-.448,3.08,.45,'#193031');
+       list.push(['label',[P(-1.42,height-.225),P(1.42,height-.225),P(0,height-.087)],55,name]);
+     }
+     const faces=[{center:P(0,0),dirx:nx,dirz:nz,list}];
+     const depth=1.56;
+     objects.push({x,z,H:height,top:height,size:3,faces,low:faces,lot:{x,z,d:depth,a:Math.atan2(nx,nz),w:2.8}});
+   }
    const outer=b.rings[0];
    if(!outer||outer.length<3)continue;
    const H=b.h>0?cornerHeights(b).h:12;
@@ -1559,7 +1597,7 @@ export function software(canvas,quality=1) {
      rasterize(cache,'lift',batches());g.drawImage(cache.surface,0,0,w,h);
      return
    }
-   state=cameraState(state);
+   state=cameraState(state,true);
    if(!state.room&&!state.entry?.local)traffic.tick(state,npcs,time);
    // Match the absolute stop camera in the WebGL renderer. First-person
    // suppresses both the chase offset and rendering the player's vehicle.

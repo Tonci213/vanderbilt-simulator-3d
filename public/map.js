@@ -17,6 +17,30 @@ function circle(c,x,y,r,color,edge,width){
  if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke()}
 }
 
+// Clear the entire surface before clipping. The same canvas can switch from
+// a room plan or an expanded map. Erase the old corners before redrawing.
+export function clipMini(c,w,h){
+ c.clearRect(0,0,w,h);c.beginPath();
+ c.arc(w/2,h/2,min(w,h)*.5,0,PI*2);c.clip()
+}
+// A north-up dial. The progress arc is only used by vehicle maps.
+export function miniRim(c,w,h,progress=0){
+ const r=min(w,h)/2;
+ c.save();c.translate(w/2,h/2);c.scale(r/160,r/160);
+ function rim(radius,width,color,amount=1){
+  c.beginPath();c.arc(0,0,radius,amount===1?0:-PI/2,amount===1?PI*2:2*PI*amount-PI/2);
+  c.lineWidth=width;c.strokeStyle=color;c.stroke()
+ }
+ rim(155,10,'#06232ba6');rim(158.5,3,'#ffefbfed');
+ if(progress>0)rim(154,4,'#83f8d6',min(1,progress));
+ for(let i=0;i<12;i++){
+  const cardinal=i%3===0;
+  c.fillStyle=cardinal?'#fff6d6':'#fff6d6a0';
+  c.fillRect(cardinal?-1.85:-1,-151,cardinal?3.7:2,cardinal?6:3.5);c.rotate(PI/6)
+ }
+ c.restore()
+}
+
 // Only the geographic background is baked into each tile. The live position,
 // route selection, passport state, and localized labels are separate overlays.
 const destinations=new Map(visitPoints.map(p=>[p.id,p]));
@@ -274,7 +298,7 @@ function breadcrumb(c,v,s,target){
  const dest=target.door,goal=[X(dest[0]),Y(dest[1])];
  if(target.trail?.length)points.push(dest);
  const stops=[],verts=points.map(([x,z])=>[X(x),Y(z)]);
- const [px,py]=verts[0],rad=136*u;
+ const [px,py]=verts[0],rad=128*u;
  c.save();c.lineJoin=c.lineCap='round';
  if(verts.length>1){
   c.beginPath();c.moveTo(px,py);
@@ -389,7 +413,7 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
   const px=X(big?p.x:p.door[0]),py=Y(big?p.z:p.door[1]);
   const active=big?p===selected:p.id===target?.id;
   const r=big?max(17*unit,min((29+min(5,(zoom-1)*6))*unit,(route?p.spacing:spacing[p.i])*k*.45))+(active?4*unit:0):(active?14:8)*unit;
-  if(px<-r||px>w+r||py<-r||py>h+r)continue;
+  if(px<-r||px>w+r||py<-r||py>h+r||(!big&&hypot(px-w/2,py-h/2)+r>148*unit))continue;
   pins.push({p,x:px,y:py,active,r})
  }
  // A leader separates adjacent doors at overview scale. Preserve the
@@ -410,7 +434,16 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
   }
  }
  views.set(canvas,{...v,pins,route});
- c.save();drawTerrain(c,canvas,v);
+ c.save();
+ if(!big){
+  clipMini(c,w,h);
+  const button=canvas.parentElement;
+  if(button?.id==='minimap'){
+   const distance=Number.isFinite(target?.meters)?Math.round(target.meters)+' m':'';
+   if(button.dataset.distance!==distance)button.dataset.distance=distance
+  }
+ }
+ drawTerrain(c,canvas,v);
  const px=X(s.x),py=Y(s.z);
  if(target||big){
   c.fillStyle=big?'#0e27322c':'#0e27321c';c.fillRect(0,0,w,h)
@@ -459,6 +492,7 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
   for(const vehicle of fleet){
    if(vehicle.taken)continue;
    const sx=X(vehicle.x),sy=Y(vehicle.z),r=(big?16:13)*unit;
+   if(!big&&hypot(sx-px,sy-py)+r>148*unit)continue;
    if(sx<0||sy<0||sx>w||sy>h||pathDots.some(p=>hypot(p.x-sx,p.y-sy)<p.r+r+7*unit)||hypot(sx-px,sy-py)<size+r*.8||pins.some(pin=>hypot(sx-pin.x,sy-pin.y)<pin.r+r*.7)||drawn.some(([x,y])=>hypot(sx-x,sy-y)<r*2))continue;
    drawn.push([sx,sy]);
    const scooter=vehicle.kind==='scooter';
@@ -479,7 +513,7 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
   }
  }
  if(size)arrow(c,px,py,s.yaw,size);
- if(big)compass(c,v);
+ if(big)compass(c,v);else miniRim(c,w,h);
  c.restore()
 }
 

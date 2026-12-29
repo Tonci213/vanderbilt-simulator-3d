@@ -132,9 +132,25 @@ export function decorate(b,p,box,post,node) {
   block(stone,0,5.23,f+.32,width+.3,.32,.7);
  }
  // Door stile, transom and paired brass pull handles.
- block(stone,0,1.77,f+.44,.11,3.52,.12);
- block(stone,0,2.64,f+.44,2.99,.12,.13);
- for(const s of sides)block(gold,s*.19,1.27,f+.53,.069,.68,.095);
+ if(id!=='magnolia'){
+   // A vestibule with visible paired leaves, divided transom and kick
+   // plates, sized to the existing jambs and kept on their mapped wall.
+   const modern=['law','owen','wilson','bcc','memorial','stevenson'].includes(id);
+   const jamb=modern?0x637378:0x664632;
+   for(const u of id==='memorial'?[-9,-6,-3,0,3,6,9]:[0]){
+    const z=f+(id==='memorial'?.865:.44);
+    block(jamb,u,1.753,z,3,3.51,.062);
+    for(const s of sides){
+     const x=u+s*.72;
+     block(glass,x,3.047,z+.042,1.305,.685,.045);
+     block(0x263b41,x,1.407,z+.042,1.286,2.19,.051);
+     block(0x48606a,x,2.034,z+.078,1.252,.819,.028);
+     block(0x192d33,x,1.68,z+.103,1.234,.098,.028);
+     block(modern?0xb7c3bf:gold,x,.169,z+.068,1.29,.204,.051);
+     block(modern?0xdfdfd5:0xf3cb80,u+s*.19,1.27,z+.121,.069,.68,.091);
+    }
+   }
+ }
  // Re-scale repeated glazing to real metres instead of stretching it as
  // much as fivefold. Keep the supplied front door and its reader untouched.
  if(!['magnolia'].includes(id)){
@@ -577,6 +593,7 @@ function ballpark(w,d,block,rod,shape){
    }
   }
  }
+ block(iron,0,4.314,42.18,8.15,.79,.66);
  for(const s of sides)block(iron,s*7.7,5.64,back+2,1.29,11.28,1.22);
  block(iron,0,9.05,back+2,22.5,9.9,1.16);
  block(0x1d2b2d,0,9.11,back+2.67,21.43,8.94,.27);

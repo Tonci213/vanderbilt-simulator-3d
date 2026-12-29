@@ -43,6 +43,11 @@
 <link rel="stylesheet" href="campus24.css">
 <link rel="stylesheet" href="audioStudio.css">
 <link rel="stylesheet" href="liveMap.css">
+<link rel="stylesheet" href="multiplayer.css">
+<link rel="stylesheet" href="whisper.css">
+<link rel="stylesheet" href="missionBrief.css">
+<link rel="stylesheet" href="crosswalk.css">
+<link rel="stylesheet" href="touchUI.css">
 </head>
 <body>
 <div id="bootWait" role="status"><img src="compass.svg" alt="" width="58" height="58"><strong>Vanderbilt</strong><span>Menyiapkan kampus · Loading campus</span><i></i><a href="">Muat ulang · Reload</a></div>
@@ -74,6 +79,7 @@
   <h1>Vanderbilt</h1>
   <p class="intro" data-t="intro">Jelajahi Vanderbilt University dalam 3D.</p>
   <div id="experience"><button id="enterTour" aria-haspopup="dialog">Vanderbilt Tour</button><button id="enterGame" aria-haspopup="dialog">Student Life</button></div>
+  <button id="joinHome" class="glass" aria-haspopup="dialog">Main online</button>
   <div class="actions">
    <button id="studentStart" class="primary"><i data-icon="cap"></i><strong>Kehidupan mahasiswa</strong><small>Hari ini</small></button>
    <button id="tourStart" class="glass"><i data-icon="route"></i><span data-vu="tour">Tur 3D · 25 lokasi</span></button>
@@ -131,7 +137,7 @@
   <div id="tip" class="glass"></div>
   <button id="interact" class="primary" hidden></button>
   <button id="gamehelp" class="glass"><i data-icon="gamepad"></i><span data-t="controls">Controls</span><kbd>H</kbd></button>
-  <div id="touchpad"><div id="directions" role="group">
+  <div id="touchpad"><div id="stick" role="group"><i></i></div><div id="directions" role="group">
    <button data-arrow="ArrowUp"><i data-icon="direction"></i></button>
    <button data-arrow="ArrowLeft"><i data-icon="direction"></i></button>
    <button data-arrow="ArrowDown"><i data-icon="direction"></i></button>

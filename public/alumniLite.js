@@ -34,13 +34,23 @@ export function alumniLite(p,objects,flat){
     for(let j=0;j<n;j++)for(const side of pair)rect(x-w/2+w*(j+.5+side/6)/n,y,.018,h,'#283940a0',41,z);
     rect(x,y-.13,w+.28,.101,cream,116,z);
    };
-   const door=(x,y=1.02)=>{
-    rect(x,y,1.98,2.68,stone,175);
-    poly('#5e3827',[[x-.746,y],[x+.746,y],[x+.746,y+2.2],[x+.49,y+2.386],[x,y+2.468],[x-.49,y+2.386],[x-.746,y+2.2]],164);
-    for(let i=-1;i<=1;i++)for(let j=0;j<4;j++)rect(x+i*.379,y+.51+.437*j,.26,.31,'light',69);
-    for(const s of pair){
-     rect(x+s*1.593,y+2.065,.265,.514,iron,107);
-     rect(x+s*1.593,y+2.143,.19,.334,'light',107);
+   const door=(x,y=1.02,main=false)=>{
+    const r=main?.61:.77,n=main?3:4,step=(2*r-.139)/n;
+    rect(x,y,2*r+.627,2.68,stone,175);
+    const arch=(w,h,tint)=>poly(tint,[[x-w,y],[x+w,y],[x+w,y+2.2],[x+w*.64,y+2.2+h*.72],[x,y+2.2+h],[x-w*.64,y+2.2+h*.72],[x-w,y+2.2]],164);
+    arch(r+.19,.46,cream);arch(r+.09,.35,'#342119');arch(r,.25,'#66432e');
+    for(let i=0;i<n;i++)for(let j=0;j<5;j++){
+     const u=x+(i-(n-1)*.5)*step,v=y+.327+j*.417;
+     rect(u,v-.172,step-.063,.344,'#8e623c',69);
+     rect(u,v-.128,step-.121,.257,j?'light':'#513121',69);
+    }
+    if(!main)rect(x,y,.03,2.2,'#39251c',81);
+    for(const off of main?[r-.039]:[-.056,.056])rect(x+off,y+.799,.034,.322,'#d9ac63',61);
+    for(const s of main?pair:[0]){
+     const u=x+s*1.82,v=y+(main?2.354:2.96);
+     rect(u,v-.243,.265,.486,iron,107);
+     rect(u,v-.163,.19,.326,'light',107);
+     poly(iron,[[u-.19,v+.205],[u+.19,v+.205],[u,v+.34]],85);
     }
    };
    const bay=(x,n=3,full=false)=>{
@@ -90,7 +100,7 @@ export function alumniLite(p,objects,flat){
    win(3.325*j,10.038,1.3,1.45);
    if(j)win(3.325*j,1.76,1.44,2.14);
   }
-  door(0,k?.09:1.02);
+  door(0,k?.09:1.02,k===0);
   for(const i of [-6.65,0,6.65])bay(i);
   for(const s of pair)rect(s*9.43,.5,.112,11.365,'#43655d',137);
  },0,2.28);
@@ -128,7 +138,7 @@ export function alumniLite(p,objects,flat){
  }
  // The terrace and both landings are flat. The actual treads and step-free
  // approach are drawn by the shared terrain renderer.
- const {edge,top,run,land,width,x:wing,ramp,rampWidth,parapets}=alumniApproach;
+ const {edge,top,run,land,width,x:wing,ramp,rampWidth,parapets,plaque}=alumniApproach;
  const end=edge+land,start=wing+width/2;
  const terrace=block(0,7,30.14,4.66,top,({band})=>band(.89,stone,.13));
  // Each iron railing is a thin free-standing plane, without a solid wall.
@@ -152,10 +162,12 @@ export function alumniLite(p,objects,flat){
   },0,0,terrace);
   for(const [u,w] of parapets)block(s*u,edge,w,.49,1.76,({k,band,rect,P,list})=>{
    band(1.61,cream,.15);
-   const sign=9.82-u;
+   const sign=plaque.x-u;
    if(s>0&&!k&&Math.abs(sign)<w/2){
-    rect(sign,.594,1.355,.57,'#702b32',126);
-    list.push(['label',[P(sign-.61,.878),P(sign+.61,.878),P(sign,.983)],88,'Alumni Hall']);
+    const {y,width,height}=plaque;
+    rect(sign,y-height*.5,width,height,'#782b31',126);
+    for(const v of [-.3,.3])rect(sign,y+v*height,width-.16,.008,'#c6a58c',48);
+    list.push(['label',[P(sign-width*.45,y),P(sign+width*.45,y),P(sign,y+.105)],88,'Alumni Hall']);
    }
   });
   block(s*wing,edge+land/2,width,land,top,({band})=>band(.92,stone,.104));

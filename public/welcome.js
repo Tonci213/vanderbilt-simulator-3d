@@ -21,7 +21,7 @@ export function createWelcome({family,rideCampus,tr,show,close,s,running,life,ge
  function paint(){
   const card=(id,mark,name,phrase)=>{$(id).innerHTML='<span class="medal21">'+icon(mark)+'</span><span class="cardBody"><strong>'+name+'</strong><span>'+phrase+'</span></span><i aria-hidden="true">→</i>'};
   card('enterTour','route','Vanderbilt Tour',tr('Walk the campus in 3D','Jelajahi kampus dalam 3D','Recorre el campus en 3D'));
-  card('enterGame','gamepad','Student Life',tr('Simulation Game','Game Simulasi','Juego de simulación'));
+  card('enterGame','gamepad','Student Life',tr('Your first year in 16 missions','Tahun pertamamu dalam 16 misi','Tu primer año en 16 misiones'));
   $('enterGame').insertAdjacentHTML('afterbegin',summerSky());
   $('loading').classList.toggle('storyLoading',life.active);
   $('visitPlan').innerHTML=icon('route')+'<span>'+tr('My tour','Tur saya','Mi visita')+'</span>';
@@ -33,13 +33,16 @@ export function createWelcome({family,rideCampus,tr,show,close,s,running,life,ge
  const primary=(name)=>'<button id="begin21" class="primary">'+name+'<b>→</b></button>';
  function intro(){
   show(head('mount21',official(),'Vanderbilt Tour')+'<p>'+purpose(false)+'</p><div class="roles21">'+roleNames().map((v,i)=>'<button aria-pressed="'+(role===i)+'" id="role'+i+'">'+v+'</button>').join('')+'</div><div id="picks21"></div>'+
+   '<button class="dormEntry" id="dormPreview">'+icon('home')+tr('Visit first-year housing · 360°','Tur asrama mahasiswa baru · 360°','Visita de las residencias de primer año · 360°')+'</button>'+
    family.html('tour')+
    primary(running()?tr('Update my tour','Perbarui tur','Actualizar mi visita'):gate()),'board21');
   function update(){
+   $('dormPreview').hidden=role!==0;
    $('picks21').textContent=labels[role].join('  ›  ');
    for(let j=0;j<3;j++)$('role'+j).setAttribute('aria-pressed',role===j);
   }
   for(let i=0;i<3;i++)$('role'+i).onclick=()=>{role=i;update()};
+  $('dormPreview').onclick=()=>{save('visitor',0);close();dorm()};
   family.bind('tour');update();
   $('begin21').onclick=()=>{
    save('visitor',role);family.commit('tour');close();
@@ -47,12 +50,14 @@ export function createWelcome({family,rideCampus,tr,show,close,s,running,life,ge
   }
  }
  function game(){
-  show('<div class="mast21 story21">'+summerSky()+'<h3>Student Life</h3><div class="ribbon23">'+icon('gamepad')+tr('Simulation Game','Game Simulasi','Juego de simulación')+'</div></div>'+'<p>'+purpose(true)+'</p><div class="tileGrid21">'+
+  const {pitch,content,caption}=life.entry();
+  show('<div class="mast21 story21">'+summerSky()+'<h3>Student Life</h3><div class="ribbon23">'+icon('gamepad')+tr('4 chapters · 16 missions','4 bab · 16 misi','4 capítulos · 16 misiones')+'</div></div><p class="yearPitch">'+pitch+'</p>'+content+primary(caption)+
+   '<button class="under21 yearList" id="chooseStory21">'+icon('book')+tr('Chapters, guide & side stories','Bab, panduan, dan cerita sampingan','Capítulos, guía e historias opcionales')+'</button><div class="tileGrid21">'+
     tab('avatar21','shirt',tr('My avatar','Avatar saya','Mi avatar'),tr('Outfits & profile','Pakaian dan profil','Ropa y perfil'))+
     tab('pass21','studentid',tr('My card','Kartu saya','Mi tarjeta'),'Vanderbilt ID')+
-   '</div>'+primary(tr('Choose a story','Pilih cerita','Elegir historia'))+
+   '</div>'+
    '<button class="under21" id="practice21">'+tr('Practice with Eli at Peabody Library','Latihan bersama Eli di Peabody Library','Practicar con Eli en Peabody Library')+'</button>','board21 game23');
-  $('begin21').onclick=()=>{life.welcome()};$('practice21').onclick=()=>{life.rehearse()};
+  $('begin21').onclick=life.play;$('chooseStory21').onclick=life.welcome;$('practice21').onclick=()=>{life.rehearse()};
   $('avatar21').onclick=()=>closet(game);$('pass21').onclick=()=>pass(game);
  }
  function plan(){

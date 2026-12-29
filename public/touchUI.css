@@ -1,0 +1,134 @@
+/* The joystick, action button and travel strip have separate safe areas. */
+#stick{display:none}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:1024px),(max-height:540px){
+ #game #hud{
+  --padding:clamp(9px,1.6vmin,18px);
+  --l:max(var(--padding),env(safe-area-inset-left));--r:max(var(--padding),env(safe-area-inset-right));
+  --t:max(var(--padding),env(safe-area-inset-top));--b:max(var(--padding),env(safe-area-inset-bottom));
+  --dial:clamp(106px,30vmin,158px);--mapSize:clamp(78px,22vmin,140px);
+  --controlY:calc(var(--b) + 69px);--stack:calc(var(--t) + 58px);
+ }
+ #game #hud #touchpad{display:block;pointer-events:none;position:absolute;inset:0;z-index:7}
+ #game #hud #directions{display:none}
+ #game #hud #stick{
+  pointer-events:auto;position:absolute;left:calc(var(--l) + 11px);bottom:var(--controlY);display:grid;place-items:center;
+  width:var(--dial);height:var(--dial);border-radius:50%;touch-action:none;user-select:none;-webkit-touch-callout:none;
+  background:radial-gradient(circle,transparent 0 59%,#f2f5ed2a 59.5% 61%,transparent 62%),#0b243b85;
+  box-shadow:0 2px 7px #0517215c,inset 0 1px 4px #d0f6ff33;border:2px solid #fdfdff90;
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)
+ }
+ #stick::before,#stick::after{content:'';position:absolute;inset:7%;background:linear-gradient(90deg,transparent 46%,#fff6da 47% 53%,transparent 54%);clip-path:polygon(50% 0,57% 8%,43% 8%,50% 0,50% 100%,43% 92%,57% 92%,50% 100%);opacity:.86;pointer-events:none}
+ #stick::after{transform:rotate(90deg)}
+ #stick i{width:41%;height:41%;border-radius:50%;background:radial-gradient(circle at 40% 25%,#fff5d2,#f4d794 56%,#e9aa4e);box-shadow:0 3px 0 #865526,0 6px 12px #051b2ba3,inset 0 2px 2px #fffc;border:1px solid #fff0c3;pointer-events:none;transition:transform .13s ease-out}
+ #stick.engaged i{transition:none}
+ #game #hud #stick.engaged{background-color:#0b344fb0;border-color:#ffe2a9}
+ #game #hud #jump{pointer-events:auto;bottom:calc(var(--controlY) + 8px);right:calc(var(--r) + 9px);width:clamp(51px,12vmin,62px);height:auto;aspect-ratio:1;touch-action:none}
+ #game #hud #modes{bottom:var(--b);left:50%;right:auto;transform:translateX(-50%);padding:4px;gap:2px;max-width:calc(100% - var(--l) - var(--r));overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+ #game #hud #modes button{height:48px;min-width:44px;max-width:94px;padding-inline:8px;flex:none}
+ #game #modes button small,#game #gamehelp,#game #openMap :is(span,kbd),#game #interact kbd,#game #hud #skyHud{display:none}
+ #game #hud #modes button span{font-size:.69rem;overflow:hidden;text-overflow:ellipsis;max-width:82px}
+ #game #hud .utilities{top:var(--t);right:var(--r);gap:5px;flex-wrap:nowrap}
+ #game #hud .utilities>button{height:42px;min-width:42px;width:42px;padding:0;flex:none}
+ #game #hud #online{font-size:0;gap:0;position:relative}
+ #game #hud #online em,#game #hud #online>span{display:none}
+ #game #hud #online svg{width:21px;height:21px}
+ #game #hud #online[data-connected=true]:after{content:'';width:9px;height:9px;border-radius:50%;background:#6ef1bd;position:absolute;right:2px;top:2px}
+ #game #hud #loc{top:var(--t);left:var(--l);padding:6px 10px;gap:6px;height:42px;max-width:calc(100vw - var(--l) - var(--r) - 192px);overflow:hidden}
+ #game #hud #loc span{min-width:0}
+ #game #hud #loc :is(strong,small){font-size:.76rem;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #game #hud #loc small{font-size:.66rem}
+ #game:not(.guided,.riding,.flyFree) #hud #minimap{display:block;width:var(--mapSize);height:var(--mapSize);top:var(--stack);bottom:auto;left:var(--l);right:auto}
+ #game.living:not(.guided,.riding) #hud #minimap{right:var(--r);left:auto}
+ #game #hud #lifeHud{top:var(--stack);left:var(--l);max-height:calc(100dvh - var(--controlY) - var(--dial) - var(--stack) - 8px);width:min(255px,100vw - var(--l) - var(--r) - var(--mapSize) - 14px);overflow-y:auto;touch-action:pan-y}
+ #game #hud #lifeOpen{padding:9px 12px;width:100%;min-height:50px}
+ #game #hud #lifeHud .goalTitle{font-size:.91rem;line-height:1.22}
+ #game #lifeHud .goalInfo{font-size:.78rem;line-height:1.25}
+ #game #lifeHud .lifeShortcuts{padding:4px;gap:6px}
+ #game #lifeHud .lifeShortcuts button{min-height:38px;font-size:.8rem}
+ #game #hud #insight{top:var(--stack);right:var(--r);left:auto;max-width:min(355px,100vw - var(--mapSize) - var(--l) - var(--r) - 12px);max-height:min(43dvh,100dvh - var(--stack) - var(--controlY) - var(--dial) - 8px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+ #game #hud #insight:not(.fold){width:min(345px,65vw);padding:12px}
+ #game.living #hud #insight{display:none}
+ #game #hud #freeTour{top:auto;bottom:calc(var(--controlY) + 72px);right:var(--r);left:auto;transform:none;max-width:calc(100vw - var(--dial) - var(--l) - var(--r) - 24px)}
+ #game #hud #freeTour :is(button,a){min-height:39px;max-width:100%;font-size:.78rem}
+ #game.living #hud #freeTour,#game #hud:has(#insight:not([hidden]):not(.fold)) #freePan,#game #hud:has(#views:not([hidden])) #freeTour{display:none}
+ #game #hud :is(#savedNotice,#tip,#turn){position:absolute;top:auto;bottom:calc(var(--controlY) + var(--dial) + 10px);left:50%;right:auto;transform:translateX(-50%);max-width:min(90vw,430px);width:max-content;font-size:.8rem;white-space:normal;padding:8px 13px;line-height:1.35;z-index:5}
+ #game #hud:has(#savedNotice:not([hidden])) :is(#turn,#tip),#game #hud:has(#turn:not([hidden])) #tip,#game #hud:has(#insight:not([hidden]):not(.fold)) :is(#tip,#turn){display:none}
+ #game #hud:has(#crosswalkCoach:not([hidden])) :is(#lifeHud,#insight,#minimap,#freeTour,#savedNotice){visibility:hidden}
+ #game #hud #crosswalkCoach{top:var(--stack);pointer-events:auto;max-height:calc(100dvh - var(--stack) - var(--controlY) - var(--dial) - 10px);overflow-y:auto;touch-action:pan-y}
+ #game #hud :is(#doorAction,#busAction,#interact,#wave,#dormPrompt){bottom:calc(var(--controlY) + 5px);left:auto;right:calc(var(--r) + 78px);transform:none;max-width:calc(100vw - var(--l) - var(--r) - var(--dial) - 106px);white-space:normal;line-height:1.25;font-size:.8rem;min-height:42px;padding:8px 10px}
+ #game #hud:has(:is(#interact,#busAction,#doorAction,#dormPrompt):not([hidden])) #wave{bottom:calc(var(--controlY) + 72px)}
+ #game #hud #roomTools{bottom:var(--b);transform:translateX(-50%);left:50%;right:auto;max-width:calc(100vw - var(--l) - var(--r));width:max-content}
+ #game #hud #roomTools button{padding:8px;font-size:.78rem;min-height:43px}
+ #game.indoors #hud #roomInfo{bottom:calc(var(--controlY) + 78px);right:var(--r);top:auto;left:auto}
+ #game #hud #views{left:calc(var(--l) + var(--dial) + 19px);right:var(--r);bottom:calc(var(--controlY) + 78px);max-width:none;transform:none;overflow-x:auto;white-space:nowrap;touch-action:pan-x}
+ #game.guided #hud #stick{bottom:auto;top:calc(var(--stack) + 57px);width:min(25vmin,126px);height:min(25vmin,126px)}
+ #modal:not(.meetPanel){max-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));overscroll-behavior:contain}
+ #modal:not(.meetPanel) .panel{overflow-wrap:anywhere}
+ #home{overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-width:600px),(max-height:540px){
+ #game #hud #lifeHud #priorities,#game #hud #lifeHud .lifeClock{display:none}
+ #game #hud #lifeHud .meterRow{gap:9px}
+ #game #hud #lifeHud .meterRow>span{font-size:.73rem}
+ #game #hud #modes button:not([data-riding=true]) span{display:none}
+ #game #hud #modes button{height:44px;padding:0 7px}
+ #game #hud #modes button svg{width:22px;height:22px}
+ #game #hud #freeTour:has(#visitPlan:not([hidden])) #freePan{display:none}
+ #game #hud #loc>i,#game #hud #loc small{display:none}
+ #game #hud #loc strong{white-space:normal;line-height:1.1;font-size:.73rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ #game #hud #insight .storyCopy23 p{font-size:.8rem;line-height:1.4}
+ #game #hud #insight .district{display:none}
+ #game #hud #insight h4{font-size:1.12rem;line-height:1.22}
+ #game #hud #insight .storyLinks23{gap:5px 10px}
+ #game #hud #insight .storyLinks23 a{font-size:.76rem}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #game #hud{--controlY:calc(var(--b) + 9px);--dial:clamp(92px,27vmin,132px);--mapSize:clamp(66px,20vmin,96px);--stack:calc(var(--t) + 50px)}
+ #game #hud #modes,#game #hud #roomTools{max-width:calc(100vw - var(--l) - var(--r) - 2 * var(--dial) - 51px)}
+ #game #hud #modes button{height:40px}
+ #game #hud #insight{max-height:calc(100dvh - var(--stack) - 84px);max-width: min(43vw,313px)}
+ #game #hud #freeTour{bottom:calc(var(--b) + 9px);right:calc(var(--r) + 72px);max-width:96px}
+ #game #hud #freeTour button{padding:7px;width:42px}
+ #game #hud #freeTour button span{display:none}
+ #game #hud #lifeHud{width:min(218px,34vw)}
+ #game #hud #lifeHud .meterRow{display:none}
+ #game #hud #lifeOpen{padding:5px 9px}
+ #game #hud :is(#savedNotice,#tip,#turn){bottom:calc(var(--b) + 62px);max-width:calc(100vw - var(--l) - var(--r) - 2 * var(--dial) - 26px)}
+ #game #hud #crosswalkCoach{max-height:calc(100dvh - var(--stack) - 70px);width:min(398px,100vw - 2 * var(--dial) - 44px)}
+ #game #hud :is(#doorAction,#busAction,#interact,#wave,#dormPrompt){bottom:calc(var(--b) + 62px);right:50%;transform:translateX(50%);max-width:calc(100vw - 2 * var(--dial) - 54px)}
+ #game #hud:has(:is(#doorAction,#busAction,#interact,#wave,#dormPrompt):not([hidden])) :is(#turn,#tip){display:none}
+ #game.guided #hud #stick{top:var(--stack);width:clamp(72px,22vmin,96px);height:clamp(72px,22vmin,96px)}
+}
+@media(max-width:374px){
+ #game #hud .utilities{gap:3px}
+ #game #hud .utilities>button{width:39px;min-width:39px;height:39px}
+ #game #hud #loc{max-width:calc(100vw - var(--l) - var(--r) - 171px)}
+ #game #hud #modes button{min-width:38px}
+}
+/* Photo captions keep working as a source link if the host is unavailable. */
+.campusPhoto{font-size:.85rem;line-height:1.35;text-align:left;min-width:0;margin:9px 0;color:#f4ecd5;pointer-events:auto}
+.campusPhoto summary{display:list-item;cursor:pointer;min-height:32px;padding:6px 12px;border-radius:12px;background:#a9e0d61b;color:#a8f2dc;font-weight:680;width:fit-content}
+.campusPhoto[open] summary{margin-bottom:8px}
+.campusPhoto .fullReference{position:relative;display:block;text-decoration:none;overflow:hidden;border:1px solid #adc9d885;border-radius:12px;color:#fff}
+.campusPhoto .fullReference img{display:block;width:100%;height:auto;max-height:31dvh;object-fit:contain;background:#091c25}
+.campusPhoto .fullReference span{display:block;padding:6px 9px;font-size:.8rem;background:#132838}
+.campusPhoto .referenceSource{display:inline-block;font-size:.75rem;color:#bcd6de;line-height:1.3;padding:5px 0;overflow-wrap:anywhere}
+#tour #tourCaption:has(.campusPhoto[open]),#inside .picked:has(.campusPhoto[open]){max-height:38dvh;overflow:auto;touch-action:pan-y}
+#ridePhoto a{display:block}
+#ridePhoto figcaption a{display:inline}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:1024px),(max-height:540px){
+ #game #hud #online em{display:none!important}
+ #game #hud #online i{display:block}
+ #game #hud #loc{max-width:calc(100vw - var(--l) - var(--r) - 237px)}
+ #game #hud #playLang b{font-size:.72rem}
+ #game #hud #playLang i{display:none}
+ #game #hud .utilities{gap:4px}
+ #game #hud #minimap{margin-top:4px}
+ #game #hud #online:before{display:none}
+ #game #hud #modes button{touch-action:pan-x}
+}
+@media(max-width:450px){
+ #game #hud .utilities>button{width:39px;min-width:39px;height:40px}
+ #game #hud .utilities{gap:3px}
+ #game #hud #loc{max-width:calc(100vw - var(--l) - var(--r) - 214px);padding-inline:6px}
+}

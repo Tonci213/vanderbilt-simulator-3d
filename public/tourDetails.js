@@ -1,3 +1,4 @@
+import {compareCard,photoAt} from './photoAtlas.js';
 import {insideGuide} from './insideGuide.js';
 import {byId,gateStart} from './geography.js';
 import {stops,viewFor} from './tourRoute.js';
@@ -105,7 +106,7 @@ export function showTourSheet({p,lang,show,narrator,startImage=0,auto=true,back,
   (facts?'<h4>'+esc(topic)+'</h4><p>'+esc(facts)+'</p>':'')+
   (detail?'<p>'+esc(detail)+'</p>':'')+
   '<div class="visitActions">'+(exact&&!p.arrival?link(entry.link,icon('sphere')+'<span>'+panorama+'<small>YouVisit</small></span>','visit360'):'')+extras+'</div>'+
-  '<div class="visitSources">'+links+'</div></div>'+
+  (photoAt(p)?.remote?compareCard(p,lang,true):'')+'<div class="visitSources">'+links+'</div></div>'+
   '<div class="visitGallery">'+(images.length>1?'<div class="visitImages">'+media+'</div>':'')+'<div id="visitCredit"></div></div>'+
   '<footer><button class="neutral" id="returnTour">'+icon('left')+esc(backLabel)+'</button>'+
   (visit?'<button id="visitStart" class="primary">'+icon('walk')+t('Tour from here','Mulai tur dari sini','Iniciar aquí')+'</button>':'')+'</footer></article>','visitDialog');
@@ -124,6 +125,7 @@ export function showTourSheet({p,lang,show,narrator,startImage=0,auto=true,back,
  $('returnTour').onclick=back;
  if(visit)$('visitStart').onclick=visit;
  const button=$('visitVoice'),status=$('visitStatus');
+ if(auto)narrator?.bindFull?.(d.key,button.parentElement,status,[phrase,aside,facts,detail].filter(Boolean));
  const unavailable=()=>{status.textContent=t('Audio unavailable. Read the guide below.','Audio tidak tersedia. Silakan baca panduan di bawah.','Audio no disponible. Lee la guía abajo.')};
  const listen=automatic=>{
   status.textContent='';

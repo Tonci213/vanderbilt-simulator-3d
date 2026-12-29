@@ -97,3 +97,19 @@
 @media(max-height:560px) and (orientation:landscape){
  #game:not(.indoors) #hud #doorAction{bottom:76px;max-width:54vw;white-space:normal}
 }
+.busSeats{display:flex;flex-direction:column;gap:6px;padding:10px 12px;color:#fff;font-size:.97rem;font-weight:600}
+.busSeats [role=group]{display:flex;max-width:100%;gap:6px}
+.busSeats button b{display:grid;place-items:center;min-width:22px;height:22px;border-radius:7px;background:#ffffff1c}
+.busSeats small{color:#ffe0a2;font-weight:500}
+#aboard .busSeats button[aria-pressed=true]{background:#f6d38f;color:#192735}
+.busSeats button[aria-pressed=true] b{background:#192735;color:#f6d38f}
+.busSeats button:focus-visible{outline:3px solid white;outline-offset:1px}
+@media(max-width:510px){
+ #aboard .busSeats button{flex:1;flex-direction:column;padding:6px;font-size:.79rem!important;gap:4px}
+ .busSeats [role=group]{width:100%}
+ .busSeats{width:100%;padding:7px 8px}
+}
+@media(max-height:470px) and (orientation:landscape){
+ .busSeats{flex-direction:row;gap:8px;font-size:.82rem;padding:6px}
+ #aboard .busSeats button{padding:6px;font-size:.84rem}
+}
