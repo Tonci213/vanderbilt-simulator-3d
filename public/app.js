@@ -8,9 +8,11 @@ import {campusSound} from './soundscape.js';
 import {openStudio,studioActive,warmLibrary,personalClip} from './audioStudio.js';
 import {isPickupArea} from './tourBoard.js';
 import {createAutoTour} from './autoTour.js';
-import {viewCoordinates,extraViews,album} from './facadeViews.js';
+import {viewCoordinates,extraViews,album as facadeAlbum} from './facadeViews.js';
 import {createFamily} from './family.js';
 import {outfitFor} from './looks.js';
+import {openAlbum} from './campusAlbum.js';
+import {photoFallback} from './photoAtlas.js';
 import {makeStick} from './thumbstick.js';
 import {createCrosswalk} from './crosswalk.js';
 import {createWelcome,defaultLanguage} from './welcome.js';
@@ -906,7 +908,7 @@ function viewBar(){
  const picks=(more||[]).map(([id,label])=>[id,label[lang]]);
  const choices=more&&landmark!=='alumni'?picks:hall?[['hall',tr('Front','Depan','Frente')],['terrace',tr('Terrace','Teras','Terraza')],...(picks.length?picks:extraViews.alumni.map(([id,label])=>[id,label[lang]])),['street',tr('Bridge','Jembatan','Puente')]]:
  [['street','21st Ave'],['west',tr('To Peabody','Ke Peabody','A Peabody')],['east',tr('To main campus','Ke kampus utama','Al campus')],['hall','Alumni Hall']];
- const photo=album[landmark]|| (hall?(view==='side'?hallPhotos:view==='terrace'?terracePhoto:frontPhoto):view==='street'?bridgePhoto:deckPhoto);
+ const photo=facadeAlbum[landmark]|| (hall?(view==='side'?hallPhotos:view==='terrace'?terracePhoto:frontPhoto):view==='street'?bridgePhoto:deckPhoto);
  nav.setAttribute('aria-label',tr('Viewpoints','Sudut pandang','Vistas'));
  nav.innerHTML=choices.map(([k,t])=>'<button data-view="'+k+'" aria-pressed="'+(view===k)+'">'+t+'</button>').join('')+link(photo,tr('Photo','Foto asli','Foto'));
  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{lookout(b.dataset.view);$('#world').focus()})
@@ -1043,7 +1045,9 @@ function rideCampus(kind){
  last=performance.now()
 }
 const family=createFamily({s,get,save,tr});
-const welcome=createWelcome({family,rideCampus,s,tr,show,close,life,get,save,running:()=>running,begin:()=>start(),
+document.addEventListener('error',photoFallback,true);
+const album=()=>openAlbum({show,lang:()=>lang,tr,narrator});
+const welcome=createWelcome({family,album,rideCampus,s,tr,show,close,life,get,save,running:()=>running,begin:()=>start(),
  visit:id=>{const p=visitPoints.find(q=>q.id===id);if(p)profile(p,false,true)},route:()=>tour.go(1,true),map:()=>openMap(),
  rooms:()=>indoors.index(),dorm:()=>dorms.open(),closet:back=>closet.open(back),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
  guide:()=>{narrator.stop();openStudio({id:s.room?.id||activeStop?.id||activePlace?.id||(atBridge()?'bridge':'gate'),lang,done:()=>{insightKey=''}})},bridge:()=>lookout('west')});
@@ -1053,6 +1057,7 @@ window.addEventListener('resize',()=>engine?.resize());paintUI();
 home.inert=false;
 $('#bootWait')?.remove();
 // The story link opens the picker and never overwrites the last position.
+if(location.hash==='#photos')album();
 if(location.hash==='#online')peers.join(true);
 if(location.hash==='#peabody-library')life.rehearse();
 if(location.hash==='#old-gym')welcome.intro();

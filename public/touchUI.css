@@ -132,3 +132,35 @@
  #game #hud .utilities{gap:3px}
  #game #hud #loc{max-width:calc(100vw - var(--l) - var(--r) - 214px);padding-inline:6px}
 }
+#modal.campusAlbum{width:min(968px,95vw);background:#142938}
+#modal.campusAlbum .panel{padding:0}
+.albumHead{padding:21px 74px 16px 23px}
+.albumHead select{border-radius:11px;padding:10px 24px 10px 12px;border:1px solid #769aae;width:100%;max-width:460px;background:#102233;color:#fff;font:600 1rem Inter,system-ui;text-overflow:ellipsis}
+.albumBody{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;padding:0 22px 18px}
+.albumBody figure,.albumText{margin:0;min-width:0}
+.albumBody img{display:block;width:100%;border-radius:16px;object-fit:contain;background:#0c1b26;max-height:50dvh}
+.albumBody img[hidden]{display:none}
+.albumBody figcaption{font-size:.8rem;line-height:1.43;color:#d6e8ed;margin:9px 3px;overflow-wrap:anywhere}
+.albumBody figcaption b{display:block}
+.albumBody a{color:#a6e6d3;text-underline-offset:3px}
+#modal .albumText h3{font:600 clamp(1.6rem,3.6vw,2.35rem)/1.15 var(--serif);margin:0 0 13px;letter-spacing:-.03em}
+.albumLinks{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;font-size:.87rem}
+#modal .albumText p{color:#e4eff4;margin:11px 0;font-size:.96rem;line-height:1.52}
+.albumNav{position:sticky;bottom:0;background:#0d1f2e;display:flex;justify-content:space-between;align-items:center;padding:11px 18px;gap:7px}
+.albumNav strong{font-size:.9rem;white-space:nowrap;color:#b3d7db}
+.albumNav button{min-height:43px;background:#234155;color:#fff;padding:8px 15px;border-radius:13px}
+.albumNav svg{width:17px;height:17px}
+.albumNav #albumNext{color:#172332;background:#ffda95}
+@media(max-width:650px){.albumBody{grid-template-columns:1fr;gap:9px;padding:0 14px 10px}.albumHead{padding:14px 64px 12px 14px}.albumBody img{max-height:28dvh}.albumNav{padding:8px}.albumNav button{font-size:.81rem;padding:6px 9px;gap:4px}.albumNav strong{font-size:.8rem}.albumHead select{font-size:.88rem}}
+
+#albumAudio .fullGuide{margin:14px 0 7px}
+#albumAudio .fullGuide button{min-height:42px;flex:1 0 auto}
+#albumAudio #albumClip{min-width:100%;justify-content:center}
+#albumAudio #albumClip[aria-pressed=true]::before{content:"■"}
+.albumBody [data-full-note]{line-height:1.45}
+@media(max-width:365px){
+ #albumAudio .fullGuide{gap:8px 5px}
+ #albumAudio .fullGuide button{font-size:.82rem;padding-inline:7px}
+ .albumNav{gap:4px}.albumNav button{min-width:0;padding:6px 7px}
+ .albumNav svg{display:none}
+}

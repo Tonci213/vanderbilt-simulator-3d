@@ -14,7 +14,7 @@ export function guideControls(){
   '<button type="button" data-full-auto aria-pressed="false"></button>'+
   '<small data-full-note role="status" aria-live="polite"></small></div>'
 }
-export function attachGuide(host,l,{start,stop,playing}){
+export function attachGuide(host,l,{start,stop,playing,autoOff}){
  const tr=(...values)=>values[l];
  const button=host.querySelector('[data-full-read]'),toggle=host.querySelector('[data-full-auto]'),note=host.querySelector('[data-full-note]');
  const language=['EN','ID','ES'][l];
@@ -30,7 +30,8 @@ export function attachGuide(host,l,{start,stop,playing}){
  }
  function status(mode){
   paint();
-  note.textContent=mode==='error'?tr('No audio in this language. Check your device voices or tap Read full again.','Suara untuk bahasa ini belum tersedia. Periksa suara perangkat atau coba Baca lengkap lagi.','Voz no disponible para este idioma. Revisa las voces del dispositivo o pulsa Leer todo de nuevo.'):
+  note.textContent=mode==='error'?tr('Device voice unavailable. Try the EN summary or YouVisit where available.','Suara bahasa Indonesia belum tersedia. Pilih panduan EN atau YouVisit jika tersedia.','Voz en español no disponible. Elige el resumen en inglés o YouVisit si está disponible.'):
+   mode==='summary'?tr('Short EN summary','Ringkasan singkat · EN','Resumen breve · EN'):
    mode==='muted'?tr('Turn on sound to listen.','Aktifkan suara untuk mendengarkan.','Activa el sonido para escuchar.'):
    mode==='speaking'?tr('Device voice','Suara perangkat','Voz del dispositivo')+' · '+language:
    mode==='paused'?tr('Reading paused','Bacaan dijeda','Lectura en pausa'):
@@ -44,7 +45,7 @@ export function attachGuide(host,l,{start,stop,playing}){
  toggle.onclick=()=>{
   prefer(!autoFull());
   if(autoFull())start();
-  else{if(playing())stop();status('')}
+  else{if(playing())stop();autoOff?.();status('')}
   paint()
  };
  status(playing()?'speaking':'ready');
@@ -82,8 +83,8 @@ export function createReader(){
     parts.push({index,text:line.slice(0,cut).trim()});line=line.slice(cut).trim()
    }
   });
-  const q=run={api,pos:from};
-  const finish=ok=>{if(run===q){stop();done(ok)}};
+  const q=run={api,pos:from,started:from>0};
+  const finish=ok=>{if(run===q){stop();done(ok,q.started)}};
   function next(){
    if(run!==q)return;
    const part=parts[q.pos];
@@ -94,7 +95,7 @@ export function createReader(){
     u.lang=q.voice.lang;u.voice=q.voice;u.rate=1;
     const valid=()=>run===q&&q.current===u;
     const expire=ms=>{clearTimeout(q.timer);q.timer=setTimeout(()=>{if(valid())finish(false)},ms)};
-    u.onstart=()=>{if(valid()){page(part.index);expire(Math.max(15000,part.text.length*180))}};
+    u.onstart=()=>{if(valid()){q.started=true;page(part.index);expire(Math.max(15000,part.text.length*180))}};
     u.onerror=()=>{if(valid())finish(false)};
     u.onend=()=>{if(valid()){clearTimeout(q.timer);q.current=null;q.pos++;next()}};
     expire(5200);api.resume?.();api.speak(u)

@@ -7,7 +7,7 @@ export function defaultLanguage(locale='',zone=''){
  if(/^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/.test(zone)||/-ES$/i.test(locale))return 2;
  return 0
 }
-export function createWelcome({family,rideCampus,tr,show,close,s,running,life,get,save,begin,visit,route,map,rooms,dorm,closet,pass,cart,guide,bridge}){
+export function createWelcome({family,album,rideCampus,tr,show,close,s,running,life,get,save,begin,visit,route,map,rooms,dorm,closet,pass,cart,guide,bridge}){
  const $=id=>document.getElementById(id);
  let role=Math.max(0,Math.min(2,parseInt(get('visitor',0))||0));
  const tab=(id,mark,title,note)=>'<button class="tile21" id="'+id+'"><i>'+icon(mark)+'</i><span><strong>'+title+'</strong><small>'+note+'</small></span><b>›</b></button>';
@@ -35,6 +35,7 @@ export function createWelcome({family,rideCampus,tr,show,close,s,running,life,ge
   show(head('mount21',official(),'Vanderbilt Tour')+'<p>'+purpose(false)+'</p><div class="roles21">'+roleNames().map((v,i)=>'<button aria-pressed="'+(role===i)+'" id="role'+i+'">'+v+'</button>').join('')+'</div><div id="picks21"></div>'+
    '<button class="dormEntry" id="dormPreview">'+icon('home')+tr('Visit first-year housing · 360°','Tur asrama mahasiswa baru · 360°','Visita de las residencias de primer año · 360°')+'</button>'+
    family.html('tour')+
+   '<button class="under21" id="albumIntro">'+tr('Campus photos & satellite views','Foto kampus dan tampilan satelit','Fotos del campus y vista satelital')+' · 54</button>'+
    primary(running()?tr('Update my tour','Perbarui tur','Actualizar mi visita'):gate()),'board21');
   function update(){
    $('dormPreview').hidden=role!==0;
@@ -42,6 +43,7 @@ export function createWelcome({family,rideCampus,tr,show,close,s,running,life,ge
    for(let j=0;j<3;j++)$('role'+j).setAttribute('aria-pressed',role===j);
   }
   for(let i=0;i<3;i++)$('role'+i).onclick=()=>{role=i;update()};
+  $('albumIntro').onclick=album;
   $('dormPreview').onclick=()=>{save('visitor',0);close();dorm()};
   family.bind('tour');update();
   $('begin21').onclick=()=>{
@@ -69,6 +71,7 @@ export function createWelcome({family,rideCampus,tr,show,close,s,running,life,ge
    tab('route21','route',tr('Guided route','Rute tur','Ruta guiada'),tr('25 stops','25 lokasi','25 paradas'))+
    tab('cart21','cart',tr('Drive Vandy Cart','Setir Vandy Cart','Conduce Vandy Cart'),'Manual')+
    tab('dorm21','home',tr('Student housing','Asrama S1','Residencias'),tr('Room tours','Tur kamar','Ver habitaciones'))+
+   tab('album21','camera',tr('Campus photos','Foto kampus','Fotos del campus'),tr('54 stops · Satellite','54 lokasi · Satelit','54 paradas · Satélite'))+
    tab('door21','walk',tr('Visit a building','Masuk gedung','Entrar en un edificio'),tr('Doors & elevators','Pintu & lift','Puertas y ascensores'))+
    tab('bridge21','pin','Peabody Bridge','21st Ave S')+
    tab('official21','sound',tr('Audio studio','Studio suara','Estudio de audio'),tr('54 stops · Record a guide','54 lokasi · Rekam panduan','54 paradas · Graba tu guía'))+tab('family21','shirt',tr('My group','Rombongan','Mi grupo'),tr('Edit visitors','Atur pengunjung','Editar visitantes'))+'</div>','board21');
@@ -77,7 +80,7 @@ export function createWelcome({family,rideCampus,tr,show,close,s,running,life,ge
    $('autoBus21').onclick=()=>{close();rideCampus('busTour')}
   }
   for(let i=0;i<3;i++)$('pick21'+i).onclick=()=>visit(plans[role][i]);
-  for(const [id,action] of Object.entries({all:map,route,cart,dorm,door:rooms,bridge,official:guide,family:intro}))$(id+'21').onclick=()=>{close();action()}
+  for(const [id,action] of Object.entries({all:map,route,cart,dorm,album,door:rooms,bridge,official:guide,family:intro}))$(id+'21').onclick=()=>{close();action()}
  }
  $('enterGame').onclick=game;$('enterTour').onclick=intro;$('visitPlan').onclick=plan;
  return {intro,game,plan,paint}

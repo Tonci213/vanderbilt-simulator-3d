@@ -56,7 +56,7 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   return guides[aliases[name]??name]||original
  }
 
- let a=null,serial=0,current='',control=null,nearKey='',arrival=0,read=false;
+ let a=null,serial=0,current='',control=null,nearKey='',arrival=0,read=false,summary=false;
  const reader=createReader();
  let ui,boundKey='',visibleText=null,boundLanguage=-1;
  const matchStop=key=>catalogue().find(p=>p.id===guideId(key));
@@ -65,9 +65,10 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   host.insertAdjacentHTML('beforeend',guideControls());
   boundKey=key;visibleText=lines;boundLanguage=lang();
   ui=attachGuide(host,lang(),{playing:()=>current===key&&reader.active,stop,
+   autoOff(){if(summary)stop()},
    start(){if(note)note.textContent='';speakFull(key)}});
  }
- function speakFull(key){
+ function speakFull(key,automatic=false){
   if(!canPlay()||!enabled()){
    if(key===boundKey)ui?.status('muted');return false
   }
@@ -75,16 +76,20 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   stop();
   current=key;
   if(nearKey===guideId(key)+'/'+lang())read=true;
-  const token=serial;
-  reader.speak(lines?.length?lines:copyFor(point,lang()),lang(),{done:ok=>{
+  const token=serial,l=lang();
+  reader.speak(lines?.length?lines:copyFor(point,lang()),l,{done:(ok,started)=>{
    if(token!==serial)return;
-   stop();if(!ok&&key===boundKey)ui?.status('error')
+   stop();
+   if(ok||l!==lang())return;
+   if(automatic&&!started&&l===0&&autoFull()&&!globalThis.document?.hidden&&
+      play(key,'',{auto:true,clipOnly:true}))return;
+   if(key===boundKey)ui?.status(enabled()?'error':'muted')
   }});
   if(reader.active&&key===boundKey)ui?.status('speaking');
-  return reader.active
+  return reader.active||summary
  }
  function stop(){
-  reader.stop();ui?.status('ready');
+  reader.stop();summary=false;ui?.status('ready');
   serial++;current='';control?.setAttribute?.('aria-pressed','false');control=null;
   if(a){a.onended=a.onerror=null;a.pause()}
  }
@@ -96,17 +101,21 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   const end=()=>{if(serial===n){a.pause();a.muted=false}};
   try{a.play()?.then(end,end)}catch{end()}
  }
- function play(key,line,{auto=false,button,onUnavailable}={}){
+ function play(key,line,{auto=false,button,onUnavailable,clipOnly=false,englishOnly=false}={}){
   if(!key||!canPlay())return false;
   if(!enabled()){
    if(!auto){if(key===boundKey)ui?.status('muted');else onUnavailable?.()}
    return false
   }
   stop();
-  const id=guideId(key),mine=personalClip(id,lang()),src=mine||recording(id);
-  if(auto&&!mine&&!key.startsWith('inside:')&&(matchStop(key)||key===boundKey&&visibleText?.length)){
-   if(autoFull())return speakFull(key);
-   if(!defaultClips())return false
+  const id=guideId(key),mine=!englishOnly&&personalClip(id,lang()),src=mine||recording(id);
+  if(auto&&!mine&&!clipOnly){
+   if(!autoFull()&&!defaultClips())return false;
+   if(!key.startsWith('inside:')&&(matchStop(key)||key===boundKey&&visibleText?.length)){
+    if(autoFull())return speakFull(key,true);
+    if(lang()!==0||!src){if(key===boundKey)ui?.status('error');return false}
+   }
+   if(lang()!==0)return false
   }
   const fallback=()=>{
    if(auto)return false;
@@ -115,11 +124,13 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   };
   if(!src||typeof Audio==='undefined')return fallback();
   a??=new Audio();a.muted=false;
-  current=key;control=button;control?.setAttribute?.('aria-pressed','true');
+  current=key;summary=auto&&!mine;
+  if(!mine&&key===boundKey)ui?.status('summary');
+  control=button;control?.setAttribute?.('aria-pressed','true');
   if(nearKey===id+'/'+lang())read=true;
   const token=serial;
   a.onended=()=>{if(token===serial)stop()};
-  const fail=()=>{if(token===serial){stop();fallback()}};
+  const fail=()=>{if(token===serial){stop();if(auto&&key===boundKey)ui?.status('error');else fallback()}};
   a.onerror=fail;a.src=src;
   try{a.play()?.catch(fail)}catch{fail()}
   return true

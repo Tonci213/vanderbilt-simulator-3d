@@ -96,6 +96,43 @@ assert.match(element('[data-full-note]').textContent,/belum tersedia/);
 voices=[];read();assert(discover);n.stop();assert(!discover);
 read();voices=allVoices;discover();assert.equal(current.lang,'id-ID');n.stop();
 sound=false;read();assert(!current);assert.match(element('[data-full-note]').textContent,/Aktifkan suara/);
+// Empty device lists may arrive late. Let one real discovery timeout elapse.
+voices=[];sound=true;l=0;n.prime();
+n.bindFull('gate',host,null,['Visible words only.']);
+n.play('gate','',{auto:true});
+const walkAudio=audio,emptyRide=ride(0);
+assert(audio.paused);
+await new Promise(resolve=>setTimeout(resolve,1900));
+assert(!audio.paused&&audio.src==='guide26/gate.mp3');
+assert(!walkAudio.paused&&walkAudio.src==='guide26/gate.mp3');
+assert.match(element('#rideAudioName').innerHTML,/Short EN summary/);
+toggle();assert(audio.paused);emptyRide.stop();n.stop();
+toggle();assert(autoFull());
+voices=[allVoices[1]];
+const english=ride(0);
+let summaries=0;
+for(const stop of stops){
+ if(stop.id.startsWith('vu')){
+  assert(audio.paused);assert.match(element('#rideLinks').innerHTML,/youvisit/i)
+ }else{
+  assert(!audio.paused);assert.equal(audio.src,'guide26/'+stop.id+'.mp3');summaries++
+ }
+ english.key('ArrowRight');english.tick(180)
+}
+assert.equal(summaries,29);english.stop();
+voices=[allVoices[0]];
+for(const locale of [1,2]){
+ const silent=ride(locale);
+ assert(audio.paused&&!current);
+ assert.match(element('[data-full-note]').textContent,/YouVisit/);
+ element('#rideListen').onclick();assert(!audio.paused&&audio.src==='guide26/gate.mp3');
+ silent.stop()
+}
+voices=allVoices;
+n.bindFull('gate',host,null,['Visible words only.']);read();
+assert.equal(current.text,'Visible words only.');n.stop();
+voices=[allVoices[1]];read();assert(!n.isPlaying()&&walkAudio.paused);
+voices=allVoices;
 // A saved guide takes precedence even with automatic reading enabled.
 // Explicitly selecting the full script still replaces the recording.
 globalThis.indexedDB={open(){

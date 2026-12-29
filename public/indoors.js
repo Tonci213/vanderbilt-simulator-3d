@@ -1,3 +1,4 @@
+import {compareCard} from './photoAtlas.js';
 import {building,buildings,doorNear,portal,roomKey,roomName} from './doors.js';
 import {insideGuide} from './insideGuide.js';
 import {createInterior,roomLabels} from './interiors.js';
@@ -53,11 +54,12 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   show((fromIndex?'<img class="roomPreview" src="rooms/'+id+'.webp" alt="">':'')+header+'<div class="roomFacts">' +(inRoom?'<canvas id="planRoom" width="320" height="320"></canvas>':'')+'<div>'+body+'</div></div>'+
   (inRoom?'<div class="legend">'+tr('White arrow · You &nbsp; / &nbsp; Mint · Exit','Panah putih · Kamu &nbsp; / &nbsp; Hijau · Keluar','Flecha blanca · Tú &nbsp; / &nbsp; Verde · Salida')+
    (life.targetRoom()===id?' &nbsp; / &nbsp; '+tr('Gold','Emas','Dorado')+' · '+life.partner().name:'')+'</div>':'')+
-  (levels?.facts?.(id)||'')+'<div class="roomSources">'+official+'</div><p class="roomFine">'+explain+'</p>'+
+  compareCard(id,lang())+(levels?.facts?.(id)||'')+'<div class="roomSources">'+official+'</div><p class="roomFine">'+explain+'</p>'+
   (fromIndex?'<div class="roomButtons"><button id="returnIndex" class="neutral">'+tr('Back','Kembali','Volver')+'</button><button id="approach" class="primary">'+icon('walk')+tr('Start outside','Mulai dari luar','Empezar afuera')+'</button></div>':
    '<button class="primary wide" data-close>'+tr('Keep exploring','Lanjut jelajah','Seguir explorando')+'</button>'),'roomPanel');
   if(listen){
    const button=$('roomSound'),note=$('roomNote'),key='room:'+id;
+   narrator.bindFull?.(key,button.parentElement,note,[g.facts[lang()],p.info?.[lang()]].filter(Boolean));
    const read=auto=>{
     note.textContent='';
     if(narrator.isPlaying(key))return narrator.stop();

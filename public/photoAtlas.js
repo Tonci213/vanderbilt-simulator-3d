@@ -109,9 +109,9 @@ const atlas={
   "Vanderbilt’s Hawkins Field"
  ],
  "soccer": [
-  "https://aviewfrommyseat.com/medium/frank-20211021232223.jpg",
-  "https://aviewfrommyseat.com/venue/Vanderbilt%2BSoccer%2B-and-%2BLacrosse%2BComplex/G/",
-  "Vanderbilt Soccer & Lacrosse Complex Seating View"
+  "https://sglsystem.com/wp-content/uploads/2022/11/Vanderbilt-the-Plex_1.jpg",
+  "https://sglsystem.com/update/creating-optimal-growing-conditions-at-vanderbilt-university/",
+  "Vanderbilt Soccer & Lacrosse Complex · The Plex"
  ],
  "track": [
   "https://www.2adays.com/blog/app/uploads/2024/10/Vandy-University_outdoor-track.webp",
@@ -144,9 +144,9 @@ const atlas={
   "Vanderbilt University Commons Center Exterior"
  ],
  "vu19": [
-  "https://vucommodores.com/wp-content/uploads/2001/06/640memorialgym120713.jpg",
-  "https://vucommodores.com/quick-slant-memorial-gym-dedicated-61-years-ago-2/",
-  "Memorial Gymnasium Exterior"
+  "https://photos.smugmug.com/Vanderbilt-University-Memorial-Gym-Pt1-Nashville-Tennessee/i-q2HDvzz/0/M9L6mZJ4pdncxh3NnWLw7tH2LcrGvCKbgSPtGCp9w/M/DSC_7364-M.jpg",
+  "https://ballparks.smugmug.com/Vanderbilt-University-Memorial-Gym-Pt1-Nashville-Tennessee",
+  "Memorial Gymnasium · Bob Busser"
  ],
  "vu3": [
   "https://news.vanderbilt.edu/files/DJI_20250817205050_0172_D.jpg",
@@ -175,7 +175,8 @@ function local(id){
  return [...photos].reverse().find(a=>a.stop===n&&a.path)
 }
 export function photoAt(point){
- const key=typeof point==='string'?point:point.arrival?'gate':point.bridgeView?'bridge':point.id;
+ if(!point)return null;
+ const key=typeof point==='string'?point:point.arrival?'gate':point.bridgeView?'bridge':point.id||point.feature;
  const id=Object.hasOwn(aliases,key)?'vu'+aliases[key]:key;
  if(!id||typeof id!=='string')return null;
  const p=atlas[id];
@@ -194,4 +195,35 @@ export function compareCard(point,l=0,open=false){
   '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="'+esc(img.title)+'" src="'+esc(img.path)+'"><span>'+esc(img.title)+' ↗</span></a>'+
   '<a class="referenceSource" target="_blank" rel="noreferrer noopener" href="'+esc(img.source)+'">'+esc(credit)+' ↗</a>'+
   (img.licenseUrl?' <a class="referenceSource" target="_blank" rel="noreferrer noopener" href="'+esc(img.licenseUrl)+'">'+['License','Lisensi','Licencia'][l]+'</a>':'')+'</details>'
+}
+// Convert the approximate east/south coordinates documented in campusData.
+export function satellite(p){
+ if(!p||!Number.isFinite(p.x+p.z))return '';
+ const lat=36.1445-p.z/110961;
+ const lon=-86.804+p.x/(111450*Math.cos(36.1445*Math.PI/180));
+ return 'https://www.google.com/maps/@?api=1&map_action=map&center='+lat.toFixed(6)+'%2C'+lon.toFixed(6)+'&zoom=19&basemap=satellite'
+}
+export function photoFallback(event){
+ const img=event.target;
+ if(img?.tagName!=='IMG'||!img.closest?.('.campusPhoto,.campusAlbum,#ridePhoto,#tour,#comparePanel,.visitSheet,.roomPanel'))return;
+ if(!img.src.startsWith('https://')||img.dataset.usedBackup)return;
+ img.dataset.usedBackup='yes';
+ const row=Object.keys(atlas).find(k=>atlas[k][0]===img.getAttribute('src'));
+ const alternate=row&&local(row);
+ if(alternate){
+  img.src=alternate.path;img.alt=alternate.title;
+  const frame=img.closest('figure,.campusPhoto');
+  const anchor=img.closest('a');
+  if(anchor)anchor.href=alternate.path;
+  const caption=frame?.querySelector('figcaption,.referenceSource');
+  if(caption){
+   const a=document.createElement('a');a.href=alternate.source;a.target='_blank';a.rel='noopener noreferrer';
+   a.textContent=alternate.title+' · '+alternate.author+' · '+alternate.license;
+   caption.replaceChildren(a)
+  }
+  const title=frame?.querySelector('.fullReference span');if(title)title.textContent=alternate.title;
+ }else{
+  const anchor=img.closest('a');if(anchor&&row)anchor.href=atlas[row][1];
+  img.hidden=true
+ }
 }
