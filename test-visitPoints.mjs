@@ -8,8 +8,8 @@ import {tourText,tourSheet} from './public/tourDetails.js';
 import {routeTo} from './public/walking.js';
 import {drawMap,pickMap} from './public/map.js';
 assert.equal(places.length,34);
-assert.equal(visitPoints.length,40);
-assert.equal(new Set(visitPoints.map(p=>p.id)).size,40);
+assert.equal(visitPoints.length,44);
+assert.equal(new Set(visitPoints.map(p=>p.id)).size,44);
 assert.deepEqual(stops[2].point,[19,-280]);assert.deepEqual(stops[14].point,[-413,387]);
 assert(!nearbyPoint(...stops[14].point));
 assert(!nearbyPoint(...byId.magnolia.door));
@@ -54,4 +54,4 @@ for(const p of extra){
   }
  }
 }
-console.log('40 markers, six outdoor routes on foot and by cart, YouVisit assignments and overview and zoomed map hit targets passed.');
+console.log('44 markers, ten outdoor routes on foot and by cart, YouVisit assignments and overview and zoomed map hit targets passed.');

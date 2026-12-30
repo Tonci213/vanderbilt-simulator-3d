@@ -1,3 +1,4 @@
+import {communityStops} from './communityStops.js';
 // Additional viewpoints are public exteriors, separate from the 34 buildings
 // with interiors and from the 25 official YouVisit stops. nearIndex is the
 // 1-based YouVisit stop shown to the visitor, never a made-up panorama ID.
@@ -55,6 +56,7 @@ const extra=[
   'Imagina ahora el césped lleno de música. Aquí se celebra el festival Rites of Spring y los estudiantes nuevos conocen este lugar durante Founders Walk. Busca Alumni Hall en la esquina noreste.'
  ],admissions,'https://www.vanderbilt.edu/student-affairs/student-centers/alumni-hall/')
 ];
+extra.push(...communityStops);
 for(const [i,p] of extra.entries()){
  p.i=places.length+i;
  p.nearIndex??=10;
@@ -76,6 +78,7 @@ function onLawn(x,z){
  return inside
 }
 export function nearbyPoint(x,z){
+ for(const p of communityStops)if(Math.hypot(x-p.x,z-p.z)<8||Math.hypot(x-p.spawn[0],z-p.spawn[1])<11)return p;
  if(x>300)return nearbySchool(x,z);
  if(onLawn(x,z))return byId.lawn;
  if(x< -245&&x> -640&&z>220&&z<690){

@@ -55,3 +55,48 @@
  #modal.campusAlbum .albumBody{grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:15px}
  #modal.campusAlbum .albumNav{padding-block:6px}
 }
+
+/* Keep the story in view while the verbatim recording remains one tap away. */
+.fullGuide .spokenCopy:not([hidden]){padding:0;border:0;border-radius:0;background:none;margin:0 0 2px}
+.fullGuide .spokenCopy summary[data-script-label]{cursor:pointer;display:list-item;letter-spacing:.015em;font:650 .84rem/1.45 system-ui;text-transform:none;min-height:29px;padding:4px 0;margin:0;opacity:.96}
+.fullGuide .spokenCopy[open] summary[data-script-label]{margin-bottom:5px}
+#modal .albumBody .spokenCopy:not([open]){padding:0;border:0}
+#modal.campusAlbum #albumAudio .fullGuide{gap:3px 7px;margin-block:2px 6px}
+#modal.campusAlbum .reading p:first-child,.storyCopy23 p:first-child,.campusChapter p:first-child{font-weight:560}
+#modal .albumBody .reading p{line-height:1.59;margin:0 0 13px;color:#edf4f7;text-wrap:pretty}
+#modal .albumBody .reading p:first-child{font:530 1.08rem/1.48 system-ui;color:#fff1d5}
+#modal .albumBody .albumLinks{border-top:1px solid #ffffff20;padding:12px 0 8px}
+.storySources{font:500 .86rem/1.45 system-ui;color:inherit;margin:12px 0 6px}
+.storySources summary{cursor:pointer;padding:5px 0;display:list-item;font-weight:680}
+.storySources a{display:block;width:fit-content;margin:0 0 6px;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;color:inherit}
+@media(max-width:650px){
+ #modal .albumBody .reading{grid-row:2}
+ #modal .albumBody .reading p:first-child{font-size:1rem}
+ #modal .albumBody .reading p{font-size:.95rem}
+ #modal .albumBody .reading{display:contents}
+ #modal .albumBody .reading p:first-child{grid-row:2;margin-bottom:0}
+ #modal .albumBody figure{grid-row:3}
+}
+@media(min-width:651px){
+ #modal.campusAlbum .albumBody figure{position:sticky;top:12px;align-self:start}
+}
+
+#lifeHud:has(#healthMission:not([hidden])) > :not(#healthMission){display:none!important}
+#healthMission{display:block;width:100%;min-height:44px;padding:10px 12px;background:#162d38;color:#ffe2a2;line-height:1.35;text-align:left;font-weight:700;white-space:normal;font-size:.89rem}
+#healthMission[hidden]{display:none}
+#modal.careScene{max-width:min(29rem,94vw);max-height:88dvh;overflow-y:auto}
+#modal.careScene .quote21{margin:1rem 0;border-left:3px solid #b08a48;padding:.5rem .95rem;line-height:1.55}
+#modal.careScene p{line-height:1.55}
+
+/* Long names and their campus districts share a single, flexible tile. */
+#modal.map .destlist button{height:auto;max-height:none;white-space:normal;line-height:1.24}
+#modal.map .destlist button span{min-width:0;overflow-wrap:anywhere}
+#modal.map .destlist button small{font-size:.75rem;line-height:1.26}
+#modal.map .destlist{grid-auto-rows:max-content}
+@media(max-width:780px) and (min-height:501px){
+ #modal.map .destlist{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #modal.map .mapfoot{display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px}
+ #modal.map .mapactions{margin-top:0}
+ #modal.map .bridgeTools{gap:3px 13px}
+}
+@media(max-width:380px){#modal.map .destlist{grid-template-columns:1fr}}

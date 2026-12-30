@@ -77,6 +77,10 @@ for(let lang=0;lang<3;lang++){
   for(const choice of [0,1])assert(!meet.buttons(choice)[0].disabled);
   if(step===0){
    assert.equal(meet.person.name,'Maya');
+   const mood=life.state().comfort,stats=[...life.state().values];
+   life.healthVisit(false);assert.equal(seen.saved.comfort,mood-12);
+   life.healthVisit(true);assert.equal(seen.saved.comfort,mood);
+   assert.deepEqual(seen.saved.values,stats);assert.equal(life.state().step,0);
    assert.equal(meet.place,'Old Gym');
    assert.equal(life.checkpoint(),null);
    const pos=[s.x,s.z,s.yaw];

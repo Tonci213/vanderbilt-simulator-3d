@@ -1,3 +1,4 @@
+import {chapterHtml} from './campusChapters.js';
 import {compareCard} from './photoAtlas.js';
 import {building,buildings,doorNear,portal,roomKey,roomName} from './doors.js';
 import {insideGuide} from './insideGuide.js';
@@ -50,7 +51,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
    visitLink(g.examplePanorama,tr('Sample bedroom · 360°','Contoh kamar · 360°','Habitación de ejemplo · 360°'))+
    visitLink(tour.link,'YouVisit · '+(tagged[id]||same[id]?tour.name:tr('Campus','Kampus','Campus')));
   const listen=narrator?'<div class="roomAudio"><button id="roomSound" aria-pressed="false">'+icon('sound')+'<span>'+tr('Student guide · EN','Pemandu · EN','Guía · EN')+'</span></button><span id="roomNote" role="status"></span></div>':'';
-  const body=listen+'<p>'+g.facts[lang()]+'</p>'+(p.info?'<p class="roomMore">'+p.info[lang()]+'</p>':'');
+  const body=listen+chapterHtml(id,lang())+'<details class="storySources"><summary>'+tr('Room details','Info ruangan','Detalles de las salas')+'</summary><p>'+g.facts[lang()]+'</p></details>';
   show((fromIndex&&!browseOnly?'<img class="roomPreview" src="rooms/'+id+'.webp" alt="">':'')+header+'<div class="roomFacts">' +(inRoom?'<canvas id="planRoom" width="320" height="320"></canvas>':'')+'<div>'+body+'</div></div>'+
   (inRoom?'<div class="legend">'+tr('White arrow · You &nbsp; / &nbsp; Mint · Exit','Panah putih · Kamu &nbsp; / &nbsp; Hijau · Keluar','Flecha blanca · Tú &nbsp; / &nbsp; Verde · Salida')+
    (life.targetRoom()===id?' &nbsp; / &nbsp; '+tr('Gold','Emas','Dorado')+' · '+life.partner().name:'')+'</div>':'')+

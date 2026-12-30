@@ -101,8 +101,11 @@ s.room={};offer(person,6);s.room=null;
 assert(!elements.has('aside'));assert(!heard.length);
 offer(person,7);assert(!item('aside').hidden);
 assert.equal(heard.length,0);assert(person.waving);
+assert.match(item('span').textContent,/Pagi!/);
 item('more').onclick();
 assert.equal(heard.length,1);assert(replies[0]);assert(s.waveUntil>0);
+assert.match(item('strong').textContent,/Hai, Maya!/);
+offer(person,10.5);assert.match(item('strong').textContent,/Dadah!/);assert.match(item('span').textContent,/Sampai nanti/);
 offer(person,15);assert(item('aside').hidden);
 offer({...person,name:'Imani'},17);assert(item('aside').hidden);
 offer({...person},61);assert(item('aside').hidden); // same name after respawning

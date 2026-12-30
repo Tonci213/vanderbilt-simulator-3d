@@ -36,7 +36,7 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
   show(head('mount21',official(),'Vanderbilt Tour')+'<p>'+purpose(false)+'</p><div class="roles21">'+roleNames().map((v,i)=>'<button aria-pressed="'+(role===i)+'" id="role'+i+'">'+v+'</button>').join('')+'</div><div id="picks21"></div>'+
    '<button class="dormEntry" id="dormPreview">'+icon('home')+tr('Visit first-year housing · 360°','Tur asrama mahasiswa baru · 360°','Visita de las residencias de primer año · 360°')+'</button>'+
    family.html('tour')+
-   '<button class="under21" id="albumIntro">'+tr('Campus photos & satellite views','Foto kampus dan tampilan satelit','Fotos del campus y vista satelital')+' · 54</button>'+
+   '<button class="under21" id="albumIntro">'+tr('Campus photos & satellite views','Foto kampus dan tampilan satelit','Fotos del campus y vista satelital')+' · 58</button>'+
    primary(running()?tr('Update my tour','Perbarui tur','Actualizar mi visita'):gate()),'board21');
   function update(){
    $('dormPreview').hidden=role!==0;
@@ -66,16 +66,16 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
  function plan(){
   show(head('mount21',roleNames()[role]+' · '+(s.familySize+1)+' '+tr('visitors','pengunjung','visitantes'),tr('My tour','Tur saya','Mi visita'))+
    '<div class="picks21">'+labels[role].map((n,i)=>'<button id="pick21'+i+'">'+icon('pin')+n+'</button>').join('')+'</div><div class="tileGrid21">'+
-   (rideCampus&&!s.room?tab('autoCart21','cart',tr('Vandy Cart tour','Tur Vandy Cart','Tour en Vandy Cart'),tr('Old Gym · 54 stops','Old Gym · 54 lokasi','Old Gym · 54 paradas'))+
-    tab('autoBus21','bus',tr('Bus Tour','Bus Tour','Tour en autobús'),tr('Old Gym · 54 stops','Old Gym · 54 lokasi','Old Gym · 54 paradas')):'')+
+   (rideCampus&&!s.room?tab('autoCart21','cart',tr('Vandy Cart tour','Tur Vandy Cart','Tour en Vandy Cart'),tr('Old Gym · 58 stops','Old Gym · 58 lokasi','Old Gym · 58 paradas'))+
+    tab('autoBus21','bus',tr('Bus Tour','Bus Tour','Tour en autobús'),tr('Old Gym · 58 stops','Old Gym · 58 lokasi','Old Gym · 58 paradas')):'')+
    tab('all21','map',tr('Campus map','Peta kampus','Mapa del campus'),tr('Buildings & fields','Gedung & lapangan','Edificios y campos'))+
    tab('route21','route',tr('Guided route','Rute tur','Ruta guiada'),tr('25 stops','25 lokasi','25 paradas'))+
    tab('cart21','cart',tr('Drive Vandy Cart','Setir Vandy Cart','Conduce Vandy Cart'),'Manual')+
    tab('dorm21','home',tr('Student housing','Asrama S1','Residencias'),tr('Room tours','Tur kamar','Ver habitaciones'))+
-   tab('album21','camera',tr('Campus photos','Foto kampus','Fotos del campus'),tr('54 stops · Satellite','54 lokasi · Satelit','54 paradas · Satélite'))+
+   tab('album21','camera',tr('Campus photos','Foto kampus','Fotos del campus'),tr('58 stops · Satellite','58 lokasi · Satelit','58 paradas · Satélite'))+
    tab('door21','walk',tr('Visit a building','Masuk gedung','Entrar en un edificio'),tr('Doors & elevators','Pintu & lift','Puertas y ascensores'))+
    tab('bridge21','pin','Peabody Bridge','21st Ave S')+
-   tab('official21','sound',tr('Audio studio','Studio suara','Estudio de audio'),tr('54 stops · Record a guide','54 lokasi · Rekam panduan','54 paradas · Graba tu guía'))+tab('family21','shirt',tr('My group','Rombongan','Mi grupo'),tr('Edit visitors','Atur pengunjung','Editar visitantes'))+'</div>','board21');
+   tab('official21','sound',tr('Audio studio','Studio suara','Estudio de audio'),tr('58 stops · Record a guide','58 lokasi · Rekam panduan','58 paradas · Graba tu guía'))+tab('family21','shirt',tr('My group','Rombongan','Mi grupo'),tr('Edit visitors','Atur pengunjung','Editar visitantes'))+'</div>','board21');
   if(rideCampus&&!s.room){
    $('autoCart21').onclick=()=>{close();rideCampus('vandy')};
    $('autoBus21').onclick=()=>{close();rideCampus('busTour')}

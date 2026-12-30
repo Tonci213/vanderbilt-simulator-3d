@@ -57,7 +57,7 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
  }
 
  let a=null,serial=0,current='',paused=false,control=null,nearKey='',arrival=0,read=false;
- let finished='',ui,boundKey='',boundLang=-1,automatic=false;
+ let advance=null,finished='',ui,boundKey='',boundLang=-1,automatic=false;
  const source=id=>personalClip(id,lang())?'personal':recording(id)?'recording':'external';
  const isPlaying=key=>!!current&&!paused&&(!key||current===key);
  const panel=key=>key===boundKey&&boundLang===lang()?ui:null;
@@ -77,13 +77,13 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
   if(a){a.onended=a.onerror=a.onloadedmetadata=a.ontimeupdate=null;a.pause()}
   host?.status(mode)
  }
- function bindFull(key,host,note,lines=[]){
+ function bindFull(key,host,note,lines=[],onComplete=null){
   if(!host?.insertAdjacentHTML||!canPlay())return;
   const id=guideId(key);
   if(!catalogue().some(p=>p.id===id))return;
   host.querySelector?.('.fullGuide')?.remove?.();
   host.insertAdjacentHTML('beforeend',guideControls());
-  boundKey=key;boundLang=lang();
+  boundKey=key;boundLang=lang();advance=onComplete;
   const l=boundLang;
   ui=attachGuide(host,l,{
    unmute,
@@ -138,7 +138,12 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
   const token=++serial;
   const update=()=>{if(token===serial)report(key)};
   a.onloadedmetadata=a.ontimeupdate=update;
-  a.onended=()=>{if(token===serial){update();stop('ended')}};
+  a.onended=()=>{
+   if(token!==serial||paused)return;
+   const complete=panel(key)===host&&host&&advance;
+   update();stop('ended');
+   if(complete&&autoGuide()&&!globalThis.document?.hidden)complete()
+  };
   const fail=()=>{if(token===serial&&!paused){stop('error');if(!host&&!auto)onUnavailable?.()}};
   a.onerror=fail;
   if(!keep)a.src=src;

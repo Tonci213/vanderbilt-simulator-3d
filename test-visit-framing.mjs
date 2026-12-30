@@ -4,7 +4,7 @@ import { stopShot } from './public/visitFraming.js';
 import { edges, inside, obstacles } from './public/geography.js';
 
 const {stops}=createTourDrive({});
-assert.equal(stops.length,54);
+assert.equal(stops.length,58);
 assert.equal(stops.filter(s=>/^vu\d+$/.test(s.id)).length,25);
 const byId=new Map();
 for(const stop of stops){
@@ -32,4 +32,4 @@ for(const stop of stops){
 for(const [first,second] of [['gate','vu2'],['alumni','vu3'],['vu12','hank']]){
  assert.notDeepEqual(byId.get(first).target,byId.get(second).target);
 }
-console.log('Verified camera alignment and subject locations at all 54 stops.');
+console.log('Verified camera alignment and subject locations at all 58 stops.');

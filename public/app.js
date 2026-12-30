@@ -1,7 +1,10 @@
 import {updateRideMini} from './routeMap.js';
 import {roomWalker} from './roomRoute.js';
 import {greetIndoors,settleGreeting} from './indoorGreeting.js';
-import {trafficBlocked} from './traffic.js';
+import {clinicStop} from './communityStops.js';
+import {createCare} from './careQuest.js';
+import {chapterHtml} from './campusChapters.js';
+import {trafficBlocked,roadImpact} from './traffic.js';
 import {floorOf} from './bridge.js';
 import {campusSound} from './soundscape.js';
 import {openStudio,studioActive,warmLibrary,personalClip,guideId} from './audioStudio.js';
@@ -18,7 +21,7 @@ import {createWelcome,defaultLanguage} from './welcome.js';
 import {createCartStop,requestFits} from './cartStop.js';
 import {tourFamily,steerCart} from './party.js';
 import {visitPoints,nearbyPoint} from './visitPoints.js';
-import {ridingSurface,rollingStep,encounter,reaction} from './bikeSafety.js';
+import {ridingSurface,rollingStep,encounter,reaction,walkReaction} from './bikeSafety.js';
 import {renderStory,storyFor} from './placeStory.js';
 import {createNarrator} from './narrator.js';
 import {tourText} from './tourDetails.js';
@@ -257,13 +260,14 @@ function help(){
 }
 $('#help').onclick=$('#gamehelp').onclick=help;
 function pause(){
- const guides=btn(icon('sound')+tr('Building guides','Panduan gedung','Guías de edificios'),'id="pauseGuides"',false);
+ const guides=(life.active?btn(icon('heart')+tr('Find Zerfoss Student Health','Cari klinik mahasiswa Zerfoss','Buscar la clínica Zerfoss'),'id="pauseClinic"',false):'')+btn(icon('sound')+tr('Building guides','Panduan gedung','Guías de edificios'),'id="pauseGuides"',false);
  show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div>'+guides+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+stampText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
  paintUI();
  if(!life.active)family.bind('tour',true);
  $('#pauseLook').onclick=()=>closet.open(pause);$('#pauseCare').onclick=()=>support.open(null,pause);
+ if(life.active)$('#pauseClinic').onclick=care.info;
  $('#pauseGuides').onclick=()=>indoors.index(true);
- $('#pauseWeather').onclick=life.active?life.agenda:climate.open;
+ $('#pauseWeather').onclick=care.pending?care.info:life.active?life.agenda:climate.open;
  $('#pauseLang').onclick=()=>languageMenu(pause);$('#pauseHelp').onclick=help;$('#pauseMap').onclick=gameMap;$('#backHome').onclick=returnHome;
 }
 $('#pause').onclick=pause;
@@ -313,10 +317,10 @@ function profile(p,visit,fromMap){
  (fromMap?btn(life.active?L('guide'):L('travel'),'id="travelNow"'):btn(tr('Keep exploring','Lanjut jelajah','Seguir explorando')))+'</div>';
  show(info,life.active?'profile manualGuide':'profile');
  narrator.bindFull(key,$('#profileVoice'),null,lines);
- if(!life.active)narrator.play(key,lines.join(' '),{auto:true});
+ if(!life.active||p.community)narrator.play(key,lines.join(' '),{auto:true});
  $('#profileLang').onclick=()=>languageMenu(()=>profile(p,visit,fromMap));
  $('#discoverMap').onclick=()=>{tour.exit();openMap(p)};
- if(fromMap)$('#travelNow').onclick=()=>{if(life.active)waypoint=p;else teleport(p,true);close()};
+ if(fromMap)$('#travelNow').onclick=()=>{if(life.active)waypoint=care.pending?clinicStop:p;else teleport(p,true);close()};
 }
 let chosenBuilding=null;
 function gateDetails(){tour.detail({...stops[1],name:gateStart.names[lang],arrival:true,summary:gateStart.summary})}
@@ -362,7 +366,7 @@ function guideCard(key,details){
 function buildingCard(key,id,name,district){
  guideCard(key,()=>{
   const facts=insideGuide[id].facts[lang];
-  return {name,district,lines:[facts],body:'<div class="storyCopy23" tabindex="0"><p>'+esc(facts)+'</p></div>'}
+  return {name,district,lines:[facts],body:chapterHtml(id,lang)||'<div class="storyCopy23" tabindex="0"><p>'+esc(facts)+'</p></div>'}
  })
 }
 function nearby(){
@@ -383,7 +387,7 @@ function nearby(){
  activePlace=!atGate&&!crossing&&!special&&!sight&&!extraDoor&&s.y<12&&place&&d<=(place===activePlace?33:28)?place:null;
  if(waypoint){
   const target=building(roomKey(waypoint)),goal=target?portal(target).spot:waypoint.spawn;
-  if(!waypoint.bus&&!waypoint.rental&&hypot(s.x-goal[0],s.z-goal[1])<(target?2.35:3))waypoint=waypoint.resume||null;
+  if(!care.pending&&!waypoint.bus&&!waypoint.rental&&hypot(s.x-goal[0],s.z-goal[1])<(target?2.35:3))waypoint=waypoint.resume||null;
  }
  if(life.active){
   guideCard(null);
@@ -414,22 +418,22 @@ function nearby(){
 }
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 let trip=null;
-const gameMap=()=>s.room?indoors.details():life.active?openMap(life.current()):tour.isOn()?tour.browse():openMap();
+const gameMap=()=>s.room?indoors.details():life.active?openMap(care.pending?clinicStop:life.current()):tour.isOn()?tour.browse():openMap();
 function openMap(initial){
  selected=visitPoints.includes(initial)?initial:(visitPoints.includes(waypoint)?waypoint:null)||activePlace||closest(s.x,s.z).place;
  let zoom=1;
  const search=tr('Find a building or street','Cari gedung atau jalan','Busca un edificio o una calle');
  show(title(tr('Campus passport','Paspor kampus','Pasaporte del campus')+' · '+stampText(),tr('Campus map','Peta kampus','Mapa del campus'))+
- '<div class="bridgeTools"><button id="toCrossing">'+icon('walk')+bridgeEast.names[lang]+'</button><button id="fromStreet">'+tr('View from 21st Ave','Lihat dari 21st Ave','Ver desde 21st Ave')+'</button><button id="fromHall">'+icon('pin')+'Alumni Hall</button>'+link('https://www.google.com/maps/search/google+maps+vanderbilt/@36.1447034,-86.8053159,927m/data=!3m1!1e3!4m3!1m2!29m1!3sca7cca15-24a0-475f-8acf-7c98a8e2ce40?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D','Google Maps')+'</div><div class="maplayout"><div class="plan"><canvas id="bigmap" aria-label="'+L('map')+'" width="1500" height="1250"></canvas>'+
+ '<div class="bridgeTools"><button id="mapClinic">'+icon('heart')+tr('Student Health','Klinik mahasiswa','Salud estudiantil')+'</button><button id="toCrossing">'+icon('walk')+bridgeEast.names[lang]+'</button><button id="fromStreet">'+tr('View from 21st Ave','Lihat dari 21st Ave','Ver desde 21st Ave')+'</button><button id="fromHall">'+icon('pin')+'Alumni Hall</button>'+link('https://www.google.com/maps/search/google+maps+vanderbilt/@36.1447034,-86.8053159,927m/data=!3m1!1e3!4m3!1m2!29m1!3sca7cca15-24a0-475f-8acf-7c98a8e2ce40?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D','Google Maps')+'</div><div class="maplayout"><div class="plan"><canvas id="bigmap" aria-label="'+L('map')+'" width="1500" height="1250"></canvas>'+
  '<div class="zoom"><button id="plus" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="minus" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
  '<div class="finder"><input id="search" type="search" aria-label="'+search+'" placeholder="'+search+'" autocomplete="off" spellcheck="false"><div class="destlist">'+
  visitPoints.map(p=>'<button data-place="'+p.i+'"><b class="'+(stamps.has(p.id)?'done':'')+'">'+(p.i+1)+'</b><span>'+esc(p.name)+(stamps.has(p.id)?' ✓':'')+'<small>'+esc(at(p))+'</small></span></button>').join('')+
  '<div class="empty" hidden>'+tr('Try another building or street.','Coba nama gedung atau jalan lain.','Prueba con otro edificio o calle.')+'</div></div></div></div>'+
  '<div class="row mapfoot"><div class="picked" aria-live="polite"></div><div class="mapactions">'+btn('','id="way"',false)+btn(L('travel'),'id="go"')+'</div></div>','map');
- $('#toCrossing').onclick=()=>{if(life.active)life.select('bridge');else{teleport(bridgeWest,true);s.pitch=-.12;s.first=true;close()}};
+ $('#toCrossing').onclick=()=>{if(care.pending)return care.info();if(life.active)life.select('bridge');else{teleport(bridgeWest,true);s.pitch=-.12;s.first=true;close()}};
  $('#fromStreet').hidden=life.active;$('#go').hidden=life.active;
  $('#fromStreet').onclick=()=>{lookout('street');close()};
- $('#fromHall').onclick=()=>{if(life.active)waypoint=byId.alumni;else lookout('hall');close()};
+ $('#fromHall').onclick=()=>{if(care.pending)return care.info();if(life.active)waypoint=byId.alumni;else lookout('hall');close()};
  const list=$('.destlist'),items=all('[data-place]');
  function update(scroll=true){
   drawMap($('#bigmap'),s,stamps,trip||waypoint,true,selected,zoom,lang);
@@ -445,19 +449,21 @@ function openMap(initial){
    '<small>'+esc(spotAddress(selected))+'</small>'+renderStory(selected,lang);
   $('#mapGuide').onclick=()=>profile(selected,false,true);
   $('.picked').scrollTop=0;
-  $('#way').textContent=selected===waypoint?L('unmark'):L('guide')
+  $('#way').disabled=care.pending&&selected!==clinicStop;
+  $('#way').textContent=care.pending?tr('Follow to Zerfoss','Ikuti jalur ke Zerfoss','Seguir a Zerfoss'):selected===waypoint?L('unmark'):L('guide')
  }
  const searchBox=$('#search');
  function filter(){
   const words=clean(searchBox.value).split(' ');
   for(const el of items){
-   const p=visitPoints[+el.dataset.place],tokens=clean([p.name,p.record.name,p.record.address,p.num,...districts[p.zone],p.id==='wyatt'?'Peabody College':p.id==='magnolia'?'Kennedy Center':''].join(' '));
+   const p=visitPoints[+el.dataset.place],tokens=clean([p.name,p.record.name,p.record.address,p.num,p.terms||'',...districts[p.zone],p.id==='wyatt'?'Peabody College':p.id==='magnolia'?'Kennedy Center':''].join(' '));
    el.hidden=!words.every(w=>tokens.includes(w))
   }
   const first=items.find(b=>!b.hidden);$('.empty').hidden=!!first;$('.mapfoot').hidden=!first;
   if(first&&items[selected.i].hidden)selected=visitPoints[+first.dataset.place];
   list.scrollTop=0;update(false)
  }
+ $('#mapClinic').onclick=()=>{selected=clinicStop;searchBox.value='';filter();update()};
  searchBox.oninput=filter;
  searchBox.onkeydown=e=>{if(e.key==='Enter'){const b=items.find(el=>!el.hidden);if(b){selected=visitPoints[+b.dataset.place];update();searchBox.blur()}}};
  $('#minus').onclick=()=>{zoom=max(1,zoom-1);update(false)};
@@ -465,14 +471,15 @@ function openMap(initial){
  items.forEach(b=>b.onclick=()=>{selected=visitPoints[+b.dataset.place];update(false)});
  $('#bigmap').onclick=e=>{let p=pickMap(e);if(p){selected=p;if(items[p.i].hidden){searchBox.value='';filter()}update()}};
 
- $('#way').onclick=()=>{waypoint=waypoint===selected?null:selected;close();if(waypoint)tip(tr('Follow the gold marker to ','Ikuti penanda emas ke ','Sigue la marca dorada hasta ')+waypoint.name,3)};
+ $('#way').onclick=()=>{waypoint=care.pending?clinicStop:waypoint===selected?null:selected;close();if(waypoint)tip(tr('Follow the gold marker to ','Ikuti penanda emas ke ','Sigue la marca dorada hasta ')+waypoint.name,3)};
  $('#go').onclick=()=>{teleport(selected,true);close()};
  update();
 }
 $('#openMap').onclick=$('#minimap').onclick=gameMap;
-$('#loc').onclick=()=>s.room?indoors.details():life.active?life.agenda():welcome.plan();
+$('#loc').onclick=()=>s.room?indoors.details():care.pending?care.info():life.active?life.agenda():welcome.plan();
 function interact(){
- if(tour.isOn()||indoors.activate()||life.active&&transit.activate())return;
+ if(tour.isOn()||indoors.activate()||life.active&&!care.pending&&transit.activate())return;
+ if(care.pending){care.info();return}
  if(life.active&&life.arrived()){life.activity();return}
  if(atBridge()){bridgeGuide();return}
  if(!life.active&&s.mode==='walk'&&lastGuide?.startsWith('room:')){indoors.details(lastGuide.slice(5));return}
@@ -482,7 +489,7 @@ function interact(){
  if(near?.info)profile(near,true,false)
 }
 $('#interact').onclick=interact;
-$('#marker').onclick=()=>{if(!modal.open&&life.active&&life.arrived()&&!waypoint)life.activity()};
+$('#marker').onclick=()=>{if(care.pending)return openMap(clinicStop);if(!modal.open&&life.active&&life.arrived()&&!waypoint)life.activity()};
 
 function tip(message,seconds=4){
  $('#tip').textContent=message;tipUntil=t+seconds;$('#tip').hidden=false;
@@ -522,6 +529,7 @@ const rental=createRentals({bank:shop,
  clearRoute:vehicle=>{if(waypoint?.rental&&(!vehicle||waypoint.id===vehicle.id))waypoint=waypoint.resume||null}
 });
 function changeMode(m,paid=false){
+ if(care.pending&&m!=='walk')return care.info();
  narrator.stop();attention.reset();if(life.active)life.dismissGreeting();
  if(s.room||s.onBus||tour.isOn()||s.entry||s.liftRide)return;
  if(!life.active&&['cartTour','busTour','bus'].includes(m))return rideCampus(m==='busTour'?'busTour':'vandy');
@@ -582,11 +590,11 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyR'&&!e.repeat&&['bike','scooter'].includes(s.mode)){fx('bell');return}
  if(k==='Digit4'&&life.active&&!e.repeat&&!tour.isOn()){pass.open();return}
  if(tour.isOn()&&!e.repeat&&tour.hotkey(k)){e.preventDefault();return}
- if(k==='KeyB'&&life.active&&!life.sample&&!tour.isOn()&&!e.repeat){life.phone.open();return}
+ if(k==='KeyB'&&life.active&&!life.sample&&!tour.isOn()&&!e.repeat){care.pending?care.info():life.phone.open();return}
  if(k==='KeyF'&&s.partner&&s.coop&&hypot(s.x-s.partner.x,s.z-s.partner.z)<4&&!e.repeat){
    s.partner.cheerUntil=t+3;s.waveUntil=t+2;life.cheer();return;
  }
- if(k==='KeyJ'&&life.active&&!tour.isOn()&&!e.repeat){life.agenda();return}
+ if(k==='KeyJ'&&life.active&&!tour.isOn()&&!e.repeat){care.pending?care.info():life.agenda();return}
  if(k==='Tab'||k==='Enter')return;
  if(k==='Space'&&document.activeElement?.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return;
  if(!((s.coop&&['KeyW','KeyA','KeyS','KeyD'].includes(k)))&&!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Digit1','Digit2','Digit3','KeyE','KeyM','KeyC','KeyH','KeyP','Escape'].includes(k))return;
@@ -619,7 +627,7 @@ function pointer(canvas){
   s.yaw+=(e.clientX-pan.x)*scale;s.pitch=min(1.31,max(-1.36,s.pitch-(e.clientY-pan.y)*scale));pan.x=e.clientX;pan.y=e.clientY
  };
  canvas.onpointerup=e=>{
-  if(!life.active||s.mode!=='walk'||s.entry||s.liftRide||s.drone||s.onBus||!pan||pan.id!==e.pointerId||modal.open||tour.isOn()||e.button!==0||hypot(e.clientX-pan.startX,e.clientY-pan.startY)>7)return;
+  if(!life.active||care.pending||s.mode!=='walk'||s.entry||s.liftRide||s.drone||s.onBus||!pan||pan.id!==e.pointerId||modal.open||tour.isOn()||e.button!==0||hypot(e.clientX-pan.startX,e.clientY-pan.startY)>7)return;
   if(!s.room&&!life.sample&&rental.pick(engine,e.clientX,e.clientY))return;
   const p=npcs.filter(p=>life.knows(p)&&canMeet(s,p)).map(p=>{
    const foot=engine.project(p.x,0,p.z),head=engine.project(p.x,1.96,p.z);
@@ -661,7 +669,7 @@ $('#jump').onpointerdown=jump;
 const key=k=>Number(keys.has(k)||(held.size>0&&[...held.values()].includes(k)));
 let gait=0;
 function step(dt){
- if(life.active&&!tour.isOn()&&!s.room)transit.tick(dt);
+ if(life.active&&!tour.isOn()&&!s.room&&!care.pending)transit.tick(dt);
  if(s.onBus)return;
  tour.tick(dt);
  const freeStick=stick.held&&s.mode==='walk'&&!s.drone&&!flight.active;
@@ -701,12 +709,17 @@ function step(dt){
     const ok=rollingStep(s,dx/parts,dz/parts,npcs,
      (x,z)=>!contact(x,z)&&moveAllowed(s,x,z,r),(x,z)=>shop.permit(x,z,npcs),
      ()=>notice(tr('Stay on the path or choose Walk (1).','Tetap di jalur atau pilih Jalan (1).','Sigue el camino o elige A pie (1).')),
-     ()=>reaction({s,tr,show,btn,title,link,game:life.active,get,save,dismount:()=>changeMode('walk',true),audible:sound}));
+     person=>reaction({s,person,tr,show,btn,title,link,game:life.active,get,save,dismount:()=>changeMode('walk',true),audible:sound}));
     if(!ok)break;
     continue
    }
    if(!crosswalk.allow(x,z))break;
-   if(encounter(s,x,z,npcs))break;
+   if(life.active&&!life.sample&&!tour.isOn()&&!crosswalk.protected&&roadImpact(s,x,z)){care.impact();break}
+   const hit=encounter(s,x,z,npcs);
+   if(hit){
+    if(life.active&&!tour.isOn())walkReaction({s,person:hit,tr,show,close,btn,title,get,save,audible:sound,now:t,notice});
+    break
+   }
    if(!contact(x,z)&&moveAllowed(s,x,z,r)){s.x=x;s.z=z;continue}
    if(!contact(x,s.z)&&moveAllowed(s,x,s.z,r))s.x=x;
    if(!contact(s.x,z)&&moveAllowed(s,s.x,z,r))s.z=z
@@ -716,7 +729,7 @@ function step(dt){
  const target=s.yaw+(freeStick&&len>.01?atan2(strafe,fw):fw<0&&s.mode==='walk'?PI:0);
  s.face+=atan2(sin(target-s.face),cos(target-s.face))*min(1,dt*16);
  vy-=dt*17;s.y+=vy*dt;if(s.y<0){vy=0;s.y=0}
- if(fw!==0&&!modal.open)indoors.approach(fw,tour.isOn());
+ if(fw!==0&&!modal.open&&(!care.pending||s.room))indoors.approach(fw,tour.isOn());
  if(s.mode==='walk'&&s.y===0&&s.speed>.1){gait+=dt*s.speed;if(gait>1.58){gait=0;fx('step')}}
 }
 const cartStop=createCartStop(s,tr,()=>rideCampus('vandy'));
@@ -730,7 +743,7 @@ function hud(){
  if(s.onBus){transit.paint();updateRideMini($('#game'),s,lang);return}
  if(tour.isOn()){guide({s,active:false});tour.walk();if(tour.isOn())return}
  peers.paint(engine,t);
- const quest=life.active?life.checkpoint()||life.partner():null;
+ const quest=life.active&&!care.pending?life.checkpoint()||life.partner():null;
  if(s.room){
   const walk=$('#roomWalk24');
   const phrase=roomWalk.active?tr('Stop','Berhenti','Parar'):s.room.level?tr('Walk to lift','Jalan ke lift','Ir al ascensor'):tr('Walk to exit','Jalan ke pintu keluar','Ir a la salida');
@@ -758,7 +771,7 @@ function hud(){
  let target=waypoint||quest||(s.y<18&&!atGate&&!activeStop&&!activePlace&&d<48?place:null),marker=$('#marker');
  const chosen=waypoint&&!waypoint.bus&&building(roomKey(waypoint));
  const dest=(chosen?portal(chosen).spot:waypoint?.spawn)||quest?.spot,trail=guide({s,engine,lang,target:waypoint||quest,point:dest,active:!!dest&&!tour.isOn()&&(!life.arrived()||!!waypoint),t});
- trip=dest?{door:dest,trail,name:waypoint?.name||(life.active?life.destination():''),id:waypoint?.id||(life.active?life.current()?.id:''),meters:remaining()}:null;life.hud(!waypoint?remaining():null,waypoint?.name);
+ trip=dest?{door:dest,trail,name:waypoint?.name||(life.active?life.destination():''),id:waypoint?.id||(life.active?life.current()?.id:''),meters:remaining()}:null;life.hud(!waypoint?remaining():null,waypoint?.name);care.hud(trip?.meters);
  if(t-lastHud>.075||lastHud===0){
   $('#area').textContent=s.stopLabel||byId[viewCoordinates[s.viewPreset]?.id]?.name|| (s.viewPreset==='street'?'21st Ave S · Edgehill Ave':s.viewPreset==='hall'||s.viewPreset==='side'||s.viewPreset==='terrace'?'Alumni Hall':nearBridge(s.x,s.z,5)?bridgeEast.names[lang]:atGate?gateStart.names[lang]:activeStop?activeStop.name:activePlace?placeName(activePlace):d<60?placeName(place):tr('Vanderbilt campus','Kampus Vanderbilt','Campus de Vanderbilt'));
   $('#passport').textContent=stampText();
@@ -779,18 +792,20 @@ function hud(){
   const width=marker.offsetWidth/2+12;
   marker.style.left=min(innerWidth-width,max(width,px))+'px';marker.style.top=min(innerHeight-162,max(132,py))+'px'
  }else marker.hidden=true;
- const person=life.active&&!tour.isOn()&&s.mode==='walk'&&s.y<.4&&npcs.filter(p=>!p.host&&life.knows(p)&&canMeet(s,p)).sort((a,b)=>hypot(a.x-s.x,a.z-s.z)-hypot(b.x-s.x,b.z-s.z))[0];
- let next=person||activePlace||null;
+ const person=life.active&&!care.pending&&!tour.isOn()&&s.mode==='walk'&&s.y<.4&&npcs.filter(p=>!p.host&&life.knows(p)&&canMeet(s,p)).sort((a,b)=>hypot(a.x-s.x,a.z-s.z)-hypot(b.x-s.x,b.z-s.z))[0];
+ const extra=life.active&&!care.pending&&s.mode==='walk'&&s.y<.6&&nearbyPoint(s.x,s.z);
+ let next=person||(extra?.community?extra:activePlace)||null;
  if(near!==next||!$('#interact').innerHTML||$('#interact').lang!==document.documentElement.lang){
   near=next;$('#interact').lang=document.documentElement.lang;
-  if(near)$('#interact').innerHTML=(near.info?'<kbd>E</kbd>':'')+L(near.info?'interact':'talk')+' '+near.name;
+  if(near)$('#interact').innerHTML=near.community?icon('sound')+tr('Read & listen','Baca dan dengar','Leer y escuchar'):(near.info?'<kbd>E</kbd>':'')+L(near.info?'interact':'talk')+' '+near.name;
  }
   indoors.hud(engine,t,quest,waypoint,nearbyRoom);if(life.active)transit.paint();
- $('#interact').hidden=!!$('#walkGreeting:not([hidden])')||!$('#doorAction').hidden||!near||!!near.info||(life.active&&life.arrived());$('#tip').hidden=!$('#doorAction').hidden||life.active||!!activeStop||!!near||t>=tipUntil
+ $('#interact').hidden=!!$('#walkGreeting:not([hidden])')||!$('#doorAction').hidden||!near||!!near.info&&!(life.active&&near.community)||care.pending||(life.active&&life.arrived());$('#tip').hidden=!$('#doorAction').hidden||life.active||!!activeStop||!!near||t>=tipUntil
 }
 // Advance to the input event time so brief arrow taps work even between slow frames.
 function advance(){
  if(!running||modal.open||document.hidden)return;
+ if(!tour.isOn()&&care.update())return;
  const now=performance.now(),dt=min(.85,max(0,(now-last)/1000));last=now;
  if(!dt)return;
  if(autoTour.active){
@@ -805,10 +820,10 @@ function advance(){
  t+=dt;const slices=max(1,Math.ceil(dt/.025));for(let j=0;j<slices&&!s.entry&&!modal.open;j++)step(dt/slices);
  if(s.entry){narrator.stop();attention.reset();life.dismissGreeting();return}
  if(s.onBus){crowd.update(s,t,dt);npcs=crowd.people;return}
- if(!s.room&&life.active&&!life.sample&&!tour.isOn())rental.tick(dt);
+ if(!s.room&&life.active&&!care.pending&&!life.sample&&!tour.isOn())rental.tick(dt);
  if(life.active&&!tour.isOn())life.step(dt,t);
  s.climate=life.active?life.clock():climate.read();populate(dt);
- if(life.active&&!tour.isOn()&&!modal.open&&!s.drone&&!s.room?.level&&s.mode==='walk'){
+ if(life.active&&!care.pending&&!tour.isOn()&&!modal.open&&!s.drone&&!s.room?.level&&s.mode==='walk'){
   const host=life.checkpoint()?null:life.partner(),friends=s.room?[]:npcs.filter(life.knows);
   const next=!waypoint?.bus&&greetings.find(s,host,friends,t,firstMove,waypoint);
   life.passing(next?.host?null:next,friends,t,firstMove,waypoint);
@@ -986,9 +1001,18 @@ const conversation={...dialogue,open(options){
 const life=createLife({s,get,save,directory,notice,clearWay:()=>{transit.cancel();waypoint=null},findWay:()=>waypoint?tr('Open your day and follow the path to your friend.','Buka agenda lalu pilih Ikuti jalur ke temanmu.','Abre tu agenda y sigue la ruta hasta tu amigo.'):hint(s,lang),show,close,settings:after=>closet.open(after),conversation,support,lang:()=>lang,tr,back:returnHome,fx,refresh:paintUI,
  start:async name=>{await start(name);return running}
 });
+const care=createCare({s,life,show,close,tr,btn,title,$,map:openMap,notice,
+ route:p=>{if(waypoint!==p){waypoint=p;lastHud=0}},
+ newDay:()=>{
+  transit.cancel();crosswalk.reset();greetings.reset();attention.reset();clear();
+  const [x,z]=gateStart.spawn;
+  Object.assign(s,{x,z,y:0,speed:0,steer:0,yaw:gateStart.yaw,face:gateStart.yaw,pitch:-.12,belowBridge:false,viewPreset:null});
+  near=chosenBuilding=activePlace=activeStop=trip=null;firstMove=false;vy=lastHud=0
+ }
+});
 const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),edit:back=>closet.open(back,'person'),active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
 const transit=createTransport({s,pass,tr,show,close,notice,fx,
- mission:()=>life.active?life.checkpoint()||life.current():waypoint?.bus?waypoint.resume:waypoint,
+ mission:()=>care.pending?clinicStop:life.active?life.checkpoint()||life.current():waypoint?.bus?waypoint.resume:waypoint,
  walk:()=>changeMode('walk'),
  guide:st=>{const spot=[st.x,st.z];waypoint={bus:true,id:'ride-'+st.id,name:'VandyRide · '+st.name,x:st.x,z:st.z,spawn:spot,door:spot,resume:waypoint?.bus?waypoint.resume:waypoint}},
  finish:()=>{if(waypoint?.bus)waypoint=waypoint.resume||null},
@@ -1092,7 +1116,7 @@ function rideCampus(kind){
 }
 const family=createFamily({s,get,save,tr});
 document.addEventListener('error',photoFallback,true);
-const album=()=>openAlbum({show,lang:()=>lang,tr,narrator});
+const album=(id='gate')=>openAlbum({show,lang:()=>lang,tr,narrator,initial:typeof id==='string'?id:'gate'});
 $('#buildingGuides')?.addEventListener('click',album);
 const welcome=createWelcome({family,album,rideCampus,s,tr,show,close,life,get,save,running:()=>running,begin:()=>start(),
  visit:id=>{const p=visitPoints.find(q=>q.id===id);if(p)profile(p,false,true)},route:()=>tour.go(1,true),map:()=>openMap(),
@@ -1104,7 +1128,7 @@ window.addEventListener('resize',()=>engine?.resize());paintUI();
 home.inert=false;
 $('#bootWait')?.remove();
 // The story link opens the picker and never overwrites the last position.
-if(location.hash==='#photos')album();
+if(location.hash==='#photos'||location.hash.startsWith('#photos/'))album(location.hash.split('/')[1]);
 if(location.hash==='#online')peers.join(true);
 if(location.hash==='#peabody-library')life.rehearse();
 if(location.hash==='#old-gym')welcome.intro();

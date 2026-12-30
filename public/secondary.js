@@ -1,5 +1,5 @@
 import {cores} from './campusData.js';
-import {terrace3D} from './sarratt.js';
+import {sarrattCore,terrace3D} from './sarratt.js';
 import {recExterior} from './recExterior.js';
 import * as THREE from './three.module.min.js';
 
@@ -360,65 +360,35 @@ export function secondary(type,w,d) {
     });
   }
   if(type==='rand') {
-    // Sarratt's broad horizontal ribbons contrast with the inset Rand wing.
-    wall(0,6.42,0,w,12.84,d);
-    box(reveal,0,.54,0,w+.27,1.08,d+.27);
-    modernSides(12.65,3,5.4);
-    box(cream,0,12.8,0,w+.44,.31,d+.44);
-    box(zinc,0,12.98,0,w-.51,.19,d-.51);
-    wall(-14.5,12.95,-2.74,23.8,3.29,18.75);
-    box(cream,-14.5,14.66,-2.74,24.02,.25,19);
-    for(let i=0;i<5;i++){
-      const x=-23.9+4.38*i;
-      for(let j=i>2?2:0;j<3;j++)sash(x,1.51+4.04*j,0+b,3.41,2.45,3,2,'dark',1);
-      wall(x+1.96,6.44,b+.14,.62,12.88,.48);
-    }
-    for(let j=0;j<3;j++){
-      const y=1.68+3.87*j;
-      box(steel,14.5,y+1.32,b+.18,23.98,2.83,.45);
-      for(let k=0;k<4;k++)sash(5.65+k*5.9,y,b+.38,5.83,2.62,5,2,'dark',0);
-      box(cream,14.5,y+3.28,b+.34,24.13,1.15,.88);
-      box(reveal,14.5,y+2.77,b+.78,24.14,.14,.09);
-      for(let i=0;i<6;i++)box(white,4.42+i*4.08,y+3.27,b+.793,.055,1.03,.033);
-    }
-    // Silver-framed glass link and the three flush doors under Sarratt's canopy.
-    const metal=0xa9b2b7, landing=1.08;
-    wall(0,6.58,b+.12,8.85,13.16,1.37);
-    box(steel,0,6.5,b+.85,7.29,13,.21);
-    sash(0,.03,b+.94,7.12,12.77,6,8,'silver',0);
-    for(let j=-3;j<=3;j++)box(metal,j*1.18,6.42,b+1,.067,12.84,.13);
-    for(let y of [5.38,9.16,12.82])box(metal,0,y,b+1.04,7.27,.21,.24);
-    box(metal,0,landing+1.77,b+1.07,5.51,3.54,.26);
-    sash(0,landing+2.54,b+1.18,5.22,.83,5,1,'dark',0);
-    for(let j of [-1,1])sash(j*2.21,landing+.08,b+1.18,.77,2.38,1,1,'dark',0);
-    for(let j of [-1,0,1]){
-      const x=j*1.18;
-      box(steel,x,landing+1.24,b+1.23,1.17,2.48,.11);
-      sash(x,landing+.17,b+1.27,.99,2.19,1,1,'dark',0);
-      box(metal,x,landing+.99,b+1.33,1.04,.053,.07);
-      box(metal,x+.39,landing+.97,b+1.4,.043,.32,.11);
-    }
-    const letters=texture('sarratt:rand','sign',1024,236,(c,w,h)=>{
-      c.fillStyle='#392c26';c.font='bold 112px Georgia,serif';
-      c.textAlign='center';c.textBaseline='middle';
-      c.fillText('SARRATT | RAND',w/2,87,w-24);
-      c.font='54px Georgia,serif';c.fillText('STUDENT CENTER          HALL',w/2,174,w-24);
+    // Work directly in survey metres for both the core and the patio.
+    frame=new THREE.Group();
+    frame.name='Sarratt terrace';
+    frame.scale.set(w/52,1,d/34);
+    root.add(frame);
+    const letters=texture('sarratt:rand','sign',1024,236,(c,w)=>{
+      c.fillStyle='#382824';c.textAlign='center';c.textBaseline='middle';
+      c.font='bold 115px Georgia,serif';
+      c.fillText('SARRATT',300,87,576);c.fillText('RAND',818,87,383);
+      c.font='bold 52px Georgia,serif';
+      c.fillText('STUDENT CENTER',300,174,576);c.fillText('HALL',818,174,383);
+      c.fillRect(599,13,10,206);
     });
     letters.alphaTest=.34;
-    plane(letters,-8.34,6.1,b+.13,6.54,1.5);
-    for(const x of [-10.86,-5.83]){
-      box(steel,x,3.64,b+.21,.15,.32,.44);
-      box(0xffdea0,x,3.47,b+.29,.143,.065,.23);
-    }
-    box(cream,0,13.14,b+.23,9.03,.29,1.41);
-    for(let j of [-1,1]){
-      wall(j*4.07,6.5,b+.88,.82,13,.53);
-      box(metal,j*4.07,9.16,b+1.14,.88,7.52,.17);
-    }
-    for(let x of [5.2,15.2,20.55]) {
-      box(zinc,x,13.48,-4.38,4.53,1.01,3.71);
-      box(steel,x,14,-4.38,4.12,.23,3.28);
-    }
+    sarrattCore(({x,z,w,d,base,top,paint,finish,exposed})=>{
+      if(!finish)wall(x,(base+top)/2,z,w,top-base,d);
+      else box(finish,x,(base+top)/2,z,w,top-base,d);
+      box(0x6d7473,x,top-.01,z,w+.016,.046,d+.016);
+      sides(x,z,w,d,(span,k)=>{
+        if(!exposed.includes(k))return;
+        paint(k,span,{
+          panel:(m,u,y,l,h,t=.08,v=0)=>box(m,u,y+h/2,v+t/2,l,h,t),
+          window:(u,y,l,h,n,r,v=0)=>sash(u,y,v,l,h,n,r,'dark',0),
+          sign:(u,y,l,h)=>plane(letters,u,y+h/2,.039,l,h)
+        });
+      });
+    });
+    terrace3D({put,box,wall,T:THREE});
+    return root;
   }
   if(type==='commons') {
     // The lawn-facing glass pavilion is bookended by two hipped towers.
@@ -586,21 +556,14 @@ export function secondary(type,w,d) {
   }
   // Keep the front of the projecting entrances within the walking boundary.
   // Scale the nested group only, since the world separately scales the plot.
-  const extra={zeppos:1.56,rand:1.42,commons:3.55}[type];
+  const extra={zeppos:1.56,commons:3.55}[type];
   if(extra){
     const shell=new THREE.Group();
     shell.add(...root.children);
     shell.scale.z=d/(d+extra);
     shell.position.z=b*(shell.scale.z-1);
-    shell.scale.x=w/(w+({zeppos:1.23,commons:1.05,rand:.48})[type]);
+    shell.scale.x=w/(w+({zeppos:1.23,commons:1.05})[type]);
     root.add(shell);
-  }
-  if(type==='rand'){
-    frame=new THREE.Group();
-    frame.name='Sarratt terrace';
-    frame.scale.set(w/52,1,d/34);
-    root.add(frame);
-    terrace3D({put,box,wall,T:THREE});
   }
   return root;
 }

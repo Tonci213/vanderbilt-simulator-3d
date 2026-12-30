@@ -1,5 +1,7 @@
+import {communityTranslations} from './communityStops.js';
 // Text accompanying the English recordings in stopVoice.js, ordered [id, es].
 export const translations={
+ ...communityTranslations,
  vu1:[
   'Coba cari patung perunggu di West End Avenue. Itulah Cornelius Vanderbilt yang menyambut pengunjung kampus sejak 1986.',
   'Busca la estatua de bronce en West End Avenue. Es Cornelius Vanderbilt, que da la bienvenida a quienes visitan el campus desde 1986.'

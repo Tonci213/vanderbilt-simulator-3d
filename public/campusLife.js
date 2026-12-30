@@ -36,7 +36,8 @@ const locName=a=>a.p?.name||names[a.place]||location(a).name;
 const cap=(n,i)=>Math.max(0,Math.min(i===3?999:100,i===3?Math.round(n*100)/100:n));
 export function updateValues(vals,delta){return vals.map((v,i)=>cap(v+delta[i],i))}
 export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,settings,conversation,support,clearWay,notice,findWay,directory}){
- const farewells=createFarewells({s,tr,notice,conversation});
+ let worldTime=0;
+ const farewells=createFarewells({s,tr,notice,conversation,now:()=>worldTime});
  let original=null;
  let game=blank(),active=false,last='',saveAt=0,cachedClimate=null;
  const choose=text=>typeof text==='string'?text:text[lang()];
@@ -94,6 +95,13 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
    game.interior=s.room?{id:s.room.id,level:s.room.level,x:s.x,z:s.z,yaw:s.yaw}:null}
   if(!original)save(storageKey,JSON.stringify(game));last='';
  }
+ function healthVisit(finished){
+  if(!active)return;
+  if(!finished)game.visitCost=Math.min(12,game.comfort);
+  game.comfort=cap(game.comfort+(finished?(game.visitCost??0):-game.visitCost),0);
+  if(finished)delete game.visitCost;
+  saveGame()
+ }
  function beginScene(){
   cachedClimate=localClimate();resetDay();
   // Earlier versions could save a student half-way along the old span.
@@ -108,6 +116,7 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
  const phone=createPhone({s,state:()=>game,tr,lang,show,close,fx,clock,refresh:()=>{clearWay();beginScene()},agenda,go,
   afterShift:(name,amount)=>{
    const library=name==='Central Library';
+   if(host?.seq===(library?16:17))farewells.leave(host);
    connect(game,{name:friendName(library?16:17)});saveGame();
    nextClue(name,[-10,3,5,amount],library?'library.webp':'student-life.webp')
   },
@@ -116,7 +125,7 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
   settings,support,onGraduate:finale,directory,select});
  function meters(){const p=partner();return p?Math.hypot(s.x-p.x,s.z-p.z):0}
  function arrived(){
-  return active&&!!act()&&!checkpoint()&&canMeet(s,partner());
+  return active&&!game.clinicStage&&!!act()&&!checkpoint()&&canMeet(s,partner());
  }
  function statLine(){
   return '<div class="statLine">'+game.values.map((v,i)=>'<span title="'+stats()[i]+'" aria-label="'+stats()[i]+' '+v+'">'+icon(marks[i])+'<b>'+(i===3?'$':'')+v+'</b><small>'+stats()[i]+'</small>'+(i!==3?'<em><i style="width:'+v+'%"></i></em>':'')+'</span>').join('')+'</div>'
@@ -510,13 +519,14 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
   const dialogue=prior?rememberedDialogue(a,game.notes?.[prior.id],clock()):a.dialogue;
   greetings.dismiss();
   const later={label:tr('Can we talk later?','Kita ngobrol nanti, ya?','¿Hablamos luego?'),act:()=>{
+   farewells.leave(person,{later:true});
    close();
-   notice(person.name+' · '+tr('Sure. Come back when you’re ready.','Boleh. Nanti kalau sudah siap, temui aku lagi, ya.','Claro. Vuelve cuando te apetezca.'))
   }};
   const scene=mainScene();
   const decision=scene?{question:scene.question,labels:[0,1].map(i=>choose(a.choices[actionFor(i)][0]))}:null;
   conversation.open({person,phase:phase(),custom:dialogue,game,place:where(a),buttons,decision,note:scene?scene.why:prior?'':note,
-   followup:friendQuestion(phase(),a.id,lang()),later});
+   followup:friendQuestion(phase(),a.id,lang()),later,
+   onDismiss:()=>{if(active&&person===partner())farewells.leave(person,{later:true})}});
  }
  function challenge(){
   const a=act(),[intro,items]=challenges[a.challenge];
@@ -573,23 +583,27 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
   if(person.host)return person===partner()&&!checkpoint();
   return !original&&studentNames[person.variant-1]===person.name&&game.bonds[person.name]>0
  }
- function talk(person){
+ function talk(person,alreadyWaved=false){
   if(!knows(person)||person.host||s.room||s.entry||s.meeting||s.onBus||s.drone||s.mode!=='walk'||!canMeet(s,person))return;
   greetings.dismiss();
   const first=active&&!game.conversations.includes(person.name);
   const deltas=[[0,3,1,0],[5,0,3,0],[6,0,2,0]];
   const aim=active&&act()?partner():null;
   const ask=checkpoint()?checkpoint().clue+' '+findWay():aim?tr('You’re looking for ','Kamu cari ','Buscas a ')+aim.name+' · '+where(act())+'. '+findWay()+' '+tr('Your main task is still on your list.', 'Misi utamamu tetap tersimpan.', 'Tu misión sigue en la lista.'):null;
+  const sayBye=()=>{if(active)farewells.leave(person)};
   conversation.open({person,ask,place:tr('On campus','Di kampus','En el campus'),friendship:game.bonds[person.name]||0,
-   buttons:index=>index===-1?[{label:tr('Show me the path','Tunjukkan jalurnya','Mostrar el camino'),glyph:'route',act:()=>{clearWay();close();notice(ask)}},{label:tr('See my list','Lihat daftar misi','Ver mis tareas'),act:agenda}]:[{label:[tr('Compare notes','Bandingkan catatan','Comparar apuntes'),tr('Thanks for listening','Makasih sudah mendengarkan','Gracias por escucharme'),tr('Take a break together','Istirahat bersama','Descansar juntos')][index],sub:first?change(deltas[index]):'',act:()=>{
+   onDismiss:sayBye,alreadyWaved,
+   buttons:index=>index===-1?[{label:tr('Show me the path','Tunjukkan jalurnya','Mostrar el camino'),glyph:'route',act:()=>{sayBye();clearWay();close();notice(ask)}},{label:tr('See my list','Lihat daftar misi','Ver mis tareas'),act:()=>{sayBye();agenda()}}]:[{label:[tr('Compare notes','Bandingkan catatan','Comparar apuntes'),tr('Thanks for listening','Makasih sudah mendengarkan','Gracias por escucharme'),tr('Take a break together','Istirahat bersama','Descansar juntos')][index],sub:first?change(deltas[index]):'',act:()=>{
+    sayBye();
     if(first){game.conversations.push(person.name);connect(game,person);game.values=updateValues(game.values,deltas[index]);game.comfort=cap(game.comfort+6,0);game.elapsed+=25;beginScene()}
     close()
    }}]});
  }
  function step(dt,t){
   if(!active)return;
+  worldTime=t;
   if(s.mode!=='walk'||s.onBus||s.entry||s.room)greetings.dismiss();
-  const via=!s.room&&bridgeCheckpoint();
+  const via=!game.clinicStage&&!s.room&&bridgeCheckpoint();
   if(via&&Math.hypot(s.x-via.x,s.z-via.z)<(game.cross===0?4:2.6)&&(!game.cross||!s.belowBridge)){
    game.cross++;clearWay();saveGame();notice(checkpoint()?.clue||tr('Meet Maya across the bridge.','Temui Maya di seberang jembatan.','Busca a Maya al otro lado del puente.'));
   }
@@ -644,7 +658,7 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
  return {farewells,entry,play:()=>active?agenda():launch(),state:()=>game,knows,passing:greetings.passing,dismissGreeting:greetings.dismiss,get active(){return active},get complete(){return !act()},get sample(){return !!original},get sampleDone(){return !!original&&game.practiceDone},phone,partner,checkpoint,cheer(){
    if(!active||game.quests.includes('p2'+game.step))return;
    game.quests.push('p2'+game.step);game.values=updateValues(game.values,[4,0,2,0]);game.comfort=cap(game.comfort+3,0);beginScene()
-  },select,rehearse,targetRoom,destination:()=>act()?partner().name+' · '+where(act()):'',current,clock,step,hud,agenda,activity,arrived,talk,suspend,saveGame,welcome,
+  },select,rehearse,targetRoom,destination:()=>act()?partner().name+' · '+where(act()):'',current,clock,step,hud,agenda,activity,arrived,talk,suspend,saveGame,healthVisit,welcome,
   paint(){ $('#studentStart strong').textContent=modeName();$('#studentStart small').textContent=!act()?'16 / 16':hasSave()?tr('Continue','Lanjutkan','Continuar')+' · '+game.step+'/16':tr('Today','Hari ini','Hoy');last=''; }
  };
 }

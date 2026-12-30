@@ -10,7 +10,7 @@
 #walkGreeting strong{font-size:.9rem;color:#f6d897}
 #walkGreeting span{display:block;font-size:.98rem;line-height:1.35;margin-top:3px}
 #walkGreeting nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-#walkGreeting nav button{background:#e2f1f41a;border-radius:20px;font-size:.82rem;min-height:34px;padding:6px 11px}
+#walkGreeting nav button{pointer-events:auto;touch-action:manipulation;background:#e2f1f41a;border-radius:20px;font-size:.82rem;min-height:34px;padding:6px 11px}
 #walkGreeting nav button:hover,#walkGreeting nav button:focus-visible{background:#f6d897;color:#112433}
 #hud:has(#walkGreeting:not([hidden])) :is(#tip,#interact){visibility:hidden}
 #inside .lifeNotes{border-top:1px solid #b6bdc52e;padding-top:10px;margin:14px 0}

@@ -209,7 +209,12 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
  function renderDescription(host,p,heading=''){
   // Put playback before the long, independently sourced story and links.
   host.innerHTML=heading+'<div class="stopAudio"></div>'+renderStory(p,lang());
-  if(!inStory())narrator?.bindFull?.(voiceKey(p),host.querySelector('.stopAudio'),null,storyFor(p,lang()).paragraphs);
+  const completed=host===$('#tourCaption')?()=>{
+   if(!isOn()||modal.open||flight||compare||voiceKey(current())!==voiceKey(p))return;
+   if(atGate)go(0);
+   else if(index<stops.length-1)go(index+1)
+  }:null;
+  if(!inStory())narrator?.bindFull?.(voiceKey(p),host.querySelector('.stopAudio'),null,storyFor(p,lang()).paragraphs,completed);
   host.scrollTop=0;
  }
  function renderStop(){

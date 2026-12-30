@@ -72,8 +72,10 @@ export function sarrattTerrace({box,beam,disc,brick,detail}){
   disc([0x4c6638,0x385a39,0x60804c][i%3],4.84+i*.72,y,24.1+.15*Math.cos(i),.65,.42,2*(y-.499));
  }
  // Deep horizontal soffit, narrow metal fascia, set-in lights.
- box(0x756959,10.35,4.88,18.43,27.5,.24,3.02);
+ box(0x756959,10.35,4.88,18.25,27.5,.24,3.38);
  box(0xd6cdc0,10.35,5.199,19.96,27.54,.875,.234);
+ box(0xb8b6ac,10.35,5.59,18.27,27.5,.083,3.29);
+ for(const u of [-3.34,24.04])box(0xbdb7ab,u,5.24,18.28,.112,.77,3.29);
  box(cream,10.35,5.65,19.96,27.6,.087,.28);
  for(let i=0;i<12;i++){
   const x=-3.33+i*2.485;
@@ -118,48 +120,156 @@ export function terrace3D({put,box,wall,T}){
  sarrattTerrace({box,beam,disc,brick:wall,detail:true});
 }
 
-// Front elevation for the software renderer. Keep the three doors at
-// the same place as the scanner and the top landing.
-export function sarrattElevation({box,P,list}){
- const beam='#dccebc',frame='#293e45';
- box(-26,0,52,12.9,'#ac6042');
- for(let y=.15;y<12.9;y+=.172)box(-26,y,52,.009,'#ffd8b960',45);
- function pane(x,y,w,h,n){
-  box(x,y,w,h,frame);
-  const step=w/n;
-  for(let i=0;i<n;i++){
-   box(x+.05+step*i,y+.06,step-.1,h-.12,'light');
-   box(x+.05+step*i,y+h*.47,step-.1,h*.44,'#d7ebe849',122);
+// Both renderers use the same stepped massing. From Alumni Lawn the cinema
+// side has a continuous brick sign wall and a set-back, shaded upper floor.
+// A lower glazed link leads through to Rand. The wing on its right has
+// vertical brick piers below a continuous ribbon of windows. See EAV p.16
+// above, the Jan 2020 view, and the three doors in visits/25.jpg.
+// The model covers the surveyed core only. The mapped polygons for Rand
+// and the rear Sarratt wings are still drawn by the campus renderer.
+const aluminum=0xb6b7b2,shadow=0x505957,lintel=0xd0c6b6,trim=0xede6d8;
+export function sarrattCore(add){
+ const section=(left,right,back,face,base,top,finish,exposed,paint)=>{
+  add({x:(left+right)/2,z:(back+face)/2,w:right-left,d:face-back,base,top,finish,exposed,paint})
+ };
+ const ribbon=(w,bottom,height,columns,{panel,window})=>{
+  const span=w/columns;
+  for(let i=0;i<columns;i++){
+   const x=span*(i-(columns-1)/2);
+   window(x,bottom,span-.37,height,3,1);
+   panel(aluminum,x,bottom+height*.72,span-.35,.052,.045,.05);
+   panel(lintel,x,bottom-.071,span-.27,.081,.135);
   }
-  box(x,y+.64*h,w,.064,'#b3bdba',126);
- }
- for(let k=0;k<3;k++){
-  const y=1.65+3.83*k;
-  for(let i=0;i<5;i++){
-   pane(3.63+4.45*i,y,4.23,2.86,4);
-   if(i<3||k===2)pane(-25.67+4.34*i,y,3.67,2.76,3);
+ };
+ const side=(w,levels,draw)=>{
+  for(let j=0;j<levels;j++)ribbon(w,1.37+3.88*j,2.61,Math.max(1,Math.round(w/4.85)),draw);
+ };
+ // Continuous brick face, paired exterior sconces and two lines of lettering.
+ section(-26,-3.4,-17,16.94,0,9.12,null,[0,2,3],(k,w,draw)=>{
+  if(k)return side(w,2,draw);
+  const {panel,sign}=draw;
+  panel(cap,0,9.01,w,.113,.101);
+  sign(5.93,5.47,5.8,1.34);
+  for(const u of [2.85,9.01]){
+   panel(steel,u,3.83,.25,.26,.09);
+   panel(steel,u,4,.085,.075,.44);
+   panel(steel,u,3.86,.38,.155,.22,.24);
+   panel(0xffda8f,u,3.82,.305,.04,.21,.25);
   }
-  box(3.38,y+2.85,22.62,.96,beam);
-  box(3.38,y+2.85,22.62,.135,'#a8a294');
-  for(let x=4;x<26;x+=3.19)box(x,y+2.91,.033,.88,'#b0a99e');
- }
- box(-26,13.24,52,2.76,'#aa6446');
- box(-26,15.72,52,.28,beam);
- pane(-3.45,H,6.9,11.8,6);
- for(let j=-1;j<=1;j++){
-  const x=j*1.18;
-  box(x-.585,H,1.17,2.49,'#b4bbb9');
-  box(x-.5,H+.08,1,2.29,'#304650');
-  box(x-.49,H+.97,.98,.056,beam);
-  box(x+.35,H+.76,.065,.46,beam);
- }
- list.push(['label',[P(-11.54,6.3),P(-4.67,6.3),P(-8.1,6.64)],145,'SARRATT | RAND']);
- list.push(['label',[P(-11.54,5.79),P(-4.67,5.79),P(-8.1,5.96)],107,'STUDENT CENTER            HALL']);
+ });
+ // Clerestory set in from the brick parapet. Four thin horizontal blades
+ // project on brackets, leaving daylight between them.
+ section(-26,-3.4,-17,15.27,9.12,13.36,lintel,[0,1,2,3],(k,w,draw)=>{
+  if(k)return ribbon(w,9.54,2.48,Math.round(w/4.7),draw);
+  const {panel,window}=draw;
+  const span=w/5;
+  for(let i=-2;i<=2;i++){
+   window(i*span,9.46,span-.58,2.6,3,2);
+   panel(shadow,i*span,12.04,span-.52,.107,.245);
+  }
+  for(let i=0;i<=5;i++){
+   const u=(i-2.5)*(w-.28)/5;
+   panel(aluminum,u,9.12,.27,4.24,.26);
+   panel(shadow,u,12.86,.099,.114,1.61,.235);
+  }
+  for(let i=0;i<4;i++)panel(0x7b7971,0,12.99,w,.058,.141,.36+i*.44);
+  panel(trim,0,13.23,w,.132,.21);
+ });
+ // Three full-height glass doors stay centered on the scanner at u=0.
+ // Flat sidelights and the transom sit behind the raised handles.
+ section(-3.4,3.4,-17,16.59,0,5.45,aluminum,[0,2],(k,w,draw)=>{
+  if(k)return side(w,1,draw);
+  const {panel,window}=draw;
+  window(0,H,6.75,3.68,6,1);
+  for(const u of [-2.7,-1.77,1.77,2.7])panel(aluminum,u,H,.085,3.64,.128,.06);
+  panel(aluminum,0,H+2.47,6.8,.12,.135,.055);
+  window(0,H+2.59,5.29,.99,5,1,.09);
+  for(let i=-1;i<=1;i++){
+   const u=i*1.18;
+   panel(aluminum,u,H,1.166,2.465,.173,.065);
+   window(u,H+.155,.98,2.24,1,1,.208);
+   panel(0xcbd3d1,u,H+.912,.995,.047,.046,.267);
+   panel(cream,u+.39,H+.85,.044,.315,.072,.322);
+  }
+ });
+ section(-3.4,3.4,-17,14.14,5.45,9.14,shadow,[0,2],(k,w,{panel,window})=>{
+  window(0,5.62,6.74,2.96,4,2);
+  panel(lintel,0,8.61,w,.53,.19);
+ });
+ // Bright dining-room windows below the long metal fascia. The continuous
+ // upper band sits forward of the ground-floor masonry piers.
+ section(3.4,26,-17,16.66,0,13.19,null,[0,1,2],(k,w,draw)=>{
+  if(k)return side(w,3,draw);
+  const {panel,window}=draw,span=w/5;
+  for(let i=-2;i<=2;i++){
+   const u=i*span;
+   window(u,H+.051,span-.42,3.64,3,1);
+   panel(shadow,u,3.94,span-.42,.064,.045,.058);
+   panel(0xffe1a9,u,4.51,span-.78,.044,.027,.048);
+  }
+  for(let i=0;i<=5;i++)panel(clay,(i-2.5)*(w-.38)/5,H,.36,3.75,.33);
+  panel(lintel,0,4.85,w,.78,.275);
+  for(const [y,h,capHeight] of [[5.63,2.74,1.02],[9.39,2.18,1.62]]){
+   panel(shadow,0,y,w,h,.18);
+   window(0,y+.05,w-.14,h-.107,16,1,.14);
+   panel(aluminum,0,y+h*.71,w,.065,.056,.193);
+   for(let j=0;j<=5;j++)panel(aluminum,(j-2.5)*(w-.105)/5,y,.09,h,.081,.201);
+   panel(lintel,0,y+h,w,capHeight,.318);
+   panel(shadow,0,y+h,w,.064,.067,.32);
+   panel(trim,0,y+h+capHeight-.077,w,.078,.06,.319);
+   for(let i=1;i<8;i++)panel(0x948f88,w*(i/8-.5),y+h+.086,.026,capHeight-.178,.014,.322);
+  }
+ });
+ // Recessed roof plant, behind the sightline from the lawn.
+ for(const x of [6.4,15.4,21.35])section(x-2.25,x+2.25,-8.6,-4.8,13.2,14.17,shadow,[0,1,2,3],(k,w,{panel})=>{
+  for(let i=0;i<3;i++)panel(0x88938c,0,13.38+i*.251,w,.061,.046);
+ });
 }
+
 export function terraceLite(p,objects,flat){
  const {cos,sin,PI}=Math,a=p.a;
  const pt=(u,y,v)=>[p.x+cos(a)*u+sin(a)*v,y,p.z-sin(a)*u+cos(a)*v];
  const color=m=>'#'+m.toString(16).padStart(6,'0');
+ // Sort each volume independently in Canvas. Rear panels never extend
+ // through the inset upper floor, even when the camera is above the roof.
+ sarrattCore(({x:cx,z:cz,w,d,base,top,finish,exposed,paint})=>{
+  const [x,,z]=pt(cx,0,cz),footprint={x,z,w,d,a},faces=[];
+  const roof=[[-w/2,d/2],[w/2,d/2],[w/2,-d/2],[-w/2,-d/2]];
+  faces.push({roof:roof.map(([i,j])=>pt(cx+i,top,cz+j)),top,color:'#747c7a'});
+  for(let k=0;k<4;k++){
+   const angle=k*PI/2,c=cos(angle),s=sin(angle),span=k%2?d:w,dist=(k%2?w:d)/2;
+   const P=(u,y,v=0)=>pt(cx+u*c+(dist+v)*s,y,cz-u*s+(dist+v)*c);
+   const list=[];
+   faces.push({center:P(0,0),dirx:sin(a+angle),dirz:cos(a+angle),list});
+   function rect(m,u,y,l,h,v=0,range=400){
+    list.push([typeof m==='string'?m:color(m),[P(u-l/2,y,v),P(u+l/2,y,v),P(u+l/2,y+h,v),P(u-l/2,y+h,v)],range]);
+   }
+   rect(finish||0xa3573f,0,base,span,top-base);
+   if(!exposed.includes(k))continue;
+   if(!finish&&!k)for(let i=.22;i<top-base;i+=.18)rect('#f4c3a346',0,base+i,span,.012,0,46);
+   paint(k,span,{
+    panel(m,u,y,l,h,t=.08,v=0){
+     rect(m,u,y,l,h,v+t,Math.min(l,h)<.09?104:390);
+     if(t>.55)faces.push({roof:[P(u-l/2,y,v),P(u+l/2,y,v),P(u+l/2,y,v+t),P(u-l/2,y,v+t)],top:-1,color:'#645d54'});
+    },
+    window(u,y,l,h,n,r,v=0){
+     const step=l/n;
+     rect(steel,u,y,l,h,v+.045);
+     for(let i=0;i<n;i++){
+      const mid=u+(i+.5)*step-l*.5;
+      rect('light',mid,y+.061,step-.082,h-.122,v+.045);
+      rect('#b5d6d937',mid,y+h*.38,step-.082,h*.57,v+.045,128);
+     }
+     for(let j=1;j<r;j++)rect(steel,u,y+h*j/r,l,.071,v+.046);
+    },
+    sign(u,y,l,h){
+     list.push(['label',[P(u-l/2,y+h*.62),P(u+l/2,y+h*.62),P(u,y+h*.86)],145,'SARRATT | RAND']);
+     list.push(['label',[P(u-l/2,y+h*.22),P(u+l/2,y+h*.22),P(u,y+h*.34)],103,'STUDENT CENTER          HALL']);
+    }
+   });
+  }
+  objects.push({x,z,faces,low:faces,footprint,size:Math.hypot(w/2,d/2,top),H:top,top});
+ });
  function solid(m,u,y,v,w,h,d,r=1,dx=0,dz=0,n=4){
   const [x,,z]=pt(u,0,v);
   const footprint={x,z,w,d,a},faces=[];

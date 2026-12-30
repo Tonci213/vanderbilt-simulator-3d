@@ -1,10 +1,11 @@
+import {chapterLinks} from './campusChapters.js';
 import {catalogue,copyFor} from './audioStudio.js';
 import {photoAt,satellite} from './photoAtlas.js';
 import {storyFor,escapeText as esc} from './placeStory.js';
 import {icon} from './icons.js';
 
 // A photograph and a location, independent of in-game position and quest state.
-export function openAlbum({show,lang,tr,narrator}){
+export function openAlbum({show,lang,tr,narrator,initial='gate'}){
  const list=catalogue();
  const $=id=>document.getElementById(id);
  const pad=n=>String(n).padStart(2,'0');
@@ -14,23 +15,23 @@ export function openAlbum({show,lang,tr,narrator}){
   const name=p.names?.[l]||stop.name;
   const credit=img.remote?img.author:img.author+' · '+img.license;
   const lines=copyFor(stop,l);
-  if(stop.id==='gate')lines[1]=tr(
-   'Choose any of the 54 stops above, or tap Next to follow the tour in order. Tap a photo to enlarge it.',
-   'Pilih salah satu dari 54 lokasi di atas atau ketuk Berikutnya untuk mengikuti urutan tur. Ketuk foto untuk memperbesar.',
-   'Elige una de las 54 paradas o pulsa Siguiente para seguir el recorrido. Toca la foto para ampliarla.');
   const previous=tr('Previous','Sebelumnya','Anterior'),next=tr('Next','Berikutnya','Siguiente');
   show('<section class="albumHead"><div class="eyebrow">Vanderbilt · '+tr('Building guides','Panduan gedung','Guías de edificios')+'</div>'+
    '<select id="albumIndex" aria-label="'+tr('Choose a stop','Pilih lokasi','Elige una parada')+'">'+list.map((item,j)=>'<option value="'+j+'"'+(j===n?' selected':'')+'>'+pad(j+1)+' · '+esc(item.p.names?.[l]||item.name)+'</option>').join('')+'</select></section>'+
    '<div class="albumBody"><figure><a href="'+esc(img.path)+'" target="_blank" rel="noopener noreferrer"><img id="albumImage" referrerpolicy="no-referrer" alt="'+esc(img.title)+'" src="'+esc(img.path)+'"></a><figcaption><b>'+esc(img.title)+'</b>'+link(img.source,credit)+' '+(img.licenseUrl?link(img.licenseUrl,tr('License','Lisensi','Licencia')):'')+'</figcaption></figure>'+
-   '<section class="albumText"><h3>'+esc(name)+'</h3><div id="albumAudio"></div><div class="albumLinks">'+link(satellite(p),tr('Google satellite','Satelit Google','Satélite de Google'))+link(guide.google,'Google Maps')+(guide.exact&&!p.arrival?link(guide.entry.link,'YouVisit 360°'):'')+'</div>'+
-   lines.map(line=>'<p>'+esc(line)+'</p>').join('')+'</section></div>'+
+   '<section class="albumText"><h3>'+esc(name)+'</h3><div id="albumAudio"></div>'+
+   '<div class="reading">'+lines.map(line=>'<p>'+esc(line)+'</p>').join('')+chapterLinks(stop.id,l)+'</div><div class="albumLinks">'+link(satellite(p),tr('Google satellite','Satelit Google','Satélite de Google'))+link(guide.google,'Google Maps')+(guide.exact&&!p.arrival?link(guide.entry.link,'YouVisit 360°'):'')+'</div>'+
+   '</section></div>'+
    '<footer class="albumNav"><button id="albumPrev">'+icon('left')+previous+'</button><strong>'+pad(n+1)+' / '+list.length+'</strong><button id="albumNext">'+next+' →</button></footer>','campusAlbum');
   $('albumIndex').onchange=e=>page(+e.target.value);
   $('albumNext').onclick=()=>page((n+1)%list.length);
   $('albumPrev').onclick=()=>page((n+list.length-1)%list.length);
   const controls=$('albumAudio');
-  narrator.bindFull(stop.id,controls,null,lines);
+  narrator.bindFull(stop.id,controls,null,lines,()=>{
+   if(controls.isConnected===false||n===list.length-1)return;
+   page(n+1)
+  });
   narrator.play(stop.id,lines.join(' '),{auto:true})
  }
- page(0)
+ page(Math.max(0,list.findIndex(q=>q.id===initial)))
 }

@@ -72,6 +72,15 @@ assert.match(el('[data-full-note]').textContent,/Ketuk/);
 blocked=false;sound=false;n.play('gate','',{auto:true});assert(!n.isPlaying());
 assert.match(el('[data-full-read]').textContent,/Aktifkan/);
 play();assert(sound&&n.isPlaying());n.stop();
+let jumps=0;
+const bindNext=()=>n.bindFull('bcm',el('host'),null,[],()=>jumps++);
+bindNext();n.play('bcm','',{auto:true});
+const end=audio.onended;end();end();assert.equal(jumps,1);
+bindNext();n.play('bcm','',{auto:true});
+const interrupted=audio.onended;n.stop();interrupted();assert.equal(jumps,1);
+bindNext();n.play('bcm','',{auto:true});play();audio.onended();assert.equal(jumps,1);n.stop();
+bindNext();toggle();play();audio.onended();assert.equal(jumps,1);toggle();n.stop();
+bindNext();n.play('bcm','',{auto:true});document.hidden=true;audio.onended();assert.equal(jumps,1);document.hidden=false;
 globalThis.indexedDB={open(){
  const request={result:{transaction:()=>({objectStore:()=>({openCursor(){
   const cursor={result:{key:'gate/1',value:new Blob(['recording']),continue(){cursor.result=null;queueMicrotask(()=>cursor.onsuccess())}}};
@@ -84,4 +93,4 @@ assert(el('[data-guide-script]').hidden);assert.equal(audio.src,personalClip('ga
 n.play('place:alumni','',{auto:true});n.stop();await Promise.resolve();assert(audio.paused);
 assert.equal(speechCalls,0);
 URL.revokeObjectURL(personalClip('gate',1));
-console.log('162 guide views, original voice in all languages, saved recordings, autoplay, pause, seek, replay, blocked audio, dorm aliases and no device narration verified.');
+console.log('174 guide views, original voice in all languages, saved recordings, autoplay, pause, seek, replay, blocked audio, dorm aliases and no device narration verified.');

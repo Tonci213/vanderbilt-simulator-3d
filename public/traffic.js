@@ -4,6 +4,8 @@ import {avenues} from './trafficData.js';
 import {rows} from './trafficBays.js';
 import {bridgeUV} from './peabodyFrame.js';
 import {floorOf} from './bridge.js';
+import {distanceFrom} from './geography.js';
+import {stripes} from './pavements.js';
 import {vehicleMeshes} from './trafficModels.js';
 import {roads} from './campusData.js';
 const {sin,cos,abs,max,min,hypot,sqrt,ceil,PI}=Math;
@@ -117,11 +119,45 @@ function detect(c,state,walkers,vehicles,half=2.35){
  }
  return {reason,remaining}
 }
+const carHalf=2.36,carSide=.99;
 function occupied(c,x,z,r){
  const a=x-c.x,b=z-c.z;
- return abs(a)<r+2.7&&abs(b)<r+2.7&&abs(a*c.vx+b*c.vz)<r+2.36&&abs(a*c.vz-b*c.vx)<r+.99
+ return abs(a)<r+2.7&&abs(b)<r+2.7&&abs(a*c.vx+b*c.vz)<r+carHalf&&abs(a*c.vz-b*c.vx)<r+carSide
 }
 export const trafficBlocked=(x,z,r=.4)=>!!active?.blocked(x,z,r);
+// Check the proposed walking substep before trafficBlocked cancels it. Cars
+// keep their ordinary braking and yielding rules, even outside crossings.
+function protectedStep(x,z){
+ if(reserved){
+  const a=x-reserved.x,b=z-reserved.z,u=a*reserved.ux+b*reserved.uz;
+  if(u>=-.46&&u<=reserved.length+1&&abs(b*reserved.ux-a*reserved.uz)<=2.9)return true
+ }
+ return distanceFrom(x,z,stripes)<=1.83
+}
+function carGapSquared(along,side){
+ const a=max(0,abs(along)-carHalf),b=max(0,abs(side)-carSide);
+ return a*a+b*b
+}
+export function roadImpact(s,x,z,cars=active?.cars||[]){
+ if(!s||s.mode!=='walk'||s.room||s.entry||s.liftRide||s.onBus||s.drone||s.meeting||
+    s.y>.1||s.x===x&&s.z===z)return null;
+ const radius=.42;
+ for(const c of cars){
+  if(!c||!(c.speed>.35)||c.parked||c.lot!=null||c.bus||c.kind==='bus'||c.priority||
+     abs(x-c.x)>3.1||abs(z-c.z)>3.1)continue;
+  const vx=c.vx??sin(c.yaw),vz=c.vz??-cos(c.yaw);
+  const a=x-c.x,b=z-c.z,along=a*vx+b*vz,side=a*vz-b*vx;
+  // Use the same body as occupied(), but round the corners to the player's
+  // radius. A new contact must enter from outside, never from the rear.
+  if(along<=-carHalf||!(carGapSquared(along,side)<radius*radius))continue;
+  const u=s.x-c.x,v=s.z-c.z,oldAlong=u*vx+v*vz;
+  if(oldAlong<=-carHalf||!(carGapSquared(oldAlong,u*vz-v*vx)>=radius*radius))continue;
+  if(floorOf(s)>.1||floorOf({x,z,belowBridge:s.belowBridge})>.1||
+     protectedStep(s.x,s.z)||protectedStep(x,z))return null;
+  return c
+ }
+ return null
+}
 export function trafficAt(x,z){
  if(!active)return {...empty,...closestStreet(x,z)};
  let distance=Infinity,nearest;

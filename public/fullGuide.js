@@ -12,8 +12,8 @@ export function guideControls(){
   '<button type="button" data-full-auto aria-pressed="false"></button>'+
   '<div data-audio-position hidden><input type="range" min="0" max="1" step="0.05" value="0" data-guide-seek><output data-guide-time></output></div>'+
   '<small data-full-note role="status" aria-live="polite"></small>'+
-  '<section class="spokenCopy" hidden><span data-script-label></span><div data-guide-script hidden></div>'+
-  '<details data-guide-original hidden><summary></summary><div lang="en"></div></details></section></div>'
+  '<details class="spokenCopy" hidden><summary data-script-label></summary><div data-guide-script hidden></div>'+
+  '<details data-guide-original hidden><summary></summary><div lang="en"></div></details></details></div>'
 }
 export function attachGuide(host,l,{start,stop,playing,autoOff,seek,unmute,external=false}){
  const tr=(...values)=>values[l];
@@ -59,8 +59,8 @@ export function attachGuide(host,l,{start,stop,playing,autoOff,seek,unmute,exter
    script.hidden=!phrase;
    script.lang=['en','id','es'][l];
    script.textContent=phrase||'';
-   if(wrap)wrap.hidden=!phrase;
-   if(heading)heading.textContent=tr('Full transcript','Terjemahan narasi','Traducción de la narración');
+   if(wrap){wrap.hidden=!phrase;if(lastId!==id)wrap.open=false}
+   if(heading)heading.textContent=tr('Full transcript','Transkrip & terjemahan','Transcripción y traducción');
    if(original){
     original.hidden=!phrase||l===0;
     if(lastId!==id)original.open=false;

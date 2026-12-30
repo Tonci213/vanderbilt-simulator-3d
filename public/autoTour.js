@@ -21,11 +21,14 @@ const guideLink=(url,name,glyph)=>'<a href="'+esc(url)+'" target="_blank" rel="n
 // original recording. YouVisit is opened only by an explicit visitor action.
 export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,companions=()=>[],sound=()=>true}){
  let playStarted=0,localOwn=false,loading=false,resumeVoice=false,serial=0;
+ // A narrated stop advances only on the current clip's ended event. The
+ // separate reading clock is for silent visits and browsers without audio.
+ let mediaClock=false;
  let boarding=null,vehicleKind='',localSrc='',local=null,orbit=true,fullUI,voiceState='ready';
  const channel=()=>local??=(typeof Audio!=='undefined'?new Audio():null);
  const playing=()=>!!(localSrc&&local&&(loading||!local.paused&&!local.ended));
  function hush(){
-  ++serial;loading=resumeVoice=false;voiceState='ready';
+  ++serial;mediaClock=loading=resumeVoice=false;voiceState='ready';
   if(local){
    local.onended=local.onerror=local.onplay=local.onloadedmetadata=local.ontimeupdate=null;
    local.pause();local.removeAttribute('src');local.load()
@@ -42,21 +45,25 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
   if(!sound()){fullUI.status('muted');return}
   if(!channel()){voiceState='error';audioStatus();return}
   const a=local,expected=++serial;
-  playStarted=performance.now();loading=true;resumeVoice=false;
+  playStarted=performance.now();mediaClock=loading=true;resumeVoice=false;
   const valid=()=>!!root&&expected===serial;
   function fail(){
    if(!valid())return;
    ++serial;loading=false;a.pause();voiceState='error';audioStatus()
   }
-  const extend=()=>{
-   if(!valid()||!Number.isFinite(a.duration))return;
-   duration=Math.max(duration,elapsed+a.duration-(a.currentTime||0)+1);
-   fullUI.progress(a.currentTime||0,a.duration)
+  const sync=()=>{
+   if(!valid())return;
+   fullUI.progress(a.currentTime||0,a.duration);
+   meter()
   };
-  a.onloadedmetadata=extend;
-  a.ontimeupdate=()=>{if(valid())fullUI.progress(a.currentTime||0,a.duration)};
-  a.onplay=()=>{if(valid()){loading=false;extend();audioStatus()}};
-  a.onended=()=>{if(valid()){++serial;loading=false;voiceState='ended';fullUI.progress(a.duration,a.duration);audioStatus()}};
+  a.onloadedmetadata=a.ontimeupdate=sync;
+  a.onplay=()=>{if(valid()){loading=false;sync();audioStatus()}};
+  a.onended=()=>{
+   if(!valid())return;
+   ++serial;loading=false;voiceState='ended';
+   if(mediaClock&&sound()&&!paused&&!document.hidden&&!studioActive()){next();return}
+   fullUI.progress(a.duration,a.duration);audioStatus()
+  };
   a.onerror=fail;
   // Assigning src again always rewinds a browser audio element. Only do it
   // for a new visit or a deliberate replay, never when continuing a pause.
@@ -70,7 +77,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
   const target=Math.max(0,Math.min(local.duration,position));
   try{local.currentTime=target}catch{return}
   if(voiceState==='ended'&&target<local.duration){voiceState='paused';audioStatus()}
-  fullUI.progress(target,local.duration)
+  fullUI.progress(target,local.duration);meter()
  }
  function startGuide(){
   if(!root||!drive||exit||moving())return;
@@ -165,6 +172,11 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
   $('#rideWhere').textContent=moving()?tr('Leaving','Berangkat dari','Saliendo de'):tr('At this stop','Di lokasi ini','En esta parada');
   waiting=null;seconds=-1;meter()
  }
+ function progressAtStop(){
+  if(!mediaClock)return elapsed/duration;
+  if(!(local.duration>0&&Number.isFinite(local.duration)))return 0;
+  return Math.min(1,Math.max(0,(local.currentTime||0)/local.duration))
+ }
  function meter(){
   updateTourMap(root,drive,s,lang(),name);
   if(waiting!==!!s.tourYield){
@@ -174,11 +186,13 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
     (moving()?tr('To','Tujuan','Destino'):tr('Next','Berikut','Siguiente'))+' · '+name(moving()?drive.current:step())
   }
 
-  const progress=moving()?Math.max(0,Math.min(1,drive.progress||0)):elapsed/duration;
-  const remaining=moving()?Math.floor(progress*100):Math.ceil(duration-elapsed);
+  const progress=moving()?Math.max(0,Math.min(1,drive.progress||0)):progressAtStop();
+  const length=mediaClock?local.duration:duration;
+  const remaining=moving()?Math.floor(progress*100):mediaClock?
+   (length>0&&Number.isFinite(length)?Math.ceil(Math.max(0,length-(local.currentTime||0))):null):Math.ceil(duration-elapsed);
   if(remaining!==seconds){
    seconds=remaining;
-   $('#rideTime').textContent=paused?tr('Paused','Dijeda','En pausa'):moving()?remaining+'%':pad(Math.floor(remaining/60))+':'+pad(remaining%60)
+   $('#rideTime').textContent=paused?tr('Paused','Dijeda','En pausa'):moving()?remaining+'%':remaining===null?'—':pad(Math.floor(remaining/60))+':'+pad(remaining%60)
   }
   $('.rideTimer i').style.transform='scaleX('+progress.toFixed(4)+')'
  }
@@ -253,7 +267,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
   controls()
  }
  function next(){
-  if(!drive||exit||moving()||!drive.advance())return;
+  if(!drive||exit||moving()||studioActive()||!drive.advance())return;
   hush();currentUrl='';
   s.tourShot=null;paused=false;controls();
   $('#rideWhere').textContent=tr('On the way to','Menuju','En camino a');
@@ -301,7 +315,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
   root=body(kind);
   fullUI=attachGuide(root,lang(),{
    unmute,start:startGuide,stop:()=>pauseVoice(),playing,seek,
-   autoOff(){resumeVoice=false;pauseVoice()}
+   autoOff(){resumeVoice=false;pauseVoice();mediaClock=false}
   });
   $('#rideListen').onclick=()=>{
    if(moving())return;
@@ -364,7 +378,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
   }
   if(!drive)return;
   if(exit){if(exit.tick(dt))stop();return}
-  if(!sound()){resumeVoice=false;pauseVoice()}
+  if(!sound()){resumeVoice=false;pauseVoice();mediaClock=false}
   if(paused||studioActive())return;
   if(moving()){
    if(drive.tick(dt*(fast?2:1),0)){
@@ -372,11 +386,13 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
     arrive()
    }
   }else{
-   elapsed=Math.min(duration,elapsed+dt);
+   elapsed=mediaClock?progressAtStop()*duration:Math.min(duration,elapsed+dt);
    drive.tick(dt,0);
    if(orbit)s.tourShot=exteriorShot(drive.current,elapsed/duration);
-   if(elapsed>=duration&&!playing()){next();return}
-   else while(page+1<pages.length&&elapsed>=pages[page].end)showPage(page+1)
+   if(!mediaClock&&elapsed>=duration){next();return}
+   const currentPage=pages.findIndex(p=>elapsed<p.end);
+   const target=currentPage<0?pages.length-1:currentPage;
+   if(target!==page)showPage(target)
   }
   meter()
  }

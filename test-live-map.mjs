@@ -44,12 +44,12 @@ globalThis.document={createElement:tag=>new Node(tag)};
 const [x,z]=localToWorld(oldGymGate,-3.05,6.15);
 for(const kind of ['busTour','vandy']){
  const s={},d=createTourDrive(s,kind,{x,z,face:0}),root=new Node(),map=canvas();
- assert.equal(d.stops.length,54);
+ assert.equal(d.stops.length,58);
  const names=new Set(d.stops.map(q=>q.id));
  assert.equal(names.size,d.stops.length);
- for(let i=0;i<54;i++){
-  const a=d.stops[i],b=d.stops[(i+1)%54],leg=legState(d);
-  assert.equal(leg.start,i);assert.equal(leg.end,(i+1)%54);assert.equal(leg.progress,0);
+ for(let i=0;i<58;i++){
+  const a=d.stops[i],b=d.stops[(i+1)%58],leg=legState(d);
+  assert.equal(leg.start,i);assert.equal(leg.end,(i+1)%58);assert.equal(leg.progress,0);
   assert.deepEqual(leg.line.sample(leg.line.length),b.point);
   assert.deepEqual(leg.line.sample(0),i?a.point:[x,z]);
   const lang=i%3;map.text=[];
@@ -61,7 +61,7 @@ for(const kind of ['busTour','vandy']){
    const dial=panel.querySelector('canvas');
    assert.deepEqual(dial.clips,[[240,240,240]]);
    assert.equal(dial.clears,1);
-   btn.onclick();assert.equal(list.hidden,false);assert.equal(list.children.length,54);
+   btn.onclick();assert.equal(list.hidden,false);assert.equal(list.children.length,58);
    assert.deepEqual([dial.width,dial.height],[1200,1000]);
    assert.equal(dial.clips.length,1,'expanded map uses the full canvas');
    btn.onclick();
@@ -124,4 +124,4 @@ for(let i=0;i<vandyStops.length;i++){
 }
 assert.equal(opens,vandyStops.length*3);
 console.log('Round walking, student and onboard maps, full map expansion and VandyRide boarding choices verified.');
-console.log('Live tour maps checked against both physical vehicles for all 54 legs and 72 VandyRide trips.');
+console.log('Live tour maps checked against both physical vehicles for all 58 legs and 72 VandyRide trips.');

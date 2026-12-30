@@ -1,5 +1,8 @@
+import {communityScript} from './communityStops.js';
+import {guideId} from './campusChapters.js';
 // Original English recordings for the in-game tour. Official panoramas stay separate.
 export const scripts={
+ ...communityScript,
  "vu1": "Look for the bronze statue on West End Avenue. That’s Cornelius Vanderbilt, welcoming visitors to campus since nineteen eighty-six.",
  "vu2": "Can you picture a gym class here? The Old Gym opened in eighteen eighty. Today, it’s where prospective students meet the admissions team.",
  "vu3": "Look across Alumni Lawn for the green umbrellas on the terrace. During Founders Walk, new students cross this very lawn.",
@@ -55,8 +58,12 @@ export const scripts={
  "rothschild": "Rothschild College opened on West End Avenue in August of twenty twenty-two, with room for more than three hundred and thirty students.",
  "carmichael": "Carmichael College opened in August of twenty twenty-four, on the former site of Carmichael Towers. It also hosts conferences."
 };
-export const recording=id=>Object.hasOwn(scripts,id)?'guide26/'+id+'.mp3':'';
+export function recording(key){
+ const id=guideId(key);
+ return Object.hasOwn(scripts,id)?'guide26/'+id+'.mp3':''
+}
 export function tourAudio(stop,guide){
- const url=guide.exact&&stop.id==='vu'+(guide.entry.i+1)?guide.entry.link:'';
- return {url,src:recording(stop.id)}
+ const id=guideId(stop);
+ const url=guide.exact&&id.startsWith('vu')&&id===guide.entry.id?guide.entry.link:'';
+ return {url,src:recording(id)}
 }

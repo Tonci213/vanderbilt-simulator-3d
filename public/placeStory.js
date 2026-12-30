@@ -1,3 +1,7 @@
+import {chapterFor,chapterLinks,guideId} from './campusChapters.js';
+import {gateStart} from './geography.js';
+import {bridgeWest} from './bridge.js';
+import {building} from './doors.js';
 import {compareCard} from './photoAtlas.js';
 import {tourSheet} from './tourDetails.js';
 import {stops} from './tourRoute.js';
@@ -58,23 +62,39 @@ const corridor=[
 export const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const search=name=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+', Vanderbilt University, Nashville, TN');
 const curated={2:'lawn',14:'rec',24:'rand'};
+// Door meshes and map markers can arrive without a record or tour summary.
+// Resolve those against the actual place before asking for its panorama.
+function storyPoint(point){
+ const p=point?.p||point,id=guideId(p);
+ if(p?.record||p?.arrival||p?.bridgeView)return p;
+ if(id==='gate')return {...stops[1],...gateStart,id,arrival:true};
+ if(id==='bridge')return {...bridgeWest,id,bridgeView:true,google:p.google||bridgeWest.google};
+ return visitPoints.find(q=>q.id===p?.id)||stops.find(q=>q.id===id)||
+  visitPoints.find(q=>q.id===id)||building(id)||p
+}
 export function storyFor(p,lang=0){
- if(p.bridgeView)return {paragraphs:corridor[lang],google:p.google,entry:stops[9],exact:false};
+ p=storyPoint(p);
+ const chapter=chapterFor(p,lang);
+ if(p.bridgeView)return {paragraphs:chapter?.paragraphs||corridor[lang],google:p.google,entry:stops[9],exact:false};
+ if(!p.record&&chapter&&(p.id==='curb'||p.id==='wellness')){
+  return {paragraphs:chapter.paragraphs,google:search(p.name),entry:stops[p.id==='curb'?9:16],exact:false}
+ }
  const d=tourSheet(p,lang);
  const id=d.isPlace?p.id:curated[d.i]||d.id;
  const extra=d.context&&d.i!==0?d.context+' · '+d.facts:d.facts;
  const stories=d.isPlace?[d.description,d.material]:p.arrival?[p.summary[lang],d.facts]:
  [d.description,d.material&&!d.context?d.material:extra];
- const paragraphs=local[id]?.[lang]||[...new Set(stories.filter(Boolean))];
+ const paragraphs=chapter?.paragraphs||local[id]?.[lang]||[...new Set(stories.filter(Boolean))];
  const google=d.google||(id==='lawn'?lawn.google:search(d.i===1?'Old Gym':d.name));
  return {paragraphs,google,entry:d.entry,exact:d.exact,interior:d.guide?.panorama}
 }
 const out=(url,text,mark)=>'<a href="'+escapeText(url)+'" target="_blank" rel="noopener noreferrer">'+icon(mark)+'<span>'+escapeText(text)+'</span>'+icon('out')+'</a>';
 export function renderStory(p,lang,showLinks=true){
+ p=storyPoint(p);
  const d=storyFor(p,lang);
  const panorama=d.exact?'YouVisit 360°':['Nearby 360°','Sekitar 360°','Cerca 360°'][lang]+' · '+d.entry.name;
  const interior=['Inside','Interior','Interior'][lang];
  const actions=out(d.google,'Google Maps','pin')+(d.exact&&!p.arrival?out(d.entry.link,panorama,'sphere'):'')+(d.interior&&p.record?out(d.interior,interior,'home'):'');
- return '<div class="storyCopy23" tabindex="0">'+d.paragraphs.map(t=>'<p>'+escapeText(t)+'</p>').join('')+'</div>'+(showLinks?'<div class="storyLinks23">'+actions+'</div>':'')+compareCard(p,lang)
+ return '<div class="storyCopy23" tabindex="0">'+d.paragraphs.map(t=>'<p>'+escapeText(t)+'</p>').join('')+chapterLinks(p,lang)+'</div>'+(showLinks?'<div class="storyLinks23">'+actions+'</div>':'')+compareCard(p,lang)
 }
 

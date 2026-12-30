@@ -1,3 +1,4 @@
+import {chapterFor,chapterLinks} from './campusChapters.js';
 import {compareCard,photoAt} from './photoAtlas.js';
 import {insideGuide} from './insideGuide.js';
 import {byId,gateStart} from './geography.js';
@@ -95,16 +96,18 @@ export function showTourSheet({p,lang,show,narrator,startImage=0,auto=true,back,
   'El Old Gym se construyó en 1880. Aquí puedes preguntar por las admisiones de grado. Para conocer las becas, visita la oficina de ayuda económica cercana.'
  ):extra(d.facts);
  const detail=isAlumni||p.outside?'':extra(d.material);
+ const chapter=chapterFor(p,lang);
  const topic=p.outside?t('Around here','Di sekitar sini','Alrededores'):context||t('Inside the building','Di dalam gedung','En el edificio');
  show('<article class="visitSheet">'+
   '<figure class="visitImage"><img id="visitPhoto" alt=""><figcaption id="visitBadge"></figcaption></figure>'+
   '<div class="visitCopy"><div class="eyebrow">'+title+'</div><h3>'+esc(name)+'</h3>'+
   (d.address?'<div class="visitStreet">'+icon('pin')+esc((d.entrance?t('Entrance near ','Pintu masuk dekat ','Entrada cerca de '):'')+d.address)+'</div>':'')+
   '<div class="visitAudio"><button id="visitVoice" aria-pressed="false">'+icon('sound')+'<span>'+t('Listen to the guide','Dengarkan pemandu','Escuchar la guía')+'</span><b>'+t('Stop','Hentikan','Detener')+'</b></button><span id="visitStatus" role="status"></span></div>'+
+  (chapter?'<div class="campusChapter">'+chapter.paragraphs.map((line,i)=>'<p'+(i?'':' id="visitDescription"')+'>'+esc(line)+'</p>').join('')+chapterLinks(p,lang)+'</div>':
   '<p id="visitDescription">'+esc(phrase)+'</p>'+
   (aside?'<p class="visitAside">'+esc(aside)+'</p>':'')+
   (facts?'<h4>'+esc(topic)+'</h4><p>'+esc(facts)+'</p>':'')+
-  (detail?'<p>'+esc(detail)+'</p>':'')+
+  (detail?'<p>'+esc(detail)+'</p>':''))+
   '<div class="visitActions">'+(exact&&!p.arrival?link(entry.link,icon('sphere')+'<span>'+panorama+'<small>YouVisit</small></span>','visit360'):'')+extras+'</div>'+
   (photoAt(p)?.remote?compareCard(p,lang,true):'')+'<div class="visitSources">'+links+'</div></div>'+
   '<div class="visitGallery">'+(images.length>1?'<div class="visitImages">'+media+'</div>':'')+'<div id="visitCredit"></div></div>'+
@@ -128,7 +131,7 @@ export function showTourSheet({p,lang,show,narrator,startImage=0,auto=true,back,
  button.closest?.('dialog')?.classList.toggle('manualGuide',!auto);
  narrator?.bindFull?.(d.key,button.parentElement,status,[phrase,aside,facts,detail].filter(Boolean));
  const transcript=button.parentElement?.querySelector('[data-guide-script]');
- if(transcript&&!transcript.hidden&&transcript.textContent.trim()===phrase.trim())$('visitDescription').hidden=true;
+ if(!chapter&&transcript&&!transcript.hidden&&transcript.textContent.trim()===phrase.trim())$('visitDescription').hidden=true;
  const unavailable=()=>{status.textContent=t('Audio unavailable. Read the guide below.','Audio tidak tersedia. Silakan baca panduan di bawah.','Audio no disponible. Lee la guía abajo.')};
  const listen=automatic=>{
   status.textContent='';

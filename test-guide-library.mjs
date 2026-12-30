@@ -10,7 +10,7 @@ import {student} from './public/studentModel.js';
 import {Group} from './public/three.module.min.js';
 
 const stops=catalogue(),ids=new Set(stops.map(q=>q.id));
-assert.equal(stops.length,54);assert.equal(ids.size,54);
+assert.equal(stops.length,58);assert.equal(ids.size,58);
 for(const place of visitPoints)assert(ids.has(guideId('place:'+place.id)),place.id);
 for(let i=0;i<25;i++)assert.equal(guideId('tour:'+i),'vu'+(i+1));
 for(const [key,value] of Object.entries({
@@ -40,9 +40,9 @@ for(const stop of stops){
   assert(audio.url||audio.src,stop.id);
  }
 }
-assert.equal(allText.size,54*3);assert.equal(official.size,25);assert.equal(builtIn.size,54);
+assert.equal(allText.size,58*3);assert.equal(official.size,25);assert.equal(builtIn.size,58);
 
-// Populate all 162 personal keys using the same asynchronous cursor the
+// Populate all 174 personal keys using the same asynchronous cursor the
 // browser would expose, then check the actual bytes behind every blob URL.
 assert.equal(await warmLibrary(),false);
 const entries=stops.flatMap(q=>[0,1,2].map(l=>q.id+'/'+l));
@@ -66,7 +66,7 @@ for(const stop of stops)for(let l=0;l<3;l++){
  assert.equal(await (await fetch(url)).text(),stop.id+'/'+l);
  if(stop.id.startsWith('vu'))assert.equal(personalClip('tour:'+(Number(stop.id.slice(2))-1),l),url);
 }
-assert.equal(urls.size,162);assert.equal(personalClip('gate',9),'');
+assert.equal(urls.size,174);assert.equal(personalClip('gate',9),'');
 assert.equal(personalClip('place:ingram',1),personalClip('tour:3',1));
 assert.notEqual(personalClip('place:alumni',1),personalClip('place:lawn',1));
 
@@ -100,7 +100,7 @@ for(let l=0;l<3;l++){
  tour.stop()
 }
 for(const url of urls)URL.revokeObjectURL(url);
-console.log('54 stops × 3 languages, personal guide isolation, YouVisit links and local playback verified.');
+console.log('58 stops × 3 languages, personal guide isolation, YouVisit links and local playback verified.');
 
 // A backpack must add real geometry, not just a metadata flag. Compare
 // identical rigs both standing and seated, without depending on mesh names.

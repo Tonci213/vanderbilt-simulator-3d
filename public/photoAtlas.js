@@ -1,8 +1,10 @@
+import {communityPhotos} from './communityStops.js';
 // Published photos stay at the source. Named grounds and dorms can differ
 // from the closest panorama, so use the actual stop's key for comparison.
 import {photos} from './credits.js';
 import {same} from './tourRoute.js';
 const atlas={
+ ...communityPhotos,
  "alumni": [
   "https://cdn.vanderbilt.edu/vu-web/insidedores-wpcontent/20190418063656/alumni.jpg",
   "https://admissions.vanderbilt.edu/insidedores/2013/11/why-i-am-thankful-for-vu/alumni/",

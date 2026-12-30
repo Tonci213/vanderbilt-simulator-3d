@@ -176,5 +176,5 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true}){
   const turn=min(1,u*4,(1-u)*4);
   return {...s,yaw:s.yaw+atan2(sin(diff),cos(diff))*turn,first:true,pitch:-.07,zoom:1}
  }
- return {allow,reset,view,update(){refresh();paint()},key(k){if(k!=='KeyZ'||!zone||crossing||!canWalk())return false;act();return true}}
+ return {allow,reset,view,get protected(){return crossing},update(){refresh();paint()},key(k){if(k!=='KeyZ'||!zone||crossing||!canWalk())return false;act();return true}}
 }

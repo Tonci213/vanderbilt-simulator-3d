@@ -1,4 +1,5 @@
 import {distanceFrom,walks,streets,collides,localToWorld,paved} from './geography.js';
+import {communityStops} from './communityStops.js';
 import {stairHeight} from './terrain.js';
 import {building,buildings,portal,roomName} from './doors.js';
 
@@ -13,7 +14,8 @@ export function streetDoor(b){
  // Two mission entrances occupy narrow, angled bays on the GIS footprints.
  // Prefer the wall seen from the playable threshold over a distant walkway.
  const key=b.num==='111'?'wellness':b.num==='152'?'curb':null;
- const entry=key?portal(building(key)):null;
+ const stop=communityStops.find(p=>p.num===b.num);
+ const entry=key?portal(building(key)):stop?{x:stop.spawn[0],z:stop.spawn[1],heading:stop.yaw}:null;
  let winner,score=Infinity;
  for(let i=0;i<ring.length;i++){
    const [x,z]=ring[i],[a,d]=ring[(i+1)%ring.length],len=Math.hypot(x-a,z-d);
@@ -27,7 +29,7 @@ export function streetDoor(b){
        Math.min(14,near,.65*road+3.5)+3*Math.abs(.5-f)-Math.min(2,len*.155);
      if(cost>=score||road<2.95||collides(u+nx*1.2,v+nz*1.2,.41))continue;
      score=cost;
-     winner={x:u,z:v,nx,nz,len,width:Math.min(2.8,(len-.04)*.9),name:b.num?b.name:null,height:Math.min(3.56,b.h-.1)};
+     winner={x:u,z:v,nx,nz,len,width:Math.min(2.8,(len-.04)*.9),name:stop?.name||(b.num?b.name:null),height:Math.min(3.56,b.h-.1)};
    }
  }
  return winner

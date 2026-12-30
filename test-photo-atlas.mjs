@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {catalogue,copyFor} from './public/audioStudio.js';
 import {byId} from './public/geography.js';
 import {photoAt,compareCard} from './public/photoAtlas.js';
-const list=catalogue();assert.equal(list.length,54);
+const list=catalogue();assert.equal(list.length,58);
 for(const {p,id} of list){
  for(const lang of [0,1,2]){
   const lines=copyFor(list.find(a=>a.id===id),lang);
@@ -16,7 +16,7 @@ for(const {p,id} of list){
  assert(ref.source.startsWith('https://'))
 }
 for(const [id,p] of Object.entries(byId))assert(photoAt(p)?.path,id);
-console.log(list.length+' photo references, '+Object.keys(byId).length+' building links, 162 descriptions');
+console.log(list.length+' photo references, '+Object.keys(byId).length+' building links, 174 descriptions');
 import {buildings,roomKey} from './public/doors.js';
 import {satellite} from './public/photoAtlas.js';
 for(const p of buildings)assert(photoAt(p)?.path,roomKey(p));
@@ -26,7 +26,7 @@ for(const {p} of list){
  assert(lat>36.13&&lat<36.16&&lng>-86.82&&lng< -86.78);
  assert.equal(url.searchParams.get('basemap'),'satellite');
 }
-console.log('Satellite map links verified for all 54 stops and photo references for 42 playable buildings.')
+console.log('Satellite map links verified for all 58 stops and photo references for 42 playable buildings.')
 
 import {openAlbum} from './public/campusAlbum.js';
 import {recording} from './public/stopVoice.js';
@@ -41,12 +41,12 @@ for(const l of [0,1,2]){
   assert(html.includes('id="albumImage"')&&!html.includes('undefined'),list[i].id);
   assert.equal(calls.at(-1),list[i].id);
   assert(html.includes('basemap=satellite'));
-  assert.equal((html.match(/<option /g)||[]).length,54);
+  assert.equal((html.match(/<option /g)||[]).length,58);
   elements.albumNext.onclick()
  }
  assert.equal(calls.at(-1),list[0].id);
  elements.albumPrev.onclick();assert.equal(calls.at(-1),list.at(-1).id);
  elements.albumIndex.onchange({target:{value:'3'}});assert.equal(calls.at(-1),'alumni');
 }
-assert.equal(list.filter(q=>recording(q.id)).length,54);
-console.log('Photo navigation, direct selection, language and audio binding verified in 162 views.');
+assert.equal(list.filter(q=>recording(q.id)).length,58);
+console.log('Photo navigation, direct selection, language and audio binding verified in 174 views.');

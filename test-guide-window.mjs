@@ -73,4 +73,4 @@ assert.equal(closes,1);assert.equal(windows[1].closed,true);
 guide.stop();guide.stop();
 assert.equal(guide.status,'closed');assert.equal(closes,2);assert(!guide.update(a));
 assert.equal(unexpected,0);
-console.log('Official guide window passed: 54 stops, 25 links, no duplicate windows or focus changes, blocked/closed/manual recovery and disposal.');
+console.log('Official guide window passed: 58 stops, 25 links, no duplicate windows or focus changes, blocked/closed/manual recovery and disposal.');

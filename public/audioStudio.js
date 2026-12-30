@@ -1,17 +1,11 @@
+import {chapterFor,guideId} from './campusChapters.js';
 import {createTourDrive} from './tourDrive.js';
 import {recording,tourAudio,scripts} from './stopVoice.js';
 import {storyFor,escapeText as esc} from './placeStory.js';
 import {insideGuide} from './insideGuide.js';
-import {same} from './tourRoute.js';
+export {guideId};
 // Only explicitly saved guide clips are stored. The campus server and the
 // online-player channel never receive media, microphone data or filenames.
-const aliases={...same,admissions:2,lawn:3,benson:8,science:16,bookstore:21,studio:22,westrow:24,statue:1};
-export function guideId(key=''){
- const [group,ref]=key.split(':');
- if(group==='tour')return 'vu'+(+ref+1);
- const id=group==='dorm'&&ref?ref.split('-')[0]:ref||group;
- return Object.hasOwn(aliases,id)?'vu'+aliases[id]:id
-}
 const cache=new Map();
 let db,ready,dialog,stops;
 export function catalogue(){return stops??=createTourDrive({}).stops}
@@ -52,10 +46,12 @@ async function write(key,blob){
  });
  remember(key,blob)
 }
-export function copyFor(stop,l){
+export function copyFor(stop,l=0){
+ const chapter=chapterFor(stop,l);
+ if(chapter)return chapter.paragraphs;
  if(stop.id==='gate')return [
   ['Welcome to the Old Gym gate on West End Avenue. Look right for Old Gym and left for the towers of E. Bronson Ingram College.','Selamat datang di gerbang Old Gym di West End Avenue. Old Gym ada di kanan dan menara E. Bronson Ingram College di kiri.','En la entrada de Old Gym por West End Avenue verás Old Gym a la derecha y las torres de E. Bronson Ingram College a la izquierda.'][l],
-  ['Our circuit returns here after 54 stops. Hold at any stop to spend time with its photos, map or audio guide.','Rute 54 lokasi ini kembali ke gerbang yang sama. Pilih Tahan untuk melihat foto, membaca peta, atau mendengarkan panduan lebih lama.','Tras 54 paradas volveremos a esta entrada. Pulsa Pausa si quieres ver las fotos, consultar el mapa o escuchar la guía.'][l]];
+  ['Our circuit returns here after 58 stops. Hold at any stop to spend time with its photos, map or audio guide.','Rute 58 lokasi ini kembali ke gerbang yang sama. Pilih Tahan untuk melihat foto, membaca peta, atau mendengarkan panduan lebih lama.','Tras 58 paradas volveremos a esta entrada. Pulsa Pausa si quieres ver las fotos, consultar el mapa o escuchar la guía.'][l]];
  const texts=storyFor(stop.p,l).paragraphs.slice();
  const info=insideGuide[stop.place?.id]?.facts?.[l];
  if(info&&!['vu4','vu6','wilson','owen','divinity','benton','magnolia','hank','vu19','hawkins','vu14'].includes(stop.id)&&texts.join(' ').length<320&&!texts.some(v=>v.includes(info)||info.includes(v)))texts.push(info);

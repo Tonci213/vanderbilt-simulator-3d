@@ -51,7 +51,8 @@ for(let l=0;l<3;l++){
  assert.doesNotMatch(el('#rideText').innerHTML,/↑/);
  const caption=el('#rideText').innerHTML;
  const shot=stopShot(stops[0]);
- tour.tick(18);
+ const [minutes,seconds]=el('#rideTime').textContent.split(':').map(Number);
+ tour.tick((minutes*60+seconds)*.9);
  assert.notEqual(el('#rideText').innerHTML,caption);
  el('#rideReplay').onclick();
  assert.equal(el('#rideText').innerHTML,caption);
@@ -90,8 +91,8 @@ for(let l=0;l<3;l++){
   assert.equal(s.tourShot,null);
   tour.tick(180)
  }
- assert.equal(stamps.length,54);
- assert.equal(sounds.length,54);
+ assert.equal(stamps.length,58);
+ assert.equal(sounds.length,58);
  assert.equal(s.tourParked.tourVehicle,kind);
  assert(!root);
  tour.tick(1.25);
@@ -120,7 +121,7 @@ for(let l=0;l<3;l++){
  Object.assign(s,spawn());assert(tour.start(kind));tour.stop();assert(!tour.active&&!s.tourParked&&!s.tourShot&&!root);
  Object.assign(s,spawn());assert(tour.start('manual'));tour.tick(22);assert(!tour.active);assert.equal(s.mode,'vandy');
 }
-console.log('All languages, 54 timed stops, official guide targets, family exits, pause, blocked popups and replay passed.');
+console.log('All languages, 58 timed stops, official guide targets, family exits, pause, blocked popups and replay passed.');
 
 // Supply a real-looking device speech API. The guide must still use the
 // original, unmodified English recording in every caption language.
@@ -157,19 +158,26 @@ const seek=t=>{el('[data-guide-seek]').value=t;el('[data-guide-seek]').oninput()
 const prior=attempts;
 for(const l of [0,1,2]){
  const ride=begin(l);
+ let previousEnd;
  for(const stop of stops){
   const src=tourAudio(stop,storyFor(stop.p,l)).src;
   if(src){
+   previousEnd?.();
+   assert(!el('#rideNext').disabled,'A late ended event skipped the next stop');
    assert.deepEqual(heard.shift(),[src,0]);assert(ride.speaking);
    assert(el('#rideNote').hidden);assert(!el('[data-guide-script]').hidden);
    assert(!el('[data-audio-position]').hidden);
-   clip.end();assert(!ride.speaking)
+   assert.equal(el('#rideTime').textContent,'00:11');
+   previousEnd=clip.onended;
+   clip.end();assert(!ride.speaking);
+   assert(el('#rideNext').disabled,'Depart immediately, without ticking the reading timer')
   }else{
    assert(!ride.speaking);assert(el('[data-audio-position]').hidden);
-   assert.match(el('[data-full-read]').textContent,/YouVisit/)
+   assert.match(el('[data-full-read]').textContent,/YouVisit/);
+   ride.key('ArrowRight')
   }
   assert.equal(heard.length,0);assert.equal(attempts,prior);
-  ride.key('ArrowRight');ride.tick(180)
+  ride.tick(180)
  }
  ride.stop()
 }
@@ -177,11 +185,18 @@ const player=begin(1);
 const gate='guide26/gate.mp3';
 assert.deepEqual(heard.shift(),[gate,0]);seek(4.25);
 assert.equal(clip.currentTime,4.25);assert.match(el('[data-guide-time]').textContent,/0:04/);
+assert.equal(el('#rideTime').textContent,'00:07');
+assert.equal(el('.rideTimer i').style.transform,'scaleX(0.3864)');
+const beforePause=clip.onended;
 read();assert(!player.speaking);assert.match(el('[data-full-read]').textContent,/Lanjutkan/);
+beforePause();player.tick(180);assert(!el('#rideNext').disabled);
+assert.equal(el('#rideTime').textContent,'00:07');
 read();assert.deepEqual(heard.shift(),[gate,4.25]);
-seek(6);player.key('Space');assert(clip.paused);
+seek(6);const beforeHold=clip.onended;player.key('Space');assert(clip.paused);
+beforeHold();player.tick(180);assert(!el('#rideNext').disabled);
 player.key('Space');assert.deepEqual(heard.shift(),[gate,6]);
-clip.end();seek(3);read();assert.deepEqual(heard.shift(),[gate,3]);
+read();seek(3);read();assert.deepEqual(heard.shift(),[gate,3]);
+assert.equal(el('#rideTime').textContent,'00:08');
 el('#rideReplay').onclick();assert.deepEqual(heard.shift(),[gate,0]);
 seek(8);el('#rideAudioName').onclick();assert.deepEqual(heard.shift(),[gate,0]);
 const stale=clip.onended;
@@ -200,5 +215,29 @@ const restore=begin(0);toggle();assert.deepEqual(heard.shift(),[gate,0]);restore
 denied=true;
 const retry=begin(2);await Promise.resolve();assert(!retry.speaking&&clip.paused);
 assert.match(el('[data-full-note]').textContent,/Pulsa/);
-denied=false;read();assert.deepEqual(heard.shift(),[gate,0]);retry.stop();assert(clip.paused);
-console.log('162 audio choices verified. No automatic external links or device speech. Playback, position, mute, replay, blocked autoplay and manual retry passed.');
+retry.tick(180);assert(!el('#rideNext').disabled);
+denied=false;read();assert.deepEqual(heard.shift(),[gate,0]);
+const beforeError=clip.onended;
+clip.onerror();beforeError();retry.tick(180);assert(!el('#rideNext').disabled);
+read();assert.deepEqual(heard.shift(),[gate,0]);
+clip.end();assert(el('#rideNext').disabled);retry.stop();assert(clip.paused);
+
+// Open the recording dialog while an old clip still has a pending event.
+const recordingTour=begin(0);
+assert.deepEqual(heard.shift(),[gate,0]);
+const beforeStudio=clip.onended;
+const dialog=el('studio');
+Object.assign(dialog,{addEventListener(){},showModal(){this.open=true},close(){this.open=false},remove(){}});
+Object.assign(el('audio'),{pause(){},removeAttribute(){},parentElement:{}});
+el('input').parentElement={};el('#studioCopy').removeAttribute=()=>{};
+Object.assign(window,{addEventListener(){},removeEventListener(){}});
+const create=document.createElement,append=document.body.append;
+document.createElement=()=>dialog;document.body.append=()=>{};
+el('#rideRecord').onclick();assert(dialog.open);
+beforeStudio();recordingTour.tick(180);recordingTour.key('ArrowRight');assert(!el('#rideNext').disabled);
+el('#studioClose').onclick();assert(!dialog.open);
+document.createElement=create;document.body.append=append;
+assert.deepEqual(heard.shift(),[gate,0]);
+clip.end();assert(el('#rideNext').disabled);recordingTour.stop();
+console.log('Immediate departures, stale event isolation, media timing, playback errors, hold and recording studio passed.');
+console.log('174 audio choices verified. No automatic external links or device speech. Playback, position, mute, replay, blocked autoplay and manual retry passed.');

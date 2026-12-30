@@ -13,6 +13,21 @@ export function greeting(person,phase,lang=0){
  return ['Hey, '+person.name+'!','Hai, '+person.name+'!','¡Hola, '+person.name+'!'][i]
 }
 
+// Keep original takes intact. Many already begin with a greeting. When a
+// recording goes straight to the question, give the friend a short turn first.
+const alreadyGreets=/^\s*[¡¿]?(?:hi|hey|hello|hola|oye|buenos días|buenas|hai|hei|halo|pagi|selamat (?:pagi|siang|sore|malam))\b/iu;
+export function sayHello(messages,person,phase,lang,player='',alreadyWaved=false){
+ const i=lang===1||lang===2?lang:0;
+ const met=phase!==0&&phase!==2;
+ const name=player&&met?', '+player:'';
+ const response=['Hi'+name+'!',name?'Hai'+name+'!':'Hai juga!','¡Hola'+name+'!'][i];
+ const opening=[];
+ if(!messages[0]?.[0]||!alreadyGreets.test(messages[0][1]))opening.push([true,greeting(person,phase,i)]);
+ const line=messages[0];
+ if(!alreadyWaved&&line&&!line[0]&&!alreadyGreets.test(line[1]))opening.push([false,response]);
+ return [...opening,...messages]
+}
+
 const goodbyes=[
  ['See you at Rand!','Sampai ketemu di Rand, ya!','¡Nos vemos en Rand!'],
  ['Have a good shift. See you later!','Selamat bertugas. Sampai nanti!','¡Que te vaya bien en el turno! ¡Hasta luego!'],
@@ -39,16 +54,38 @@ const casual=[
 
 // Each farewell owns the outgoing actor's render slot in this room. It never
 // changes the host used for navigation or the player's location or heading.
-export function createFarewells({s,tr,notice,conversation}){
+export function createFarewells({s,tr,notice,conversation,now=()=>0}){
  const leaving=new Map();
- function leave(person){
+ function leave(person,{later=false}={}){
   if(!person||!person.name||person.online||person.partner||person.family||person.reader||person.departing)return;
   const {name,variant,x,z,yaw,seq}=person;
   if(!Number.isFinite(x+z)||!variant||dist(s,person)>3.3)return;
   const p={name,variant,x,z,yaw:yaw??toward(person,s),speed:0,waving:true,departing:true,
    belowBridge:person.belowBridge??!!s.belowBridge};
-  leaving.set(variant,{p,room:s.room||null,level:s.room?.level,age:0,seq,
-   away:toward(s,p),retry:0,walked:0,said:false,goal:null})
+  leaving.set(variant,{p,room:s.room||null,level:s.room?.level,age:0,seq,later,
+   away:toward(s,p),retry:0,walked:0,said:false,answered:false,goal:null})
+ }
+ function goodbye(a){
+  const p=a.p;
+  if(!a.said){
+   a.said=true;
+   const mine=a.later?tr('See you in a bit!','Sampai nanti, ya!','¡Hasta luego!'):
+    a.seq===15?tr('See you next year!','Sampai tahun depan!','¡Hasta el año que viene!'):
+    p.variant%2?tr('Thanks! See you later!','Makasih, sampai nanti!','¡Gracias! ¡Hasta luego!'):
+    tr('I’ll see you around!','Sampai ketemu lagi!','¡Nos vemos pronto!');
+   if(s.mode==='walk')s.waveUntil=max(s.waveUntil||0,now()+1.9);
+   notice?.((s.avatar?.name||tr('You','Kamu','Tú'))+' · '+mine);
+   conversation?.greet?.(p,mine,{me:true,done:()=>{a.finished=true}})
+  }
+  // The simulation clock pauses with menus. Never begin the response behind
+  // a result screen or cut off the player's line in the middle of a word.
+  if(!a.answered&&a.age>=1.18&&(a.finished||a.age>=2.65)){
+   const line=a.later?tr('Sure, see you soon!','Boleh, sampai nanti!','¡Claro, nos vemos!'):
+    tr(...(goodbyes[a.seq]||casual[p.variant%casual.length]));
+   a.answered=true;a.answerTime=a.age;
+   notice?.(p.name+' · '+line);
+   conversation?.greet?.(p,line)
+  }
  }
  function clear(a,q,others,p=a.p){
   const tooNear=(b,r)=>dist(q,b)<r&&dist(q,b)<=dist(p,b);
@@ -91,9 +128,9 @@ export function createFarewells({s,tr,notice,conversation}){
  function tick(a,others,dt){
   const p=a.p;
   a.age+=dt;
-  p.waving=a.age<1.38;
+  p.waving=!a.answered||a.age-a.answerTime<1.18;
   let heading=toward(p,s);
-  if(a.age>=1.12){
+  if(a.answered&&a.age-a.answerTime>=.91){
    const close=dist(s,p)<1.15;
    if(a.rest&&!close){p.speed=0;return}
    if(a.rest&&close){a.rest=false;a.away=toward(s,p);a.retry=0}
@@ -123,12 +160,18 @@ export function createFarewells({s,tr,notice,conversation}){
    if(a.room!==(s.room||null)||a.level!==s.room?.level||dist(s,p)>48){
     leaving.delete(variant);continue
    }
-   if(!a.said&&seconds>0&&!s.meeting&&!s.entry){
-    const line=tr(...(goodbyes[a.seq]||casual[variant%casual.length]));
-    notice?.(p.name+' · '+line);conversation?.greet?.(p,line);a.said=true
-   }
+   const live=seconds>0&&!s.meeting&&!s.entry;
+   if(live)goodbye(a);
    // A follow-up with the same host in the same room keeps the live host.
-   if(out.some(b=>b.variant===variant&&(b.host||b.partner))){
+   const waiting=out.find(b=>b.variant===variant&&(b.host||b.partner));
+   if(waiting){
+    // Deferring a quest leaves its host at the meeting point. Let the two
+    // wave goodbye without displacing the waypoint or changing progress.
+    if(a.later&&waiting.host&&dist(s,waiting)<4){
+     if(live)a.age+=min(.22,seconds);
+     waiting.waving=!a.answered||a.age-a.answerTime<1.18;
+     if(waiting.waving)continue
+    }
     leaving.delete(variant);continue
    }
    for(let i=out.length-1;i>=0;i--)if(out[i].variant===variant&&!out[i].online)out.splice(i,1);

@@ -20,6 +20,7 @@ const invitations=[
 ];
 export function greeter({s,tr,lang,conversation,record,marked,active,closeToHost,talk}){
  let last=-100,previous=0,card,until=0,current,turn=0,sequence=0,answeredAt=0;
+ const player=()=>s.avatar?.name||tr('You','Kamu','Tú');
  const recent=new Map();
  const dismiss=()=>{
   if(current)current.waving=false;
@@ -36,9 +37,13 @@ export function greeter({s,tr,lang,conversation,record,marked,active,closeToHost
   previous=t;
   if(current){
    if(t>until||!marked(current)||turn<2&&(!people.includes(current)||!canMeet(s,current))){dismiss();return}
-   if((!turn&&t-last>2.1)||(turn===2&&t-answeredAt>1.6)){
+   if(turn===2&&t>=until-2){
+    turn=3;current.waving=true;s.waveUntil=t+1.65;
+    card.querySelector('strong').textContent=player()+' · '+tr('See you!','Dadah!','¡Nos vemos!');
+    card.querySelector('span').textContent=current.name+' · '+tr('See you later!','Sampai nanti, ya!','¡Hasta luego!');
+   }else if((!turn&&t-last>2.1)||(turn===3&&t>=until-.3)){
     current.waving=false;
-    turn=turn===2?3:1;
+    turn=turn===3?4:1;
    }
    return
   }
@@ -67,25 +72,27 @@ export function greeter({s,tr,lang,conversation,record,marked,active,closeToHost
   const prompt=prompts[key][lang()];
   card.innerHTML=badge(classmateLook(p.variant))+'<div><strong></strong><span></span><nav><button></button><button></button><button></button></nav></div>';
   card.querySelector('strong').textContent=p.name;
-  card.querySelector('span').textContent=tr('Waves at you','Melambaikan tangan','Te saluda con la mano');
+  card.querySelector('span').textContent=/^(Morning|Pagi|Hei|Hey|¡Buenos|¡Hola)/.test(prompt)?prompt:
+   tr('Hey! ','Hai! ','¡Hola! ')+prompt;
   const [wave,more,chat]=card.querySelectorAll('button');
   const available=()=>current===p&&turn<2&&marked(p)&&!s.entry&&!s.meeting&&!s.room&&!s.onBus&&!s.drone&&s.mode==='walk'&&canMeet(s,p);
   chat.textContent=tr('Chat','Ngobrol','Hablar');
-  chat.onclick=()=>{if(!available())return;dismiss();talk(p)};
+  chat.onclick=()=>{if(!available())return;dismiss();talk(p,true)};
   wave.textContent=tr('Wave back','Balas sapa','Saludar');
   more.textContent=offer?question.split('|')[lang()]:tr('How are you?','Apa kabar?','¿Qué tal?');
-  const answer=(line,route)=>{
+  const answer=(line,route,question='')=>{
    if(!available())return;
    turn=2;answeredAt=previous;current.waving=true;
-   card.querySelector('span').textContent=line;
+   card.querySelector('strong').textContent=player()+' · '+tr('Hey, ','Hai, ','¡Hola, ')+p.name+'! '+question;
+   card.querySelector('span').textContent=p.name+' · '+line;
    card.querySelector('nav').hidden=true;
-   until=previous+Math.min(6.5,Math.max(3.6,line.length*.063));
+   until=answeredAt+Math.min(7.7,Math.max(4.2,2+line.length*.061));
    s.waveUntil=previous+1.9;
    record(p,route);
    conversation.greet?.(p,line);
   };
-  wave.onclick=()=>answer(prompt,false);
-  more.onclick=()=>answer(offer?reply.split('|')[lang()]:tr('Good! Catch you later.','Baik! Sampai nanti, ya.','¡Bien! Nos vemos luego.'),offer?invite:null);
+  wave.onclick=()=>answer(tr('Good to see you!','Senang ketemu kamu!','¡Qué gusto verte!'),false);
+  more.onclick=()=>answer(offer?reply.split('|')[lang()]:tr('I’m good, thanks!','Baik, makasih!','¡Bien, gracias!'),offer?invite:null,more.textContent);
   card.hidden=false;
  }
  return {passing,reset,dismiss}

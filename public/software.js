@@ -6,7 +6,7 @@ import {setTourTrees} from './visitFraming.js';
 import {tourLane,tourLens} from './tourDrive.js';
 import {recLite} from './recLite.js';
 import {kirklandLite} from './kirklandSteps.js';
-import {sarrattElevation,terraceLite} from './sarratt.js';
+import {terraceLite} from './sarratt.js';
 import {paintCart} from './tourCart.js';
 import {groundPolygons,keepOpen,groundsFaces} from './grounds21.js';
 import {exteriorFrame} from './entryMotion.js';
@@ -471,7 +471,7 @@ export function software(canvas,quality=1) {
  oldGymGateway(oldGymGate);
  // Bake elevations as local polygons. Each face can be culled as one unit.
  function building(p) {
-  if(p.id==='rand'){terraceLite(p,objects,flat);p={...p,modelW:p.w,modelD:p.d}}
+  if(p.id==='rand')return terraceLite(p,objects,flat);
   if(p.id==='rec')return recLite(p,objects,flat);
   if(p.id==='alumni')return alumniLite(p,objects,flat);
   if(p.feature==='statue')return sculpture(p);
@@ -537,7 +537,6 @@ export function software(canvas,quality=1) {
     };
     faces.push({center,dirx,dirz,list});
     end(bottom,top-bottom,base);
-    if(id==='rand'&&!k){sarrattElevation({box,P,list});continue}
     if(id==='fence'){
       end(0,top,'#304339');end(top-.18,.18,'#d7af56');
       continue;

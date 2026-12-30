@@ -7,6 +7,10 @@ import {plantGardens} from './streetscape.js';
 // follow a roofline or show facilities that cannot fit in a street view.
 // [eye east, height, south, subject east, height, south, lens multiplier]
 const views={
+ zerfoss:[135,18,65,174,6.8,69,1.13],
+ bcm:[-159,6,-102,-159,6,-132,1.04],
+ schulman:[-212,11,13,-214,6,-21,1.12],
+ clinic:[251,91,533,178,15,422,1.03],
  gate:[-45,3.2,-470,-36.44,2.65,-455.75,1.05],
  vu2:[-20,3,-434,-45,7.7,-435,1.17],
  vu4:[32,12,-393,32,14.1,-421,.9],
@@ -54,6 +58,8 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 // Special subjects and large footprints with wings. Centre in map metres,
 // framing width and depth, ridge height, then optional horizontal pivot angle.
 const special={
+ zerfoss:[181,69,40,35,15],bcm:[-159,-137,31,32,12],
+ schulman:[-214,-26,38,36,12],clinic:[178,422,79,186,28],
  vu2:[-53,-431,33,22,19],vu4:[34,-439,82,47,25],vu3:[9,-332,64,91,1],
  vu7:[225,-342,35,35,1],vu10:[492,148,73,85,1],vu12:[598,418,66,58,2],
  vu15:[-404,454,161,112,19],vu18:[-448,65,174,154,27],

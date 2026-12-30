@@ -1,4 +1,4 @@
-import {greeting} from './farewells.js';
+import {sayHello} from './farewells.js';
 import {opening,exchange,campusChat} from './exchanges.js';
 import {speak,stopSpeech,prime} from './speaker.js';
 import {portrait} from './closet.js';
@@ -12,7 +12,7 @@ export const badge=look=>'<svg class="faceBadge" style="--base:'+outfitColors[lo
 const $=id=>document.getElementById(id);
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 export function createConversation({s,tr,lang,show,close,support,enabled=()=>false,toggle=()=>{}}){
- function open({person,phase,place,buttons,note,decision,custom,ask,friendship=0,followup,later}){
+ function open({person,phase,place,buttons,note,decision,custom,ask,friendship=0,followup,later,onDismiss,alreadyWaved=false}){
   if(!canMeet(s,person))return false;
   const cam=frameMeeting(s,person);
   const player=s.avatar.name||tr('You','Kamu','Tú'),name=person.name;
@@ -30,14 +30,15 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
     wet?tr('Yes! Let’s find a spot indoors and warm up.', 'Boleh. Cari tempat berteduh dulu, yuk.', '¡Sí! Busquemos un lugar bajo techo.'):tr('A few minutes. Let’s walk under the trees before class.', 'Ada beberapa menit. Sebelum kelas kita jalan di bawah pohon, yuk.', 'Un rato. Paseemos bajo los árboles antes de clase.'),'friends']
   ];
   if(!main&&ask)personal.unshift([tr('I’m a little lost. Can you help?', 'Aku agak nyasar. Bisa bantu tunjukkan jalan?', 'Me perdí un poco. ¿Me ayudas?'),ask,'route']);
-  if(!main)lead=friendship>0?tr('Hey, '+player+'! I was hoping to run into you. How did your day go?', 'Pas banget kita ketemu. Gimana harimu?', '¡Hola! Esperaba verte. ¿Qué tal tu día?'):
+  if(!main)lead=friendship>0?tr('Hey'+(s.avatar.name?', '+player:'')+'! I was hoping to run into you. How did your day go?', 'Pas banget kita ketemu. Gimana harimu?', '¡Hola! Esperaba verte. ¿Qué tal tu día?'):
     (wet?tr('Hey, need a dry spot? There’s room under here.', 'Hei, mau berteduh? Di sini masih muat.', '¿Quieres resguardarte? Aquí hay sitio.'):
      [tr('I’ve got a few minutes before class. What’s up?', 'Masih ada waktu sebelum kelas. Ada apa?', 'Tengo un rato antes de clase. ¿Qué tal?'),tr('Hey, I’m '+name+'. Are we heading the same way?', 'Kita searah, ya?', 'Hola, soy '+name+'. ¿Vamos por el mismo camino?'),tr('I was about to take a break. Want to join me?', 'Aku baru mau istirahat sebentar. Mau bareng?', 'Iba a descansar un rato. ¿Vienes?')][person.variant%3]);
+  if(!main&&alreadyWaved)lead=tr('I was hoping to run into you. Got a minute?', 'Pas banget kita ketemu. Ada waktu sebentar?', 'Esperaba verte. ¿Tienes un minuto?');
   const friendGender=classmateLook(person.variant).gender;
   if(d?.intro)messages.push(...d.intro.map((line,i)=>[i%2===1,line[lang()]]));
   else if(main)messages.push(...opening(phase,lang()));
   if(!messages.length)messages.push([false,lead],...campusChat(phase,lang()));
-  if(main)messages.unshift([true,greeting(person,phase,lang())]);
+  messages=sayHello(messages,person,phase,lang(),s.avatar.name,alreadyWaved);
   let pivot=messages.length,questionStart=0,clarified=false,detach=null;
   function endReply(){detach?.();detach=null}
   function clarify(){
@@ -46,7 +47,7 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
    messages.push([true,followup.question],[false,followup.answer]);
    pivot=messages.length;draw(true)
   }
-  let serial=0,delay=0;
+  let serial=0,delay=0,detachClose=()=>{};
   function reply(i){
    level=1;
    let mine=main?words[1+2*i]:personal[i][0];
@@ -68,7 +69,7 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
   const helpLink=()=>support.open(topic,()=>draw(false,true));
   function draw(animate,quiet=false){
    if(!canMeet(s,person))return close();
-   endReply();clearTimeout(delay);serial++;stopSpeech();s.meeting=cam;
+   endReply();detachClose();clearTimeout(delay);serial++;stopSpeech();s.meeting=cam;
    if(!level){
     activeOptions=(main?words.filter((_,i)=>i%2===1):personal.map(row=>row[0])).map((label,i)=>({label,note:decision?.labels[i],act:()=>reply(i)}));
     if(followup&&!clarified)activeOptions.push({label:followup.question,act:clarify});
@@ -83,6 +84,15 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
     '<div class="speechLine" id="spokenLine" aria-live="polite"></div><div id="subStatus"></div>'+
     '<div class="speechActions" hidden>'+activeOptions.map((b,i)=>'<button data-say="'+i+'" '+(b.disabled?'disabled':'')+'>'+'<b class="replyNumber">'+(i+1)+'</b>'+(b.glyph?icon(b.glyph):'')+'<span>'+safe(b.label)+(b.note?'<small>'+safe(b.note)+'</small>':'')+'</span>'+(b.sub||'')+'</button>').join('')+'</div><form id="replyInput" autocomplete="off" hidden></form></section>';
    show(html,'meetPanel');
+   const panel=$('meetNames'),dialog=panel?.closest?.('dialog');
+   if(onDismiss&&dialog?.addEventListener){
+    const dismiss=()=>{
+     if(dialog.open||$('meetNames')!==panel||!dialog.classList.contains('meetPanel'))return;
+     endReply();clearTimeout(delay);serial++;onDismiss()
+    };
+    dialog.addEventListener('close',dismiss,{once:true});
+    detachClose=()=>dialog.removeEventListener('close',dismiss)
+   }
    $('nameMe').textContent=player;$('nameThem').textContent=name;
    $('chatSupport').onclick=helpLink;
    if(level)$('chatReplay').onclick=()=>{messages.length=pivot;level=0;draw(false,true)};
@@ -92,7 +102,7 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
    function select(i){
     const pick=activeOptions[i];
     if(pick&&!pick.disabled&&s.meeting===cam&&canMeet(s,person)){
-     endReply();stopSpeech();cam.until=0;pick.act(()=>draw(false,true))
+     endReply();detachClose();stopSpeech();cam.until=0;pick.act(()=>draw(false,true))
     }
    }
    const doLine=(n,listen=true)=>{
@@ -154,9 +164,11 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
    el.classList.toggle('says',speaker)
   }
  }
- function greet(person,text){
-  if(!enabled()||s.meeting)return;
-  speak({text,lang:lang(),variant:person.variant,gender:classmateLook(person.variant).gender,enabled:true,start:()=>{},done:()=>{}})
+ function greet(person,text,{me=false,done=()=>{}}={}){
+  if(!enabled()||s.meeting){done('muted');return}
+  const friend=classmateLook(person.variant).gender;
+  speak({text,lang:lang(),variant:me?0:person.variant,gender:me?s.avatar.gender:friend,
+   preferred:me?(friend==='female'?'male':'female'):friend,enabled:true,start:()=>{},done})
  }
  return {open,labels,greet};
 }
