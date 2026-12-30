@@ -10,7 +10,7 @@ function pathOpen(x,z,fx,fz,r=.2,room){
  return true
 }
 export function canMeet(s,person){
- if(!person||Math.abs(floorOf(s)-floorOf(person))>1||s.y>.38)return false;
+ if(!person||!s.room&&Math.abs(floorOf(s)-floorOf(person))>1||s.y>.38)return false;
  const d=hypot(s.x-person.x,s.z-person.z);
  return d<=2.85&&pathOpen(s.x,s.z,person.x,person.z,.14,s.room);
 }
@@ -73,7 +73,7 @@ export function followDistance(s){
 }
 
 // A meeting starts once per approach. The mission host may face the player
-// as they arrive. Passing strangers must already be facing back.
+// as they arrive. A seated reader can look up from a book.
 export function approachTracker(){
  let waiting=null,origin=null,until=0;
  function reset(){waiting=null;origin=null;until=0}
@@ -83,23 +83,22 @@ export function approachTracker(){
  function look(s,p,host){
   if(!p)return false;
   const dx=p.x-s.x,dz=p.z-s.z,d=hypot(dx,dz);
-  if(d<.34||d>(host?2.8:2.44))return false;
-  if((dx*sin(s.yaw)-dz*cos(s.yaw))<(host ? .64 : .78)*d)return false;
-  return (host||(-dx*sin(p.yaw)+dz*cos(p.yaw))>.42*d)&&canMeet(s,p);
+  if(d<.34||d>(host?2.8:2.85))return false;
+  if((dx*sin(s.yaw)-dz*cos(s.yaw))<(host ? .64 : .4)*d)return false;
+  return (host||p.reader||(-dx*sin(p.yaw)+dz*cos(p.yaw))>-.12*d)&&canMeet(s,p);
  }
  function find(s,host,crowd,t,walked,marked){
   if(origin&&hypot(s.x-origin.x,s.z-origin.z)>4.35)origin=null;
   if(s.y>.22||s.viewPreset||marked?.rental){waiting=null;return}
   if(host&&hypot(s.x-host.x,s.z-host.z)<6){
-   waiting=null;
    if(origin?.person!==host&&(s.mode==='walk'||s.speed<.1)&&look(s,host,true))return host;
-   return;
+   if(!s.room){waiting=null;return}
   }
-  if(s.mode!=='walk'||origin||!walked||t<until||s.speed>5.2){waiting=null;return}
-  const p=crowd.find(p=>!p.host&&!p.partner&&look(s,p,false));
+  if(s.mode!=='walk'||(origin&&!s.room)||!walked||t<until||s.speed>5.2){waiting=null;return}
+  const p=crowd.find(p=>!p.host&&!p.partner&&p!==origin?.person&&look(s,p,false));
   if(!p){waiting=null;return}
   if(waiting?.person!==p)waiting={person:p,start:t};
-  if(t-waiting.start>=(s.speed>.4 ? .14 : .08))return p;
+  if(t-waiting.start>=(s.speed>.4 ? .08 : .06))return p;
  }
  return {find,record,reset}
 }

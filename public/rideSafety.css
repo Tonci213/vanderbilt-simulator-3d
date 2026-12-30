@@ -1,0 +1,24 @@
+#game #rideMonitor,#game #incidentBanner{position:absolute;left:50%;transform:translateX(-50%);z-index:34;border-radius:18px;background:#112b36f7;color:#fff;border:1px solid #f3db91aa;box-shadow:0 4px 18px #112b3644;padding:9px 17px;text-align:center;font-size:14px;line-height:1.26;font-variant-numeric:tabular-nums}
+#game #rideMonitor{bottom:calc(102px + env(safe-area-inset-bottom));pointer-events:auto;display:grid;gap:2px;cursor:pointer;touch-action:manipulation}
+#rideMonitor small{color:#ffdf96;font-size:12px;font-weight:750}
+#game #rideMonitor.brake,#game #incidentBanner{background:#872e1d;color:#fff9e9}
+#game #rideMonitor[aria-pressed=true]:not(.brake){background:#12564a}
+#game #incidentBanner{top:calc(20px + env(safe-area-inset-top));max-width:90vw;text-wrap:balance}
+#game.roadScene #hud{visibility:hidden!important;pointer-events:none!important}
+#game.roadScene #hud *{visibility:hidden!important;pointer-events:none!important}
+#game.roadScene #world{pointer-events:none}
+#game #rideMonitor[hidden],#game #incidentBanner[hidden],#game #recPlay[hidden]{display:none!important}
+#game #hud #recPlay{color:#191b21;background:#f4ce79;white-space:nowrap;font-weight:800;flex-shrink:0;min-height:42px}
+.rideLog{padding:0;list-style:none;max-height:34dvh;overflow:auto}
+.rideLog li{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:10px 2px;border-bottom:1px solid #b58d5259}
+@media (max-width:800px),(pointer:coarse){
+ #game #rideMonitor{bottom:calc(82px + env(safe-area-inset-bottom));max-width:42vw;padding:7px 10px;font-size:12px}
+}
+@media (max-height:500px){
+ #game #rideMonitor{bottom:calc(61px + env(safe-area-inset-bottom));max-width:36vw;padding:5px 10px}
+}
+
+@media (max-width:600px) and (orientation:portrait){
+ #game #rideMonitor{left:calc(50% + 21px);width:min(40vw,172px);max-width:calc(100vw - max(106px,30vmin) - 104px);padding:7px 5px}
+ #game #incidentBanner{width:max-content;max-width:88vw}
+}

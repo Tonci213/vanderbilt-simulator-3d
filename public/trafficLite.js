@@ -52,6 +52,12 @@ export function drawTraffic(o,X,Y,Z,polygon,time,dist){
  polygon([p(-.86,y1,start),p(.86,y1,start),p(.805,H,end),p(-.805,H,end)],'#43607a');
  polygon([p(side*.86,y1,lo),p(side*.86,y1,hi),p(side*.805,H,ft),p(side*.805,H,bk)],glass);
  if(dist<62)polygon([p(side*.86,y1,0),p(side*.86,y1,-.1),p(side*.805,H,-.1),p(side*.805,H,0)],dark);
- if(Y>H)polygon([p(-.82,H,bk),p(.82,H,bk),p(.82,H,ft),p(-.82,H,ft)],body)
+ if(Y>H)polygon([p(-.82,H,bk),p(.82,H,bk),p(.82,H,ft),p(-.82,H,ft)],body);
+ if(o.openDoor?.angle>0&&side===o.openDoor.side){
+  const a=o.openDoor.angle;
+  const edge=(d,h)=>p(side*(.955+d*Math.sin(a)),h,.9-d*Math.cos(a));
+  const pane=(h,k,color)=>polygon([edge(0,h),edge(1,h),edge(1,k),edge(0,k)],color);
+  pane(.31,y1,body);pane(y1,H,glass);pane(y1-.05,y1,chrome)
+ }
 }
 

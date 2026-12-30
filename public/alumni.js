@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js';
-import {alumniApproach} from './terrain.js';
+import {alumniApproach,alumniTurns} from './terrain.js';
 
 // Lawn elevation faces local +Z. The dimensions below are in site metres.
 // Vanderbilt's GIS perimeter, the Hibbs plans and elevations from NPS
@@ -358,7 +358,7 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
   });
  }
  // Slate terrace, central twenty-foot stairs and limestone-capped cheeks.
- const {edge,top,run,steps,land,width,x:wing,ramp,rampWidth,parapets}=alumniApproach;
+ const {edge,top,run,steps,land,width,x:wing,ramp,rampWidth,sideWidth,parapets}=alumniApproach;
  const end=edge+land,start=wing+width/2;
  box(shale,0,.494,7.00,30.14,.988,4.66);
  box(0xab9d8c,0,.992,7.027,30.17,.062,4.63);
@@ -379,19 +379,30 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
   for(let j=0;j<=12;j++)col(iron,start+ramp*j/12,top*(1-j/12)+.45,z,.034,.9);
  }
  for(let j=1;j<12;j++)box(shale,start+ramp*j/12,top*(1-j/12)+.002,end-rampWidth/2,.016,.005,rampWidth-.12).rotation.z=pitch;
- for(const s of pairs){
+ function balusters(u,z){
+  const theta=Math.atan2(deck,run);
+  box(iron,u,deck*.5+.822,z+run/2,.075,.063,Math.hypot(deck,run)+.18).rotation.x=theta;
+  for(let j=0;j<steps;j++)col(iron,u,deck*(1-(j+.5)/steps)+.418,z+run*(j+.5)/steps,.016,.801);
+  for(const t of [0,1])globe(iron,u,deck*(1-t)+.823,z+run*t,.067);
+ }
+ for(const {s,outside,mid,guards,end} of alumniTurns){
   for(const [u,w] of parapets){
    clayWall(s*u,.828,edge,w,1.656,.487);
    trim(s*u,1.687,edge,w+.05,.605,.143);
   }
-  clayWall(s*wing,.47,edge+land/2,width,.94,land);
-  box(stone,s*wing,top-.05,edge+land/2,width,.1,land);
-  for(let j=1;j<4;j++)box(shale,s*wing,top+.002,edge+land*j/4,width,.005,.018);
-  side(s*wing,end,0,()=>stairs(width,deck,0,run,steps,true));
-  for(const t of pairs){
-   const rail=land-(s===1&&t===1?rampWidth:0),u=s*wing+t*width/2;
-   for(const y of [.55,.9])box(iron,u,top+y,edge+rail/2,.05,.052,rail);
-   for(let j=0;j<=Math.ceil(rail);j++)col(iron,u,top+.45,edge+rail*j/Math.ceil(rail),.034,.9);
+  const depth=end-edge;
+  clayWall(s*wing,.47,edge+depth/2,width,.94,depth);
+  box(stone,s*wing,top-.05,edge+depth/2,width,.1,depth);
+  for(let j=1;j<Math.ceil(depth);j++)box(shale,s*wing,top+.002,edge+depth*j/Math.ceil(depth),width,.005,.018);
+  // The landing turns left or right, instead of repeating the front run.
+  side(outside,mid,s*pi/2,()=>{
+   stairs(sideWidth,deck,0,run,steps,true);
+   for(const t of pairs)balusters(t*(sideWidth/2-.17),0);
+  });
+  for(const [x0,z0,x1,z1] of guards){
+   const n=Math.ceil(Math.hypot(x1-x0,z1-z0));
+   for(const y of [.55,.9])box(iron,(x0+x1)/2,top+y,(z0+z1)/2,Math.abs(x1-x0)+.05,.052,Math.abs(z1-z0)+.05);
+   for(let j=0;j<=n;j++)col(iron,x0+(x1-x0)*j/n,top+.45,z0+(z1-z0)*j/n,.034,.9);
   }
   const x=s*3.362;
   for(let i=0;i<6;i++){
@@ -404,17 +415,9 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
    trim(u,h,v,.685,.724,.105);
    globe(cap,u,h+.336,v,.277);
   }
-  // Contrasting stair nosings, close-set balusters and top rails.
-  for(const [w,v] of [[2.88,edge],[width/2-.17,end]]){
-    const theta=Math.atan2(deck,run);
-    for(const x of v===edge?[s*w]:[s*wing-w,s*wing+w]){
-      box(iron,x,deck*.5+.822,v+run/2,.075,.063,Math.hypot(deck,run)+.18).rotation.x=theta;
-      for(let j=0;j<steps;j++)col(iron,x,deck*(1-(j+.5)/steps)+.418,v+run*(j+.5)/steps,.016,.801);
-      for(const t of [0,1])globe(iron,x,deck*(1-t)+.823,v+run*t,.067);
-    }
-  }
+  balusters(s*2.88,edge);
   // Terrace furniture and two octagonal teal parasols.
-  const xx=s*6.505,z=7.51;
+  const xx=s*6.505,z=7.81;
   col(iron,xx,2.4,z,.035,2.81);
   put(new T.ConeGeometry(1.648,.627,8),0x116359,xx,3.626,z);
   put(new T.ConeGeometry(.816,.37,8),0x11776b,xx,3.826,z);
@@ -428,8 +431,10 @@ export function alumniHall({side,put,box,wall,col,plate,globe,arch,stairs,faceSh
    });
   }
   col(iron,xx,1.76,z,.747,.069);
-  for(const a of [0,pi/2,pi,pi*1.5]){
-   side(xx+Math.sin(a)*1.047,z+Math.cos(a)*1.047,a,()=>{
+  // Seat two on each end. A clear aisle follows the wall between
+  // both side landings and the main portal.
+  for(const a of [pi/2,-pi/2])for(const along of [-.39,.39]){
+   side(xx+Math.sin(a)*1.005,z+along,a,()=>{
     col(iron,0,1.465,0,.297,.049);
     for(let j=0;j<5;j++)box(iron,0,1.514+j*.093,.227,.476,.024,.027);
     for(const t of pairs)box(iron,t*.24,1.68,.051,.028,.038,.414);

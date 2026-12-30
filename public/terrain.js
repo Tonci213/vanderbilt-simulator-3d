@@ -1,5 +1,6 @@
+import {recGrade} from './recGrade.js';
 import {kirklandBounds,kirklandFloor} from './kirklandSteps.js';
-import {libraryFrame} from './libraryFrame.js';
+import {libraryEntries,libraryFrame} from './libraryFrame.js';
 // Walkable surfaces measured in the same local coordinates as each model.
 // u runs across a facade, v points out towards the path. A flight runs
 // down from v to v+length. Its landing is on the building side.
@@ -58,30 +59,39 @@ function layout(id,width,depth,rotation=0,p=cores[id]){
 // Share the two side approaches with both renderers. The right-hand
 // sloped path is a simulation of a step-free alternative, not a survey.
 export const alumniApproach={
- edge:9.23,top:1.024,run:1.81,steps:6,land:3.98,width:2.5,x:12.55,
+ edge:9.23,top:1.024,run:1.81,steps:6,land:5.19,width:2.5,x:12.55,sideWidth:2.04,
  ramp:12.65,rampWidth:2.06,parapets:[[7.185,7.96],[14.55,1.17]],
  plaque:{x:9.82,y:.88,width:1.46,height:.58}
 };
+// On walking out of either door at the ends of the terrace, turn
+// through a right angle. On the east end a parallel ramp continues
+// beside the steps. The broad front stair still faces Alumni Lawn.
+export const alumniTurns=sides.map(s=>{
+ const {edge,x,width,land,rampWidth,sideWidth}=alumniApproach;
+ const face=edge+land-rampWidth,mid=face-sideWidth/2;
+ const outside=s*(x+width/2),inside=s*(x-width/2);
+ const end=s>0?edge+land:face,back=face-sideWidth;
+ // [x1,z1,x2,z2] in Alumni Hall's local frame.
+ const guards=[[inside,edge,inside,end],[inside,end,outside,end],[outside,edge,outside,back]];
+ return {s,outside,end,mid,guards};
+});
 {
  const {flight,wall}=layout('alumni');
- const {edge,top,run,steps,land,width,x,ramp,rampWidth,parapets}=alumniApproach;
+ const {edge,top,run,steps,land,width,x,ramp,rampWidth,sideWidth,parapets}=alumniApproach;
  const start=x+width/2,end=edge+land;
  flight(0,4.712,30.17,4.63,1,top);
  flight(0,edge,6.1,run,steps,1.02,{nose:.052,base:.015});
  flight(start,end-rampWidth/2,rampWidth,ramp,0,top,{side:1});
  for(const v of [end-rampWidth,end])wall(start+ramp/2,v,ramp,.08,1.92);
  wall(0,5.04,4.06,.68);
- for(const s of sides){
+ for(const {s,outside,mid,guards,end} of alumniTurns){
   for(const [u,w] of parapets)wall(s*u,edge,w,.61,1.82);
-  flight(s*x,edge,width,land,1,top);
-  flight(s*x,end,width,run,steps,1.02,{nose:.052,base:.015});
-  for(const t of sides){
-   const rail=land-(s===1&&t===1?rampWidth:0);
-   wall(s*x+t*width/2,edge+rail/2,.08,rail,1.92);
-   wall(s*x+t*(width/2-.17),end+run/2,.08,run,1.85);
-  }
+  flight(s*x,edge,width,end-edge,1,top);
+  flight(outside,mid,sideWidth,run,steps,1.02,{side:s,nose:.052,base:.015,landing:.02});
+  for(const [x0,z0,x1,z1] of guards)wall((x0+x1)/2,(z0+z1)/2,abs(x1-x0)||.08,abs(z1-z0)||.08,1.94);
+  for(const t of sides)wall(outside+s*run/2,mid+t*(sideWidth/2-.17),run,.08,1.89);
   wall(s*3.28,10.16,.87,2.46,1.85);
-  wall(s*6.505,7.51,2.3,2.28,2);
+  wall(s*6.505,7.81,2.68,1.52,2);
   wall(s*20.075,.36,10.3,18.8,9.32);
   for(const t of sides)wall(s*20.075,.36+t*9.72,3.57,.88,9.32);
   flight(s*25.972,.36,2.85,1.562,6,1.04,{side:s,landing:.79,nose:.052,base:.015});
@@ -98,6 +108,13 @@ export const alumniApproach={
  for(const t of towers)wall(t.x,t.z,t.w,t.d,17.96*1.22);
  wall(0,hall.front+.3,4.6,.6);
  flight(0,hall.front+.66,4,1.21,4,.53*1.22,{landing:.66,nose:.052,base:.015*1.22});
+}
+{
+ const {flight,wall}=layout('library');
+ for(const {x,z,landing,top,width,run,count,rail} of libraryEntries){
+  flight(x,z+landing,width,run,count,top,{landing,nose:.052});
+  for(const s of sides)wall(x+s*rail,z+(landing+run+.22)/2,.09,landing+run+.22,top+.97)
+ }
 }
 {
  const {flight,wall}=layout('kirkland',42,22);
@@ -203,7 +220,7 @@ export function stairHeight(x,z){
   if(t.n)f=max(0,min(t.n-1,Math.floor(f*t.n)))/t.n;
   height=max(height,t.base+t.rise*(1-f));
  }
- return height;
+ return height || recGrade(x,z);
 }
 // A short moving footprint keeps the eye line steady over individual risers.
 // The character and its shadow still stand on the physical tread.

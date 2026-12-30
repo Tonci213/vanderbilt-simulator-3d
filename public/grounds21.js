@@ -1,5 +1,7 @@
 // All distances in metres in the Campus Viewer's east/south grid. Use the
 // actual island in the sidewalk polygon, including its curved, southern tip.
+import {recGrade} from './recGrade.js';
+import {addBleachers} from './recBleachers.js';
 import {pave} from './campusData.js';
 const {cos,sin,PI,abs}=Math;
 export const lawnOutline=pave.sidewalk.flat().find(r=>r.length===32&&r[0][0]===37.4&&r[0][1]===-283.3);
@@ -32,6 +34,13 @@ export const recEntrance=grid(-.1,-55).point(0,0);
 // Mature shade along the field side of the Rec approach. The center is
 // left open for the accessible gate, the two parked rentals and the camera.
 export function recPlanting(tree,bush){
+ // Screen the ends of the two southern pitches without covering a
+ // spectator aisle, a street crossing or the open view between fields.
+ const outer=grid(0,0);
+ for(const [u,v] of [[-165,149],[-165,159],[-165,188],[-165,199],[-34,155],[-18,159],[-28,192],[-12,197],[116,157],[116,193],[116,202]]){
+  tree(...outer.point(u,v),11+2*cos(u));
+  for(const k of [-1,1])bush(...outer.point(u+k*1.58,v),.87);
+ }
  const avenue=grid(0,-49.7);
  for(const [u,h] of [[-75,13],[-64,16],[-39,14],[-29,16],[-22.5,12],[-5.9,14],[12,13],[23,16],[33,13],[44,15],[54,12]]){
   tree(...avenue.point(u,.45*sin(u)),h);
@@ -131,7 +140,7 @@ export function paintCampusGrounds(c,lawnOnly=false){
 export const fieldProps=[];
 function fixture(f,u,y,v,w,h,d,color,floor=false,detail=false){
  const [x,z]=f.point(u,v);
- fieldProps.push({x,y,z,w,h,d,a:f.a,color,floor,detail});
+ fieldProps.push({x,y:y+recGrade(x,z),z,w,h,d,a:f.a,color,floor,detail});
 }
 for(const f of pitches){
  const add=(...args)=>fixture(f,...args);
@@ -158,7 +167,7 @@ for(const s of [-1,1]){
 }
 // Short black sections along the end line frame the pedestrian opening.
 // Separate spans leave access from the center and each side of the pitch.
-const forecourt=grid(0,-60.7);
+const forecourt=grid(0,-58.53);
 for(const [u,length] of [[-13.9,18],[14.1,18],[33.9,17]]){
  fixture(forecourt,u,1.17,0,length,.08,.095,dark,true);
  fixture(forecourt,u,.21,0,length,.071,.072,dark);
@@ -167,13 +176,11 @@ for(const [u,length] of [[-13.9,18],[14.1,18],[33.9,17]]){
   fixture(forecourt,u-length/2+i/3,post?.65:.69,0,post?.095:.033,post?1.3:1.01,post?.095:.033,dark,false,!post);
  }
 }
-// West terraces rise away from the touchline toward the existing grandstand.
-const varsity=pitches[0];
-for(let i=0;i<4;i++)for(const v of [-32,-10,12,34]){
- const h=.35+i*.32;
- fixture(varsity,-35.25-i*.88,h/2,v,.88,h,19,steel,true);
- fixture(varsity,-35.25-i*.88,h+.1,v,.65,.18,19,i%2?dark:'#b5a989');
-}
+const varsity=pitches[0],frame=grid(0,0);
+addBleachers((u,y,v,w,h,d,color,floor=false,detail=false)=>{
+ const [x,z]=frame.point(u,v);
+ fieldProps.push({x,y,z,w,h,d,a:frame.a,color,floor,detail});
+});
 for(const court of courts){
  fixture(court,0,.45,0,12.6,.9,.049,dark,true);fixture(court,0,.93,0,12.8,.06,.08,white);
 }
@@ -184,7 +191,7 @@ function tower(f,u,v,h){
  for(let i=-2;i<=2;i++)for(const j of [-1,1])add(u+i*.8,h+j*.39,v,.69,.68,.42,'#f3e9cf',false,true);
 }
 for(const s of [-1,1]){
- for(const v of [-38,38])tower(varsity,s*38,v,20);
+ for(const v of [-47,47])tower(varsity,s*38,v,20);
  for(const f of pitches.slice(1))for(const side of [-1,1])tower(f,side*35.4,s*43,13.8);
  for(const side of [-1,1])tower(track,side*34,s*76,16.3);
 }

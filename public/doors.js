@@ -1,4 +1,5 @@
 import {places,features,canAdvance,collides,obstacles,localToWorld,toLocal} from './geography.js';
+import {libraryEntries} from './libraryFrame.js';
 import {flights} from './terrain.js';
 import {taskById} from './errands.js';
 const titles={admissions:'Old Gym · Admissions',science:'Engineering and Science Building',benson:'Benson Hall',studio:'E. Bronson Ingram Studio Arts Center',bookstore:'Vanderbilt Bookstore',westrow:'West End Neighborhood'};
@@ -11,7 +12,21 @@ const memo=new Map();
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // Land at a traversable point on the front steps. A camera viewpoint can be
 // tens of metres from the entrance and is never used as the admission radius.
-export function portal(p){
+// The map and guided walks still use the main door. When an actual
+// approach position is available (including a saved exit), the two
+// fixed library scanners lead into and back out of the same room.
+export function portal(p,point){
+ const q=mainPortal(p);
+ if(q.id!=='library'||!point)return q;
+ const readers=q.wings??=libraryEntries.map(e=>{
+  const spot=localToWorld(p,e.x,e.z+e.reader);
+  return {id:q.id,p,heading:-p.a,spot,x:spot[0],z:spot[1],name:q.name}
+ });
+ let best=q;
+ for(const wing of readers)if(dist(point,wing.spot)<dist(point,best.spot))best=wing;
+ return best
+}
+function mainPortal(p){
  const id=roomKey(p),cache=memo.get(id);
  if(cache&&cache.mesh===obstacles.at(-1))return cache;
  const front=p.front||[p.x,p.z];
@@ -63,7 +78,7 @@ export function doorNear(s,range=3.35){
  let nearest=null;
  for(const p of buildings){
   if(Math.hypot(p.x-s.x,p.z-s.z)>150)continue;
-  const q=portal(p),d=Math.hypot(s.x-q.x,s.z-q.z);
+  const q=portal(p,p.id==='library'?[s.x,s.z]:null),d=Math.hypot(s.x-q.x,s.z-q.z);
   if(d<=range&&(range>3.5||canAdvance({...s,mode:'walk'},q.x,q.z,.34))){nearest=q;range=d}
  }
  return nearest

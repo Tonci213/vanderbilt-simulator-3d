@@ -15,7 +15,7 @@ const prices={scooter:46,car:90,calculator:18,pencil:2,meal:7};
 const money=n=>'$'+Number(n).toFixed(2);
 export function account(g,amount,title){
  const value=Math.round((g.values[3]+amount)*100)/100;
- if(value<0||value>999||!Number.isFinite(value))return false;
+ if(value<0||!Number.isSafeInteger(Math.round(value*100)))return false;
  g.values[3]=value;record(g,amount,title);return true
 }
 export function createPocket({s,life,lang,tr,show,close,notice,route,aim,repaint,walk,fx,clear}){
@@ -208,7 +208,8 @@ export function createPocket({s,life,lang,tr,show,close,notice,route,aim,repaint
    }
    return false
   }
-  return !people.some(p=>!p.family&&Math.hypot(p.x-x,p.z-z)<1.3&&Math.hypot(p.x-s.x,p.z-s.z)>Math.hypot(p.x-x,p.z-z))
+  // Wheel contact and giving way are handled together in rollingStep.
+  return true
  }
  return {open:()=>usable()&&(here('bookstore')||here('stevenson','stevenson-desk')?tools():open()),rides,label,steer,stop,permit,usable,get driving(){return !!driver},
   debit:(n,kind)=>transact(-n/100,kind==='scooter'?'rent':'bike'),cents:()=>Math.round(wallet()*100),

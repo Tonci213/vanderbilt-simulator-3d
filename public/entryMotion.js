@@ -16,6 +16,9 @@ export function approaching(s,forward,touring=false){
  if(forward<=0||touring||s.room||busy(s))return null;
  const q=doorNear(s,2.62);
  if(!q)return null;
+ // The default approach radius extends beyond these short flights.
+ // Walk the treads before switching to the card reader animation.
+ if(q.id==='library'&&floorOf(s)+.025<floorOf(q))return null;
  const dx=q.x-s.x,dz=q.z-s.z,d=hypot(dx,dz);
  const toward=dx*sin(s.yaw)-dz*cos(s.yaw);
  const front=cos(s.yaw-(q.p.yaw||0));

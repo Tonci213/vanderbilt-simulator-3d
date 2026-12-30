@@ -1,6 +1,7 @@
+import {liteVerge} from './walkFinish.js';
 import {hankBays} from "./hankFrame.js";
 import {liteTraffic,drawTraffic} from './trafficLite.js';
-import {libraryFrame} from './libraryFrame.js';
+import {libraryFrame,libraryEntries,libraryRails} from './libraryFrame.js';
 import {worksLite} from './worksLite.js';
 import {streetDoor,clearLamp} from './frontage.js';
 import {roomName} from './doors.js';
@@ -10,6 +11,7 @@ import {recLite} from './recLite.js';
 import {kirklandLite} from './kirklandSteps.js';
 import {terraceLite} from './sarratt.js';
 import {paintCart} from './tourCart.js';
+import {fieldBanks,recGrade} from './recGrade.js';
 import {groundPolygons,keepOpen,groundsFaces} from './grounds21.js';
 import {exteriorFrame} from './entryMotion.js';
 import {liteEntry,bakeCabin} from './liteEntry.js';
@@ -164,6 +166,7 @@ export function software(canvas,quality=1) {
    return seasons[season]=greens.map(p=>foliage(p,rand));
  }
 
+ const updateVerge=liteVerge(g,quality,project);
  const surfaces=[],objects=[],clouds=[],stars=[],span=bridgeFaces().concat(schoolFaces());
  function flat(pts,c,range=500,holes) {
    // Include the whole segment in culling, even on long avenues.
@@ -191,7 +194,11 @@ export function software(canvas,quality=1) {
  const lift=y=>ring=>ring.map(([x,z])=>[x,y,z]);
  const colors={athletic:'#548454',parking:'#8c8983',drive:'#857e74',street:'#64666a',sidewalk:'#d9c9af',brick:'#b7795c'};
  for(const [kind,c] of Object.entries(colors)){
-  if(kind==='parking')groundPolygons((r,color,hole)=>flat(lift(0)(r),color,380,hole?[lift(0)(hole)]:undefined));
+  if(kind==='parking'){
+   fieldBanks((ring,color)=>flat(ring,color,380));
+   const lawn=ring=>ring.map(([x,z])=>[x,recGrade(x,z),z]);
+   groundPolygons((r,color,hole)=>flat(lawn(r),color,380,hole?[lawn(hole)]:undefined));
+  }
   for(const rings of pave[kind]){
    const [outer,...holes]=rings.map(lift(0));
    flat(outer,c,360,holes);
@@ -483,7 +490,7 @@ export function software(canvas,quality=1) {
    for(const section of [...bays,...towers]){
     const [x,z]=localToWorld(p,section.x,section.z),tower=towers.includes(section);
     building({x,z,w:section.w,d:section.d,a:p.a,h:tower?17.96*1.22:12*1.22,
-     feature:tower?'libraryTower':'libraryBay',t:0})
+     feature:tower?'libraryTower':'libraryBay',towerSide:Math.sign(section.x),t:0})
    }
    p={...p,w:hall.w,modelW:50}
   }
@@ -686,6 +693,13 @@ export function software(canvas,quality=1) {
        for(const y of [5.1,10.76,17.77])box(-.62,y,1.24,y>10&&y<14?2.94:2.12,pane);
        poly(cream,[[-.82,13.7],[0,15.4],[.82,13.7]]);
        poly(pane,[[-.61,13.67],[0,14.96],[.61,13.67]]);
+       const u=p.towerSide*2.08, sill=libraryEntries[0].top;
+       box(u-1.06,sill,2.12,3.72,stone);
+       box(u-.92,sill,1.84,3.52,'#53382c');
+       for(const sign of [-1,1]){
+        box(u+sign*.45-.34,sill+1.12,.68,2.14,pane);
+        box(u+sign*.1-.024,sill+1.18,.048,.43,'#d8ac55')
+       }
       }else{
        for(const y of [2.25,7.93]){
         for(let i=0;i<(len>4?2:1);i++){
@@ -963,6 +977,7 @@ export function software(canvas,quality=1) {
      const depth=1.56;
      objects.push({x,z,H:height,top:height,size:3,faces,low:faces,lot:{x,z,d:depth,a:Math.atan2(nx,nz),w:2.8}});
    }
+   if(b.num==='261')continue; // the bleachers replace the opaque GIS roof
    const outer=b.rings[0];
    if(!outer||outer.length<3)continue;
    const H=b.h>0?cornerHeights(b).h:12;
@@ -1042,6 +1057,15 @@ export function software(canvas,quality=1) {
   objects.push({bridge:color,pts,x,z,size:3});
  }
  groundsFaces(surfaceFace);
+ const library=places.find(p=>p.id==='library');
+ for(const e of libraryEntries){
+  const xyz=([u,y,v])=>{const [x,z]=localToWorld(library,u,v);return [x,y,z]};
+  libraryRails(e,([u,a,z],[,b,v],r)=>{
+   const q=z===v?[0,r]:[r,0];
+   surfaceFace([[u,a-q[0],z-q[1]],[u,b-q[0],v-q[1]],[u,b+q[0],v+q[1]],[u,a+q[0],z+q[1]]].map(xyz),'#293334');
+   if(z===v)surfaceFace([[u-r,a,z],[u-r,b,v],[u+r,b,v],[u+r,a,z]].map(xyz),'#343e3e')
+  })
+ }
  const hallK=places.find(p=>p.id==='kirkland');
  kirklandLite((points,colour)=>surfaceFace(points.map(([u,y,v])=>{
   const [x,z]=localToWorld(hallK,u,v);return [x,y,z]
@@ -1256,6 +1280,9 @@ export function software(canvas,quality=1) {
    const ellipse=(x,y,w,h,c)=>{g.beginPath();g.fillStyle=c;g.ellipse(x,y,w,h,0,0,tau);g.fill()};
    function block(x,y,a,b,c){g.fillStyle=c;g.fillRect(x,y,a,b)}
    g.beginPath();g.ellipse(0,0,cart?57:21,6,0,0,tau);g.fillStyle='#27293466';g.fill();
+   if(o.player&&o.incident?.fall){
+     const k=o.incident.fall;g.translate(0,-12*k);g.rotate(-k*1.47)
+   }
    if(board){
      const tint=o.rentalColor||'#26c7ab';
      block(-9,-13,18,9,'#1f222b');
@@ -1644,7 +1671,7 @@ export function software(canvas,quality=1) {
    const chat=state.meeting,lens=chat?meetingLens(chat,w,h):null;
    const comparing=state.compare&&w>h,ride=tourLens(state,w,h);
    centerY=h*(.5-(ride?.y??0));
-   centerX=w*(.5-(ride?.x??(comparing?.176:0)));
+   centerX=w*(.5-(state.incident?.shift??ride?.x??(comparing?.176:0)));
    f=h/(2*Math.tan((w<h?80:71)*PI/360))*(state.zoom||1)*(ride?.zoom??(comparing?.895:1));
    const {season='fall',weather='clear',period=day||'day',hour}=state.climate||{};
    if(!climate||climate.hour!==hour||climate.season!==season||climate.period!==period||climate.weather!==weather){
@@ -1689,6 +1716,7 @@ export function software(canvas,quality=1) {
      if(depth < -floor.radius || abs(dx*co+dz*s)>max(0,depth)*max(centerX,w-centerX)/f+floor.radius*(1+w/f))continue;
      polygon(floor.pts,floor.c,floor.holes);
    }
+   updateVerge(X,Y,Z,climate.snow);
    const queue=[];
    function enqueue(o) {
      const x=o.x-X,z=o.z-Z,d=x*s-z*co,t=x*co+z*s;

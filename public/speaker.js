@@ -1,74 +1,91 @@
 import {envelopes} from './envelopes.js';
 import {takes} from './dub.js';
-// Speech is synchronized to the active line. Cancel on exit, replay or language switch.
-const locales=['en-US','id-ID','es-ES'];
-let version=0,current=null,timer=0,audio=null;
-const api=()=>globalThis.speechSynthesis;
-let voices=[];
-export function warmVoices(){
- try {voices=api()?.getVoices()||[];}catch{}
+import {voiceLines,roles} from './voiceLines.js';
+
+// No platform voice selection. Dialogue only plays the recorded language
+// and the slot belonging to the actual speaker, including after a replay.
+export function clipFor({lang,gender,text,recording}){
+ const slot=gender==='female'?0:gender==='male'?1:-1;
+ const bank=voiceLines[lang]?.[slot];
+ if(!bank||!text)return null;
+ if(lang===1){
+  if(recording&&roles[recording]===slot)return [recording,0];
+  const take=Object.hasOwn(takes[slot],text)&&takes[slot][text];
+  // Two old batches carry conflicting labels and change timbre mid-scene.
+  if(take&&!/^d[45]-/.test(take))return [take,0];
+ }
+ // An avatar's typed name belongs to the on-screen greeting only.
+ const line=text.replace(/^(Hello|Hai|¡Hola), [^!\n]+!(?= (?:How are you\?|Apa kabar\?|Gimana kabarmu\?|¿Cómo estás\?)$)/u,'$1!');
+ return Object.hasOwn(bank,line)?bank[line]:null;
 }
-warmVoices();
-api()?.addEventListener?.('voiceschanged',warmVoices);
+let context,version=0,current,timer;
+const cache=new Map();
+export function warmVoices(ac=context){
+ if(!ac)return;
+ if(context!==ac){cache.clear();context=ac}
+ if(ac.state!=='running')ac.resume?.().catch(()=>{});
+}
+// A mobile browser may suspend the context when returning from another app.
+for(const event of ['pointerup','keydown'])globalThis.document?.addEventListener?.(event,()=>warmVoices(),{passive:true});
+function bufferFor(clip){
+ if(cache.has(clip)){
+  const hit=cache.get(clip);cache.delete(clip);cache.set(clip,hit);return hit;
+ }
+ const ac=context;
+ const next=fetch('voices/'+clip+'.mp3').then(r=>{
+  if(!r.ok)throw Error('Missing recording');
+  return r.arrayBuffer();
+ }).then(bytes=>ac.decodeAudioData(bytes));
+ // Keep a bounded set of decoded clips. Retrying a network error is safe.
+ if(cache.size>=3)cache.delete(cache.keys().next().value);
+ cache.set(clip,next);
+ next.catch(()=>{if(cache.get(clip)===next)cache.delete(clip)});
+ return next;
+}
+export function prime(line){
+ const take=clipFor(line);
+ if(context&&take)bufferFor(take[0]).catch(()=>{});
+}
 export function stopSpeech(){
  version++;clearTimeout(timer);
- if(audio){audio.pause();audio=null}
- if(current){current.onend=current.onerror=current.onstart=null;current=null;try{api()?.cancel()}catch{}}
+ if(!current)return;
+ const {src}=current;current=null;src.onended=null;
+ try{src.stop()}catch{}
+ src.disconnect();
 }
 export function mouth(){
- if(!audio||audio.paused)return;
- const e=envelopes[audio.clip];
- if(!e)return;
- const t=audio.currentTime*25+.55,i=Math.floor(t),frac=t-i;
- const at=n=>((e.charCodeAt(n)||65)-65)/25;
- return at(i)*(1-frac)+at(i+1)*frac
+ if(!current||context.state!=='running')return;
+ const {clip,at,offset,src}=current;
+ const t=(context.currentTime-at+offset)*25+.55,i=Math.floor(t),frac=t-i;
+ const e=envelopes[clip];
+ if(e){
+  const value=n=>((e.charCodeAt(n)||65)-65)/25;
+  return value(i)*(1-frac)+value(i+1)*frac;
+ }
+ const a=src.buffer.getChannelData(0);
+ const end=Math.min(a.length,Math.round(t*src.buffer.sampleRate/25));
+ let power=0;
+ for(let n=Math.max(0,end-512);n<end;n+=4)power+=a[n]*a[n];
+ return Math.min(1,Math.sqrt(power)*.6);
 }
-const cached=new Map();
-export function prime(clip){
- if(!clip||typeof Audio==='undefined'||cached.has(clip))return;
- if(cached.size>=3)cached.delete(cached.keys().next().value);
- const a=new Audio('voices/'+clip+'.mp3');a.preload='auto';cached.set(clip,a);
-}
-function pick(locale,gender,variant){
- const match=voices.filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===locale.slice(0,2));
- const f=/female|woman|damayanti|gadis|siti|zira|sara|samantha|victoria|paulina|monica|mónica|lucia|sofia|sabina|jenny|aria|paloma|ava|isabella/i;
- const m=/\bmale\b|man\b|and[iy]|ardi|dimas|daniel|david|mark|alex|diego|jorge|pablo|miguel|carlos|guy|fred|juan/i;
- const filter=match.filter(v=>(gender==='female'?f:m).test(v.name)&&!(gender==='male'&&f.test(v.name)));
- const group=filter.length?filter:match;
- const score=v=>/natural|neural|premium|enhanced|online/i.test(v.name)?2:/google|apple|microsoft/i.test(v.name)?1:0;
- const best=Math.max(...group.map(score)),good=group.filter(v=>score(v)===best);
- return good[variant%good.length];
-}
-export function speak({text,lang,recording,gender,preferred=gender,variant=0,enabled,start,done}){
+export function speak({enabled,start,done,...line}){
  stopSpeech();
- const token=version;
- if(!enabled){done('muted');return}
+ if(!enabled)return done('muted');
+ const take=clipFor(line);
+ if(!take||!context)return done('unavailable');
+ const [clip,offset,duration]=take,token=version,ac=context;
  const complete=result=>{if(token!==version)return;stopSpeech();done(result)};
- const synth=()=>{
+ const fail=()=>complete('unavailable');
+ timer=setTimeout(fail,6500);
+ Promise.all([bufferFor(clip),ac.state==='running'?null:ac.resume()]).then(([buffer])=>{
   if(token!==version)return;
-  if(!api()||!globalThis.SpeechSynthesisUtterance)return complete('unavailable');
-  warmVoices();const langCode=locales[lang];
-  const v=pick(langCode,gender,variant);
-  try{
-   const u=new SpeechSynthesisUtterance(text);
-   current=u;u.lang=v?.lang||langCode;
-   if(v)u.voice=v;
-   u.pitch=1;
-   u.volume=1;u.rate=1;
-   u.onstart=()=>{if(token===version){start();clearTimeout(timer);timer=setTimeout(()=>complete('ok'),Math.max(15000,text.length*170))}};
-   u.onerror=()=>complete('unavailable');u.onend=()=>complete('ok');
-   timer=setTimeout(()=>complete('unavailable'),4600);
-   api().resume?.();api().speak(u)
-  }catch{complete('unavailable')}
- };
- const idx=preferred==='female'?0:1;
- const clip=lang===1&&(recording||takes[idx][text]||takes[1-idx][text]);
- if(clip&&typeof Audio!=='undefined'){
-  const a=audio=cached.get(clip)||new Audio('voices/'+clip+'.mp3');
-  cached.delete(clip);a.clip=clip;
-  const fallback=()=>{if(token!==version||a!==audio)return;clearTimeout(timer);a.pause();audio=null;synth()};
-  a.onplaying=()=>{if(a===audio){clearTimeout(timer);start();timer=setTimeout(()=>{if(audio===a)complete('ok')},Math.max(15000,text.length*170))}};
-  a.onended=()=>{if(audio===a)complete('ok')};a.onerror=fallback;
-  timer=setTimeout(fallback,5500);a.play().catch(fallback)
- }else synth()
+  if(ac.state!=='running'||ac!==context||offset>=buffer.duration)return fail();
+  const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);
+  const time=Math.min(duration??buffer.duration,buffer.duration-offset);
+  current={clip,src,offset,at:ac.currentTime};
+  src.onended=()=>complete('ok');
+  src.start(0,offset,time);
+  clearTimeout(timer);timer=setTimeout(fail,Math.ceil(time*1000)+3500);
+  start();
+ }).catch(fail);
 }

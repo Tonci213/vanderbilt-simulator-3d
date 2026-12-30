@@ -1,0 +1,101 @@
+#modal.recMenu,#modal.recSession{background:#10232f;color:#f6f9fa;max-height:95dvh}
+#modal.recMenu .eyebrow{padding-right:36px}
+#modal.recMenu h3{font:550 clamp(1.45rem,5vw,2rem)/1.15 var(--serif);margin:10px 0 22px}
+.recOptions{display:grid;gap:10px}
+.recOptions button{display:flex;gap:14px;text-align:left;width:100%;border:1px solid #ffffff20;border-radius:16px;background:#ffffff08;padding:14px 16px}
+.recOptions button:hover{background:#ffffff15;border-color:#f7d18c90}
+.recOptions button>svg,.recSummary svg{color:var(--gold);width:36px;height:36px}
+.recOptions button:nth-child(1) svg{color:#ffaf79}
+.recOptions button:nth-child(2) svg{color:#80d5f9}
+.recOptions button>span{flex:1}
+.recOptions strong,.recOptions small,.recOptions em b{display:block}
+.recOptions strong{font-size:1rem}
+.recOptions small,.recOptions em,.recSummary span{color:#b9cdd7}
+.recOptions small{font-weight:450;margin-top:4px}
+.recOptions button>b{font-size:24px;font-weight:400}
+.recOptions em{font-style:normal;font-size:11px;text-align:right;max-width:86px}
+.recOptions em b{color:white;font-size:14px}
+.recSummary{display:grid;place-items:center;background:#ffffff08;border-radius:18px;padding:18px;gap:4px}
+.recSummary strong{font:600 2rem var(--serif)}
+.recSummary span{font-size:13px}
+.recReplay{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.recReplay button{padding:11px 16px;border-radius:24px}
+#modal.recSession{width:min(920px,96vw);overflow:hidden;overscroll-behavior:contain}
+#modal.recSession .panel{padding:0}
+#modal.recSession .close{top:9px;right:12px;width:36px;height:36px}
+.recArena{display:grid;grid-template-rows:54px minmax(0,1fr) auto;height:min(90dvh,756px);background:#10232f}
+.recHeading{display:flex;align-items:center;gap:16px;padding:0 64px 0 12px;white-space:nowrap}
+.recHeading button{padding:9px 12px;border-radius:22px;background:#ffffff0c;color:var(--gold);font-size:13px}
+.recHeading button:hover{background:#ffffff24}
+.recHeading span{margin-left:auto;color:#c4dae8;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+.recView{position:relative;isolation:isolate;background:#22445b;overflow:hidden}
+.recView canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.recView output,.recPoints{position:absolute;background:#0d1d2fdf;border-radius:18px;padding:6px 14px;color:white;font-weight:600;font-size:13px}
+.recPoints{top:12px;left:12px;font-variant-numeric:tabular-nums}
+.recPoints b{color:var(--gold);margin-left:5px;font-size:15px}
+.recView output{bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.recView output:empty{display:none}
+.recFoot{display:flex;gap:12px;align-items:center;flex-direction:column;text-align:center;padding:18px 18px 16px}
+.recBar{position:relative;width:min(96%,515px);height:13px;border-radius:15px;background:#526373;box-shadow:0 0 0 1px #ffffff28}
+.recBar span,.recBar.distance b{position:absolute;top:0;height:100%;background:#55d996;border-radius:15px}
+.recBar span{background:repeating-linear-gradient(120deg,#68ea9d 0 5px,#51d892 5px 10px)}
+.recBar:not(.distance) b{position:absolute;top:-5px;width:6px;height:23px;background:white;border-radius:8px;box-shadow:0 0 0 2px #192836;transform:translateX(-50%)}
+.recBar.distance b{left:0;background:#68d8ff}
+.recCue{font-size:13px;line-height:1.4;color:#dbecf3}
+.recButtons{display:flex;justify-content:center;width:min(100%,475px);gap:12px}
+.recButtons button{flex:1;min-height:48px;border:1px solid #cad9e24d;background:#1f3848;border-radius:15px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;font-weight:700;padding:6px 10px}
+.recButtons button:only-child,.recButtons button.ready{background:var(--gold);color:#17202a}
+.recButtons button.charging{background:#c6f2d0}
+.recButtons button[aria-disabled=true]{background:#334754;color:white}
+.recButtons button:focus-visible{outline:2px solid #ffdc97;outline-offset:3px}
+@media(max-width:540px){
+ #modal.recMenu .panel{padding:22px 16px}
+ .recOptions button{gap:10px;padding:14px}
+ .recOptions em{max-width:57px;font-size:10px}
+ .recOptions button>svg{width:30px;height:30px}
+ .recHeading{padding-left:8px;gap:9px;padding-right:56px}
+ .recHeading b,.recHeading span{font-size:13px}
+ .recHeading button{font-size:12px;padding:9px 8px}
+ .recFoot{padding:14px 12px}
+ .recButtons button{font-size:14px}
+ .recArena{height:min(92dvh,740px)}
+}
+@media(max-height:520px) and (min-aspect-ratio:6/5){
+ .recArena{height:93dvh;grid-template-rows:48px minmax(0,1fr);grid-template-columns:minmax(0,1fr) min(32%,265px)}
+ .recHeading{grid-column:1/-1}
+ #modal.recSession .close{top:6px}
+ .recFoot{justify-content:center;padding:10px 14px}
+ .recCue,.recButtons button{font-size:12px}
+ .recButtons{flex-direction:column;gap:8px}
+ .recButtons button{min-height:38px}
+ .recView output{bottom:6px}
+}
+
+/* The room directory shares the player's live plan and floor selection. */
+#modal .recStorey{font:700 .8rem/1.25 var(--sans,system-ui);text-transform:uppercase;letter-spacing:.1em;color:var(--gold);margin:22px 0 8px}
+#modal .recDirectory{display:grid;grid-template-columns:minmax(110px,43%) minmax(0,1fr);gap:18px;align-items:center;background:#142832;border:1px solid #57778477;padding:16px;border-radius:19px;margin:12px 0 18px}
+#modal .recDirectory canvas{width:100%;aspect-ratio:1;min-width:0}
+#modal .recDirectory b{color:#ffe19c}
+#modal #inside .recDirectory p{font-size:.94rem;line-height:1.46;color:#ebf0ea;margin:.6em 0}
+#modal .recDirectory small{display:block;color:#b9ced1;font-size:.81rem;line-height:1.4}
+#modal .recDirectory button{min-height:44px;margin:14px 0 0}
+#modal .recDirectory svg{width:18px;flex:none}
+@media(max-width:510px){
+ #modal .recDirectory{display:block}
+ #modal .recDirectory canvas{display:block;margin:auto;width:min(96%,240px)}
+}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:1024px),(max-height:540px){
+ #game.indoors #hud #roomTools:has(#recPlay:not([hidden])){display:grid;grid-template-columns:minmax(76px,1.32fr) 1fr 1fr;gap:5px;max-width:min(425px,calc(100vw - var(--l) - var(--r)));width:100%}
+ #game.indoors #hud #roomTools:has(#recPlay:not([hidden])) button{display:flex;min-width:0;justify-content:center;white-space:normal;text-align:center;line-height:1.14;overflow-wrap:anywhere;padding:6px;border-radius:16px;gap:4px}
+ #game.indoors #hud #roomTools:has(#recPlay:not([hidden])) #shopBtn[hidden],
+ #game.indoors #hud #roomTools[hidden]:has(#recPlay:not([hidden])){display:none}
+ #game.indoors #hud:has(#recPlay:not([hidden])) #indoorCue{bottom:calc(var(--b) + 61px);max-width:48vw;padding:5px 9px}
+}
+@media(max-width:388px){
+ #game.indoors #hud #roomTools:has(#recPlay:not([hidden])) #liftBtn svg{display:none}
+ #game.indoors #hud #roomTools:has(#recPlay:not([hidden])) button{font-size:.75rem}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #game.indoors #hud #roomTools:has(#recPlay:not([hidden])){max-width:min(425px,calc(100vw - var(--l) - var(--r) - 2 * var(--dial) - 41px))}
+ #game.indoors #hud #roomTools:has(#recPlay:not([hidden])) #liftBtn svg{display:none}
+}

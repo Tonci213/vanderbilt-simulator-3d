@@ -1,10 +1,11 @@
 import * as T from './three.module.min.js';
+import {buildRecRoom,recBounds,welcomeRec} from './recInterior.js';
 import {buildDorm} from './dormRooms.js';
 import {floors,upperFloor} from './floorCatalog.js';
 import {localClimate} from './climate.js';
 
 // Original, compressed game spaces. Each evokes a public room or its approach.
-// The walkable floor is deliberately shared in size; these are not survey plans.
+// Large Rec Center spaces have independent footprints. Sizes are illustrative.
 // https://www.library.vanderbilt.edu/about/quiet-study/
 // https://www.library.vanderbilt.edu/peabody/floorplans/
 // https://newsonline.library.vanderbilt.edu/2023/08/peabody-library-unveils-renovated-fireside-reading-room/
@@ -23,7 +24,7 @@ const rooms = {
   wyatt:['rotunda','marble',0x2e6270,'Wyatt Rotunda|Rotunda Wyatt|Rotonda Wyatt'],
   zeppos:['hearth','timber',0x35504f,'Great Room|Balai utama|Gran salón'],
   stadium:['stands','sport',0x393834,'Football concourse|Koridor stadion|Pasillo del estadio'],
-  rec:['climb','sport',0x467ca1,'Climbing wall|Dinding panjat|Rocódromo'],
+  rec:['climb','sport',0x467ca1,'Lobby · Climbing wall|Lobi · Dinding panjat|Vestíbulo · Rocódromo'],
   commons:['hearth','modern',0x445878,'Fireside Lounge|Lounge perapian|Salón de la chimenea'],
   benton:['chapel','timber',0x8d2d39,'Chapel nave|Ruang utama kapel|Nave de la capilla'],
   buttrick:['class','classic',0x47706e,'Seminar room · 344|Ruang seminar · 344|Aula de seminarios · 344'],
@@ -79,6 +80,7 @@ export function createInterior(id,name,climate=localClimate(),level=null){
   const hasDorm=['hank','ingram','carmichael','zeppos','rothschild'].includes(id);
   const dormKey=hasDorm&&typeof level==='string'&&level.startsWith(id+'-')?level:null;
   const upper=floors[id]?.find(item=>item.key===level);
+  const bounds=id==='rec'?recBounds(upper?.kind):null;
   const lift=hasDorm||!!floors[id];
   const [program,style,accent]=rooms[id] || rooms.kirkland;
   const [plaster,panel,trim,wood,ground,H]=palettes[style];
@@ -98,12 +100,12 @@ export function createInterior(id,name,climate=localClimate(),level=null){
   const flat=keep(new T.PlaneGeometry()),orb=keep(new T.SphereGeometry(1,12,8));
   const spout=keep(new T.CylinderGeometry(.75,1,1,18));
   const band=keep(new T.TorusGeometry(1,.034,7,40));
-  let atEntrance=false;
+  let atEntrance=false,deck=0;
   const exitMeshes=[];
   function put(geo,mat,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
     const key=geo.id+'_'+mat.id+(atEntrance?'_exit':'');
     if(!batches.has(key))batches.set(key,{geo,mat,items:[],exit:atEntrance});
-    pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz,'YXZ');pose.updateMatrix();
+    pose.position.set(x,y-deck,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz,'YXZ');pose.updateMatrix();
     batches.get(key).items.push([pose.matrix.clone(),color]);
   }
   function box(x,y,z,w,h,d,c,ry=0,rz=0,rx=0,mat=diffuse){put(cube,mat,c,x,y,z,w,h,d,rx,ry,rz)}
@@ -137,9 +139,13 @@ export function createInterior(id,name,climate=localClimate(),level=null){
     ctx.fillStyle=g;ctx.fillRect(0,0,128,128)
   },true,true);
   function shadow(x,z,w,d){sheet(x,.024,z,w,d,ao,0,true)}
-  function solid(x,z,w,d){objects.push([x,z,w*.5,d*.5]);shadow(x,z,w*1.3+.36,d*1.3+.36)}
+  // The lower court fixtures remain visible from the upper track but never obstruct runners.
+  function block(x,z,w,d){if(!deck)objects.push([x,z,w*.5,d*.5])}
+  function solid(x,z,w,d){block(x,z,w,d);shadow(x,z,w*1.3+.36,d*1.3+.36)}
   function clear(x,z,r=.34){
-    if(abs(x)+r>8.64||abs(z)+r>11.72)return false;
+    if(bounds){
+      if(abs(x)+r>bounds.half-.3||z-r<bounds.back+.24||z+r>bounds.front)return false
+    }else if(abs(x)+r>8.64||abs(z)+r>11.72)return false;
     for(const [cx,cz,dx,dz] of objects)if(abs(cx-x)<dx+r&&abs(cz-z)<dz+r)return false;
     return true
   }
@@ -172,9 +178,11 @@ export function createInterior(id,name,climate=localClimate(),level=null){
   // The old full rectangle extended 60 cm through the open exit,
   // obscuring a descending walker. Terminate the central strip at
   // the sill, and keep the floor under the wall on either side.
-  sheet(0,0,-.30,18.6,24,floor,0,true);
-  for(const side of [-1,1])sheet(5.5*side,0,12,7.6,.6,floor,0,true);
-  box(0,H+.13,0,18.5,.26,24.2,modern?dark?iron:white:ivory);
+  if(!bounds){
+    sheet(0,0,-.30,18.6,24,floor,0,true);
+    for(const side of [-1,1])sheet(5.5*side,0,12,7.6,.6,floor,0,true);
+    box(0,H+.13,0,18.5,.26,24.2,modern?dark?iron:white:ivory);
+  }
   function carpet(x,z,w,d){
     const pattern=texture(256,512,(g,W,L)=>{
       g.fillStyle=css(accent);g.fillRect(0,0,W,L);
@@ -251,7 +259,7 @@ export function createInterior(id,name,climate=localClimate(),level=null){
     }
   }
   const back=-11.87,high=lofty?2.76:style==='oak'?1.83:1.03;
-  for(const s of sides){
+  if(!bounds)for(const s of sides){
     box(s*9.11,H*.5,0,.22,H,24.2,plaster);atEntrance=s===1;box(0,H*.5,s*12.11,18.25,H,.22,plaster);atEntrance=false;
     box(s*8.955,high/2,0,.09,high,24,panel);
     atEntrance=s===1;box(0,high/2,s*11.955,18,high,.09,panel);atEntrance=false;
@@ -297,10 +305,10 @@ export function createInterior(id,name,climate=localClimate(),level=null){
       }
     },true,true)
   }
-  for(let i=-2;i<=2;i++){
+  if(!bounds)for(let i=-2;i<=2;i++){
     box(i*3.46,H-.076,0,.18,.17,24,modern?plaster:trim)
   }
-  for(let i=-2;i<=2;i++)box(0,H-.12,4.65*i+2.3,18,.22,.23,modern?plaster:trim);
+  if(!bounds)for(let i=-2;i<=2;i++)box(0,H-.12,4.65*i+2.3,18,.22,.23,modern?plaster:trim);
   function chandelier(x,z,y,r){
     cyl(x,(H+y)/2,z,.035,H-y,iron);
     ring(x,y,z,r,iron);
@@ -313,7 +321,7 @@ export function createInterior(id,name,climate=localClimate(),level=null){
   }
   if(lofty||style==='marble'||id==='library'){
     for(const z of [-6.6,0,6.6])chandelier(0,z,H-2.04,id==='wyatt'?1.53:.94)
-  }else{
+  }else if(!bounds){
     for(const x of [-5,0,5])for(const z of [-9,-4.5,0,4.5,9]){
       box(x,H-.29,z,2,.123,.49,trim);
       box(x,H-.36,z,1.9,.04,.414,dark?0xf8bc75:0xfff5dc,0,0,0,lit)
@@ -594,8 +602,12 @@ export function createInterior(id,name,climate=localClimate(),level=null){
   }
   const named=name||roomLabels[id]?.[0]||'Vanderbilt University';
   let signY=H-1.01,signZ=-11.668,sign=named,signW=5.32;
-  const tools={box,cyl,ball,sheet,texture,solid,shadow,pane,plaque,palm,seat,couch,book,screen,mug,lamp,table,art,lit,H,desk,shelf};
+  const tools={clock,ring,block,elevation:y=>{deck=y},box,cyl,ball,sheet,texture,solid,shadow,pane,plaque,palm,seat,couch,book,screen,mug,lamp,table,art,lit,H,desk,shelf};
   if(dormKey)sign=buildDorm(dormKey,tools);
+  else if(id==='rec'&&upper&&buildRecRoom(upper.kind,tools)){
+    sign=bounds?null:upper.label[0];
+    signW=7.23
+  }
   else if(upper&&upper.kind!=='memorial')sign=upperFloor(upper,tools);
   else if(id==='alumni'&&!upper)sign=upperFloor({kind:'cafe',label:['Alumni Hall']},tools);
   else if(cafe){
@@ -911,11 +923,11 @@ export function createInterior(id,name,climate=localClimate(),level=null){
           ball(x+(rand()-.5)*1.222,y,-10.425-(y-3.754)*.087,.126,.085,.152,pick([gold,0x7d3753,0x3c7357,0x306483,white]),rand()*PI)
         }
       }
-      for(const z of [-4.63,-.643,3.233,7.429])couch(s*4.721,z)
     }
+    welcomeRec(tools);
     box(0,4.719,-10.232,16.356,.05,.06,0xffd43a);
     box(0,.128,-9.693,16.3,.256,3.44,accent);solid(0,-9.692,16.36,3.91);
-    signZ=-10.223;signY=6.725
+    sign='DAVID WILLIAMS II    /    THE REC';signZ=-9.92;signY=7.015;signW=7.33
   }else{
     const court=program==='court',baseball=id==='hawkins';
     const field=texture(768,1024,(g,w,h)=>{
@@ -957,7 +969,7 @@ export function createInterior(id,name,climate=localClimate(),level=null){
     }
     sign='Vanderbilt   ·   '+named;signY=5.464;signW=7.271
   }
-  plaque(0,signY,signZ,signW,.648,sign);
+  if(sign)plaque(0,signY,signZ,signW,.648,sign);
   for(const {geo,mat,items,exit} of batches.values()){
     const mesh=keep(new T.InstancedMesh(geo,mat,items.length));
     const color=new T.Color();
@@ -979,5 +991,5 @@ export function createInterior(id,name,climate=localClimate(),level=null){
   }
   const seatSide=cafe?1.84:['books','class','lab','dine','lounge'].includes(program)?1.45:-1.34;
   const meet=[seatSide,-4.6];
-  return {scene,clear,setEntranceOpen,level:upper?.key||dormKey||null,lift:lift?[-3.1,10.2]:null,dormKey,spawn:[0,9.35],host:clear(...meet,.55)?meet:[1,-4.6],exit:[0,11.25],label:roomLabels[id]||roomLabels.kirkland,dispose}
+  return {scene,clear,bounds,setEntranceOpen,level:upper?.key||dormKey||null,lift:lift?[-3.1,10.2]:null,dormKey,spawn:[0,9.35],host:clear(...meet,.55)?meet:[1,-4.6],exit:[0,11.25],label:roomLabels[id]||roomLabels.kirkland,dispose}
 }

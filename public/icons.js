@@ -54,6 +54,7 @@ const paths={
  camera:'<path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/>',
  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6 3V6"/>',
  walk:'<circle cx="13" cy="4" r="2"/><path d="m6 13 1-4 5-2 3 5 4 1m-7-6-2 7 4 3 1 5M10 14l-2 5-4 2"/>',
+ scooter:'<circle cx="4.6" cy="18.7" r="2.45"/><circle cx="19.1" cy="18.7" r="2.45"/><path d="M3 15h3.5l2 2.8h4.8l4.8-6M19 18.5 16 4h-4m4 0h2"/>',
  bike:'<circle cx="5.2" cy="16.2" r="4"/><circle cx="18.8" cy="16.2" r="4"/><path d="m5 16 4-7h7l-5 7H5m6 0L8 6H6m13 10L15 4h3"/>',
  cart:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M3.5 18H2v-6h6v2h5l3-4 5 3v5h-.5m-12 0h7M5 12V4m11 6-2-6M3 4h14"/>',
  jump:'<path d="m5 12 7-8 7 8M12 4v13m-6 4h12"/>',down:'<path d="m5 12 7 8 7-8m-7 8V7M6 3h12"/>',

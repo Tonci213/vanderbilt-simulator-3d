@@ -2,7 +2,7 @@
 // Each section is sorted using its own footprint, so the recessed courtyard
 // reads correctly both from Alumni Lawn and from either short end.
 import {localToWorld} from './geography.js';
-import {alumniApproach} from './terrain.js';
+import {alumniApproach,alumniTurns} from './terrain.js';
 const {sin,cos,PI,hypot}=Math, pair=[-1,1];
 const brick='#984738',red='#863e33',stone='#ded0b6',shade='#ad9980',cream='#f3e6d1',iron='#243433';
 export function alumniLite(p,objects,flat){
@@ -138,7 +138,7 @@ export function alumniLite(p,objects,flat){
  }
  // The terrace and both landings are flat. The actual treads and step-free
  // approach are drawn by the shared terrain renderer.
- const {edge,top,run,land,width,x:wing,ramp,rampWidth,parapets,plaque}=alumniApproach;
+ const {edge,top,run,land,width,x:wing,ramp,rampWidth,sideWidth,parapets,plaque}=alumniApproach;
  const end=edge+land,start=wing+width/2;
  const terrace=block(0,7,30.14,4.66,top,({band})=>band(.89,stone,.13));
  // Each iron railing is a thin free-standing plane, without a solid wall.
@@ -153,8 +153,8 @@ export function alumniLite(p,objects,flat){
   },angle);
  }
  for(const z of [end-rampWidth,end])rail(start+ramp/2,z,ramp,0,top,true);
- for(const s of pair){
-  block(s*6.51,7.51,2.44,2.44,3.93,({k,rect,poly})=>{
+ for(const {s,outside,mid,guards,end} of alumniTurns){
+  block(s*6.51,7.81,2.44,2.44,3.93,({k,rect,poly})=>{
    rect(0,1.02,.062,2.45,iron,109,-1.22);
    rect(0,1.693,1.5,.074,iron,109,-1.22);
    poly(k%2?'#06625d':'#107c6b',[[-1.22,3.31],[1.22,3.31],[0,3.96,-1.22]],136);
@@ -170,12 +170,10 @@ export function alumniLite(p,objects,flat){
     list.push(['label',[P(sign-width*.45,y),P(sign+width*.45,y),P(sign,y+.105)],88,'Alumni Hall']);
    }
   });
-  block(s*wing,edge+land/2,width,land,top,({band})=>band(.92,stone,.104));
-  for(const t of pair){
-   const length=land-(s===1&&t===1?rampWidth:0);
-   rail(s*wing+t*width/2,edge+length/2,length,-PI/2);
-   rail(s*wing+t*(width/2-.17),end+run/2,run,-PI/2,top);
-  }
+  block(s*wing,(edge+end)/2,width,end-edge,top,({band})=>band(.92,stone,.104));
+  for(const [x0,z0,x1,z1] of guards)
+   rail((x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0),x1===x0?-PI/2:0);
+  for(const t of pair)rail(outside+s*run/2,mid+t*(sideWidth/2-.17),run,s>0?0:PI,top,true);
  }
  // Treads follow the campus terrain mesh. Leave the run open
  // between the stone cheek walls, including from above the terrace.

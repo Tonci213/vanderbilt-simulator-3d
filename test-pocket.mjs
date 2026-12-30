@@ -9,11 +9,14 @@ import {floors} from './public/floorCatalog.js';
 
 const title=['Test','Tes','Prueba'];
 const sample={values:[0,0,0,0],ledger:[]};
-for(const amount of [-.01,1000,Infinity,NaN])assert.equal(account(sample,amount,title),false);
+for(const amount of [-.01,Number.MAX_SAFE_INTEGER,Infinity,NaN])assert.equal(account(sample,amount,title),false);
 assert.equal(sample.ledger.length,0);
 for(const amount of [1.8,-.10,-1.65,-.05])assert.equal(account(sample,amount,title),true);
 assert.equal(sample.values[3],0);
 assert.equal(sample.ledger.length,4);
+assert(account(sample,1000,title));
+assert(account(sample,12.55,title));
+assert.equal(sample.values[3],1012.55);
 const noop=()=>{};
 let links=[],html='',snapshot,waypoint,target,alerts=[],active=false,practice=false,date='2026-12-29',jobOpened=false,history=false;
 function close(){

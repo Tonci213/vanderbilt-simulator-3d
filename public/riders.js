@@ -242,6 +242,23 @@ function pedestrian(root,variant,profile){
         wrist.rotation.z+=s*.16*open;
       }
     }
+    // Lower the centre of mass first, then absorb the fall with bent
+    // knees and a forearm. Keep the feet clear of the road at rest.
+    const fall=person?.fall||0;
+    hips.rotation.z=fall*1.45;
+    if(fall){
+      hips.position.x-=.65*fall;
+      hips.position.y=base*scale*Math.cos(fall*1.45)+.204*fall;
+      torso.rotation.x-=.21*fall;
+      head.rotation.z-=.17*fall;
+      for(const side of sides){
+        side.thigh.rotation.x+=fall*(side.s>0?.63:1.03);
+        side.calf.rotation.x-=fall*(side.s>0?.88:1.39);
+        side.shoulder.rotation.x+=fall*1.06;
+        side.shoulder.rotation.z+=side.s*(.65*sin(PI*fall)+.08*fall);
+        side.arm.rotation.x+=fall*.52
+      }
+    }
     if(entry?.tap&&!tapPose)tapPose=createTapPose(root,profile,rig);
     if(tapPose)tapPose(entry,climate);
   };

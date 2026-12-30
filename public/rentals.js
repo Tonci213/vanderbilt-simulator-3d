@@ -193,7 +193,7 @@ export function createRentals({s,tr,lang,get,save,bank,show,close,notice,fx,moun
   updateMeter()
  }
  function updateMeter(){
-  const el=$('#modes [data-mode="bike"]');
+  const el=$('#modes [data-mode="'+names[style]+'"]');
   if(!el)return;
   const second=ride?floor(ride.elapsed):-1;
   const id=second+'|'+lang()+'|'+(ride?.spent||0)+'|'+!!s.rentalLocked;
@@ -208,9 +208,9 @@ export function createRentals({s,tr,lang,get,save,bank,show,close,notice,fx,moun
    el.setAttribute('aria-label',el.title+' · '+time+' · '+amount);
    caption.innerHTML='<b>'+(s.rentalLocked?parkText():time)+'</b><em>'+amount+'</em>';
   }else{
-   delete el.dataset.riding;el.removeAttribute('aria-label');
-   el.title=title()+' · '+price();
-   caption.textContent=title();
+   delete el.dataset.riding;el.setAttribute('aria-label',label(style));
+   el.title=label(style)+' · '+price();
+   caption.textContent=label(style);
   }
  }
  function tick(dt){
@@ -239,9 +239,8 @@ export function createRentals({s,tr,lang,get,save,bank,show,close,notice,fx,moun
   checking-=dt;
   if(checking<=0){
    checking=.33;
-   const el=$('#modes [data-mode="bike"]');
    const nearby=ride?[]:fleet.filter(p=>distance(p,s)<2.51&&inRange(s,p));
-   el?.toggleAttribute('data-nearby',nearby.length>0);
+   for(const kind of names)$('#modes [data-mode="'+kind+'"]')?.toggleAttribute('data-nearby',nearby.some(p=>p.kind===kind));
    for(const vehicle of nearby)clearRoute(vehicle)
   }
  }
@@ -274,7 +273,7 @@ export function createRentals({s,tr,lang,get,save,bank,show,close,notice,fx,moun
   let handled=false;
   const base=header(vehicle,title())+choices;
   if(!ready){
-   show(base+'<p>'+tr('Stand on the path beside the vehicle, then tap it or choose Bike & scooter.','Berdiri di jalur di samping kendaraan. Ketuk kendaraannya atau pilih Sepeda & skuter.','Párate en el camino junto al vehículo. Tócalo o elige Bici y patinete.')+'</p>'+
+   show(base+'<p>'+tr('Stand on the path beside the vehicle, then tap it or select its icon.','Berdiri di jalur di samping kendaraan. Ketuk kendaraannya atau pilih ikon kendaraannya.','Párate en el camino junto al vehículo. Tócalo o elige su icono.')+'</p>'+
     '<div class="veloNote">'+price()+'</div><button id="veloRoute" class="primary wide">'+icon('route')+tr('Show walking route','Tunjukkan rute jalan kaki','Ver ruta a pie')+'</button>','velo');
    $('#veloRoute').onclick=()=>{if(handled)return;handled=true;close();guideTo({...vehicle,name:label(style)+' · '+vehicle.name});notice(vehicle.name+' · '+tr('Follow the gold path','Ikuti jalur emas','Sigue el camino dorado'))}
   }else{
@@ -289,7 +288,7 @@ export function createRentals({s,tr,lang,get,save,bank,show,close,notice,fx,moun
     '<button id="veloTap" class="primary wide">'+(low?icon('wallet')+tr('Open wallet','Buka dompet','Abrir billetera'):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 10q1.6 2 0 4m4-7q3 5 0 10m4-13q5 8 0 16m5-18q6 10 0 20"/></svg>'+caption)+'</button><small class="veloFine">'+simulated()+'</small>','velo');
    $('#veloTap').onclick=()=>{
     if(handled||ride||s.rentalsEnabled===false)return;handled=true;
-    if(low){if(bank?.usable())return bank.open();balance=ALLOWANCE;charge(0);open(kind);return}
+    if(low){if(bank?.usable())return bank.open();return notice(lockedText())}
     if(!inRange(s,vehicle)||balance<FIRST||!charge(FIRST))return open(kind);
     ride={vehicle,elapsed:0,spent:FIRST,paidUntil:60};
     vehicle.taken=true;remove(vehicle);
@@ -395,11 +394,20 @@ export function createFleet(scene,T,{box,node,flatten}){
   flatten(template,model,new Set());
   return template
  });
+ // Keep the original frame beside the player until the incident ends.
  const parked=fleet.map(p=>{
   const mesh=templates[names.indexOf(p.kind)].clone();scene.add(mesh);return mesh
  });
+ const dropped=templates.map(model=>{const bike=model.clone();scene.add(bike);bike.visible=false;return bike});
  return s=>{
   syncFleet(s.rentalsEnabled);
+  for(const [i,m] of dropped.entries()){
+   m.visible=s.incident?.mode===names[i];
+   if(!m.visible)continue;
+   const k=s.incident.fall,a=s.face;
+   m.position.set(s.x+cos(a)*(.42+.37*k)-sin(a)*.5,.18*k,s.z+sin(a)*(.42+.37*k)+cos(a)*.5);
+   m.rotation.set(-k*1.44,Math.PI/2-a,0,'YXZ')
+  }
   for(const [i,p] of fleet.entries()){
    const m=parked[i];m.visible=enabled&&!p.taken&&distance(p,s)<102;
    if(!m.visible)continue;

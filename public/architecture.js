@@ -1,5 +1,5 @@
 import {kirklandSteps} from './kirklandSteps.js';
-import {libraryFrame} from './libraryFrame.js';
+import {libraryFrame,libraryEntries,libraryRails} from './libraryFrame.js';
 import {wyattWalks} from './wyattWalks.js';
 import {alumniHall} from './alumni.js';
 import * as THREE from './three.module.min.js';
@@ -502,7 +502,8 @@ export function landmark(type, w, d) {
       arch(x,11.21,face+.06,.63,1.17,0,pane,.11);
       arch(x,11.21,face+.17,.77,1.34,.14,stone,.17);
       for(const v of [-1,1])arch(x+v*.293,11.21,face+.215,.29,.53,.06,stone,.093);
-      door(x+s*2,.08,face,1.71,2.91,false);
+      const entry=libraryEntries[s<0?0:1];
+      door(entry.x*w/cores.library.w,entry.top/1.22,face,1.71,2.91,false);
       for(const i of [1,2,3]){
         const xx=s*(i===2&&s>0?10.6:i===3?14.12:i*4.41);
         const level=Math.abs(xx-bay.x)<bay.w/2?bay.front:front;
@@ -535,6 +536,23 @@ export function landmark(type, w, d) {
     plate(inscription('CENTRAL LIBRARY'),0,5.79,front+.35,3.72,.42);
     stairs(4,.53,front+.66,1.21,4);
     box(slate,0,17.044,-2.5,10.34,.056,d-8.17);
+    // Keep the side flights in metres, outside the vertical scale of
+    // the clerestory and the non-uniform horizontal fit of the hall.
+    frame=metricFrame(0,0);
+    for(const e of libraryEntries){
+      const {x,z,width,top,landing,run,count}=e;
+      box(trimShadow,x,top/2-.045,z+landing/2,width,top-.09,landing);
+      box(limestone,x,top-.045,z+landing/2,width+.04,.09,landing);
+      side(x,z+landing,0,()=>{
+        stairs(width,top-.015,0,run,count);
+        for(let j=1;j<=count;j++)box(trimShadow,0,top*(1-(j-1)/count)+.001,j*run/count-.018,width,.004,.044)
+      });
+      libraryRails(e,(a,b,r)=>rod(metal,...a,...b,r));
+      // Reader at the right jamb, with a small lit status window.
+      box(metal,x+1.06,top+1.2,z+.205,.16,.29,.12);
+      box(0xd5ad5b,x+1.06,top+1.25,z+.269,.104,.062,.013)
+    }
+    frame=building;
   }
   if(type==='alumni') {
     frame=metricFrame(0,0);

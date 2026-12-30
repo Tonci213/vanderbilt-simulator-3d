@@ -220,6 +220,10 @@ export function createCrowd(){
      // in that same direction. Groups waiting in the lane move promptly.
      if(state.wait>(corner?0:crossing?.36:.08)||state.step){
        const side=(p.x-x)*(-uz)+(p.z-z)*ux;
+       // Once the vehicle has stopped alongside a walker, crossing to the
+       // far side would run through the bumper. Clear the *near* shoulder
+       // instead of alternating steps along the edge of the vehicle.
+       if(state.wait>1.2&&s.speed<.06&&abs(side)>.24)state.sign=Math.sign(side);
        const sign=state.sign??=(crossing?Math.sign(lateral):side<0?-1:1);
        let vx=-uz*sign,vz=ux*sign;
        if(corner){

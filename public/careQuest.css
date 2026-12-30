@@ -1,0 +1,70 @@
+/* Leave the stopped vehicle and the driver visible beside the conversation. */
+#modal.careScene {
+ --care-mint:#b2e6d6;
+ width:min(27rem,94vw);
+ max-height:calc(100dvh - 2rem);
+ background:linear-gradient(145deg,#20343d,#101e26 72%);
+ border:1px solid #d7f2fb45;
+ overscroll-behavior:contain;
+}
+#modal.careScene.careRequired .close {display:none}
+#modal.careScene.careRoadside {
+ margin:auto max(3vw,env(safe-area-inset-right)) max(4dvh,env(safe-area-inset-bottom)) auto;
+}
+#modal.careScene.careRoadside::backdrop {
+ background:linear-gradient(110deg,#08191f09 30%,#02111661 100%);
+ backdrop-filter:none;
+}
+#modal.careScene .panel {padding:clamp(18px,3vmin,27px)}
+#modal.careScene .eyebrow {font-size:.72rem;letter-spacing:.105em;line-height:1.4}
+#modal.careScene h3 {
+ margin:0 0 15px;
+ font:530 clamp(1.65rem,4vmin,2rem)/1.12 var(--serif);
+ text-wrap:balance;
+ outline:none;
+}
+#modal.careScene:not(.careRequired) h3 {padding-right:32px}
+#modal.careScene #inside p {font-size:.96rem;line-height:1.47;margin:12px 0;color:#e4ecf0}
+#modal.careScene #inside small {display:block;color:#c4d4db;font-size:.82rem;line-height:1.42;margin:10px 0}
+#modal.careScene .careVoice {
+ border-left:2px solid var(--care-mint);
+ border-radius:0 12px 12px 0;
+ padding:12px 14px;
+ background:#b2e6d60e;
+}
+#modal.careScene .careVoice b {display:flex;gap:8px;align-items:center;color:var(--care-mint);font-size:.88rem;font-weight:640}
+#modal.careScene .careVoice svg {width:1.1rem;height:1.1rem}
+#modal.careScene.careRoadside .careVoice {border-color:var(--gold);background:#e7ca9812}
+#modal.careScene.careRoadside .careVoice b {color:var(--gold)}
+#modal.careScene #inside .careVoice p {margin:6px 0 0;color:#fff;font-size:1.025rem}
+#modal.careScene .careAddress b {color:var(--care-mint)}
+#modal.careScene .careActions {display:grid;gap:10px;margin-top:18px}
+#modal.careScene .careActions button {
+ width:100%;height:auto;min-height:46px;padding:11px 15px;
+ font-size:.945rem;letter-spacing:0;line-height:1.32;
+ white-space:normal;text-wrap:pretty;overflow-wrap:anywhere;
+ touch-action:manipulation;
+}
+#modal.careScene .careActions button:focus-visible {outline-offset:2px}
+#modal.careScene .careTransfer {display:block;width:100%;height:auto;color:#c5e4f3;margin:8px 0}
+#modal.careScene .careVan {transform:translateX(187px)}
+@media(prefers-reduced-motion:no-preference){
+ #modal.careScene .careVan {animation:careRide 2.6s cubic-bezier(.26,.5,.38,1) both}
+ @keyframes careRide {from{transform:translateX(5px)}to{transform:translateX(187px)}}
+}
+@media(max-width:600px){
+ #modal.careScene.careRoadside {margin:auto auto max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-height:540px){
+ #modal.careScene {max-height:calc(100dvh - 16px);border-radius:18px}
+ #modal.careScene.careRoadside {margin-bottom:max(8px,env(safe-area-inset-bottom))}
+ #modal.careScene .panel {padding:15px 17px}
+ #modal.careScene .eyebrow {margin-bottom:4px}
+ #modal.careScene h3 {font-size:1.4rem;margin-bottom:8px}
+ #modal.careScene .careVoice {padding:7px 10px}
+ #modal.careScene #inside :is(p,.careVoice p,small) {font-size:.875rem;line-height:1.35;margin:6px 0}
+ #modal.careScene #inside .careVoice p {margin:3px 0 0;font-size:.935rem}
+ #modal.careScene .careActions {gap:7px;margin-top:10px}
+ #modal.careScene .careActions button {font-size:.88rem;padding:8px 10px;min-height:44px}
+ #modal.careScene .careTransfer {height:45px}
+}

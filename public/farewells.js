@@ -57,12 +57,13 @@ const casual=[
 export function createFarewells({s,tr,notice,conversation,now=()=>0}){
  const leaving=new Map();
  function leave(person,{later=false}={}){
-  if(!person||!person.name||person.online||person.partner||person.family||person.reader||person.departing)return;
+  if(!person||!person.name||person.online||person.partner||person.family||person.departing)return;
   const {name,variant,x,z,yaw,seq}=person;
   if(!Number.isFinite(x+z)||!variant||dist(s,person)>3.3)return;
   const p={name,variant,x,z,yaw:yaw??toward(person,s),speed:0,waving:true,departing:true,
    belowBridge:person.belowBridge??!!s.belowBridge};
-  leaving.set(variant,{p,room:s.room||null,level:s.room?.level,age:0,seq,later,
+  if(leaving.has(variant))release(leaving.get(variant));
+  leaving.set(variant,{p,reader:person.reader?person:null,room:s.room||null,level:s.room?.level,age:0,seq,later,
    away:toward(s,p),retry:0,walked:0,said:false,answered:false,goal:null})
  }
  function goodbye(a){
@@ -151,28 +152,35 @@ export function createFarewells({s,tr,notice,conversation,now=()=>0}){
   if(!clear(a,q,others)){p.speed=0;a.goal=null;a.retry=.18;return}
   Object.assign(p,q,{speed});a.walked+=step
  }
+ function release(a){
+  if(a.stationary)a.stationary.waving=false;
+  leaving.delete(a.p.variant)
+ }
+ function reset(){for(const a of leaving.values())release(a)}
  function cast(people,seconds){
   if(!leaving.size)return people;
-  if(s.onBus||s.drone||s.liftRide){leaving.clear();return people}
+  if(s.onBus||s.drone||s.liftRide){reset();return people}
   const out=people.filter(p=>!p.departing);
   for(const [variant,a] of leaving){
    const p=a.p;
    if(a.room!==(s.room||null)||a.level!==s.room?.level||dist(s,p)>48){
-    leaving.delete(variant);continue
+    release(a);continue
    }
    const live=seconds>0&&!s.meeting&&!s.entry;
    if(live)goodbye(a);
    // A follow-up with the same host in the same room keeps the live host.
-   const waiting=out.find(b=>b.variant===variant&&(b.host||b.partner));
+   const waiting=a.reader||out.find(b=>b.variant===variant&&(b.host||b.partner));
    if(waiting){
-    // Deferring a quest leaves its host at the meeting point. Let the two
-    // wave goodbye without displacing the waypoint or changing progress.
-    if(a.later&&waiting.host&&dist(s,waiting)<4){
+    // A seated reader stays at their desk. A continuing mission keeps its
+    // waypoint and gets a reciprocal goodbye even if its next host is far away.
+    if(!waiting.partner){
+     a.stationary=waiting;
      if(live)a.age+=min(.22,seconds);
-     waiting.waving=!a.answered||a.age-a.answerTime<1.18;
-     if(waiting.waving)continue
+     const waving=!a.answered||a.age-a.answerTime<1.18;
+     waiting.waving=waving&&dist(s,waiting)<4;
+     if(waving)continue
     }
-    leaving.delete(variant);continue
+    release(a);continue
    }
    for(let i=out.length-1;i>=0;i--)if(out[i].variant===variant&&!out[i].online)out.splice(i,1);
    if(!s.meeting&&!s.entry){
@@ -183,5 +191,5 @@ export function createFarewells({s,tr,notice,conversation,now=()=>0}){
   }
   return out
  }
- return {leave,cast,reset:()=>leaving.clear()}
+ return {leave,cast,reset}
 }

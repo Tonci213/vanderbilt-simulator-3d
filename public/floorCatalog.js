@@ -11,6 +11,7 @@ const classes='https://admissions.vanderbilt.edu/visit/class-visits/';
 const management='https://www.vanderbilt.edu/futurevu/ogsm/';
 const portraits='https://www.vanderbilt.edu/chancellor/history/';
 const rec='https://my.vanderbilt.edu/recreationandwellnesscenter/';
+const recreationGuide='https://www.vanderbilt.edu/enrollmentbulletin/student-services/recreation-and-wellness-center/';
 const career='https://www.vanderbilt.edu/career/';
 // G and S2/S5 follow the library's stack numbering. “L” means a simulated
 // lobby when a floor number for this approach has not been established.
@@ -42,8 +43,15 @@ const definitions={
  ['classics',7,'stack','Greek and Latin literature · PA|Sastra Yunani dan Latin · PA|Literatura griega y latina · PA',collections],
  ['archive',8,'ssda','SSDA · Research lab|SSDA · Lab riset|SSDA · Laboratorio de investigación',library+'digital-lab/spaces/']],
  rec:[
- ['court',1,'court','Gym court · Basketball|Lapangan basket dalam ruangan|Cancha cubierta de baloncesto',rec+'page/5/'],
- ['fitness',1,'weights','Main fitness room|Ruang kebugaran utama|Sala principal de entrenamiento',rec+'page/5/'],
+ ['court',1,'court','Courts 1–3 · Basketball and volleyball|Lapangan 1–3 · Basket dan voli|Canchas 1–3 · Baloncesto y voleibol',recreationGuide],
+ ['badminton',1,'badminton','Court 4 · Badminton|Lapangan 4 · Bulu tangkis|Cancha 4 · Bádminton',recreationGuide],
+ ['swim',1,'swim','Pool · 16 lanes|Kolam renang · 16 lintasan|Piscina · 16 carriles',recreationGuide],
+ ['fitness',1,'weights','Main gym · Free weights|Ruang kebugaran · Latihan beban|Gimnasio · Pesas',rec+'page/5/'],
+ ['lockers',1,'lockers','Locker room corridor|Lorong ruang ganti|Pasillo de vestuarios',recreationGuide],
+ ['track',2,'track','Indoor track above the courts|Lintasan lari di atas lapangan|Pista cubierta sobre las canchas',rec+'page/5/'],
+ ['squash',2,'squash','Squash courts|Lapangan squash|Canchas de squash',recreationGuide],
+ ['meditation',2,'quiet','Meditation room|Ruang meditasi|Sala de meditación',recreationGuide],
+ ['staff',2,'staff','Offices and equipment storage|Kantor dan gudang peralatan|Oficinas y almacén de material',recreationGuide],
  ['studio',2,'movement','Studio A · Group fitness|Studio A · Kelas kebugaran|Estudio A · Clases de fitness',rec],
  ['cardio',2,'gym','Cardio loft|Area latihan kardio|Zona de cardio',rec+'page/5/']],
  stevenson:[
@@ -112,35 +120,9 @@ export function upperFloor(spec,tools){
  const ink=0x213542,brass=0xc39454;
  for(const side of [-1,1]){
   palm(side*6.99,7.5,1.95);
-  if(!['cinema','stack','gym','weights','movement','court','hall','advising'].includes(kind))art(side*8.46,-2,-side*Math.PI/2,2.4,2.6,2.2)
+  if(!['cinema','stack','gym','weights','movement','hall','advising'].includes(kind))art(side*8.46,-2,-side*Math.PI/2,2.4,2.6,2.2)
  }
- if(kind==='court'){
-  // A practice bay, leaving the common south aisle and both doors clear.
-  const floor=tools.texture(768,1024,(g,w,h)=>{
-   for(let i=0;i<64;i++){g.fillStyle=['#c28e58','#dca86f','#d6a46a','#e3b678'][i%4];g.fillRect(0,i*16,w,16)}
-   g.fillStyle='#61452d';g.fillRect(w/2-123,26,246,304);
-   g.lineWidth=5;g.strokeStyle='#fff6da';g.strokeRect(30,26,w-60,h-52);g.strokeRect(w/2-123,26,246,304);
-   for(const [y,r,a,b] of [[330,92,0,Math.PI*2],[78,321,0,Math.PI],[h-26,92,Math.PI,2*Math.PI]]){
-    g.beginPath();g.arc(w/2,y,r,a,b);g.stroke()
-   }
-  });
-  tools.sheet(0,.018,-.91,13.6,18.2,floor,0,true);
-  box(0,1.94,-10.66,.23,3.88,.23,ink);solid(0,-10.66,.26,.26);
-  box(0,3.51,-9.87,.16,.17,1.48,ink);
-  box(0,3.46,-9.1,1.84,1.22,.13,0xf2f2e3);
-  box(0,3.28,-9.026,.68,.48,.05,ink);box(0,3.28,-8.992,.58,.38,.028,0xf2f2e3);
-  for(let j=0;j<24;j++){
-   const a=j*Math.PI/12,x=Math.sin(a),z=Math.cos(a);
-   box(.25*x,3.05,-8.71+.25*z,.078,.04,.038,0xbf4521,a);
-   if(j%2===0)box(.21*x,2.85,-8.71+.21*z,.018,.39,.018,0xf8f5ed,a,0,.18)
-  }
-  for(const s of [-1,1]){
-   for(let j=-2;j<3;j++)box(s*8.34,1.1,j*2.3,0.27,2.2,2.27,j%2?0x212c38:0x304252);
-   solid(s*8.34,0,.28,11.46);
-   for(const z of [-8,-7.7,-7.4])ball(s*7.3,.14,z,.133,.133,.133,0xb45229);
-   solid(s*7.3,-7.7,.3,.9)
-  }
- }else if(kind==='movement'){
+ if(kind==='movement'){
   for(let i=-4;i<=4;i++){
    box(i*1.68,1.75,-11.38,1.66,3.42,.13,i%2?0xbad6dd:0xb7cdd3);
    box(i*1.68,1.08,-11.15,1.68,.067,.067,brass)
@@ -170,6 +152,21 @@ export function upperFloor(spec,tools){
     for(const s of [-1,1])for(let k=0;k<3;k++)ball(x+s*(1.52+.12*k),1.39,z-.76,.072,.26,.26,k===1?brass:ink);
     solid(x,z-.15,3.84,2.1)
    }
+  }
+  // Two graduated dumbbell racks and padded benches sit against the rear wall.
+  for(const side of [-1,1]){
+   const x=4.3*side;
+   for(const q of [-1,1])box(x+q*1.85,.68,-10.22,.098,1.37,.66,0x77838e);
+   for(let row=0;row<3;row++){
+    const y=.34+.38*row;
+    box(x,y,-10.22,3.8,.066,.62,brass);
+    for(let n=-2;n<=2;n++){
+     const X=x+n*.73,Y=y+.156-.021*row;
+     box(X,Y,-10.22,.54,.034,.035,0xb3b4b3);
+     for(const dir of [-1,1])ball(X+dir*.186,Y,-10.22,.072,.13-.02*row,.13-.02*row,ink)
+    }
+   }
+   solid(x,-10.22,3.94,.79)
   }
  }else if(kind==='board'){
   table(0,-1.93,2.37,8,.8);

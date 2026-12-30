@@ -1,70 +1,281 @@
 import {clinicStop as clinic} from './communityStops.js';
+import {icon} from './icons.js';
 
-// A story interruption. The original chapter and its characters stay intact.
-// No phone links or emergency service requests are made from the simulation.
-export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,notice}){
+// The collision interrupts the current chapter. Only the story state is saved,
+// never the transient camera animation, medical data, or contact information.
+export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,notice,deliverToClinic,onRelease=()=>{}}){
  const active=()=>life.active&&!life.sample;
  const stage=()=>active()?life.state().clinicStage:null;
  const pending=()=>['help','followup'].includes(stage());
- const atClinic=()=>!s.room&&!s.entry&&!s.onBus&&!s.liftRide&&s.mode==='walk'&&s.y<.6&&Math.hypot(s.x-clinic.spawn[0],s.z-clinic.spawn[1])<3.6;
+ const outside=()=>!s.room&&!s.entry&&!s.onBus&&!s.liftRide&&!s.drone&&s.mode==='walk'&&s.y<.6;
+ const atClinic=()=>outside()&&Math.hypot(s.x-clinic.spawn[0],s.z-clinic.spawn[1])<3.6;
  const label=()=>tr('Student Health','Klinik mahasiswa','Salud estudiantil');
- const address=()=>'<p><b>'+clinic.name+'</b><br>'+clinic.record.address+', Nashville, TN</p>';
- const hint=()=>tr('Use a marked crossing. Wait for the walk signal where present, look left, right and left again, and check for turning cars.','Gunakan zebra cross. Tunggu sinyal jalan kaki jika tersedia, tengok kiri, kanan, lalu kiri lagi. Perhatikan juga kendaraan yang berbelok.','Usa un paso de peatones. Espera la señal peatonal donde la haya. Mira a la izquierda, a la derecha y otra vez a la izquierda. Ten cuidado con los vehículos que giran.');
- function help(){
-  show(title(tr('Simulation · Road incident','Simulasi · Pelanggaran lalu lintas','Simulación · Incidente vial')+' '+life.state().roadIncidents,
-   tr('A car hit you','Kamu tertabrak mobil','Te ha atropellado un coche'))+
-   '<p>'+tr('You stepped into moving traffic away from a marked crossing. The game has paused. A bystander stops to help.','Kamu masuk ke jalur mobil yang sedang melaju di luar zebra cross. Permainan dijeda. Seseorang berhenti untuk membantumu.','Entraste en el tráfico fuera del paso de peatones. La partida está en pausa. Una persona se acerca para ayudarte.')+'</p>'+
-   '<div class="quote21">'+tr('“I’m here with you. I’ll call 911 and tell them where we are.”','“Aku di sini, ya. Aku akan menelepon 911 dan memberi tahu lokasi kita.”','“Estoy contigo. Voy a llamar al 911 para decirles dónde estamos.”')+'</div>'+
-   '<p>'+tr('In a real emergency in the U.S., call 911. This button only advances the story.','Dalam keadaan darurat nyata di AS, hubungi 911. Tombol ini hanya melanjutkan cerita.','En una emergencia real en EE. UU., llama al 911. El botón solo avanza la historia.')+'</p>'+
-   btn(tr('Simulate emergency assistance','Simulasikan bantuan darurat','Simular asistencia de emergencia'),'id="requestHelp"'),'careScene');
-  $('#requestHelp').onclick=()=>{
-   if(stage()!=='help')return;
-   life.state().clinicStage='followup';
-   newDay();route(clinic);life.saveGame();info()
+ const address=()=>'<p class="careAddress"><b>'+clinic.name+'</b><br>'+clinic.record.address+', Nashville, TN</p>';
+ const hint=()=>tr('Use a marked crossing. Wait for the walk signal and check for turning cars.','Gunakan zebra cross. Tunggu sinyal untuk menyeberang dan perhatikan mobil yang berbelok.','Usa los pasos de peatones. Espera la señal peatonal y fíjate en los coches que giran.');
+ const fiction=()=>tr('VUP is fictional. The game makes no calls. For a real emergency in the U.S., call 911.','VUP adalah layanan fiktif. Gim ini tidak melakukan panggilan. Untuk keadaan darurat nyata di AS, hubungi 911.','VUP es un servicio ficticio. El juego no hace llamadas. En una emergencia real en EE. UU., llama al 911.');
+ const driver=()=>tr('Driver','Pengemudi','Conductor');
+ const witness=()=>tr('Bystander','Saksi','Testigo');
+ const speech=(person,line,symbol='chat')=>'<div class="careVoice"><b>'+icon(symbol)+person+'</b><p>“'+line+'”</p></div>';
+ const goClinic=()=>tr('Walk to Zerfoss','Jalan ke Zerfoss','Ir a pie a Zerfoss');
+ const rideClinic=()=>tr('VUP ride to Zerfoss','Diantar VUP ke Zerfoss','Ir a Zerfoss con VUP');
+ const resume=()=>tr('Resume my day','Lanjutkan aktivitas','Continuar mi día');
+ let waiting=null;
+ const animating=()=>waiting!==null&&waiting===life.state().roadEvent;
+ function syncInjury(){
+  const event=life.state().roadEvent;
+  s.injured=pending()&&!!(event?.prior||event?.severity!=='none')
+ }
+
+ // All actions work by keyboard or touch. Ignore clicks from a previous panel
+ // after a double tap, a resumed save or a changed game session.
+ function panel(heading,body,actions,kind=''){
+  const game=life.state(),event=game.roadEvent,phase=event?.phase,when=stage();
+  const buttons=actions.map(([id,text],i)=>btn(text,id?'id="'+id+'"':'data-close',i===0)).join('');
+  show(heading+body+'<div class="careActions">'+buttons+'</div>','careScene '+kind);
+  for(const [id,,fn] of actions){
+   if(!id)continue;
+   const el=$('#'+id);
+   el.onclick=()=>{
+    if(el!==$('#'+id)||game!==life.state()||event!==game.roadEvent||phase!==event?.phase||when!==stage())return;
+    fn()
+   }
   }
+  const headingEl=$('#inside h3');
+  if(headingEl){
+   headingEl.tabIndex=-1;
+   headingEl.focus({preventScroll:true})
+  }
+ }
+ function impact({mode=s.mode,severity='severe',driver:hasDriver=false,fault=false,defer=false,kind='car'}={}){
+  if(!active()||stage()==='help')return false;
+  const game=life.state(),prior=stage()==='followup';
+  const injury=['none','minor','severe'].includes(severity)?severity:'severe';
+  game.roadIncidents=(game.roadIncidents||0)+1;
+  game.roadEvent={mode,kind,severity:injury,driver:hasDriver,fault,phase:'scene',
+   prior:prior?(game.roadEvent?.severity||'severe'):null};
+  game.clinicStage='help';
+  s.speed=0;
+  syncInjury();
+  // Another incident en route must neither erase the visit nor charge it twice.
+  if(!prior&&injury!=='none')life.healthVisit(false);
+  else life.saveGame();
+  waiting=defer?game.roadEvent:null;
+  if(!waiting)present();
+  return true
+ }
+ function next(phase,answer){
+  const event=life.state().roadEvent;
+  event.phase=phase;
+  if(answer)event.answer=answer;
+  life.saveGame();
+  present()
+ }
+ function release(ride=false){
+  const game=life.state(),event=game.roadEvent;
+  const hospital=event.severity==='severe';
+  const needsClinic=!!event.prior||event.severity!=='none';
+  game.clinicStage=needsClinic?'followup':null;
+  if(needsClinic)game.roadEvent={phase:'clinic',severity:hospital?'severe':event.prior||'minor'};
+  else delete game.roadEvent;
+  waiting=null;
+  syncInjury();
+  onRelease();
+  if(hospital)newDay();
+  if(needsClinic)route(clinic);
+  life.saveGame();
+  if(hospital)return info();
+  const result=event.kind==='parked'?
+   tr('Note left for the owner','Pesan untuk pemilik sudah ditinggalkan','Nota para el dueño dejada en el coche'):
+   event.answer==='witness'?tr('You both signed the report','Laporan sudah kalian tanda tangani','Ambos firmaron el informe'):
+   event.driver?tr('You exchanged details','Kalian sudah bertukar kontak','Intercambiasteis los datos'):'';
+  if(ride&&needsClinic&&outside())return escort(result);
+  close();
+  if(result||needsClinic)notice([result,needsClinic?goClinic():''].filter(Boolean).join(' · '))
+ }
+ // Riding is optional. Until arrival the saved position and walking mission
+ // stay intact, so closing the panel or reloading cannot skip the visit.
+ function escort(result=''){
+  if(stage()!=='followup'||!outside())return;
+  if(atClinic())return checkIn();
+  const message=tr('We’ll take you there. Check in at the front desk.','Kami antar, ya. Daftar di meja depan saat tiba.','Te llevaremos. Regístrate en recepción al llegar.');
+  panel(title(result||tr('VUP · Simulation','VUP · Simulasi','VUP · Simulación'),rideClinic()),
+   speech('VUP',message,'route')+transferArt+'<small>'+fiction()+'</small>',[
+    ['careArrive',tr('Arrive at the clinic','Tiba di klinik','Llegar a la clínica'),()=>{
+     if(!outside())return;
+     if(deliverToClinic)deliverToClinic(clinic);
+     else Object.assign(s,{x:clinic.spawn[0],z:clinic.spawn[1],yaw:clinic.yaw,face:clinic.yaw,speed:0,y:0,belowBridge:false});
+     life.saveGame();
+     if(atClinic())checkIn();
+     else info()
+    }],
+    ['careWalk',goClinic(),()=>{route(clinic);close()}]
+   ])
+ }
+ function roadside(event){
+  const {severity,kind,driver:car,fault,mode}=event;
+  const minor=severity==='minor',severe=severity==='severe',fall=kind==='fall';
+  const name=car?driver():witness(),parked=kind==='parked'&&!car;
+  const scene=fall?tr('Fall','Terjatuh','Caída'):parked?tr('Parked car','Mobil parkir','Coche aparcado'):tr('Collision','Tabrakan','Choque');
+  const status=severe?tr('Serious injury','Cedera berat','Lesión grave'):minor?tr('Minor injury','Cedera ringan','Lesión leve'):tr('No injury','Tanpa cedera','Sin lesiones');
+  const warning=title(tr('Simulation','Simulasi','Simulación')+' · '+scene,status);
+  const ask=car&&fault&&mode==='walk'?
+   tr('Hey! I had to slam on the brakes! Are you hurt?','Hei! Aku sampai harus mengerem mendadak! Kamu terluka?','¡Oye! ¡Tuve que frenar en seco! ¿Te has hecho daño?'):
+   car&&fault?
+   tr('Hey! You hit my car! That scared me. Are you hurt?','Hei! Kamu menabrak mobilku! Aku sampai kaget. Kamu terluka?','¡Oye! ¡Has chocado contra mi coche! Qué susto. ¿Te has hecho daño?'):
+   car?tr('Oh no, I didn’t see you in time! I’m sorry. Are you hurt?','Aduh, aku terlambat melihatmu! Maaf, ya. Kamu terluka?','¡No te vi a tiempo! Lo siento. ¿Te has hecho daño?'):
+   parked?tr('I saw you hit that parked car. Are you hurt?','Aku lihat kamu menabrak mobil yang diparkir itu. Kamu terluka?','Vi que chocaste contra ese coche aparcado. ¿Te has hecho daño?'):
+   fall?tr('I saw you fall. How are you feeling?','Aku lihat kamu jatuh. Gimana keadaanmu?','Te vi caer. ¿Cómo te encuentras?'):
+   tr('I saw the crash. I’m here with you. Are you hurt?','Aku lihat tabrakannya. Aku di sini menemanimu. Kamu terluka?','Vi el choque. Estoy aquí contigo. ¿Te has hecho daño?');
+  const voice=speech(name,ask,car?'own':'friends');
+  if(severe){
+   return panel(warning,voice+'<p>'+tr('You need help. Request VUP assistance to reach the hospital.','Kamu butuh bantuan. Minta VUP mengantarmu ke rumah sakit.','Necesitas ayuda. Pide a VUP que te lleve al hospital.')+'</p><small>'+fiction()+'</small>',[
+    ['requestHelp',tr('Please get VUP help','Tolong panggil VUP','Pide ayuda a VUP'),()=>next('transfer','assist')],
+    ['careStay',tr('Stay with me and call VUP','Temani aku dan panggil VUP','Quédate conmigo y llama a VUP'),()=>next('transfer','stay')]
+   ],'careRoadside careRequired')
+  }
+  if(!car){
+   const action=parked?tr('Leave a note for the owner','Tinggalkan pesan untuk pemiliknya','Dejar una nota para el dueño'):
+    minor||event.prior?goClinic():resume();
+   return panel(warning,voice+'<p>'+(minor?
+    tr('You scraped your knee. Visit Student Health along the gold trail.','Lututmu lecet. Ikuti titik emas ke klinik mahasiswa.','Te has raspado la rodilla. Sigue la ruta dorada hasta Salud Estudiantil.'):
+    tr('You’re shaken but unhurt.','Kamu kaget, tapi tidak terluka.','Te llevaste un susto, pero estás bien.'))+'</p>',[
+    [minor||event.prior?'careWalk':'careResolve',action,release],
+    ...(minor?[['careEscort',parked?tr('Leave a note and get a VUP ride','Titip pesan dan minta diantar VUP','Dejar una nota e ir con VUP'):rideClinic(),()=>release(true)]]:[])
+   ],'careRoadside careRequired')
+  }
+  if(event.phase==='scene'){
+   const first=minor?
+    tr('I scraped my knee. Are you okay?','Lututku lecet. Kamu sendiri gimana?','Me raspé la rodilla. ¿Estás bien?'):
+    tr('I’m okay. How about you?','Aku baik-baik saja. Kamu gimana?','Estoy bien. ¿Y tú?');
+   const second=minor?
+    tr('I’m hurt. Can a witness help us?','Aku terluka. Bisa minta bantuan saksi?','Me lastimé. ¿Puede ayudarnos un testigo?'):
+    tr('I’m okay. Can we ask a witness what happened?','Aku nggak apa-apa. Bisa kita tanya saksi?','Estoy bien. ¿Le preguntamos a un testigo qué pasó?');
+   return panel(warning,voice,[
+    ['careReply',(fault?tr('I’m sorry. ','Maaf, ya. ','Lo siento. '):'')+first,()=>next('resolve','talk')],
+    ['careWitness',second,()=>next('resolve','witness')]
+   ],'careRoadside careRequired')
+  }
+  const help=event.answer==='witness';
+  const response=help?
+   tr('Good idea. Someone at the corner saw us. Let’s write down what happened together.','Ide bagus. Ada yang melihat dari ujung jalan. Yuk, kita catat kejadiannya bersama.','Buena idea. Alguien en la esquina nos vio. Anotemos juntos lo que pasó.'):
+   tr('I’m okay. Thanks for asking. I was shaken up, too. Let’s exchange details.','Aku baik-baik saja. Makasih sudah tanya. Tadi aku juga panik. Kita tukar kontak, ya.','Estoy bien, gracias. Yo también me asusté. Intercambiemos nuestros datos.');
+  const action=help?tr('Write a report together','Buat laporan bersama','Redactar el informe juntos'):tr('Exchange details','Tukar kontak','Intercambiar datos');
+  const follow=minor||event.prior;
+  const after=follow?
+   tr('Next, follow the gold trail to Zerfoss for your clinic visit.','Setelah itu, ikuti titik emas ke klinik Zerfoss.','Después, sigue la ruta dorada hasta la clínica Zerfoss.'):
+   mode==='walk'?hint():tr('Leave space to brake next time, especially near intersections.','Beri jarak untuk mengerem, terutama di dekat persimpangan.','Deja espacio para frenar, sobre todo cerca de los cruces.');
+  panel(title(scene,tr('Let’s sort this out','Kita selesaikan, ya','Vamos a resolverlo')),speech(driver(),response,'own')+'<p>'+after+'</p>',[
+   ['careResolve',action,release],
+   ...(minor?[['careEscort',action+' + '+rideClinic(),()=>release(true)]]:[])
+  ],'careRoadside careRequired')
+ }
+ function transfer(event){
+  const response=event.answer==='stay'?
+   tr('Of course. I’ll stay with you until help arrives.','Tentu. Aku temani kamu sampai bantuan datang.','Claro. Me quedo contigo hasta que llegue ayuda.'):
+   tr('Help is on the way. I’ve given the team our location.','Bantuan sedang menuju ke sini. Aku sudah beri tahu lokasinya.','La ayuda está en camino. El equipo ya sabe dónde estamos.');
+  panel(title(tr('VUP · Simulation','VUP · Simulasi','VUP · Simulación'),tr('Hospital transfer','Menuju rumah sakit','Traslado al hospital')),
+   speech(event.driver?driver():witness(),response)+transferArt+
+   '<p>'+tr('VUP takes you to the Vanderbilt Emergency Department.','VUP mengantarmu ke Vanderbilt Emergency Department.','VUP te lleva a Vanderbilt Emergency Department.')+'</p><small>'+fiction()+'</small>',[
+    ['hospitalAdmit',tr('Receive emergency care','Terima perawatan darurat','Recibir atención de urgencia'),()=>next('discharge')]
+   ],'careRequired')
+ }
+ function discharge(event){
+  panel(title('Vanderbilt Emergency Department',tr('Ready to go home','Boleh pulang','Alta del hospital')),
+   speech(tr('Care team','Tim medis','Equipo médico'),tr('We’ve treated your injuries. You can return to campus now. We’ve arranged a follow-up at Zerfoss.','Cedera kamu sudah kami tangani. Kamu boleh kembali ke kampus. Kami sudah menjadwalkan kontrol di Zerfoss.','Hemos tratado tus lesiones. Ya puedes volver al campus. Te hemos pedido una cita de seguimiento en Zerfoss.'),'heart')+
+   (event.driver?'<p>'+tr('The driver shared the incident report and sent you a message wishing you well.','Pengemudi sudah membagikan laporan kejadian dan mengirim pesan agar kamu lekas pulih.','El conductor compartió el informe del incidente y te deseó una pronta recuperación.')+'</p>':''),[
+    ['careReturn',tr('Return to campus','Kembali ke kampus','Volver al campus'),release]
+   ],'careRequired')
+ }
+ function present(){
+  if(stage()!=='help')return false;
+  waiting=null;
+  const game=life.state();
+  // Older saves had only clinicStage. Resume their interrupted emergency.
+  game.roadEvent??={phase:'scene',severity:'severe',mode:'walk',driver:false};
+  const event=game.roadEvent;
+  if(event.phase==='transfer')transfer(event);
+  else if(event.phase==='discharge')discharge(event);
+  else roadside(event);
+  return true
  }
  function info(){
-  if(stage()==='help')return help();
-  const follow=stage()==='followup';
-  const intro=follow?tr('Emergency responders helped you. Later, after being cleared to return to campus, you have a follow-up visit. Start at Old Gym and follow the gold trail to the student clinic.','Petugas darurat sudah menolongmu. Setelah diizinkan kembali ke kampus, kamu punya jadwal kontrol. Mulai dari Old Gym dan ikuti titik emas menuju klinik mahasiswa.','Los servicios de emergencia te atendieron. Cuando ya puedes volver al campus, tienes una cita de seguimiento. Desde Old Gym, sigue la ruta dorada hasta la clínica estudiantil.'):
-   tr('Look for Zerfoss on Stevenson Center Lane for routine student care. The Vanderbilt Clinic is a different location. In a real emergency in the U.S., call 911.','Untuk layanan kesehatan rutin mahasiswa, cari Zerfoss di Stevenson Center Lane. The Vanderbilt Clinic berada di lokasi lain. Dalam keadaan darurat nyata di AS, hubungi 911.','Busca Zerfoss en Stevenson Center Lane para atención estudiantil de rutina. The Vanderbilt Clinic es un lugar distinto. En una emergencia real en EE. UU., llama al 911.');
-  show(title(follow?tr('Later · Follow-up','Beberapa waktu kemudian · Kontrol','Más tarde · Seguimiento'):'Student Life',label())+address()+
-   '<p>'+intro+'</p><p>'+hint()+'</p><div class="stack">'+
-   btn(tr('Follow the gold trail','Ikuti titik emas','Seguir la ruta dorada'),'id="careWalk"')+
-   btn(tr('Show Zerfoss on the map','Lihat Zerfoss di peta','Ver Zerfoss en el mapa'),'id="careMap"',false)+'</div>','careScene');
-  $('#careWalk').onclick=()=>{route(clinic);close();notice(clinic.name+' · '+clinic.record.address)};
-  $('#careMap').onclick=()=>map(clinic)
+  if(stage()==='help')return animating()||present();
+  const follow=stage()==='followup',minor=follow&&life.state().roadEvent?.severity==='minor';
+  const intro=minor?tr('Visit the clinic about your scrape. Follow the gold trail on foot.','Periksakan luka lecetmu di klinik. Berjalanlah mengikuti titik emas.','Ve a la clínica para que te revisen la raspadura. Sigue a pie la ruta dorada.'):
+   follow?tr('Back at Old Gym, follow the gold trail to the clinic for your follow-up.','Dari Old Gym, ikuti titik emas ke klinik untuk kontrol.','Desde Old Gym, sigue la ruta dorada hasta la clínica para tu revisión.'):
+   tr('Zerfoss provides routine student care. The Vanderbilt Clinic is a different location. For a real emergency in the U.S., call 911.','Zerfoss menyediakan layanan kesehatan rutin bagi mahasiswa. The Vanderbilt Clinic berada di lokasi lain. Dalam keadaan darurat nyata di AS, hubungi 911.','Zerfoss ofrece atención médica de rutina para estudiantes. The Vanderbilt Clinic está en otro lugar. En una emergencia real en EE. UU., llama al 911.');
+  const tag=minor?tr('Clinic visit','Kunjungan klinik','Visita a la clínica'):follow?tr('Follow-up','Kontrol','Seguimiento'):tr('Student Life','Kehidupan mahasiswa','Vida estudiantil');
+  panel(title(tag,label()),address()+'<p>'+intro+'</p><small>'+hint()+'</small>',[
+   ['careWalk',tr('Follow the gold trail','Ikuti titik emas','Seguir la ruta dorada'),()=>{route(clinic);close();notice(clinic.name+' · '+clinic.record.address)}],
+   ...(follow&&outside()&&!atClinic()?[['careEscort',rideClinic(),()=>escort()]]:[]),
+   ['careMap',tr('Show Zerfoss on the map','Lihat Zerfoss di peta','Ver Zerfoss en el mapa'),()=>map(clinic)]
+  ])
  }
  function checkIn(){
-  show(title(tr('Follow-up · Arrival','Kontrol · Tiba di tujuan','Seguimiento · Llegada'),clinic.name)+
-   '<div class="quote21">'+tr('“Hi, welcome to Zerfoss. Are you here for your follow-up appointment?”','“Hai, selamat datang di Zerfoss. Kamu datang untuk kontrol, ya?”','“Hola, te damos la bienvenida a Zerfoss. ¿Vienes a tu cita de seguimiento?”')+'</div>'+
-   '<p>'+tr('Your regular mission resumes after this simulated visit.','Misi sebelumnya berlanjut setelah simulasi kunjungan ini.','Tu misión anterior se reanuda tras esta visita simulada.')+'</p>'+
-   btn(tr('Yes, check me in','Ya, saya mau kontrol','Sí, registrar mi llegada'),'id="checkIn"'),'careScene');
-  $('#checkIn').onclick=()=>{
-   if(stage()!=='followup'||!atClinic())return;
-   life.state().clinicStage=null;route(null);life.healthVisit(true);
-   show(title(clinic.name,tr('Visit complete','Kontrol selesai','Visita completada'))+
-    '<p>'+tr('“Thanks for coming in. Take care, and see you around!”','“Terima kasih sudah datang. Jaga diri, ya. Sampai jumpa!”','“Gracias por venir. ¡Cuídate y hasta pronto!”')+'</p><p>'+hint()+'</p>'+
-    btn(tr('Resume my day','Lanjutkan aktivitas','Continuar mi día')),'careScene')
+  const game=life.state(),minor=game.roadEvent?.severity==='minor';
+  const welcome=tr('Hi, welcome to Zerfoss. How are you feeling today?','Hai, selamat datang di Zerfoss. Bagaimana kondisi kamu hari ini?','Hola, te damos la bienvenida a Zerfoss. ¿Cómo te encuentras hoy?');
+  const answer=minor?tr('My knee hurts after a fall.','Lututku sakit setelah jatuh.','Me duele la rodilla tras una caída.'):
+   tr('I’m better. I’m here for my follow-up.','Sudah membaik. Aku datang untuk kontrol.','Estoy mejor. Vengo a mi cita de seguimiento.');
+  function finish(anxious){
+   if(!atClinic())return;
+   game.clinicStage=null;
+   delete game.roadEvent;
+   syncInjury();
+   route(null);
+   life.healthVisit(true);
+   const result=minor?
+    tr('The nurse examines your knee and dresses the scrape.','Perawat memeriksa lututmu dan membalut lukamu.','La enfermera te revisa la rodilla y cura la raspadura.'):
+    tr('The clinician checks your recovery and reviews the hospital report with you.','Petugas medis memeriksa kondisimu dan membahas laporan rumah sakit bersamamu.','El equipo revisa tu recuperación y repasa contigo el informe del hospital.');
+   const bye=anxious?
+    tr('Thanks for telling me. If you want to talk more, I can help you connect with Counseling and Psychiatric Services (CAPS).','Makasih sudah cerita. Kalau mau ngobrol lebih lanjut, aku bisa bantu menghubungkanmu ke Counseling and Psychiatric Services (CAPS).','Gracias por contármelo. Si quieres hablar más, puedo ponerte en contacto con Counseling and Psychiatric Services (CAPS).'):
+    tr('Thanks for coming in. Take care, and see you around!','Makasih sudah datang. Jaga diri, ya. Sampai jumpa!','Gracias por venir. ¡Cuídate y hasta pronto!');
+   panel(title(clinic.name,tr('Visit complete','Pemeriksaan selesai','Visita completada')),'<p>'+result+'</p>'+speech(label(),bye,'heart'),[
+    [null,resume()]
+   ])
   }
- }
- function impact(){
-  if(!active()||stage()==='help')return false;
-  const g=life.state();g.roadIncidents=(g.roadIncidents||0)+1;
-  g.clinicStage='help';s.speed=0;life.healthVisit(false);help();return true
+  panel(title(tr('Clinic · Arrival','Klinik · Tiba di tujuan','Clínica · Llegada'),clinic.name),speech(label(),welcome,'heart'),[
+   ['checkIn',answer,()=>finish(false)],
+   ['careConcern',tr('I’m still shaken. Can we talk about it?','Aku masih cemas. Boleh cerita?','Sigo con los nervios de punta. ¿Podemos hablar?'),()=>finish(true)]
+  ],'careRequired')
  }
  function update(){
-  if(!pending())return false;
-  if(stage()==='help'){help();return true}
+  // Reconstruct transient flags when a player continues a saved chapter.
+  if(!pending()){s.injured=false;return false}
+  syncInjury();
+  if(stage()==='help')return animating()||present();
   if(atClinic()){checkIn();return true}
-  route(clinic);return false
+  route(clinic);
+  return false
  }
  function hud(meters){
-  const el=$('#healthMission');el.hidden=!pending();
+  const el=$('#healthMission');
+  el.hidden=stage()!=='followup';
   if(el.hidden)return;
-  const text=tr('Follow-up at Zerfoss','Kontrol ke Zerfoss','Cita en Zerfoss')+' · '+(meters??Math.round(Math.hypot(s.x-clinic.spawn[0],s.z-clinic.spawn[1])))+' m · '+tr('Map','Peta','Mapa');
+  const text=(life.state().roadEvent?.severity==='minor'?
+   tr('Visit Zerfoss','Ke klinik Zerfoss','Visita Zerfoss'):
+   tr('Follow-up at Zerfoss','Kontrol ke Zerfoss','Cita en Zerfoss'))+' · '+(meters??Math.round(Math.hypot(s.x-clinic.spawn[0],s.z-clinic.spawn[1])))+' m · '+tr('Map','Peta','Mapa')+(outside()?' / VUP':'');
   if(el.textContent!==text)el.textContent=text;
-  el.onclick=()=>map(clinic)
+  el.onclick=info
  }
- return {impact,update,info,hud,get pending(){return pending()}}
+ function cancelAnimation(){waiting=null}
+ return {impact,present,update,info,hud,cancelAnimation,get pending(){return pending()},get locked(){return stage()==='help'||stage()==='followup'&&atClinic()}}
 }
+
+// Original in-game transfer illustration. The route is decorative, never GPS.
+const transferArt=`<svg aria-hidden="true" class="careTransfer" viewBox="0 0 320 68">
+ <g fill="currentColor" opacity=".12">
+  <path d="M0 49V35h15V21h11v28h5V11h24v38h12V27h28v22h13V17h12v32h7V23h12V7h27v42h8V35h22V23h16v26h20V17h18v32h30V38h50v11Z"/>
+ </g>
+ <path d="M0 49h320" stroke="currentColor" opacity=".38"/>
+ <path d="M0 58h320" stroke="currentColor" stroke-dasharray="14 10" opacity=".4"/>
+ <path d="M267 49V16h36v33m-45 0V29h9m36 0h9v20" stroke="#abe2d1" stroke-width="2" fill="#27403f"/>
+ <path d="M285 20v12m-6-6h12m-12 22v-9h12v9" stroke="#abe2d1" stroke-width="3" fill="none"/>
+ <g class="careVan">
+  <path d="M4 45V21h33v5h12l9 12v7Z" fill="#f4e6c7"/>
+  <path d="M39 28h9l6 8H39Z" fill="#193746"/>
+  <path d="M4 39h51" stroke="#bb7438" stroke-width="3"/>
+  <path d="M20 25v11m-5.5-5.5h11" stroke="#266670" stroke-width="3"/>
+  <path d="M26 19h9" stroke="#ebac58" stroke-width="3"/>
+  <g stroke="#16242e" stroke-width="3.5" fill="#f4e6c7"><circle cx="14" cy="45" r="4"/><circle cx="48" cy="45" r="4"/></g>
+ </g>
+</svg>`;

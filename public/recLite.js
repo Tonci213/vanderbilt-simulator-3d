@@ -98,6 +98,30 @@ export function recLite(p,objects,flat){
   poly(trim,[[-r,15.35],[0,21.28],[r,15.35],[r,15.01],[0,20.94],[-r,15.01]]);
   star(0,14.27,3.05);
  },true);
+ // Rear gear center and track store, facing the two southern fields.
+ section(-58.48,-116.56,31.21,.23,9.13,({k,r,box,poly})=>{
+  if(k!==2)return;
+  poly('#697d86',[[-15.84,9.12],[15.84,9.12],[11.38,11.22],[-11.38,11.22]]);
+  box(0,4.34,r*2,.27,stone);
+  for(let i=-3;i<=3;i++){
+   const x=i*4.39;
+   for(const y of (i?[.51,5.14]:[5.14])){
+    box(x,y,3.66,3,glass);
+    for(const j of [-.9,0,.9])box(x+j,y,.08,3,steel,100);
+    box(x,y+1.95,3.66,.085,steel,100);
+   }
+  }
+  box(0,3.77,5.03,.28,'#608b8e');
+ });
+ section(96.05,-105.64,12.58,.22,5.16,({k,r,box,poly})=>{
+  if(k!==2)return;
+  poly('#697d86',[[-6.48,5.12],[6.48,5.12],[2.45,6.68],[-2.45,6.68]]);
+  box(0,0,9.64,3.82,iron);
+  for(const x of [-2.39,2.39]){
+   box(x,0,4.56,3.64,steel);box(x,2.67,4,.43,glass);
+   for(let j=0;j<7;j++)box(x,.26+j*.34,4.56,.04,iron,100);
+  }
+ });
  section(-11.3,-116.54,10.86,.64,5.06,({k,box,poly})=>{
   if(k!==2)return;
   poly('#747779',[[-5.81,5.06],[5.81,5.06],[2.23,6.8],[-2.23,6.8]]);

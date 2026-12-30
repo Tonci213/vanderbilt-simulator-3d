@@ -193,7 +193,7 @@ for(const {x,z,yaw} of piers){
  addBlock(p,...localToWorld(p,x,z),.79,.79,p.a+yaw,2.79);
 }
 for(const p of corridorWings(background)){
- if(p.key==='alumni'||p.base)continue;
+ if(p.key==='alumni'||p.base||p.num==='261')continue; // stadium seating uses recFixtures
  const o=obstacle(p.rings,p.h,p.key);
  obstacles.push(o);
  const place=byId[p.key]||features[p.key];

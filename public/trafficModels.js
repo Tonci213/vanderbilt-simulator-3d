@@ -104,7 +104,29 @@ export function vehicleMeshes(scene,T,quality,bays){
  }
  const paintColors=[0xff3822,0xffbf19,0x2cf48a],stages=['red','yellow','green'];
  const near=quality?274:167;
+ // One hinged door is needed only while the driver steps outside.
+ const exit=new T.Group(),hinge=new T.Group();
+ scene.add(exit);exit.visible=false;exit.add(hinge);
+ function doorPanel(parent,paint,w,h,d,y,z){
+  const mesh=new T.Mesh(boxes,new T.MeshLambertMaterial({color:paint}));
+  mesh.scale.set(w,h,d);mesh.position.set(0,y,z);parent.add(mesh);return mesh
+ }
+ const door=doorPanel(hinge,0xffffff,.081,.61,1.06,.65,.53);
+ doorPanel(hinge,0x243846,.049,.51,1.02,1.21,.53);
+ doorPanel(hinge,0xc3cdd1,.086,.055,1.04,.946,.54);
+ doorPanel(hinge,0xb5c2c8,.101,.05,.18,.81,.87);
+ doorPanel(exit,0x111822,.04,1.03,1,.89,.51);
  return function draw(s,cars,main,edge,climate){
+  const c=s.incident?.car;
+  exit.visible=!!c?.openDoor&&c.openDoor.angle>.01;
+  if(exit.visible){
+   const {side,angle}=c.openDoor;
+   exit.position.set(c.x-c.vz*side*.95+c.vx*.9,0,c.z+c.vx*side*.95+c.vz*.9);
+   exit.rotation.y=-c.yaw;
+   hinge.rotation.y=side*angle;
+   door.material.color.setHex(paints[c.color]);
+   exit.scale.y=c.kind===1?1.14:c.kind===2?1.04:1
+  }
   const night=['night','sunset'].includes(climate?.period)||climate?.weather==='rain';
   const radius=Math.max(near,Math.min(459,(s.y||0)*2.8));
   for(const mesh of all)mesh.count=0;

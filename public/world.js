@@ -1,3 +1,4 @@
+import {jointShader,installVerge} from './walkFinish.js';
 import {createTraffic} from './traffic.js';
 import {setTourTrees} from './visitFraming.js';
 import {tourLane,tourLens} from './tourDrive.js';
@@ -30,6 +31,7 @@ import {doorPanels} from './doorPanels.js';
 import {entrance} from './entrance.js';
 import {tourBuilding} from './tourBuildings.js';
 import {decorate,customHall} from './details.js';
+import {recLandscape} from './recGrade.js';
 import {paintCampusGrounds,fieldProps,keepOpen} from './grounds21.js';
 import {localToWorld,toLocal,distanceToBuilding,streets,walks,lots,places,obstacles,collides,distanceFrom} from './geography.js';
 const {sin,cos,PI,abs,max,min,floor,hypot}=Math;
@@ -120,6 +122,7 @@ function flatten(scene,root,glass){
  }
 }
 function terrain(scene,quality,land){
+ const updateVerge=installVerge(T,scene,quality,land);
  const size=quality===0?2048:4096;
  const tex=canvas(size,size,(c,w,h)=>{
   c.scale(w/2000,h/2000);c.translate(1075,970);
@@ -173,13 +176,13 @@ function terrain(scene,quality,land){
  const districtMaps=[edgehill,alumni];
  const area=tiles.map(([x,z,w])=>new T.Vector3(x+1075,1030-z-w,w));
  let mat=new T.MeshLambertMaterial({map:tex});
- mat.addEventListener('dispose',()=>[noise,...districtMaps].forEach(tex=>tex.dispose()));
+ mat.addEventListener('dispose',()=>[noise,...districtMaps,land.walkMask.value].forEach(tex=>tex.dispose()));
  mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,land);
   s.uniforms.detailMap={value:noise};
   s.uniforms.edgehill={value:edgehill};s.uniforms.alumni={value:alumni};
   s.uniforms.tile0={value:area[0]};s.uniforms.tile1={value:area[1]};
-  s.fragmentShader='uniform sampler2D detailMap, edgehill, alumni; uniform vec3 tile0, tile1; uniform vec3 meadow; uniform float frost,wet;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.fragmentShader='uniform sampler2D detailMap, edgehill, alumni, walkMask; uniform vec2 walkCenter; uniform vec3 tile0, tile1; uniform vec3 meadow; uniform float frost,wet;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  vec2 uv=vMapUv*2000.0;
  vec2 q=(uv-tile0.xy)/tile0.z;
  vec2 edge=min(q,1.-q);
@@ -189,6 +192,7 @@ function terrain(scene,quality,land){
  edge=min(q,1.-q);
  float front=smoothstep(.0,.046,min(edge.x,edge.y));
  diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(alumni,q).rgb,front);
+ ${jointShader}
  float gr=texture2D(detailMap,uv/6.0).r;
  if(diffuseColor.g>diffuseColor.r*1.1){
  diffuseColor.rgb=mix(diffuseColor.rgb*meadow,vec3(.69,.78,.86),frost*.92);
@@ -198,15 +202,12 @@ function terrain(scene,quality,land){
    float pools=smoothstep(.91,.998,texture2D(detailMap,uv/58.).r);
    diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.57,.59,.63),vec3(.26,.31,.38),.38*pools);
  }
- float row=floor(uv.y*6.);
- vec2 b=fract(vec2(uv.x*3.+.5*mod(row,2.),uv.y*6.));
- float mortar=smoothstep(.0,.065,min(b.x,b.y));
- float pavedArea=max(hit,front);
- diffuseColor.rgb*=(.5+.58*gr)*mix(1.-.28*(1.-mortar),1.,max(pavedArea,smoothstep(.004,.026,fwidth(uv.x))));
+ diffuseColor.rgb*=.5+.58*gr;
  }`);
  };
- const ground=new T.Mesh(new T.PlaneGeometry(2000,2000),mat);ground.rotation.x=-PI/2;ground.position.set(-75,0,30);ground.receiveShadow=true;scene.add(ground);
- const ext=new T.Mesh(new T.PlaneGeometry(3500,3500),getMat('#708446'));ext.rotation.x=-PI/2;ext.position.y=-.2;scene.add(ext);
+ const ground=new T.Mesh(recLandscape(T),mat);ground.receiveShadow=true;scene.add(ground);
+ const ext=new T.Mesh(new T.PlaneGeometry(3500,3500),getMat('#708446'));ext.rotation.x=-PI/2;ext.position.y=-2.2;scene.add(ext);
+ return updateVerge;
 }
 function elevation(style){
  const tex=canvas(512,512,(c,w,h)=>{
@@ -264,7 +265,7 @@ function neighborhood(scene,glass){
     box(b,'#d5c5ab',s*(w*.5-1),h+2.5,0,1.5,.3,2.2);
   }
  }
- addSurroundings(g,background.filter(item=>item.key!=='alumni').map(cornerHeights),box,post,node);
+ addSurroundings(g,background.filter(item=>item.key!=='alumni'&&item.num!=='261').map(cornerHeights),box,post,node);
  flatten(scene,g,glass);
  const city=new T.Group();
  const colors=['#8f9fab','#758991','#bba693','#8d736b','#b0b3ab','#b69073'];
@@ -448,7 +449,7 @@ export function build(canvasEl,quality,gl,profile=null){
  scene.add(hemi,sun,sun.target);
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
- terrain(scene,quality,land);neighborhood(scene,glass);
+ const updateVerge=terrain(scene,quality,land);neighborhood(scene,glass);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
  for(let p of places.slice(0,10)){
@@ -670,7 +671,7 @@ export function build(canvasEl,quality,gl,profile=null){
   if(s.avatar)changePlayer(s.avatar);
   const chat=s.meeting, lens=chat?meetingLens(chat,innerWidth,innerHeight):null;
   const ride=tourLens(s,innerWidth,innerHeight);
-  const shift=lens?.5-lens.centerX/innerWidth:ride?.x??(s.compare&&innerWidth>innerHeight?.176:0);
+  const shift=s.incident?.shift??(lens?.5-lens.centerX/innerWidth:ride?.x??(s.compare&&innerWidth>innerHeight?.176:0));
   const vertical=lens?.5-lens.centerY/innerHeight:ride?.y??0,offsetKey=shift+'|'+vertical;
   if(offsetKey!==offset){
    offset=offsetKey;
@@ -716,6 +717,7 @@ export function build(canvasEl,quality,gl,profile=null){
     camera.position.set(chat.x,floor+chat.head,chat.z);
     camera.rotation.set(chat.pitch,-chat.yaw,0,'YXZ');
   }
+  updateVerge(camera.position,!s.room);
   sky.position.copy(camera.position);
   fillLight.position.copy(camera.position);fillLight.position.y+=1.2;
   fillLight.intensity=chat?(s.climate?.period==='night'?9:6):s.onBus&&!s.onBus.exterior?2.5:s.first?0:3;
@@ -737,7 +739,7 @@ export function build(canvasEl,quality,gl,profile=null){
     if(p.group.parent!==stage)stage.add(p.group,p.shadow);
     p.group.position.set(x,floor+(chat?0:y),z);p.group.rotation.y=-face;
     p.group.userData.feet=m==='walk'&&!s.room?feet(s,floor,face):null;
-    p.update(chat?talkingTime:t,chat?0:s.speed,chat?0:s.steer,clothes,{boarding:!!s.boardCamera,talking:speaking&&chat.me,waving:!chat&&s.waveUntil>t,conversation:!!chat,viseme:speaking&&chat.me?amplitude:undefined,gaze:chat?chat.facing-chat.bearing:0,rentalColor:s.rentalColor,familySize:s.familySize,familyRoles:s.familyRoles,reverse:s.reverse},e||s.busTap);
+    p.update(chat?talkingTime:t,chat?0:s.speed,chat?0:s.steer,clothes,{boarding:!!s.boardCamera,fall:s.incident?.fall,talking:speaking&&chat.me,waving:!chat&&s.waveUntil>t,conversation:!!chat,viseme:speaking&&chat.me?amplitude:undefined,gaze:chat?chat.facing-chat.bearing:0,rentalColor:s.rentalColor,familySize:s.familySize,familyRoles:s.familyRoles,reverse:s.reverse},e||s.busTap);
     shadowAt(p.shadow,x,z,e?.exit?y:floor,face,.065);
    }
   }

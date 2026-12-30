@@ -47,13 +47,14 @@ export function crossingWindow(zone,t){
  const walk=phaseAt(t,side)==='red'&&since>=.6&&since<redLength-zone.length/3.9-1;
  return {walk,wait:walk?0:ceil((since<.6?0:38)+.6-since)}
 }
-export function createCrosswalk({s,tr,notice,now,active=()=>true}){
+export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}}){
+ let blockedAt=-Infinity,cited=false;
  let zone=null,requested=false,crossing=false,checks=0,scanAt=null,requestedAt=0;
  let readyAt=null,warningUntil=-1,lastAdvice=-10,panel,button,heading,note,help,light;
  const canWalk=()=>active()&&s.mode==='walk'&&!s.entry&&!s.room&&!s.liftRide&&!s.drone&&!s.onBus&&!s.meeting&&floorOf(s)<.1;
  function reset(){
   reserveCrosswalk(null);zone=null;requested=crossing=false;checks=0;
-  scanAt=readyAt=null;warningUntil=-1;
+  scanAt=readyAt=null;warningUntil=-1;blockedAt=-Infinity;cited=false;
   if(panel)panel.hidden=true
  }
  function create(){
@@ -121,6 +122,12 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true}){
   if(ready&&checks===3&&readyAt!==null&&t-readyAt<=5){
    crossing=true;reserveCrosswalk(zone);return true
   }
+  // Holding a key against the curb counts as a single attempt.
+  // Warn first. A fresh attempt against the same red signal is logged.
+  if(t-blockedAt>.55&&Number.isFinite(blockedAt)&&!cited&&zone.signal&&!info().signal.walk){
+   cited=true;unsafe()
+  }
+  blockedAt=t;
   if(t>warningUntil+.5)warningUntil=t+.8;
   return false
  }
@@ -162,6 +169,7 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true}){
    body=tr('Walk forward along the stripes. Keep looking as you go.','Berjalan maju mengikuti zebra cross. Tetap perhatikan kedua arah.','Avanza por las líneas y sigue mirando en ambos sentidos.');
    badge='↑'
   }
+  if(cited&&t<warningUntil&&!signal.walk)title=tr('Violation · wait for WALK','Pelanggaran · tunggu WALK','Infracción · espera WALK');
   const put=(el,v)=>{if(el.textContent!==v)el.textContent=v};
   panel.hidden=false;
   panel.dataset.phase=crossing||ready?'walk':'wait';

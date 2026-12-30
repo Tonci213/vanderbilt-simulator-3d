@@ -1,24 +1,27 @@
-import {walks,streets,admissionsDrive,admissionsCircle,distanceFrom,canAdvance,paved} from './geography.js';
+import {canAdvance,paved} from './geography.js';
 import {floorOf} from './bridge.js';
 import {stairHeight} from './terrain.js';
-const driveway=[admissionsDrive,admissionsCircle];
+
 // Bicycle and scooter wheels must stay on a path or the paved apron.
 // A pedestrian can still get to outdoor quests on the lawn.
 export function ridingSurface(s,x,z){
- if(stairHeight(x,z)>.075)return false;
+ if(Math.abs(stairHeight(x,z))>.075)return false;
  if(floorOf({...s,x,z})>.02)return true;
- return distanceFrom(x,z,walks)<1.15||distanceFrom(x,z,streets)<3.6||distanceFrom(x,z,driveway)<3.35||paved(x,z,'ride')
+ return paved(x,z,'ride')
 }
 export function encounter(s,x,z,people){
  const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz);
- if(d<.00001||s.room)return null;
+ if(d<.00001||s.y>1.5)return null;
  const wheel=s.mode==='bike'?.64:s.mode==='scooter'?.38:0;
  const a=x+dx*wheel/d,b=z+dz*wheel/d;
  for(const p of people){
   if(!p||Math.abs(x-p.x)>1.6||Math.abs(z-p.z)>1.6||p.family||p.partner||p===s.partner||p.peer||p.online)continue;
   const r=Math.hypot(x-p.x,z-p.z);
-  if(Math.hypot(s.x-p.x,s.z-p.z)<=r||Math.min(Math.hypot(a-p.x,b-p.z),r)>(wheel?.61:.54))continue;
-  if(Math.abs(floorOf(s)-floorOf(p))>.67)continue;
+  // The outdoor crowd gives way at 0.77 m. Catch direct approaches
+  // before its sidestep, even at a high refresh rate.
+  const distance=wheel ? .61 : s.room ? .765 : .78;
+  if(Math.hypot(s.x-p.x,s.z-p.z)<=r||Math.min(Math.hypot(a-p.x,b-p.z),r)>distance)continue;
+  if(!s.room&&Math.abs(floorOf(s)-floorOf(p))>.67)continue;
   if(!wheel||canAdvance({...s},p.x,p.z,.09))return p
  }
  return null
@@ -27,12 +30,13 @@ export function encounter(s,x,z,people){
 // particular, do not let a slide around a wall cut across a lawn or stair.
 // Inputs are already divided into short steps by the movement loop.
 const brakes=new WeakMap();
-export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision){
+export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision,roadTest=()=>false){
  if(s.rentalLocked)return false;
  let state=brakes.get(s);
  if(!state){state={edgeAt:0,person:null};brakes.set(s,state)}
  if(state.person&&Math.hypot(s.x-state.person.x,s.z-state.person.z)>1.85)state.person=null;
  const x=s.x+dx,z=s.z+dz;
+ if(roadTest(x,z))return false;
  if(!ridingSurface(s,x,z)){
   const now=performance.now();
   if(now>=state.edgeAt){state.edgeAt=now+5100;onEdge()}
@@ -55,6 +59,7 @@ export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision){
  // A diagonal approach to an obstacle can slide along one safe axis.
  for(const [u,v] of Math.abs(dx)>Math.abs(dz)?[[x,s.z],[s.x,z]]:[[s.x,z],[x,s.z]]){
   if(!ridingSurface(s,u,v))continue;
+  if(roadTest(u,v))return false;
   const slide=tryMove(u,v);
   if(slide!==null)return slide
  }
@@ -100,8 +105,8 @@ function checkIn({tr,show,btn,person,audible},heading,context,choices,bind){
 }
 export function walkReaction(options){
  const {s,person:p,tr,btn,title,close,now=performance.now()/1000}=options;
- if(!p||s.mode!=='walk'||s.room||s.onBus||s.meeting||p.host||p.departing||p.family||
-  p.partner||p===s.partner||p.peer||p.online||p.friend&&s.speed<1.4||byId('modal')?.open)return false;
+ if(!p||s.mode!=='walk'||s.onBus||s.meeting||p.family||
+  p.partner||p===s.partner||p.peer||p.online||byId('modal')?.open)return false;
  let state=contacts.get(s);
  if(!state||now<state.last){
   state={last:now,until:now,seen:new WeakMap()};
@@ -113,10 +118,13 @@ export function walkReaction(options){
  state.seen.set(p,now+8);
  if(blocked)return false;
  state.until=now+1.5;
+ const violation=options.onBump?.();
  s.speed=0;
- checkIn(options,title(tr('Student Life','Kehidupan mahasiswa','Vida estudiantil'),
-  tr('A bump on the path','Berpapasan di jalur kampus','Un tropiezo en el camino')),
-  '<p>'+tr('You bumped into each other. Stop for a moment to check on them.','Kalian tidak sengaja bersenggolan. Berhenti sebentar dan tanyakan keadaannya.','Han chocado al pasar. Detente un momento y pregunta cómo está.')+'</p>',
+ checkIn(options,title(violation?tr('Game violation','Pelanggaran dalam game','Infracción del juego'):tr('Student Life','Kehidupan mahasiswa','Vida estudiantil'),
+  tr('Give them space','Beri dia ruang','Deja espacio')),
+  '<p>'+(violation?
+   tr('You ran into someone. Stop, give them room and ask if they’re okay.','Kamu menabrak seseorang. Berhenti, beri ruang, dan tanyakan keadaannya.','Has chocado con alguien. Detente, deja espacio y pregunta cómo está.'):
+   tr('You bumped into each other. Stop for a moment to check on them.','Kalian tidak sengaja bersenggolan. Berhenti sebentar dan tanyakan keadaannya.','Han chocado al pasar. Detente un momento y pregunta cómo está.'))+'</p>',
   first=>first?'':btn(tr('Go ahead. See you around!','Silakan duluan. Sampai nanti!','Pasa tú. ¡Nos vemos!'),close?'id="yieldAfterContact"':'id="yieldAfterContact" data-close'),
   first=>{if(!first&&close)byId('yieldAfterContact')?.addEventListener('click',close,{once:true})});
  return true
@@ -127,7 +135,7 @@ export function reaction(options){
  const count=Math.max(0,parseInt(get('simCollisions',0))||0)+1;
  const bike=s.mode==='bike';
  save('simCollisions',count);s.speed=0;
- const heading=title(tr('Simulation · Violation','Simulasi · Pelanggaran','Simulación · Infracción')+' '+count,tr('Give pedestrians priority','Dahulukan pejalan kaki','Da prioridad a los peatones'));
+ const heading=title(tr('Simulation · Violation','Simulasi · Pelanggaran','Simulación · Infracción')+' '+(options.violationCount??count),tr('Give pedestrians priority','Dahulukan pejalan kaki','Da prioridad a los peatones'));
  const context='<p>'+tr('Your '+(bike?'bike':'scooter')+' hit a pedestrian. You’ve stopped. Check on them and wait for the path to clear.',(bike?'Sepeda':'Skuter')+'mu menabrak pejalan kaki. Kamu berhenti. Pastikan orang itu baik-baik saja dan tunggu sampai jalur aman.',(bike?'Tu bicicleta':'Tu patinete')+' chocó con un peatón. Te has detenido. Comprueba que esté bien y espera a que el camino esté libre.')+'</p>'+
  '<p>'+tr('Slow down, signal before passing and leave room. Walk in crowds.','Pelankan laju, beri tanda sebelum mendahului, dan jaga jarak. Turun dan berjalan kaki saat ramai.','Reduce la velocidad, avisa antes de adelantar y mantén la distancia. Camina si hay mucha gente.')+'</p>'+
  link(rules,tr('Vanderbilt guidelines','Panduan Vanderbilt','Normas de Vanderbilt'));

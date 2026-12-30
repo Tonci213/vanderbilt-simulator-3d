@@ -11,38 +11,84 @@ const {hypot,round,min,max}=Math;
 const plan='https://www.library.vanderbilt.edu/peabody/floorplans/';
 const tagged={admissions:2,benson:8,science:16,studio:22,bookstore:21,westrow:24};
 const visitLink=(url,title)=>url?'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+title+'</a>':'';
+function planSize(room){
+ const {half=8.64,front=11.72,back=-11.72}=room.bounds||{};
+ const scale=room.bounds?246/Math.max(half*2,front-back):10.7;
+ return {scale,half,front,back,center:160-(front+back)*scale/2}
+}
 function layout(room){
  const plate=document.createElement('canvas');plate.width=plate.height=320;
  const g=plate.getContext('2d');
  g.fillStyle='#142832';g.fillRect(0,0,320,320);
- g.translate(160,160);g.scale(10.7,10.7);
- g.fillStyle='#28414a';g.fillRect(-8.64,-11.72,17.28,23.44);
+ const {scale,half,front,back,center}=planSize(room);
+ g.translate(160,center);g.scale(scale,scale);
+ g.fillStyle='#28414a';g.fillRect(-half,back,half*2,front-back);
  g.fillStyle='#807a66';
- for(let x=-8.5;x<8.6;x+=.25)for(let z=-11.5;z<11.6;z+=.25)
- if(!room.clear(x,z,.03))g.fillRect(x,z,.31,.31);
- g.lineWidth=.24;g.strokeStyle='#bdb498';g.strokeRect(-8.64,-11.72,17.28,23.44);
+ const sample=room.bounds ? .38 : .25;
+ for(let x=-half;x<half;x+=sample)for(let z=back;z<front;z+=sample)
+ if(!room.clear(x,z,.03))g.fillRect(x,z,sample+.06,sample+.06);
+ if(room.level==='rec-court'||room.level==='rec-track'){
+  if(room.level==='rec-track'){
+   // The runner is on the raised red loop, above the three courts.
+   g.fillStyle='#994632';g.fillRect(-32,back,64,front-back);
+   g.fillStyle='#293949';g.fillRect(-26,-26.5,52,32);
+   g.lineWidth=.22;g.strokeStyle='#ffdfab';
+   for(const shift of [1.1,3.2,5.3])g.strokeRect(-26-shift,-26.5-shift,52+shift*2,32+shift*2)
+  }
+  g.strokeStyle='#c2ebde';g.lineWidth=.26;
+  for(let i=-1;i<=1;i++){
+   const w=i===1?9:14.7,d=i===1?18:28;
+   g.strokeRect(i*16.6-w/2,-10.5-d/2,w,d);g.strokeRect(i*16.6-w/2,-10.5,w,.1);
+   g.fillStyle='#fce4a8';g.font='bold 4.8px Arial';g.textAlign='center';g.fillText(String(i+2),i*16.6,-12)
+  }
+ }else if(room.level==='rec-swim'){
+  g.fillStyle='#339bd0';g.fillRect(-18,-21.23,36,22.86);
+  g.strokeStyle='#b7d5ec';g.lineWidth=.09;
+  for(let i=0;i<16;i++)g.strokeRect(-18+i*2.25,-21.23,2.25,22.86)
+ }
+ g.lineWidth=.24;g.strokeStyle='#bdb498';g.strokeRect(-half,back,half*2,front-back);
  g.fillStyle='#84e6c8';
  if(!room.level)g.fillRect(-1.63,11.35,3.26,.74);
- if(room.lift){g.fillStyle='#ffe297';g.fillRect(room.lift[0]-.91,room.lift[1],1.82,1.05)}
+ if(room.lift){
+  const w=Math.max(1.82,16/scale),d=Math.max(1.05,11/scale);
+  g.fillStyle='#ffe297';g.fillRect(room.lift[0]-w/2,room.lift[1]-.12,w,d)
+ }
  return plate
 }
 function sketch(c,s,friend){
  const ctx=c.getContext('2d'),r=s.room;
  ctx.drawImage(r.map,0,0);
- ctx.save();ctx.translate(160,160);ctx.scale(10.7,10.7);
+ const {center,scale}=planSize(r);
+ ctx.save();ctx.translate(160,center);ctx.scale(scale,scale);
  if(friend){
   ctx.fillStyle='#ffce64';ctx.beginPath();ctx.arc(friend.x,friend.z,.87,0,Math.PI*2);ctx.fill();
  }
- ctx.translate(s.x,s.z);ctx.rotate(s.yaw);ctx.fillStyle='#fff';ctx.beginPath();
+ ctx.translate(s.x,s.z);ctx.scale(10.7/scale,10.7/scale);ctx.rotate(s.yaw);ctx.fillStyle='#fff';ctx.beginPath();
  ctx.moveTo(0,-1.29);ctx.lineTo(.86,.88);ctx.lineTo(0,.56);ctx.lineTo(-.86,.88);ctx.closePath();ctx.fill();ctx.restore()
 }
 export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save,free,notice,levels}){
  const action=$('doorAction'),info=$('roomInfo'),entry=$('doorPin'),guide=$('indoorCue');
  const nameOf=id=>roomLabels[id]?.[lang()]||'';
- const outside=()=>s.room?.level?tr('Lift to exit','Lift ke pintu keluar','Ascensor a la salida')+' · '+(levels?.lobby?.(s.room.id)??'L'):tr('Exit','Keluar','Salir');
+ const outside=()=>s.room?.id==='rec'&&s.room.level?tr('Lift','Lift','Ascensor'):s.room?.level?tr('Lift to exit','Lift ke pintu keluar','Ascensor a la salida')+' · '+(levels?.lobby?.(s.room.id)??'L'):tr('Exit','Keluar','Salir');
  const label=r=>levels?.name?.(r)||nameOf(r.id);
+ function recDirectory(){
+  const info={
+   'rec-court':tr('Courts 1 and 2 have basketball hoops. Court 3 has a volleyball net.','Lapangan 1 dan 2 untuk basket. Lapangan 3 dilengkapi net voli.','Las canchas 1 y 2 tienen aros de baloncesto. La cancha 3 tiene red de voleibol.'),
+   'rec-swim':tr('Walk around the deck. Use Play sports for the 25 m swimming challenge.','Jelajahi tepi kolam. Pilih Olahraga untuk tantangan renang 25 m.','Recorre el borde de la piscina. Pulsa Deportes para nadar en el reto de 25 m.'),
+   'rec-track':tr('Follow the red loop above the courts. The return lift is by the south railing.','Ikuti lintasan merah di atas lapangan. Lift berada di dekat pagar sisi selatan.','Sigue el circuito rojo sobre las canchas. El ascensor está junto a la barandilla sur.'),
+   'rec-lockers':tr('Enter from the hall. The men’s locker room is on your left and the women’s is on your right.','Dari lorong masuk, ruang ganti pria ada di kiri dan ruang ganti wanita di kanan.','Desde el pasillo de entrada, el vestuario de hombres está a la izquierda y el de mujeres a la derecha.'),
+   'rec-staff':tr('The office is on the left. The equipment shelves are on the right.','Kantor ada di kiri dan gudang peralatan di kanan.','La oficina está a la izquierda y el almacén de material a la derecha.')
+  };
+  return '<section class="recDirectory"><canvas id="planRoom" width="320" height="320"></canvas><div><b>'+
+   tr('Floor ','Lantai ','Piso ')+levels.roomFloor(s.room)+'</b><p>'+
+   (info[s.room.level]||tr('Find training spaces on both floors. Play sports opens three individual challenges.','Jelajahi kedua lantai. Pilih Olahraga untuk tiga tantangan individual.','Explora las dos plantas. Deportes abre tres retos individuales.'))+
+   '</p><small>'+tr('White arrow · You &nbsp; / &nbsp; Gold · Lift','Panah putih · Kamu &nbsp; / &nbsp; Emas · Lift','Flecha blanca · Tú &nbsp; / &nbsp; Dorado · Ascensor')+
+   (s.room.level?'':tr(' &nbsp; / &nbsp; Mint · Exit',' &nbsp; / &nbsp; Hijau · Keluar',' &nbsp; / &nbsp; Verde · Salida'))+
+   '</small><button id="recDirectory" class="primary wide">'+icon('lift')+tr('Explore rooms','Pilih ruangan','Elegir sala')+'</button></div></section>'
+ }
  function panel(id,fromIndex=false,browseOnly=false){
   const p=building(id),g=insideGuide[id],tour=stops[(tagged[id]||same[id]||1)-1],inRoom=s.room?.id===id;
+  const directory=id==='rec'&&inRoom;
   const header='<div class="eyebrow">'+(inRoom?label(s.room):nameOf(id))+'</div><h3>'+roomName(p)+'</h3>';
   const explain=tr('Interior layouts and scale are approximate.','Ukuran dan tata ruang gedung dalam gim merupakan perkiraan.','La escala y la distribución de los interiores son aproximadas.');
   const official=visitLink(g.url,tr('Campus guide','Panduan resmi','Guía oficial'))+
@@ -52,8 +98,8 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
    visitLink(tour.link,'YouVisit · '+(tagged[id]||same[id]?tour.name:tr('Campus','Kampus','Campus')));
   const listen=narrator?'<div class="roomAudio"><button id="roomSound" aria-pressed="false">'+icon('sound')+'<span>'+tr('Student guide · EN','Pemandu · EN','Guía · EN')+'</span></button><span id="roomNote" role="status"></span></div>':'';
   const body=listen+chapterHtml(id,lang())+'<details class="storySources"><summary>'+tr('Room details','Info ruangan','Detalles de las salas')+'</summary><p>'+g.facts[lang()]+'</p></details>';
-  show((fromIndex&&!browseOnly?'<img class="roomPreview" src="rooms/'+id+'.webp" alt="">':'')+header+'<div class="roomFacts">' +(inRoom?'<canvas id="planRoom" width="320" height="320"></canvas>':'')+'<div>'+body+'</div></div>'+
-  (inRoom?'<div class="legend">'+tr('White arrow · You &nbsp; / &nbsp; Mint · Exit','Panah putih · Kamu &nbsp; / &nbsp; Hijau · Keluar','Flecha blanca · Tú &nbsp; / &nbsp; Verde · Salida')+
+  show((fromIndex&&!browseOnly?'<img class="roomPreview" src="rooms/'+id+'.webp" alt="">':'')+header+(directory?recDirectory():'')+'<div class="roomFacts">' +(inRoom&&!directory?'<canvas id="planRoom" width="320" height="320"></canvas>':'')+'<div>'+body+'</div></div>'+
+  (inRoom&&!directory?'<div class="legend">'+tr('White arrow · You &nbsp; / &nbsp; Mint · Exit','Panah putih · Kamu &nbsp; / &nbsp; Hijau · Keluar','Flecha blanca · Tú &nbsp; / &nbsp; Verde · Salida')+
    (life.targetRoom()===id?' &nbsp; / &nbsp; '+tr('Gold','Emas','Dorado')+' · '+life.partner().name:'')+'</div>':'')+
   compareCard(id,lang())+(levels?.facts?.(id)||'')+'<div class="roomSources">'+official+'</div><p class="roomFine">'+explain+'</p>'+
   (browseOnly?'<button id="returnIndex" class="neutral wide">'+tr('All buildings','Semua gedung','Todos los edificios')+'</button>':fromIndex?'<div class="roomButtons"><button id="returnIndex" class="neutral">'+tr('Back','Kembali','Volver')+'</button><button id="approach" class="primary">'+icon('walk')+tr('Start outside','Mulai dari luar','Empezar afuera')+'</button></div>':
@@ -68,7 +114,8 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
    };
    button.onclick=()=>read(false);if(!life.active)read(true)
   }
-  if(inRoom)sketch($('planRoom'),s,life.targetRoom()===id?life.partner():null);
+  if(inRoom)sketch($('planRoom'),s,!s.room.level&&life.targetRoom()===id?life.partner():null);
+  if(directory)$('recDirectory').onclick=()=>levels.open();
   if(fromIndex){
    $('returnIndex').onclick=()=>index(browseOnly);
    if(!browseOnly)$('approach').onclick=()=>{close();free(p)}
@@ -114,9 +161,9 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   const room=prepared||makeRoom(q,saved);
   const resume=saved&&Number.isFinite(saved.x+saved.z+saved.yaw)&&room.clear(saved.x,saved.z,.42);
   const [x,z,yaw]=resume?[saved.x,saved.z,saved.yaw]:[...room.spawn,0];
-  Object.assign(s,{room,x,z,y:0,yaw,face:yaw,pitch:-.115,zoom:1,first:false,speed:0,steer:0,mode:'walk',belowBridge:false,partner:null,viewPreset:null});
+  Object.assign(s,{room,x,z,y:0,yaw,face:yaw,pitch:room.level==='rec-track'?-.36:-.115,zoom:room.bounds ? .82 : 1,first:false,speed:0,steer:0,mode:'walk',belowBridge:false,partner:null,viewPreset:null});
   toggle(room);
-  const msg=life.targetRoom()===q.id?life.partner().name+tr(' is here to meet you',' datang menyambutmu',' viene a saludarte')+' · '+label(room):label(room);
+  const msg=!room.level&&life.targetRoom()===q.id?life.partner().name+tr(' is here to meet you',' datang menyambutmu',' viene a saludarte')+' · '+label(room):label(room);
   notice(msg);levels?.afterEnter?.(room)
  }
  function leave(silent=false,goal){
@@ -155,7 +202,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
  function approach(forward,touring){
   const exiting=!!s.room;
   if(exiting&&(!leaving(s,forward,touring)||levels?.exit?.(s.room)))return;
-  const q=exiting?portal(building(s.room.id)):approaching(s,forward,touring);
+  const q=exiting?portal(building(s.room.id),s.room.outside):approaching(s,forward,touring);
   if(!q)return;
   const room=s.room||makeRoom(q),npcs=[...room.readers];
   room.setEntranceOpen(true);
@@ -245,5 +292,5 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   $('partnerBadge').hidden=true;
  }
  info.onclick=()=>{const id=s.room?.id||nearbyRoom;if(id)panel(id)};
- return {layout,makeRoom,approach,tick,abort,restore(saved){const p=building(saved?.id);if(!p)return;const q=portal(p);if(hypot(s.x-q.x,s.z-q.z)<4)enter(q,saved)},details:(id=s.room?.id)=>{if(id)panel(id)},index,hud,activate,leave}
+ return {layout,makeRoom,approach,tick,abort,restore(saved){const p=building(saved?.id);if(!p)return;const q=portal(p,[s.x,s.z]);if(hypot(s.x-q.x,s.z-q.z)<4)enter(q,saved)},details:(id=s.room?.id)=>{if(id)panel(id)},index,hud,activate,leave}
 }

@@ -3,11 +3,13 @@
 const {hypot,atan2,sin,cos,abs,min,max,PI}=Math;
 const dist=(a,b)=>hypot(b.x-a.x,b.z-a.z);
 const dir=(a,b)=>atan2(b.x-a.x,a.z-b.z);
-const free=(room,point,people)=>
- room.clear(point.x,point.z,.42)&&!people.some(p=>dist(point,p)<.78);
+const free=(room,point,people,buffer=0)=>
+ room.clear(point.x,point.z,.42+buffer)&&!people.some(p=>dist(point,p)<.78+buffer);
 function visible(room,a,b,people){
+ // Sample a slightly wider corridor than the avatar. This prevents a
+ // shortcut accepted between samples from clipping a track railing.
  const n=Math.ceil(dist(a,b)/.09);
- for(let i=1;i<=n;i++)if(!free(room,{x:a.x+(b.x-a.x)*i/n,z:a.z+(b.z-a.z)*i/n},people))return false;
+ for(let i=1;i<=n;i++)if(!free(room,{x:a.x+(b.x-a.x)*i/n,z:a.z+(b.z-a.z)*i/n},people,room.bounds ? .055 : 0))return false;
  return true
 }
 export function roomRoute(s,people=[]){
@@ -16,8 +18,9 @@ export function roomRoute(s,people=[]){
  // Cut over to the authored door motion before reaching the actual wall.
  const goal={x,z:room.level?z-.23:z-.88};
  if(visible(room,s,goal,people))return [goal];
- const todo=[{x:s.x,z:s.z}],seen=new Set(),size=.28;
- for(let i=0;i<todo.length&&i<7000;i++){
+ // Expanded sports halls need coarser spacing to cover the entire floor.
+ const todo=[{x:s.x,z:s.z}],seen=new Set(),size=room.bounds ? .55 : .28;
+ for(let i=0;i<todo.length&&i<(room.bounds?12000:7000);i++){
   const a=todo[i];
   if(dist(a,goal)<1.6&&visible(room,a,goal,people)){
    const chain=[goal];let t=a;
@@ -63,7 +66,10 @@ export function roomWalker({s,actors,approach,open,clear,notice,tr}){
   s.speed=0;s.steer=0;s.y=max(0,s.y-3*dt);
   if(abs(change)>.18||s.y>0)return true;
   if(d<.04){
-   if(route.length>1){route.shift();return true}
+   if(route.length>1){
+    if(room.bounds&&free(room,point,actors())){s.x=point.x;s.z=point.z}
+    route.shift();return true
+   }
    const lift=room.level;cancel();
    if(lift)open();else approach();
    return true

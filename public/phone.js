@@ -1,3 +1,4 @@
+import {cash} from './savedWallet.js';
 import {clubs as clubNames} from './clubs.js';
 import {icon} from './icons.js';
 import {time,label,seasons,localClimate} from './climate.js';
@@ -40,7 +41,7 @@ export function createPhone({s,state,tr,lang,show,close,fx,clock,refresh,agenda,
  function applyEffect(delta,m,minutes=10,reason=''){
   const g=choose();
   if(g.values[3]+(delta[3]||0)<0||g.values[0]+delta[0]<0)return false;
-  g.values=g.values.map((v,i)=>Math.max(0,Math.min(i===3?999:100,i===3?Math.round((v+(delta[i]||0))*100)/100:v+(delta[i]||0))));
+  g.values=g.values.map((v,i)=>i===3?cash(v+(delta[i]||0)):Math.max(0,Math.min(100,v+(delta[i]||0))));
   g.comfort=Math.min(100,Math.max(0,g.comfort+m));g.elapsed+=minutes*5;
   if(delta[3])record(g,delta[3],reason);
   refresh();fx('bell');return true;
@@ -112,9 +113,9 @@ export function createPhone({s,state,tr,lang,show,close,fx,clock,refresh,agenda,
  }
  function wallet(){
   const g=choose();
-  shell(6,'<div class="payment"><b>$'+g.values[3]+'</b><span>'+tr('Available in game','Saldo dalam gim','Saldo del juego')+'</span></div>'+
+  shell(6,'<div class="payment"><b>$'+g.values[3].toFixed(2)+'</b><span>'+tr('Available in game','Saldo dalam gim','Saldo del juego')+'</span></div>'+
     g.ledger.slice(0,14).map(r=>'<div class="bill"><span>'+label(seasons[r.season],lang())+' · '+(Array.isArray(r.title)?say(r.title):r.title)+'</span><b>'+(r.amount>0?'+':'−')+'$'+Math.abs(r.amount)+'</b></div>').join('')+
-    '<div class="bill"><span>'+tr('Starting balance','Saldo awal','Saldo inicial')+'</span><b>$25</b></div><button id="workWallet" class="primary wide">'+tr('Find a shift','Cari giliran kerja','Buscar turno')+'</button>');
+    '<div class="bill"><span>'+tr('Keep this balance on this browser, even in a new year.','Saldo tersimpan di browser ini, termasuk saat mulai tahun baru.','Tu saldo se guarda en este navegador incluso al comenzar otro año.')+'</span></div><button id="workWallet" class="primary wide">'+tr('Find a shift','Cari giliran kerja','Buscar turno')+'</button>');
   if(s.walletOpen){
    $('workWallet').insertAdjacentHTML('beforebegin','<button id="supplyWallet" class="neutral wide">'+icon('wallet')+tr('Shop, borrow or travel','Belanja, pinjam, dan berkendara','Comprar, pedir o viajar')+'</button>');
    $('supplyWallet').onclick=s.walletOpen

@@ -5,7 +5,7 @@
  border:1px solid #e9d59852;border-radius:22px 22px 22px 5px;
  box-shadow:0 12px 30px #09162335;pointer-events:none;animation:speakIn .23s ease-out
 }
-#walkGreeting[hidden],#walkGreeting nav[hidden],#game.entering #walkGreeting,#game.indoors #walkGreeting,body:has(#modal[open]) #walkGreeting{display:none!important}
+#walkGreeting[hidden],#walkGreeting nav[hidden],#game.entering #walkGreeting,body:has(#modal[open]) #walkGreeting{display:none!important}
 #walkGreeting svg{width:42px;height:42px;flex:none}
 #walkGreeting strong{font-size:.9rem;color:#f6d897}
 #walkGreeting span{display:block;font-size:.98rem;line-height:1.35;margin-top:3px}
@@ -41,3 +41,7 @@
  .storyGrid.dayStories .storyCard small{font-size:.72rem}
 }
 #game:has(#aboard:not([hidden])) #walkGreeting{display:none!important}
+
+/* Keep the player's greeting visible on a short landscape screen. */
+.meetPanel .subtitles[data-check-in] .speechLine small{display:block}
+.meetPanel .subtitles[data-check-in] .subToolbar button[hidden]{display:none}

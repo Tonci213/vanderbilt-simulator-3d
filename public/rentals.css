@@ -45,3 +45,18 @@
  .veloPrice{font-size:.93rem}
  #modes button[data-mode=bike] span{font-size:.73rem}
 }
+/* Keep the fare, balance and confirmation together on short touch screens. */
+@media (orientation:landscape) and (min-width:580px) and (max-height:500px){
+ #modal.velo:has(#veloTap){width:min(760px,95vw);max-height:95dvh}
+ #modal.velo:has(#veloTap) .panel{padding:16px 20px}
+ #modal.velo:has(#veloTap) .close{top:8px;right:9px;width:36px;height:36px}
+ #modal.velo #inside:has(#veloTap){display:grid;grid-template-columns:1.12fr 1fr;gap:7px 20px;align-items:center}
+ #modal.velo #inside:has(#veloTap)>*{grid-column:1;min-width:0;margin:0}
+ #modal.velo #inside:has(#veloTap)>h3{font-size:1.46rem;line-height:1.1}
+ #modal.velo #inside:has(#veloTap)>.veloCard{grid-column:2;grid-row:2/5;align-self:end;margin:10px 0 0;padding:10px 14px}
+ #modal.velo #inside:has(#veloTap)>.veloNote{grid-column:2;grid-row:1/2;font-size:.75rem;margin-right:36px}
+ #modal.velo #inside>#veloTap{grid-column:2;grid-row:5/6;min-height:44px}
+ #modal.velo #inside:has(#veloTap)>.veloFine{grid-column:2;grid-row:6/8;align-self:start}
+ #modal.velo #inside:has(#veloTap) :is(.veloInfo,.veloPolicy,.veloFine){font-size:.76rem;line-height:1.36}
+ #modal.velo #inside:has(#veloTap) .veloPick button{padding:7px 3px}
+}

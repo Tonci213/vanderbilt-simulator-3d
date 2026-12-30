@@ -1,5 +1,6 @@
 // Cars follow right-hand offsets of mapped city streets. The timer and
 // speed choices apply to this game only, not live signal or traffic data.
+import {carContact,hazardAhead,streetActor} from './impact.js';
 import {avenues} from './trafficData.js';
 import {rows} from './trafficBays.js';
 import {bridgeUV} from './peabodyFrame.js';
@@ -134,29 +135,23 @@ function protectedStep(x,z){
  }
  return distanceFrom(x,z,stripes)<=1.83
 }
-function carGapSquared(along,side){
- const a=max(0,abs(along)-carHalf),b=max(0,abs(side)-carSide);
- return a*a+b*b
-}
-export function roadImpact(s,x,z,cars=active?.cars||[]){
- if(!s||s.mode!=='walk'||s.room||s.entry||s.liftRide||s.onBus||s.drone||s.meeting||
-    s.y>.1||s.x===x&&s.z===z)return null;
- const radius=.42;
- for(const c of cars){
-  if(!c||!(c.speed>.35)||c.parked||c.lot!=null||c.bus||c.kind==='bus'||c.priority||
-     abs(x-c.x)>3.1||abs(z-c.z)>3.1)continue;
-  const vx=c.vx??sin(c.yaw),vz=c.vz??-cos(c.yaw);
-  const a=x-c.x,b=z-c.z,along=a*vx+b*vz,side=a*vz-b*vx;
-  // Use the same body as occupied(), but round the corners to the player's
-  // radius. A new contact must enter from outside, never from the rear.
-  if(along<=-carHalf||!(carGapSquared(along,side)<radius*radius))continue;
-  const u=s.x-c.x,v=s.z-c.z,oldAlong=u*vx+v*vz;
-  if(oldAlong<=-carHalf||!(carGapSquared(oldAlong,u*vz-v*vx)>=radius*radius))continue;
-  if(floorOf(s)>.1||floorOf({x,z,belowBridge:s.belowBridge})>.1||
-     protectedStep(s.x,s.z)||protectedStep(x,z))return null;
-  return c
+export function roadImpact(s,x,z,cars,protectedLane=false){
+ if(!streetActor(s))return;
+ const candidates=cars||active?.nearby(x,z,false)||[];
+ for(const c of candidates){
+  const event=carContact(s,x,z,c);
+  if(!event)continue;
+  if(protectedLane||s.mode==='walk'&&protectedStep(x,z))event.fault=false;
+  return event
  }
- return null
+}
+export function warningAhead(s,dx,dz){
+ return active&&streetActor(s)&&hazardAhead(s,dx,dz,active.nearby(s.x,s.z,true))
+}
+export function takeImpact(){
+ const hit=active?.incoming;
+ if(active)active.incoming=null;
+ return hit
 }
 export function trafficAt(x,z){
  if(!active)return {...empty,...closestStreet(x,z)};
@@ -211,13 +206,23 @@ export function simulateTraffic(register=false){
    const row=grids.get(k);
    if(!row.includes(p))row.push(p);
  }
- const ctx={cars,parked,time:0,people:[],buses:[],beepUntil:-1,blocked(x,z,r=.4){
+ const ctx={cars,parked,time:0,incoming:null,
+ nearby(x,z,wide){
+  const list=cars.filter(c=>abs(c.x-x)<(wide?18:4.5)&&abs(c.z-z)<(wide?18:4.5));
+  if(wide){
+   for(const a of [-18,0,18])for(const b of [-18,0,18])list.push(...(grids.get(key(x+a,z+b))||[]))
+  }else list.push(...(grids.get(key(x,z))||[]));
+  return list
+ },people:[],buses:[],beepUntil:-1,blocked(x,z,r=.4){
    return cars.some(c=>occupied(c,x,z,r))||!!grids.get(key(x,z))?.some(c=>occupied(c,x,z,r))
  }};
  let last=null,lastBeep=-12;
  function tick(s,people=[],t=0){
   const dt=last===null?.016:min(.12,max(0,t-last));last=t;
   ctx.time=t;ctx.people=people;
+  if(s.incident)return;
+  const vulnerable=s.safetyEnabled&&streetActor(s);
+  if(!vulnerable)ctx.incoming=null;
   const focus=s.tourShot||s;
   const riding=s.mode==='cart'||s.mode==='vandy'||s.mode==='busTour';
   const walkers=!riding&&!s.onBus&&!s.drone?[...people,s]:people;
@@ -235,12 +240,18 @@ export function simulateTraffic(register=false){
    c.reason=rule?.reason;
    const desired=min(c.cruise*(wet?.7:1),sqrt(9*d));
    c.brake=c.speed>desired+.15||d<1.2;
-   c.speed=min(dt?d/dt:Infinity,c.speed+dt*2.75,max(c.speed-dt*7,desired));
+   // When the player steps immediately in front of a car at speed,
+   // preserve stopping distance. Otherwise keep normal yielding.
+   const dx=s.x-c.x,dz=s.z-c.z,a=dx*c.vx+dz*c.vz;
+   const late=vulnerable&&c.reason==='walker'&&d<1&&c.speed>2&&a>2.35&&a<4.9&&
+     abs(dz*c.vx-dx*c.vz)<1.4&&!protectedStep(s.x,s.z);
+   c.speed=min(dt&&!late?d/dt:Infinity,c.speed+dt*2.75,max(c.speed-dt*7,desired));
    if(local&&c.reason==='vehicle'&&c.speed<1&&t-lastBeep>19&&hypot(s.x-c.x,s.z-c.z)<51){
      ctx.beepUntil=t+.3;lastBeep=t;
    }
   }
   for(const c of cars){
+   const x0=c.x,z0=c.z;
    c.d+=dt*c.speed;
    if(c.d>c.route.total){
      const [x,z]=c.route.point(0);
@@ -248,7 +259,11 @@ export function simulateTraffic(register=false){
        c.d=c.route.total;c.speed=0
      }else c.d-=c.route.total
    }
-   c.route.place(c)
+   c.route.place(c);
+   if(vulnerable&&!ctx.incoming&&c.speed>.35&&abs(c.x-s.x)<4.5&&abs(c.z-s.z)<4.5){
+    const event=carContact(s,s.x,s.z,c,{x:x0,z:z0});
+    if(event&&!event.blocked){ctx.incoming=event;c.brake=true;c.speed=0}
+   }
   }
  }
  ctx.tick=tick;if(register)active=ctx;

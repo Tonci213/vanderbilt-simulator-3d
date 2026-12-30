@@ -1,4 +1,4 @@
-import {sayHello} from './farewells.js';
+import {friendCheckIn} from './friendCheckIn.js';
 import {opening,exchange,campusChat} from './exchanges.js';
 import {speak,stopSpeech,prime} from './speaker.js';
 import {portrait} from './closet.js';
@@ -11,7 +11,7 @@ import {attachReply} from './replyInput.js';
 export const badge=look=>'<svg class="faceBadge" style="--base:'+outfitColors[look.outfit]+'" viewBox="0 0 48 46" aria-hidden="true">'+portrait(look)+'</svg>';
 const $=id=>document.getElementById(id);
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-export function createConversation({s,tr,lang,show,close,support,enabled=()=>false,toggle=()=>{}}){
+export function createConversation({s,tr,lang,show,close,support,routeTo,enabled=()=>false,toggle=()=>{}}){
  function open({person,phase,place,buttons,note,decision,custom,ask,friendship=0,followup,later,onDismiss,alreadyWaved=false}){
   if(!canMeet(s,person))return false;
   const cam=frameMeeting(s,person);
@@ -30,15 +30,17 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
     wet?tr('Yes! Let’s find a spot indoors and warm up.', 'Boleh. Cari tempat berteduh dulu, yuk.', '¡Sí! Busquemos un lugar bajo techo.'):tr('A few minutes. Let’s walk under the trees before class.', 'Ada beberapa menit. Sebelum kelas kita jalan di bawah pohon, yuk.', 'Un rato. Paseemos bajo los árboles antes de clase.'),'friends']
   ];
   if(!main&&ask)personal.unshift([tr('I’m a little lost. Can you help?', 'Aku agak nyasar. Bisa bantu tunjukkan jalan?', 'Me perdí un poco. ¿Me ayudas?'),ask,'route']);
-  if(!main)lead=friendship>0?tr('Hey'+(s.avatar.name?', '+player:'')+'! I was hoping to run into you. How did your day go?', 'Pas banget kita ketemu. Gimana harimu?', '¡Hola! Esperaba verte. ¿Qué tal tu día?'):
-    (wet?tr('Hey, need a dry spot? There’s room under here.', 'Hei, mau berteduh? Di sini masih muat.', '¿Quieres resguardarte? Aquí hay sitio.'):
-     [tr('I’ve got a few minutes before class. What’s up?', 'Masih ada waktu sebelum kelas. Ada apa?', 'Tengo un rato antes de clase. ¿Qué tal?'),tr('Hey, I’m '+name+'. Are we heading the same way?', 'Kita searah, ya?', 'Hola, soy '+name+'. ¿Vamos por el mismo camino?'),tr('I was about to take a break. Want to join me?', 'Aku baru mau istirahat sebentar. Mau bareng?', 'Iba a descansar un rato. ¿Vienes?')][person.variant%3]);
-  if(!main&&alreadyWaved)lead=tr('I was hoping to run into you. Got a minute?', 'Pas banget kita ketemu. Ada waktu sebentar?', 'Esperaba verte. ¿Tienes un minuto?');
+  if(!main)lead=wet&&!s.room?tr('Want to sit somewhere dry and talk?', 'Cari tempat berteduh sambil ngobrol, yuk?', '¿Buscamos un lugar seco para hablar?'):
+   tr('I’ve got a few minutes before class. What’s up?', 'Masih ada waktu sebelum kelas. Ada apa?', 'Tengo un rato antes de clase. ¿Qué tal?');
   const friendGender=classmateLook(person.variant).gender;
   if(d?.intro)messages.push(...d.intro.map((line,i)=>[i%2===1,line[lang()]]));
   else if(main)messages.push(...opening(phase,lang()));
   if(!messages.length)messages.push([false,lead],...campusChat(phase,lang()));
-  messages=sayHello(messages,person,phase,lang(),s.avatar.name,alreadyWaved);
+  const story=messages;
+  const checkIn=friendCheckIn({s,person,phase,friendship,alreadyWaved,tr,canRoute:!!routeTo});
+  let turn=checkIn.start;
+  const exchangeLines=(mine,theirs)=>mine?[[true,mine],[false,theirs]]:[[false,theirs]];
+  messages=exchangeLines(turn.player,turn.answer);
   let pivot=messages.length,questionStart=0,clarified=false,detach=null;
   function endReply(){detach?.();detach=null}
   function clarify(){
@@ -66,11 +68,29 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
    cam.reply=(!main&&ask)?i-1:i;
    draw(true);
   }
-  const helpLink=()=>support.open(topic,()=>draw(false,true));
+  const helpLink=()=>support.open(turn?turn.help||null:topic,()=>draw(false,true));
+  function chooseTurn({next,id,label}){
+   if(next==='support')return helpLink();
+   if(next==='route'||next==='leave'){
+    if(later)later.act();
+    else{onDismiss?.();close()}
+    if(next==='route')routeTo(id);
+    return
+   }
+   if(next==='story'){
+    turn=null;messages=story;pivot=messages.length;questionStart=0;
+    return draw(true)
+   }
+   turn=checkIn[next];
+   messages=exchangeLines(label,turn.answer);
+   draw(false)
+  }
   function draw(animate,quiet=false){
    if(!canMeet(s,person))return close();
    endReply();detachClose();clearTimeout(delay);serial++;stopSpeech();s.meeting=cam;
-   if(!level){
+   if(turn){
+    activeOptions=turn.options.map(o=>({label:o.label,glyph:o.id?'route':o.next==='support'?'heart':null,act:()=>chooseTurn(o)}));
+   }else if(!level){
     activeOptions=(main?words.filter((_,i)=>i%2===1):personal.map(row=>row[0])).map((label,i)=>({label,note:decision?.labels[i],act:()=>reply(i)}));
     if(followup&&!clarified)activeOptions.push({label:followup.question,act:clarify});
     if(later)activeOptions.push(later)
@@ -95,10 +115,15 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
    }
    $('nameMe').textContent=player;$('nameThem').textContent=name;
    $('chatSupport').onclick=helpLink;
+   if(turn){
+    // Show the complete exchange immediately and let replies interrupt audio.
+    $('subWho').closest('.subtitles').setAttribute('data-check-in','');
+
+   }
    if(level)$('chatReplay').onclick=()=>{messages.length=pivot;level=0;draw(false,true)};
    const soundLabel=()=>{$('hear').innerHTML=icon(enabled()?'sound':'mute');$('hear').setAttribute('aria-pressed',enabled())};
    soundLabel();
-   const from=level?pivot:questionStart;let pos=animate?from:messages.length-1;
+   const from=level?pivot:questionStart;let pos=animate&&!turn?from:messages.length-1;
    function select(i){
     const pick=activeOptions[i];
     if(pick&&!pick.disabled&&s.meeting===cam&&canMeet(s,person)){
@@ -115,23 +140,41 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
     who.innerHTML=badge(me?s.avatar:classmateLook(person.variant))+safe(me?player:name);
     const routeNote=lang()===1&&!me&&ask&&line===ask;
     const spoken=routeNote?'Lihat titik emas di jalan itu, ya. Aku sudah tandai arah ke tujuanmu.':line;
-    box.innerHTML=(n===0&&note?'<small class="storyNote">'+safe(note)+'</small>':routeNote?'<small class="routeNote">'+safe(line)+'</small>':n>0?'<small>'+safe(messages[n-1][0]?player:name)+' · '+safe(messages[n-1][1])+'</small>':'')+'<span>'+safe(spoken)+'</span>';
+    box.innerHTML=(!turn&&n===0&&note?'<small class="storyNote">'+safe(note)+'</small>':routeNote?'<small class="routeNote">'+safe(line)+'</small>':n>0?'<small>'+safe(messages[n-1][0]?player:name)+' · '+safe(messages[n-1][1])+'</small>':'')+'<span>'+safe(spoken)+'</span>';
     const length=messages.length-from;
     const caption=tr('Skip to choices','Ke pilihan','Ir a opciones');
-    status.innerHTML=more?'<div class="talkProgress"><span aria-hidden="true">'+Array.from({length},(_,i)=>'<i class="'+(i<=pos-from?'filled':'')+'"></i>').join('')+'</span><button id="skipLine">'+tr('Next line','Lanjut','Siguiente')+'</button>'+(messages.length-n>2?'<button id="skipStory">'+caption+'</button>':'')+'</div>':decision&&!level?'<div class="decisionPrompt">'+safe(decision.question)+'</div>':'';
+    status.innerHTML=more?'<div class="talkProgress"><span aria-hidden="true">'+Array.from({length},(_,i)=>'<i class="'+(i<=pos-from?'filled':'')+'"></i>').join('')+'</span><button id="skipLine">'+tr('Next line','Lanjut','Siguiente')+'</button>'+(messages.length-n>2?'<button id="skipStory">'+caption+'</button>':'')+'</div>':!turn&&decision&&!level?'<div class="decisionPrompt">'+safe(decision.question)+'</div>':'';
     const actions=document.querySelector('.speechActions');
     endReply();actions.hidden=more;
     const live=()=>s.meeting===cam&&$('spokenLine')===box&&serial===key;
     const input=$('replyInput');
     input.hidden=more||!activeOptions.some(b=>!b.disabled);
     if(!input.hidden)detach=attachReply({root:input,options:activeOptions,select,tr,lang,live,hush:()=>{stopSpeech();cam.until=0}});
+    if(turn)box.closest('.subtitles').scrollTop=0;
     const next=()=>{if(live()&&more)doLine(n+1)};
     if(more)$('skipLine').onclick=()=>{stopSpeech();next()};
     if($('skipStory'))$('skipStory').onclick=()=>{stopSpeech();doLine(messages.length-1,false)};
     if(!listen)return;
-    if(more&&enabled())prime(messages[n+1][2]);
-    const preferred=me?(friendGender==='female'?'male':'female'):friendGender;
-    speak({text:spoken,recording,preferred,lang:d?.intro&&lang()!==0&&d.words.concat(d.intro).some(line=>line[0]===spoken)?0:lang(),variant:me?0:person.variant,gender:(me?s.avatar:classmateLook(person.variant)).gender,enabled:enabled(),
+    if(turn){
+     const voice=i=>{
+      if(!live()||!enabled())return;
+      const [mine,text]=messages[i];
+      const gender=mine?s.avatar.gender:friendGender;
+      speak({text,lang:lang(),gender,enabled:true,
+       start:()=>{if(live()){cam.me=mine;cam.until=performance.now()+30000}},
+       done:()=>{
+        if(!live())return;
+        cam.until=0;
+        if(i+1<messages.length)delay=setTimeout(()=>voice(i+1),140)
+       }})
+     };
+     voice(0);return
+    }
+    if(more&&enabled()){
+     const [mine,text,recording]=messages[n+1];
+     prime({lang:lang(),gender:mine?s.avatar.gender:friendGender,text,recording});
+    }
+    speak({text:spoken,recording,lang:lang(),gender:me?s.avatar.gender:friendGender,enabled:enabled(),
      start:()=>{cam.until=performance.now()+30000},
      done:result=>{
       if(!live())return;
@@ -140,11 +183,11 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
        const pause=result==='ok'?(/[?]$/.test(spoken)?245:165):Math.max(1950,Math.min(7000,500+spoken.length*53));
        delay=setTimeout(next,pause);return
       }
-      if(result==='unavailable'&&!decision)status.textContent=tr('No voice available. Read along or try another device voice.', 'Suara belum tersedia. Ikuti teksnya atau coba suara lain di perangkat.', 'Voz no disponible. Sigue el texto o prueba otra voz.');
+      if(result==='unavailable'&&!decision)status.textContent=tr('Text only for this line.', 'Kalimat ini tersedia dalam teks.', 'Esta línea solo tiene texto.');
      }});
    };
    $('hear').onclick=()=>{toggle();soundLabel();stopSpeech();doLine(pos)};
-   $('hearAgain').onclick=()=>{if(!enabled()){toggle();soundLabel()}doLine(from)};
+   $('hearAgain').onclick=()=>{if(!enabled()){toggle();soundLabel()}doLine(turn?messages.length-1:from)};
    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>select(Number(b.dataset.say)));
    doLine(pos,!quiet);
   }
@@ -167,8 +210,8 @@ export function createConversation({s,tr,lang,show,close,support,enabled=()=>fal
  function greet(person,text,{me=false,done=()=>{}}={}){
   if(!enabled()||s.meeting){done('muted');return}
   const friend=classmateLook(person.variant).gender;
-  speak({text,lang:lang(),variant:me?0:person.variant,gender:me?s.avatar.gender:friend,
-   preferred:me?(friend==='female'?'male':'female'):friend,enabled:true,start:()=>{},done})
+  speak({text,lang:lang(),gender:me?s.avatar.gender:friend,
+   enabled:true,start:()=>{},done})
  }
  return {open,labels,greet};
 }

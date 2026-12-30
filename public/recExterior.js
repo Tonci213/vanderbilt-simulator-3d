@@ -148,6 +148,35 @@ export function recExterior(root,w,d,{box,wall,plane,put,sash,slope,hip,pediment
    }
    plane(crest,0,14.16,.46,5.56,5.56);
   });
+  // #236 lies directly across Children's Way from Field 1. Keep its
+  // south entry on the mapped wall, in the gap between the storefronts.
+  local(58.48,116.53,0,()=>{
+   hip(0,9.14,-4.57,31.76,9.76,2.08,0x677683,22.76);
+   box(silver,0,9.07,-4.57,31.84,.32,9.82);
+   wall(0,4.52,.012,31.21,9.04,.12);
+   box(stone,0,4.48,.138,31.33,.27,.35);
+   for(let i=-3;i<=3;i++){
+    const x=i*4.39;
+    sash(x,5.14,.096,3.62,2.94,4,3,'dark',1);
+    box(stone,x,5.09,.19,3.77,.16,.31);
+    if(!i)continue;
+    sash(x,.51,.096,3.73,3.22,4,3,'dark',0);
+    box(steel,x,3.86,.32,4.43,.17,.78);
+   }
+   box(green,0,3.91,.85,5.03,.28,1.81);
+   for(const s of [-1,1])box(stone,s*2.1,1.93,.37,.37,3.86,.77);
+  });
+  // The low equipment store (#265) closes the south end of the track.
+  local(-96.05,100.77,0,()=>{
+   hip(0,5.16,0,12.96,10.24,1.52,0x697d86,4.9);
+   box(stone,0,5,0,12.92,.3,10.09);
+   box(iron,0,1.91,4.9,9.64,3.82,.21);
+   for(const x of [-2.39,2.39]){
+    box(steel,x,1.82,5.04,4.56,3.64,.12);
+    for(let j=0;j<10;j++)box(dark,x,.26+j*.34,5.12,4.57,.04,.05);
+    box(blue,x,2.88,5.13,4,.43,.06);
+   }
+  });
   // Outdoor Rec gear bay in the surveyed canoe shed on Children's Way.
   // Two bays of stacked, brightly coloured hulls seen through the grilles.
   local(11.3,116.56,0,()=>{

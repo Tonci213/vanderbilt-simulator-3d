@@ -1,3 +1,4 @@
+import {cash,savedWallet} from './savedWallet.js';
 import {createFarewells} from './farewells.js';
 import {storyGuide} from './storyGuide.js';
 import {guideTip} from './yearbook.js';
@@ -33,7 +34,7 @@ const lawn={feature:'lawn',name:'Alumni Lawn',spawn:[9,-332],door:[9,-332],yaw:M
 const location=a=>a.place==='admissions'?features.admissions:a.place==='alumni'?lawn:byId[a.place];
 const names={admissions:'Old Gym',alumni:'Alumni Lawn',ingram:'E. Bronson Ingram College',rand:'Sarratt Rand',library:'Central Library',rec:'Rec Center',commons:'The Commons Center',slc:'Student Life Center',stadium:'FirstBank Stadium',blair:'Blair School of Music'};
 const locName=a=>a.p?.name||names[a.place]||location(a).name;
-const cap=(n,i)=>Math.max(0,Math.min(i===3?999:100,i===3?Math.round(n*100)/100:n));
+const cap=(n,i)=>i===3?cash(n):Math.max(0,Math.min(100,n));
 export function updateValues(vals,delta){return vals.map((v,i)=>cap(v+delta[i],i))}
 export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,settings,conversation,support,clearWay,notice,findWay,directory}){
  let worldTime=0;
@@ -83,6 +84,8 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
   const g=JSON.parse(get(storageKey,'null'));
   if(g&&Array.isArray(g.log)&&g.log.every(i=>i===0||i===1)&&Array.isArray(g.values)&&Number.isInteger(g.step)&&g.step>=0&&g.step<=16&&g.values?.length===4&&g.values.every(Number.isFinite)&&g.log?.length===g.step)game={...blank(),...g}
  }catch{}
+ const wallet=savedWallet(get,save);
+ wallet.load(game);
  const hasSave=()=>Boolean(game.step||game.position);
  function resetDay(){
   if(game.dateKey===clock().dateKey)return;
@@ -93,7 +96,7 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
  function saveGame(){
   if(active&&s.y<4&&Number.isFinite(s.x+s.z+s.yaw)){game.position=s.onBus?.origin||s.room?.outside||[s.x,s.z,s.yaw];game.under=s.room?false:!!s.belowBridge;
    game.interior=s.room?{id:s.room.id,level:s.room.level,x:s.x,z:s.z,yaw:s.yaw}:null}
-  if(!original)save(storageKey,JSON.stringify(game));last='';
+  if(!original){wallet.persist(game);save(storageKey,JSON.stringify(game))}last='';
  }
  function healthVisit(finished){
   if(!active)return;
@@ -146,9 +149,9 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
   const c=clock();return '<div class="todayStrip">'+icon(c.weather==='clear'?c.period:c.weather)+dateLabel(c,lang())+' · '+word(c.season)+' · '+c.degrees+'°C</div>'
  }
  function confirmReset(){
-  present('<div class="lifeBody"><div class="eyebrow">'+modeName()+'</div><h3>'+tr('A new year?','Mulai tahun baru?','¿Un año nuevo?')+'</h3><p>'+tr('This replaces your student story. Your campus passport stays with you.','Cerita mahasiswa yang tersimpan akan diganti. Stempel paspor kampus tetap tersimpan.','Se sustituirá tu historia actual. Conservarás los sellos de tu pasaporte.')+'</p><div class="lifeButtons"><button class="neutral" id="cancelReset">'+tr('Cancel','Batal','Cancelar')+'</button><button class="primary" id="confirmReset">'+tr('Start over','Mulai ulang','Reiniciar')+'</button></div></div>');
+  present('<div class="lifeBody"><div class="eyebrow">'+modeName()+'</div><h3>'+tr('A new year?','Mulai tahun baru?','¿Un año nuevo?')+'</h3><p>'+tr('This replaces your student story. Your wallet, purchases and passport stay with you.','Cerita mahasiswa yang tersimpan akan diganti. Saldo, barang yang dibeli, dan stempel paspor tetap tersimpan.','Se sustituirá tu historia actual. Conservarás el saldo, las compras y los sellos del pasaporte.')+'</p><div class="lifeButtons"><button class="neutral" id="cancelReset">'+tr('Cancel','Batal','Cancelar')+'</button><button class="primary" id="confirmReset">'+tr('Start over','Mulai ulang','Reiniciar')+'</button></div></div>');
   $('#cancelReset').onclick=active?agenda:welcome;
-  $('#confirmReset').onclick=()=>{if(original)return back();game=blank();cachedClimate=null;save(storageKey,JSON.stringify(game));if(active){active=false;back()}welcome()};
+  $('#confirmReset').onclick=()=>{if(original)return back();game=wallet.restart(game,blank());cachedClimate=null;wallet.persist(game);save(storageKey,JSON.stringify(game));if(active){active=false;back()}welcome()};
  }
  async function launch(){
   active=true;cachedClimate=null;last='';close();
@@ -166,7 +169,7 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
    '<div class="lifeBody"><p>'+tr('From Old Gym, follow the gold trail to Peabody Library and walk up the steps to the door. Your avatar will tap the card automatically and walk in when the light turns green. Find Eli at a table in the first-floor café and face him to start the quiz. Practice won’t affect your saved story.','Dari gerbang Old Gym, ikuti titik emas ke Peabody Library. Naik tangga dan dekati pintu. Avatarmu akan otomatis menempelkan kartu ke pemindai, lalu berjalan masuk saat lampunya hijau. Cari Eli di meja kafe lantai satu dan hadap ke arahnya untuk mulai latihan kuis. Progres cerita utamamu tetap tersimpan.','Desde Old Gym, sigue las señales doradas hasta Peabody Library y sube las escaleras. Tu avatar acercará la tarjeta al lector automáticamente y entrará cuando la luz se ponga verde. Busca a Eli en una mesa de la cafetería del primer piso y ponte frente a él para practicar. Tu partida guardada no cambiará.')+'</p><button class="primary wide" id="beginEli">'+icon('walk')+tr('Start at Old Gym Gate','Mulai di Gerbang Old Gym','Empezar en la puerta de Old Gym')+'</button></div>');
   $('#beginEli').onclick=()=>{
    original=game;
-   game={...blank(),route:'cross',trips:{cross:1}};launch().then(()=>{if(!active&&original){game=original;original=null}})
+   game=wallet.restart(original,{...blank(),route:'cross',trips:{cross:1}});launch().then(()=>{if(!active&&original){game=original;original=null}})
   }
  }
  function chapter(){
@@ -579,12 +582,13 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
   $('#again').onclick=confirmReset;$('#finishLife').onclick=active?back:close;
  }
  function knows(person){
-  if(!active||!person||person.departing||person.family||person.partner||person.reader||person.online||!person.name)return false;
+  if(!active||!person||person.departing||person.family||person.partner||person.reader&&!s.room||person.online||!person.name)return false;
+  if(person.reader)return !original&&!!s.room?.readers?.includes(person)&&studentNames[person.variant-1]===person.name;
   if(person.host)return person===partner()&&!checkpoint();
   return !original&&studentNames[person.variant-1]===person.name&&game.bonds[person.name]>0
  }
  function talk(person,alreadyWaved=false){
-  if(!knows(person)||person.host||s.room||s.entry||s.meeting||s.onBus||s.drone||s.mode!=='walk'||!canMeet(s,person))return;
+  if(!knows(person)||person.host||s.entry||s.meeting||s.onBus||s.drone||s.mode!=='walk'||!canMeet(s,person))return;
   greetings.dismiss();
   const first=active&&!game.conversations.includes(person.name);
   const deltas=[[0,3,1,0],[5,0,3,0],[6,0,2,0]];
@@ -602,7 +606,7 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
  function step(dt,t){
   if(!active)return;
   worldTime=t;
-  if(s.mode!=='walk'||s.onBus||s.entry||s.room)greetings.dismiss();
+  if(s.mode!=='walk'||s.onBus||s.entry)greetings.dismiss();
   const via=!game.clinicStage&&!s.room&&bridgeCheckpoint();
   if(via&&Math.hypot(s.x-via.x,s.z-via.z)<(game.cross===0?4:2.6)&&(!game.cross||!s.belowBridge)){
    game.cross++;clearWay();saveGame();notice(checkpoint()?.clue||tr('Meet Maya across the bridge.','Temui Maya di seberang jembatan.','Busca a Maya al otro lado del puente.'));
@@ -655,6 +659,7 @@ export function createLife({s,get,save,show,close,start,tr,lang,back,fx,refresh,
  });
  function suspend(){farewells.reset();greetings.reset();if(active)saveGame();if(original){game=original;original=null}s.coop=false;s.partner=null;host=null;active=false;last='';saveAt=0;$('#lifeHud').hidden=true}
  window.addEventListener('pagehide',()=>{if(active)saveGame()});
+ document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&active)saveGame()});
  return {farewells,entry,play:()=>active?agenda():launch(),state:()=>game,knows,passing:greetings.passing,dismissGreeting:greetings.dismiss,get active(){return active},get complete(){return !act()},get sample(){return !!original},get sampleDone(){return !!original&&game.practiceDone},phone,partner,checkpoint,cheer(){
    if(!active||game.quests.includes('p2'+game.step))return;
    game.quests.push('p2'+game.step);game.values=updateValues(game.values,[4,0,2,0]);game.comfort=cap(game.comfort+3,0);beginScene()
