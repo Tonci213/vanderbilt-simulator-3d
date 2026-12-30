@@ -1,4 +1,6 @@
+import {hankBays} from "./hankFrame.js";
 import {liteTraffic,drawTraffic} from './trafficLite.js';
+import {libraryFrame} from './libraryFrame.js';
 import {worksLite} from './worksLite.js';
 import {streetDoor,clearLamp} from './frontage.js';
 import {roomName} from './doors.js';
@@ -474,6 +476,17 @@ export function software(canvas,quality=1) {
   if(p.id==='rand')return terraceLite(p,objects,flat);
   if(p.id==='rec')return recLite(p,objects,flat);
   if(p.id==='alumni')return alumniLite(p,objects,flat);
+  if(p.id==='library'){
+   // Sort the two projecting towers and the narrow bays separately. Flat
+   // painted towers would disappear from oblique views of the library.
+   const {hall,bays,towers}=libraryFrame();
+   for(const section of [...bays,...towers]){
+    const [x,z]=localToWorld(p,section.x,section.z),tower=towers.includes(section);
+    building({x,z,w:section.w,d:section.d,a:p.a,h:tower?17.96*1.22:12*1.22,
+     feature:tower?'libraryTower':'libraryBay',t:0})
+   }
+   p={...p,w:hall.w,modelW:50}
+  }
   if(p.feature==='statue')return sculpture(p);
   if(p.feature==='westrow'){
    const sx=p.w/29,sz=p.d/29;
@@ -662,6 +675,29 @@ export function software(canvas,quality=1) {
     const rows=max(2,Math.round((top-1)/4)),n=max(3,Math.floor(len*2/3.2)),step=2*len/n;
     const feature=p.feature;
     const front=k===0&&(!!id||!!feature);
+    if(feature==='libraryTower'||feature==='libraryBay'){
+      if(k)continue;
+      if(feature==='libraryTower'){
+       for(const y of [1,2.36,14,17.6,20.15,21.8])end(y,.21,stone);
+       for(const s of [-1,1])for(const y of [2.6,8.46]){
+        box(s*2.32-.56,y+(s>0?2.6:0),1.12,2.21,cream);
+        box(s*2.32-.48,y+.08+(s>0?2.6:0),.96,2.05,pane);
+       }
+       for(const y of [5.1,10.76,17.77])box(-.62,y,1.24,y>10&&y<14?2.94:2.12,pane);
+       poly(cream,[[-.82,13.7],[0,15.4],[.82,13.7]]);
+       poly(pane,[[-.61,13.67],[0,14.96],[.61,13.67]]);
+      }else{
+       for(const y of [2.25,7.93]){
+        for(let i=0;i<(len>4?2:1);i++){
+         const mid=len>4?(i-.5)*3.77:0;
+         box(mid-1.13,y-.1,2.26,4.03,cream);
+         for(const s of [-1,1])box(mid+s*.53-.48,y,.96,3.84,pane)
+        }
+       }
+       for(const y of [1.73,12.26,14.1])end(y,.19,stone)
+      }
+      continue
+    }
     if(front&&feature==='benson'){
      end(0,3.2,'#bdb6a7');end(3.2,.26,cream);
      poly('#5a5e62',[[-len,top],[-len+3,top+3],[len-3,top+3],[len,top]]);
@@ -791,7 +827,8 @@ export function software(canvas,quality=1) {
     if(id==='carmichael'||id==='hank'||id==='kissam'){
       const m=id==='carmichael'?6.7:id==='hank'?3.12:4.26;
       for(const k of [-1,1]){
-        const center=k*W*(id==='hank'?.383:.35),a=W*.107;
+        const bay=id==='hank'&&hankBays[k===1?1:0];
+        const center=bay?bay.center:k*W*.35,a=bay?bay.width*.5:W*.107;
         poly(stone,[[center-a,top-.15],[center,top+m],[center+a,top-.15]]);
         poly(base,[[center-a+.8,top],[center,top+m-.5],[center+a-.8,top]]);
         box(center-1.45,top+.21,2.9,1.41,pane);
@@ -837,14 +874,16 @@ export function software(canvas,quality=1) {
       for(let j=0;j<4;j++)box(-len+.42*j,j*.25,2*len-.84*j,.265,j%2?trim:cream);
      } else {
       for(const s of [-1,1]){
-       box(s*len*.79-len*.205,.49,len*.41,top+2.3,'#874531');
-       box(s*len*.79-len*.205,top+2.74,len*.41,.23,stone);
-       for(const y of [3,8,13,18])box(s*len*.79-.74,y,1.48,3.15,pane);
-       for(let j=0;j<4;j++)for(let k=0;k<3;k++)box(s*(4.58+j*3.34)+k*.82-.34,2,.68,10.56,pane);
+       for(const mid of s<0?[-4.4,-8.8]:[4.4])for(const y of [2.25,7.93]){
+        box(mid-1.13,y-.1,2.26,4.03,cream);
+        for(const side of [-1,1])box(mid+side*.53-.48,y,.96,3.84,pane);
+       }
+       for(let i=0;i<5;i++)box(s*(1.6+3.2*i)-.38,14.1,.76,1.8,pane);
       }
       for(const y of [2,7,12.6,17.2,18.94])end(y,.25,stone);
       box(-2.9,.49,5.8,12.86,cream);box(-1.81,.75,3.62,4.51,pane);
       poly(pane,[[-1.81,5.26],[0,7.3],[1.81,5.26]]);
+      plaque('CENTRAL LIBRARY',0,7.7,5.47,.72);
      }
      continue;
     }
@@ -1028,7 +1067,7 @@ export function software(canvas,quality=1) {
   }
  }
  for(const t of terrainWalls){
-  if(t.curved||t.id==='usn'||t.id==='rand'||t.id==='alumni'||(t.w>2.5&&t.id!=='library')||t.w<.1)continue;
+  if(t.curved||t.id==='usn'||t.id==='rand'||t.id==='alumni'||t.id==='library'||t.w>2.5||t.w<.1)continue;
   const P=(u,y,v)=>[t.x+t.c*u+t.s*v,y,t.z-t.s*u+t.c*v];
   const top=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([u,v])=>P(u*t.w/2,t.h,v*t.d/2));
   for(let i=0;i<4;i++){

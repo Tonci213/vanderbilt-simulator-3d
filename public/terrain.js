@@ -1,4 +1,5 @@
 import {kirklandBounds,kirklandFloor} from './kirklandSteps.js';
+import {libraryFrame} from './libraryFrame.js';
 // Walkable surfaces measured in the same local coordinates as each model.
 // u runs across a facade, v points out towards the path. A flight runs
 // down from v to v+length. Its landing is on the building side.
@@ -89,10 +90,14 @@ export const alumniApproach={
 }
 {
  const {flight,front,wall}=layout('library',50,25);
- front(9.4);
- for(const s of sides)wall(s*20,8.42,9.67,8.16,17);
- wall(0,9.7,4.6,.6);
- flight(0,10.06,4,1.21,4,.53*1.22,{landing:.66,nose:.052,base:.015*1.22});
+ const {hall,bays,towers}=libraryFrame(50,25);
+ front(hall.front);
+ const edge=(hall.w-50)/2;
+ for(const s of sides)wall(s*(25+edge/2),hall.z,edge,hall.d,14.64);
+ for(const b of bays)wall(b.x,b.z,b.w,b.d,14.64);
+ for(const t of towers)wall(t.x,t.z,t.w,t.d,17.96*1.22);
+ wall(0,hall.front+.3,4.6,.6);
+ flight(0,hall.front+.66,4,1.21,4,.53*1.22,{landing:.66,nose:.052,base:.015*1.22});
 }
 {
  const {flight,wall}=layout('kirkland',42,22);

@@ -22,6 +22,12 @@ On phones and tablets, drag the circular pad to walk and swipe the world to turn
 
 No GitHub sign-in is required. The Pages version runs in your browser. Game progress is saved on this device and does not transfer from a different website.
 
+## Campus map and geometry
+
+The [Vanderbilt campus map](https://www.vanderbilt.edu/map/) and the [Facilities campus plan](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/20/2025/05/ColorCampusMap09102024-1.pdf) are visual references. The bundled Campus Viewer footprints, paths and roads supply coordinates. The map is a snapshot. Building heights, facades, stairs and interiors are illustrative, and routes are for play only.
+
+The searchable map has 52 destinations, including all 42 entrances and ten outdoor viewpoints. Search by name, street or campus building number (try 121 for Sarratt or 23B for Zerfoss). Numbered pins identify simulator destinations. A shared footprint can have multiple destinations, and a single destination can span several buildings. The walking marker points to the in-game reader or outdoor viewing spot. The 34 passport stamps and 58-stop tour are separate collections.
+
 ## Publishing
 
 The source is on `main`. GitHub Pages serves the root of `gh-pages`, which includes the compiled game, media, fonts and credits. Publish changes by updating that branch. Run `node scripts/build-pages.mjs` after installing dependencies to generate the static client in an empty `out-pages/` folder. GitHub Pages hosts the game. The existing Cloudflare Worker and D1 handle multiplayer separately. The Worker accepts the specific GitHub Pages origin for this project. Other deployments must configure their own endpoint and allowed origin in `public/peers.js` and `worker/multiplayer.ts`.

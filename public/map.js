@@ -2,7 +2,7 @@ import {workZones} from './campusWorks.js';
 import {fleet} from './rentals.js';
 import {bridgeTrail,bridgeXY,terraceStairs} from './bridge.js';
 import {bounds, districts} from './geography.js';
-import {visitPoints} from './visitPoints.js';
+import {mapPlaces,arrivalPoint,footprintPlace,footprintOwner,pinCenter} from './campusIndex.js';
 import {paintCampusGrounds} from './grounds21.js';
 import {buildings, pave, roads} from './campusData.js';
 
@@ -11,7 +11,7 @@ const views=new WeakMap(), baseTiles=new WeakMap();
 const [west,east,north,south]=bounds;
 const {min,max,abs,hypot,PI}=Math;
 const ink='#102c2c', cream='#fff3d6', gold='#ffd47d';
-const spacing=visitPoints.map(p=>min(...visitPoints.filter(q=>q!==p).map(q=>hypot(p.x-q.x,p.z-q.z))));
+const spacing=mapPlaces.map(p=>min(...mapPlaces.filter(q=>q!==p).map(q=>hypot(pinCenter(p).x-pinCenter(q).x,pinCenter(p).z-pinCenter(q).z))));
 function circle(c,x,y,r,color,edge,width){
  c.beginPath();c.arc(x,y,r,0,2*PI);c.fillStyle=color;c.fill();
  if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke()}
@@ -43,7 +43,6 @@ export function miniRim(c,w,h,progress=0){
 
 // Only the geographic background is baked into each tile. The live position,
 // route selection, passport state, and localized labels are separate overlays.
-const destinations=new Map(visitPoints.map(p=>[p.id,p]));
 const layers=[
  ['athletic','#568363','#78a77c'],
  ['parking','#58746f','#718b85'],
@@ -72,7 +71,7 @@ function getBackground(){
   const surfaces=layers.map(([key,fill,edge])=>({fill,edge,shapes:pave[key].map(pathFor)}));
   const outlines=[...buildings,...workZones].map(b=>{
    const shape=pathFor(b.rings);
-   return {...shape,b,place:destinations.get(b.num==='531'?'usn':b.key),area:(shape.x1-shape.x0)*(shape.z1-shape.z0)}
+   return {...shape,b,place:footprintPlace(b),area:(shape.x1-shape.x0)*(shape.z1-shape.z0)}
   }).sort((a,b)=>b.area-a.area);
   background={surfaces,outlines};
  }
@@ -235,6 +234,11 @@ function labels(c,v,pins,lang,route,target){
    }
   }
  }
+ if(!route&&zoom>=3&&active?.p.id==='rand'){
+  c.font='700 '+26*u+'px Inter, sans-serif';
+  fit('Sarratt',X(12),Y(-210),0,'#fff6d9',9);
+  fit('Rand Hall',X(77),Y(-205),0,'#fff6d9',9)
+ }
  if(zoom>=1.5){
   for(const p of pins)if(p.p)tag(p,p.p.name,'#fff2ca',29);
  }else if(!route){
@@ -295,7 +299,7 @@ function compass(c,v){
 function breadcrumb(c,v,s,target){
  const {X,Y,w,h,big,unit:u}=v,points=[[s.x,s.z],...(target.trail||[])];
  if(!target.door)return [];
- const dest=target.door,goal=[X(dest[0]),Y(dest[1])];
+ const dest=mapPlaces.includes(target)?arrivalPoint(target):target.door,goal=[X(dest[0]),Y(dest[1])];
  if(target.trail?.length)points.push(dest);
  const stops=[],verts=points.map(([x,z])=>[X(x),Y(z)]);
  const [px,py]=verts[0],rad=128*u;
@@ -340,14 +344,14 @@ function breadcrumb(c,v,s,target){
  c.restore();return stops
 }
 const keyBoxes=new WeakMap(),panes=new WeakMap();
-function mapKey(canvas,lang,target,zoom){
+function mapKey(canvas,lang,target,zoom,entry){
  const parent=canvas.parentElement;
  if(!parent||canvas.id!=='bigmap')return;
  const tr=(...a)=>a[lang]||a[0];
  let bar=keyBoxes.get(canvas);
  if(!bar){
   bar=document.createElement('div');bar.className='mapKey';
-  for(const id of ['youKey','pickedKey','visitedKey','goalKey','panKey']){
+  for(const id of ['youKey','pickedKey','visitedKey','entryKey','goalKey','panKey']){
    const row=document.createElement('span');row.className=id;
    row.append(document.createElement('i'),document.createTextNode(''));bar.append(row)
   }
@@ -355,7 +359,7 @@ function mapKey(canvas,lang,target,zoom){
  }
  const goal=target&&target.name?target.name:'';
  const dist=Number.isFinite(target?.meters)?' · '+target.meters+' m':'';
- const content=[tr('You','Kamu','Tú'),tr('Selected','Dipilih','Selección'),tr('Visited','Dikunjungi','Visitado'),goal+dist,zoom>1?tr('Drag to pan','Geser peta','Arrastra el mapa'):''];
+ const content=[tr('You','Kamu','Tú'),tr('Selected','Dipilih','Selección'),tr('Visited','Dikunjungi','Visitado'),entry?tr('Entrance','Pintu masuk','Entrada'):'',goal+dist,zoom>1?tr('Drag to pan','Geser peta','Arrastra el mapa'):''];
  for(const [i,item] of [...bar.children].entries()){
   item.lastChild.textContent=content[i];item.hidden=!content[i]
  }
@@ -402,15 +406,17 @@ function arrow(c,x,y,a,r){
 export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,lang=0,route=null){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
  zoom=big?min(4,max(1,zoom)):1;
- const anchor=(big&&selected)||s;
+ const anchor=big&&selected?(route?selected:pinCenter(selected)):s;
  const focus=big&&!route?panView(canvas,selected,zoom,anchor,()=>drawMap(canvas,s,stamps,target,big,selected,zoom,lang,route)):anchor;
  const x=big&&zoom===1?(west+east)/2:focus.x,y=big&&zoom===1?(north+south)/2:focus.z;
  const k=big?min(w/(east-west),h/(south-north))*zoom:w/(target?141:174);
  const X=a=>w/2+(a-x)*k,Y=b=>h/2+(b-y)*k,unit=big?w/1500:w/320;
  const v={w,h,x,y,k,X,Y,unit,big,zoom};
  const pins=[];
- for(const p of route||visitPoints){
-  const px=X(big?p.x:p.door[0]),py=Y(big?p.z:p.door[1]);
+ for(const p of route||mapPlaces){
+  const anchor=route?p:pinCenter(p);
+  const [mx,mz]=big||route?[anchor.x,anchor.z]:arrivalPoint(p);
+  const px=X(mx),py=Y(mz);
   const active=big?p===selected:p.id===target?.id;
   const r=big?max(17*unit,min((29+min(5,(zoom-1)*6))*unit,(route?p.spacing:spacing[p.i])*k*.45))+(active?4*unit:0):(active?14:8)*unit;
   if(px<-r||px>w+r||py<-r||py>h+r||(!big&&hypot(px-w/2,py-h/2)+r>148*unit))continue;
@@ -448,11 +454,34 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
  if(target||big){
   c.fillStyle=big?'#0e27322c':'#0e27321c';c.fillRect(0,0,w,h)
  }
+ // Highlight all parts of a selected complex, including both Sarratt
+ // and Rand. Draw above the cached map, so selection never sticks to it.
+ if(big&&selected&&!route){
+  const owner=footprintOwner(selected);
+  c.save();c.translate(X(0),Y(0));c.scale(k,k);
+  c.lineWidth=3.8*unit/k;c.lineJoin='round';c.fillStyle='#ffbf36ab';c.strokeStyle='#ffedab';
+  for(const shape of getBackground().outlines)if(shape.place===owner){
+   c.fill(shape.path,'evenodd');c.stroke(shape.path)
+  }
+  c.restore()
+ }
  const pathDots=target?breadcrumb(c,v,s,target):[];
  if(big){
   const user={x:px,y:py,r:25*unit,user:true};
-  labels(c,v,[...pins,...(route?[]:[user]),...pathDots],lang,route,target);
-  mapKey(canvas,lang,target,zoom);
+  // Reserve space for the actual scanner on the magnified building plan.
+  // An outdoor viewpoint has no entrance to indicate.
+  const dots=[...pins,...(route?[]:[user]),...pathDots];
+  let entry=null;
+  if(zoom>1&&selected&&!selected.outside&&!route){
+   const [east,south]=arrivalPoint(selected),x=X(east),y=Y(south),r=13*unit;
+   if(x>r&&y>r&&x<w-r&&y<h-r&&!dots.some(p=>hypot(p.x-x,p.y-y)<p.r+r+4*unit)){
+    entry={x,y,r};dots.push(entry);
+    circle(c,x,y,r,'#cf6440','#fff4d7',4*unit);
+    circle(c,x,y,r*.38,cream)
+   }
+  }
+  labels(c,v,dots,lang,route,target);
+  mapKey(canvas,lang,target,zoom,entry);
   for(const pin of pins){
    const [ax,ay]=pin.anchor;
    if(hypot(ax-pin.x,ay-pin.y)<=pin.r)continue;

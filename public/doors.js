@@ -1,4 +1,4 @@
-import {places,features,canAdvance,collides,obstacles} from './geography.js';
+import {places,features,canAdvance,collides,obstacles,localToWorld,toLocal} from './geography.js';
 import {flights} from './terrain.js';
 import {taskById} from './errands.js';
 const titles={admissions:'Old Gym · Admissions',science:'Engineering and Science Building',benson:'Benson Hall',studio:'E. Bronson Ingram Studio Arts Center',bookstore:'Vanderbilt Bookstore',westrow:'West End Neighborhood'};
@@ -22,8 +22,23 @@ export function portal(p){
  if(id==='alumni'&&stairs[0]){
   const f=stairs[0];lines[0][1]=[f.x-f.s*3.36,f.z-f.c*3.36]
  }
+ // The Studio Arts stair sits beside its glass doors. Engineering's wide
+ // stair serves a recessed door bank. Aim at the door axis in the fitted
+ // model (tourBuildings.js), keeping the reader on the walkable landing.
+ if((id==='studio'||id==='science')&&stairs[0]){
+  const f=stairs[0],u=(id==='studio'?1.47:-3.71)*p.w/p.modelW;
+  const offset=u-toLocal(p,f.x,f.z)[0],limit=Math.max(0,f.half-.62);
+  const shift=Math.max(-limit,Math.min(limit,offset));
+  lines[0]=lines[0].map(([x,z])=>[x+shift*f.c,z-shift*f.s])
+ }
  const target=lines[0]?.[1]||front;
  lines.push([p.door,front],[p.spawn,front]);
+ // Rothschild's courtyard wing interrupts both long sight lines. Probe
+ // the inner portico from inside the gap, just right of the wing.
+ if(id==='rothschild'){
+  const landing=d=>localToWorld(p,.75,p.d/2+d);
+  lines.push([landing(2.7),landing(.85)])
+ }
  let best=p.spawn,score=Infinity;
  for(const [a,b] of lines){
   if(!a||collides(...a,.48))continue;

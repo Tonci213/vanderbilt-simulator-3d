@@ -1,3 +1,4 @@
+import {communityFacade} from './communityFacades.js';
 import * as T from './three.module.min.js';
 import {streetDoor,buildingPlaques} from './frontage.js';
 
@@ -60,9 +61,13 @@ export function doorPanels(g,records,lots,{box,node,group,canvas}){
  const tile=new T.PlaneGeometry();
  for(const p of doors){
    const b=group(g,p.x,p.z,Math.atan2(p.nx,p.nz)),h=p.height-.42;
-   box(b,0x998770,0,h/2,.068,p.width+.02,h,.17);
-   node(b,tile,door,0,h/2,.163,p.width,h,1);
-   box(b,0xdfd0b6,0,h+.08,.105,p.width*1.1,.16,.38);
+   function framedDoor(){
+     box(b,0x998770,0,h/2,.068,p.width+.02,h,.17);
+     node(b,tile,door,0,h/2,.163,p.width,h,1);
+     box(b,0xdfd0b6,0,h+.08,.105,p.width*1.1,.16,.38);
+   }
+   if(p.id){communityFacade(g,b,p,{box,group,sign,framedDoor});continue}
+   framedDoor();
    if(p.name)sign(b,p.name,Math.min(3.86,p.len-.08),h+.225,.325,Math.min(.375,p.width*.159))
  }
 }

@@ -1,3 +1,4 @@
+import {hankWings} from './hankFrame.js';
 // Late 2026 simulation. The perimeters indicate projects, not official
 // detour boundaries. Keep them inside the sites and off existing paths.
 // https://www.vanderbilt.edu/facilities/active-projects/peabodyrescollege/
@@ -24,6 +25,6 @@ export const workZones=[
 // https://www.vanderbilt.edu/campusplanning/vanderbilt-buildings-with-leed-certifications/hank-ingram-house/
 const eastQuad={'280':21,'281':19.2,'275':19.1,'282':19.1,'274':19.1};
 export function campusPhase(records){
- return [...records.map(b=>Object.hasOwn(eastQuad,b.num)
+ return [...records.flatMap(hankWings).map(b=>Object.hasOwn(eastQuad,b.num)
    ? {...b,commonsHouse:true,h:eastQuad[b.num],hip:undefined}:b),...workZones]
 }

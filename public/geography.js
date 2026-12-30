@@ -1,3 +1,4 @@
+import {sarrattCore} from './sarratt.js';
 import {fieldProps,recEntrance} from './grounds21.js';
 import {bridgeStep} from './bridge.js';
 import {stairHeight,terrainWalls,recess} from './terrain.js';
@@ -134,6 +135,15 @@ for(const p of lots){
   }
  }else if(p.feature==='admissions'){
   obstacles.push(obstacle(buildings.find(q=>q.num==='7').rings,p.h,'admissions'));
+ }else if(p.id==='rand'){
+  // Preserve the open court between the two halls. Ignore the upper
+  // ribbon over the terrace so pedestrians can walk underneath it.
+  p.blocks=[];
+  sarrattCore(({x,z,w,d,base,top})=>{
+   if(base>0)return;
+   addBlock(p,...localToWorld(p,x,z),w,d,p.a,top);
+   p.blocks.push({x,z,w,d})
+  });
  }else if(p.id==='alumni'){
   obstacles.push(obstacle(buildings.find(q=>q.num==='9').rings,p.h,'alumni'));
  }else if(p.feature!=='westrow'){
@@ -241,6 +251,10 @@ export function closest(x,z){
 export function distanceToBuilding(p,x,z){
  const [u,v]=toLocal(p,x,z);
  let dist=hypot(max(0,abs(u)-p.w/2),max(0,abs(v)-p.d/2));
+ if(p.blocks){
+  dist=Infinity;
+  for(const b of p.blocks)dist=min(dist,hypot(max(0,abs(u-b.x)-b.w/2),max(0,abs(v-b.z)-b.d/2)));
+ }
  if(p.wings)for(const o of p.wings){
   if(abs(x-o[0])>o[2]*.5+dist||abs(z-o[1])>o[3]*.5+dist)continue;
   dist=min(dist,polyDistance(o.rings,x,z,1e-6))

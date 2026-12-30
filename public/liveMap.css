@@ -173,7 +173,8 @@
 #modal.map .mapKey .visitedKey i{background:#82ecce;border-color:#82ecce}
 #modal.map .mapKey .goalKey i{background:#ffda85;border-color:#ffda85;width:22px;height:4px;border-radius:4px}
 #modal.map .mapKey .goalKey{color:#ffda85;font-weight:650}
-#modal.map .mapKey .goalKey[hidden]{display:none}
+#modal.map .mapKey .entryKey i{background:#cf6440;border-color:#fff4d7}
+#modal.map .mapKey span[hidden]{display:none}
 @media(max-height:560px){#modal.map .mapKey{font-size:.8rem;padding:5px 9px}}
 
 

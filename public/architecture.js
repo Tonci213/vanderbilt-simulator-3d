@@ -1,4 +1,5 @@
 import {kirklandSteps} from './kirklandSteps.js';
+import {libraryFrame} from './libraryFrame.js';
 import {wyattWalks} from './wyattWalks.js';
 import {alumniHall} from './alumni.js';
 import * as THREE from './three.module.min.js';
@@ -459,10 +460,12 @@ export function landmark(type, w, d) {
     // Main reading-room elevation of Central Library. The two stair towers sit forward
     // of the reading-room wall. Narrow paired clerestory lights run above it.
     const scaled=new THREE.Group();building.add(scaled);frame=scaled;scaled.scale.y=1.22;
-    const front=hd-3.1;
-    wall(0,6,-1.55,w,12,d-3.1);
-    box(0x8a7e6e,0,.38,-1.55,w+.05,.76,d-3);
-    for(const y of [1.42,10.05,11.56])tier(0,y,-1.55,w+.2,.19,d-2.92);
+    const {hall,bays,towers}=libraryFrame(w,d),front=hall.front;
+    for(const b of [hall,...bays]){
+      wall(b.x,6,b.z,b.w,12,b.d);
+      box(0x8a7e6e,b.x,.38,b.z,b.w+.05,.76,b.d+.1);
+      for(const y of [1.42,10.05,11.56])tier(b.x,y,b.z,b.w+.2,.19,b.d+.18);
+    }
     const stone=0xd9d1bf;
     wall(0,7.57,-2.5,32,15.14,d-7.6);
     const back=hd-6.3;
@@ -481,37 +484,41 @@ export function landmark(type, w, d) {
       for(let i=-7;i<=7;i++)for(let j=0;j<3;j++)windowBay(i*3.12,1.62+j*3.28,0,1.4,2.1,2,false,true,2);
     });
     for(const s of [-1,1]){
-      side(s*hw,-1.55,s*Math.PI/2,()=>{
-        for(let i=-2;i<=2;i++)for(let j=0;j<3;j++)windowBay(i*3.56,1.5+j*3.35,0,2,2.2,2,false,true);
+      const bay=bays[s<0?0:1],tower=towers[s<0?0:1];
+      side(s*hall.w/2,-3.6,s*Math.PI/2,()=>{
+        for(let i=-2;i<=2;i++)for(let j=0;j<3;j++)windowBay(i*3.53,1.5+j*3.35,0,2,2.2,2,false,true);
       });
-      const x=s*(hw-5);
-      wall(x,8.98,hd-4.08,9.67,17.96,8.16);
-      for(const y of [.82,1.94,11.51,14.42,16.52,17.87])tier(x,y,hd-4.08,9.82,.2,8.31);
+      const {x,z,front:face}=tower;
+      // Overlap the base by a few centimetres to avoid coplanar brickwork.
+      wall(x,8.98,z,tower.w+.04,17.96,tower.d);
+      for(const y of [.82,1.94,11.51,14.42,16.52,17.87])tier(x,y,z,tower.w+.15,.2,tower.d+.15);
       // Staggered stair lights beside the tall Gothic lancet on each tower.
-      for(const v of [-1,1])for(const y of [2.16,6.92])windowBay(x+s*v*2.24,y+(v===1?2.12:0),hd,.99,1.83,1,false,true);
-      windowBay(x,14.58,hd,1.07,1.76,1,false,true);
-      windowBay(x,4.16,hd,1.13,1.82,1,false,true);
-      box(stone,x,7.42,hd+.085,1.39,2.73,.19);
-      box(0x9f9383,x,7.42,hd+.20,1.07,2.43,.08);
-      windowBay(x,8.82,hd,1.22,2.42,1,false,true);
-      arch(x,11.21,hd+.06,.63,1.17,0,pane,.11);
-      arch(x,11.21,hd+.17,.77,1.34,.14,stone,.17);
-      for(const v of [-1,1])arch(x+v*.293,11.21,hd+.215,.29,.53,.06,stone,.093);
-      door(x+s*2,.08,hd,1.71,2.91,false);
+      for(const v of [-1,1])for(const y of [2.16,6.92])windowBay(x+s*v*2.24,y+(v===1?2.12:0),face,.99,1.83,1,false,true);
+      windowBay(x,14.58,face,1.07,1.76,1,false,true);
+      windowBay(x,4.16,face,1.13,1.82,1,false,true);
+      box(stone,x,7.42,face+.085,1.39,2.73,.19);
+      box(0x9f9383,x,7.42,face+.20,1.07,2.43,.08);
+      windowBay(x,8.82,face,1.22,2.42,1,false,true);
+      arch(x,11.21,face+.06,.63,1.17,0,pane,.11);
+      arch(x,11.21,face+.17,.77,1.34,.14,stone,.17);
+      for(const v of [-1,1])arch(x+v*.293,11.21,face+.215,.29,.53,.06,stone,.093);
+      door(x+s*2,.08,face,1.71,2.91,false);
       for(const i of [1,2,3]){
-        const xx=s*i*4.41;
-        for(const y of [1.84,6.5])windowBay(xx,y,front,i===2?3.08:2.14,3.15,i===2?3:2,false,true);
+        const xx=s*(i===2&&s>0?10.6:i===3?14.12:i*4.41);
+        const level=Math.abs(xx-bay.x)<bay.w/2?bay.front:front;
+        for(const y of [1.84,6.5])windowBay(xx,y,level,i===2?3.08:2.14,3.15,i===2?3:2,false,true);
         if(i===2){
-          box(stone,xx,5.75,front+.088,3.22,1.44,.16);
+          box(stone,xx,5.75,level+.088,3.22,1.44,.16);
           for(let k=-1;k<=1;k++){
-            box(trimShadow,xx+k,5.75,front+.18,.85,1.08,.04);
-            box(0xc9b697,xx+k,5.75,front+.206,.7,.92,.035);
+            box(trimShadow,xx+k,5.75,level+.18,.85,1.08,.04);
+            box(0xc9b697,xx+k,5.75,level+.206,.7,.92,.035);
           }
         }
       }
-      for(const xx of [2.2,8.8,14.94]){
-        col(metal,xx*s,6.03,front+.255,.049,11.9);
-        box(metal,xx*s,11.92,front+.236,.26,.35,.24);
+      for(const xx of [2.45,6.53,16.51]){
+        const level=xx>16?bay.front:front;
+        col(metal,xx*s,6.03,level+.255,.049,11.9);
+        box(metal,xx*s,11.92,level+.236,.26,.35,.24);
       }
     }
     box(stone,0,5.02,front+.15,4.1,9.96,.32);

@@ -7,10 +7,10 @@ import {plantGardens} from './streetscape.js';
 // follow a roofline or show facilities that cannot fit in a street view.
 // [eye east, height, south, subject east, height, south, lens multiplier]
 const views={
- zerfoss:[135,18,65,174,6.8,69,1.13],
- bcm:[-159,6,-102,-159,6,-132,1.04],
- schulman:[-212,11,13,-214,6,-21,1.12],
- clinic:[251,91,533,178,15,422,1.03],
+ zerfoss:[168,6,30,177.6,5,52,1.06],
+ bcm:[-144,5,-103,-153,4.6,-125,1.08],
+ schulman:[-228,6,-64,-217.6,5,-41.3,1.02],
+ clinic:[229,3.5,438,213.4,5.2,417,1.02],
  gate:[-45,3.2,-470,-36.44,2.65,-455.75,1.05],
  vu2:[-20,3,-434,-45,7.7,-435,1.17],
  vu4:[32,12,-393,32,14.1,-421,.9],

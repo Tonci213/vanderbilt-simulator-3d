@@ -1,4 +1,5 @@
 import {cores} from './campusData.js';
+import {hankBays} from './hankFrame.js';
 import * as T from './three.module.min.js';
 import {hawkinsPassages} from './geography.js';
 
@@ -398,14 +399,12 @@ export function decorate(b,p,box,post,node) {
      block(0xe9dbbc,s*6.8,y,f+.15,2.25,2.76,.33);
      glazing(s*6.8,y-1.26,f+.32,1.94,2.52,2,4,cream);
    }
-   const span=w*.233;
-   for(const s of sides){
-    const center=s*(w-span)*.5;
-    gable(center,h,f+.88,span,3.12,4.1,darkBrick,cream);
-    for(const j of [-3,-1,1,3]){
-     block(cream,center+j*(span-.85)/6,h*.5,f+.39,.63,h,.82);
+   unscaled(0,0,()=>{
+    for(const {center,width,front,trim} of hankBays){
+     gable(center,h,front+.07,width,3.12,front-cores.hank.d/2+.4,darkBrick,cream);
+     for(const [x,z] of trim)block(cream,x,h*.5,z,.49,h,.28);
     }
-   }
+   });
    block(stone,0,4.63,0,w+.63,.4,d+.62);
    portico(8.52,4.48,2,true,2.21);
    break;

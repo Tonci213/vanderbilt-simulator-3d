@@ -1,3 +1,4 @@
+import {communityFront} from './communityFronts.js';
 // Walking destinations placed against the Campus Viewer footprints in campusData.
 // Spawn points are public approaches in the game, never medical intake locations.
 export const communityPhotos={
@@ -23,10 +24,10 @@ export const communityPhotos={
  ]
 };
 const entries=[
- ['zerfoss','Zerfoss Student Health Center','1210 Stevenson Center Lane','23B',[158,69],[181,69],17,'klinik mahasiswa kesehatan sakit student health doctor médico','https://www.vumc.org/student-health/about-center','https://collections.library.vanderbilt.edu/repositories/4/resources/667'],
- ['bcm','Baptist Collegiate Ministry (BCM)','2406 Vanderbilt Place','89',[-159,-107],[-159,-137],23,'bcm baptist ministry gereja','https://vandybloggers.vanderbilt.edu/blog/2017/07/15/cc-baptist-collegiate-ministry-bcm/','https://baptistandreflector.org/anchored-down/'],
- ['schulman','Ben Schulman Center for Jewish Life','2421 Vanderbilt Place','254',[-214,3],[-214,-26],23,'jewish grins hillel kosher yahudi','https://news.vanderbilt.edu/2002/10/02/schulman-center-for-jewish-life-at-vanderbilt-celebrates-opening-60185/','https://www.vanderbilt.edu/student-affairs/holy-days/'],
- ['clinic','The Vanderbilt Clinic','1301 Medical Center Drive','130',[178,517],[178,422],10,'medical clinical center VUMC klinik rumah sakit hospital','https://www.vanderbilthealth.com/locations/vanderbilt-clinic','https://news.vumc.org/2026/12/03/redesigned-updated-clinical-laboratory-opens-at-the-vanderbilt-clinic/']
+ ['zerfoss','Zerfoss Student Health Center','1210 Stevenson Center Lane','23B',[177.9,48.95],[181,69],17,'klinik mahasiswa kesehatan sakit student health doctor médico','https://www.vumc.org/student-health/about-center','https://collections.library.vanderbilt.edu/repositories/4/resources/667'],
+ ['bcm','Baptist Collegiate Ministry (BCM)','2406 Vanderbilt Place','89',[-152.3,-117.7],[-159,-137],23,'bcm baptist ministry gereja','https://vandybloggers.vanderbilt.edu/blog/2017/07/15/cc-baptist-collegiate-ministry-bcm/','https://baptistandreflector.org/anchored-down/'],
+ ['schulman','Ben Schulman Center for Jewish Life','2421 Vanderbilt Place','254',[-223.1,-47.8],[-214,-26],23,'jewish grins hillel kosher yahudi','https://news.vanderbilt.edu/2002/10/02/schulman-center-for-jewish-life-at-vanderbilt-celebrates-opening-60185/','https://www.vanderbilt.edu/student-affairs/holy-days/'],
+ ['clinic','The Vanderbilt Clinic','1301 Medical Center Drive','130',[215.4,417.3],[178,422],10,'medical clinical center VUMC klinik rumah sakit hospital','https://www.vanderbilthealth.com/locations/vanderbilt-clinic','https://news.vumc.org/2026/12/03/redesigned-updated-clinical-laboratory-opens-at-the-vanderbilt-clinic/']
 ];
 export const communityScript={
  "zerfoss": "Students called him Doctor Tom. From nineteen twenty-six to nineteen sixty-seven, Thomas Zerfoss directed student health at Vanderbilt. Today, the clinic that bears his name is next to Stevenson Center. Students come here for primary care, sports medicine, and routine lab tests. Look across the street for the separate Center for Student Wellbeing.",
@@ -46,11 +47,13 @@ const extra={
  schulman:['The center honors Ben Schulman, a Vanderbilt graduate of 1939. At its opening, a block party welcomed students from across campus. Look for the café on the ground floor. It is one place where a lunch break and a community gathering can share the same address.','Nama gedung ini diambil dari Ben Schulman, alumnus Vanderbilt angkatan 1939. Saat peresmian, mahasiswa dari berbagai penjuru kampus diundang ke pesta lingkungan. Cari kafenya di lantai dasar. Di satu alamat ini, mahasiswa bisa singgah untuk makan siang ataupun datang untuk perayaan bersama.','El centro lleva el nombre de Ben Schulman, graduado en 1939. Una fiesta de barrio reunió a estudiantes de todo el campus durante la inauguración. La cafetería está en la planta baja. Una pausa para almorzar y una celebración comunitaria comparten la misma dirección.'],
  clinic:['Part of the work here happens out of patients’ sight. The original laboratory opened in February 1988. In 2026 the laboratory moved down the hall to Suite 4915. A sample collected during a visit can help the clinical team decide what to do next.','Sebagian kegiatan di sini tidak terlihat dari ruang tunggu. Laboratorium pertama dibuka pada Februari 1988. Pada 2026, laboratorium itu pindah ke ruang 4915 di koridor yang sama. Hasil pengujian sampel pasien membantu tim klinis menentukan langkah berikutnya.','Parte del trabajo ocurre lejos de la sala de espera. El laboratorio original abrió en febrero de 1988. En 2026 se trasladó por el mismo pasillo a la sala 4915. El análisis de una muestra del paciente puede orientar al equipo clínico sobre el siguiente paso.']
 };
-export const communityStops=entries.map(([id,name,address,num,spawn,front,nearIndex,terms,url,url2])=>{
- const [x,z]=front,yaw=Math.atan2(x-spawn[0],spawn[1]-z);
+export const communityStops=entries.map(([id,name,address,num,spawn,center,nearIndex,terms,url,url2])=>{
+ const [x,z]=center,facade=communityFront(id,num,name),front=[facade.x,facade.z];
+ const yaw=Math.atan2(facade.x-spawn[0],spawn[1]-facade.z);
+ const back=Math.hypot(facade.x-spawn[0],facade.z-spawn[1]);
  const info=[communityScript[id],...communityTranslations[id]];
- return {id,name,num,names:[name,name,name],outside:true,community:true,terms,x,z,spawn,door:spawn,front,nearIndex,
-  zone:x<0?2:0,info,record:{name,address,short:info,more:extra[id],url,url2},yaw,pitch:id==='clinic'?.27:.16,a:Math.PI-yaw,w:5,d:5,h:12,back:Math.hypot(x-spawn[0],z-spawn[1]),
+ return {id,name,num,names:[name,name,name],outside:true,community:true,terms,x,z,spawn,door:spawn,front,facade,nearIndex,
+  zone:x<0?2:0,info,record:{name,address,short:info,more:extra[id],url,url2},yaw,pitch:Math.atan2(.85,back),a:Math.PI-yaw,w:5,d:5,h:facade.h,back,
   google:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+', '+address+', Nashville, TN')}
 });
 export const clinicStop=communityStops.find(p=>p.id==='zerfoss');
