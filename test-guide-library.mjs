@@ -40,7 +40,7 @@ for(const stop of stops){
   assert(audio.url||audio.src,stop.id);
  }
 }
-assert.equal(allText.size,54*3);assert.equal(official.size,25);assert(builtIn.size>=29);
+assert.equal(allText.size,54*3);assert.equal(official.size,25);assert.equal(builtIn.size,54);
 
 // Populate all 162 personal keys using the same asynchronous cursor the
 // browser would expose, then check the actual bytes behind every blob URL.

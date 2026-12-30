@@ -49,7 +49,7 @@ const guides={
 const aliases={admissions:1,ingram:3,kissam:5,benson:7,library:8,commons:12,blair:13,rec:14,feather:16,stadium:17,memorial:18,zeppos:19,bookstore:20,studio:21,slc:22,westrow:23,rand:24};
 
 // Proximity can start local tracks only. External guides require a click.
-export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
+export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
  function text(key,original){
   if(lang()!==1||!key.startsWith('tour:')&&!key.startsWith('place:'))return original;
   const name=key.split(':')[1];
@@ -86,6 +86,7 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   boundKey=key;boundLang=lang();
   const l=boundLang;
   ui=attachGuide(host,l,{
+   unmute,
    playing:()=>isPlaying(key),
    stop:()=>pause(key),
    autoOff(){if(automatic&&current===key)stop()},
@@ -97,7 +98,8 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
     if(finished===key&&value<a.duration){current=key;paused=true;finished='';ui.status('paused')}
     if(current===key){a.currentTime=Math.min(a.duration,Math.max(value,0));report(key)}}
   });
-  ui.setSource(source(id));
+  ui.setSource(source(id),id);
+  if(!enabled())ui.status('muted');
   if(current===key){ui.status(paused?'paused':'speaking');report(key)}
  }
  function prime(){
@@ -111,7 +113,7 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
  function play(key,line,{auto=false,button,onUnavailable,resume=false,ready=false}={}){
   if(!key||!canPlay()||auto&&!autoGuide())return false;
   const host=panel(key);
-  if(!enabled()){if(!auto)host?.status('muted');return false}
+  if(!enabled()){host?.status('muted');return false}
   const id=guideId(key);
   // On a gallery deep link, IndexedDB may not have been opened by the lobby.
   if(auto&&!ready&&globalThis.indexedDB&&!personalClip(id,lang())){
@@ -122,7 +124,7 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   const mine=personalClip(id,lang()),src=mine||recording(id);
   const keep=resume&&current===key&&paused&&a;
   if(!keep)stop();
-  host?.setSource(source(id));
+  host?.setSource(source(id),id);
   if(!src){
    if(auto)return false;
    if(!guide){onUnavailable?.();return false}

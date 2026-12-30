@@ -72,7 +72,14 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
   if(!narrator)return noVoice();
   narrator.play(voiceKey(p),tourText(p,lang()),{button:$('#narrate'),auto,onUnavailable:noVoice})
  }
- const setCaption=()=>{$('#tourCaption').hidden=!caption;$('#captions').setAttribute('aria-pressed',caption)};
+ function setCaption(){
+  const panel=$('#tourCaption'),button=$('#captions');
+  panel.hidden=!caption;
+  button.setAttribute('aria-controls','tourCaption');
+  button.setAttribute('aria-expanded',String(caption));
+  tag(button,caption?tr('Hide description and audio','Ciutkan penjelasan dan audio','Ocultar descripción y audio'):
+   tr('Show description and audio','Tampilkan penjelasan dan audio','Mostrar descripción y audio'));
+ }
  function rotate(flag){
   spinning=flag;$('#rotateTour').setAttribute('aria-pressed',flag);
   if(s.drone)paintOrbit()
@@ -199,13 +206,18 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
   panel.innerHTML=s.compare?photo(p)+'<small>'+tr('Reference photo','Foto referensi','Foto de referencia')+' '+icon('info')+'</small>':'';
   tag(panel,L('media')+' · '+p.name);
  }
+ function renderDescription(host,p,heading=''){
+  // Put playback before the long, independently sourced story and links.
+  host.innerHTML=heading+'<div class="stopAudio"></div>'+renderStory(p,lang());
+  if(!inStory())narrator?.bindFull?.(voiceKey(p),host.querySelector('.stopAudio'),null,storyFor(p,lang()).paragraphs);
+  host.scrollTop=0;
+ }
  function renderStop(){
   renderCompare();
   const p=current();
   $('#stopName').textContent=p.name;
   $('#stopCount').textContent=atGate?'West End Avenue  ·  23rd Avenue N':'Vanderbilt University  ·  '+two(index+1)+' / 25';
-  $('#tourCaption').innerHTML=renderStory(p,lang());
-  if(!inStory())narrator?.bindFull?.(voiceKey(p),$('#tourCaption'),null,storyFor(p,lang()).paragraphs);
+  renderDescription($('#tourCaption'),p);
   $('#showMedia').innerHTML=photo(p);
   $('#tourProgress').style.width=atGate?'0%':(index+1)*4+'%';
   tag($('#stopBack'),L('prev')+' · '+stops[(index+24)%25].name);
@@ -221,7 +233,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
   if(!state())arrival=true;
   const p=arrival?welcome():stops[(i+25)%25];
   if(!state()){lastStop=null;$('#backTour').hidden=true;await begin(p.name);if(!state())return}
-  atGate=arrival;index=p.i;if(!arrival)visited.add(p.id);
+  atGate=arrival;index=p.i;caption=true;if(!arrival)visited.add(p.id);
   Object.assign(s,{x:p.point[0],z:p.point[1],y:0,mode:'walk',pitch:p.pitch,face:p.yaw,yaw:p.yaw,zoom:innerWidth>=innerHeight?p.zoom:arrival ? .68 : Math.max(.74,Math.min(1,p.zoom*.76)),first:true,speed:0,steer:0});
   $('#tour').hidden=false;$('#game').classList.add('guided');$('#statusTour').hidden=true;$('#world').focus({preventScroll:true});
   renderStop();
@@ -309,11 +321,16 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
    if(r.left<area.left||r.right>area.right)grid.scrollLeft+=r.left-area.left-(area.width-r.width)/2;
    if(r.top<area.top||r.bottom>area.bottom)grid.scrollTop+=r.top-area.top-(area.height-r.height)/2
   }
+  let preview=null;
   function updateSelection(scroll=true){
    paintMap();
    items.forEach((el,i)=>el.setAttribute('aria-pressed',p.i===i));
-   $('#pickedStop').innerHTML='<button id="stopPhotos">'+two(p.i+1)+' · '+escape(p.name)+' '+icon('compare')+'</button>'+renderStory(p,lang());
-   $('#stopPhotos').onclick=()=>detail(p,0,true);
+   if(preview!==p){
+    if(preview)stopSpeech();
+    preview=p;
+    renderDescription($('#pickedStop'),p,'<button id="stopPhotos">'+two(p.i+1)+' · '+escape(p.name)+' '+icon('compare')+'</button>');
+    $('#stopPhotos').onclick=()=>detail(p,0,true);
+   }
    $('#zoomUp').disabled=zoom===4;$('#zoomDown').disabled=zoom===1;
    if(scroll)focusItem()
   }
@@ -368,8 +385,19 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
  $('#stopList').onclick=$('#openStops').onclick=()=>browse();
  $('#stopBack').onclick=()=>go(index-1);$('#stopForward').onclick=()=>go(atGate?1:index+1);
  $('#rotateTour').onclick=()=>rotate(!spinning);
- $('#captions').onclick=()=>{caption=!caption;setCaption()};
- $('#narrate').onclick=()=>narrator?.isPlaying(voiceKey(current()))?stopSpeech():speak();
+ // The narrator binds to one player at a time. Restore the active stop
+ // after a photo sheet or another stop's preview was open.
+ modal?.addEventListener?.('close',()=>{
+  if(isOn()&&!modal.open)renderDescription($('#tourCaption'),current())
+ });
+ $('#captions').onclick=()=>{caption=!caption;setCaption();if(caption)$('#tourCaption').scrollTop=0};
+ $('#narrate').onclick=()=>{
+  caption=true;setCaption();$('#tourCaption').scrollTop=0;
+  const play=$('#tourCaption').querySelector('[data-full-read]');
+  if(play?.click)play.click();
+  else if(narrator?.isPlaying(voiceKey(current())))stopSpeech();
+  else speak()
+ };
  $('#routeLang').onclick=()=>{stopSpeech();languageMenu()};
  $('#comparePhoto').onclick=()=>{compare=!compare;renderCompare()};
  $('#comparePanel').onclick=()=>detail();

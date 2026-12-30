@@ -48,5 +48,5 @@ for(const l of [0,1,2]){
  elements.albumPrev.onclick();assert.equal(calls.at(-1),list.at(-1).id);
  elements.albumIndex.onchange({target:{value:'3'}});assert.equal(calls.at(-1),'alumni');
 }
-assert.equal(list.filter(q=>recording(q.id)).length,29);
+assert.equal(list.filter(q=>recording(q.id)).length,54);
 console.log('Photo navigation, direct selection, language and audio binding verified in 162 views.');

@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import {guideId,catalogue,personalClip,warmLibrary} from './public/audioStudio.js';
 import {createNarrator} from './public/narrator.js';
-import {recording} from './public/stopVoice.js';
+import {translations} from './public/guideTranslations.js';
+import {scripts,recording} from './public/stopVoice.js';
 const store=new Map([['vandy.fullGuide.auto.v1','1']]);
 globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 let speechCalls=0;
@@ -27,13 +28,19 @@ function el(k){
 const play=()=>el('[data-full-read]').onclick(),toggle=()=>el('[data-full-auto]').onclick();
 const stops=catalogue(),links=[];
 let l=0,sound=true;
-const n=createNarrator({lang:()=>l,canPlay:()=>true,enabled:()=>sound,guide:key=>links.push(key)});
+const n=createNarrator({unmute:()=>{sound=true},lang:()=>l,canPlay:()=>true,enabled:()=>sound,guide:key=>links.push(key)});
 for(l=0;l<3;l++){
  for(const stop of stops){
   const id=stop.id;
   n.bindFull(id,el('host'));
   n.play(id,'descriptions',{auto:true});
   const clip=recording(id);
+  assert(clip);
+  const line=el('[data-guide-script]');
+  assert.equal(line.textContent,l?translations[id][l-1]:scripts[id]);
+  assert(line.textContent.length>35&&!line.hidden);
+  assert.equal(el('[data-guide-original]').hidden,l===0);
+  if(l)assert.equal(el('div').textContent,scripts[id]);
   if(clip){
    assert.equal(audio.src,clip);assert(!audio.paused&&n.isPlaying(id));
    audio.currentTime=2;audio.ontimeupdate();
@@ -62,7 +69,9 @@ for(const id of ['dorm:hank-double-2','room:alumni','place:bridge','gate','insid
 }
 n.bindFull('gate',el('host'));blocked=true;n.play('gate','',{auto:true});await Promise.resolve();assert(!n.isPlaying());
 assert.match(el('[data-full-note]').textContent,/Ketuk/);
-blocked=false;sound=false;play();assert(!n.isPlaying());sound=true;
+blocked=false;sound=false;n.play('gate','',{auto:true});assert(!n.isPlaying());
+assert.match(el('[data-full-read]').textContent,/Aktifkan/);
+play();assert(sound&&n.isPlaying());n.stop();
 globalThis.indexedDB={open(){
  const request={result:{transaction:()=>({objectStore:()=>({openCursor(){
   const cursor={result:{key:'gate/1',value:new Blob(['recording']),continue(){cursor.result=null;queueMicrotask(()=>cursor.onsuccess())}}};
@@ -71,7 +80,7 @@ globalThis.indexedDB={open(){
  queueMicrotask(()=>request.onsuccess());return request
 }};
 n.bindFull('gate',el('host'));n.play('gate','',{auto:true});await warmLibrary();await Promise.resolve();
-assert.equal(audio.src,personalClip('gate',1));assert(audio.src.startsWith('blob:'));n.stop();
+assert(el('[data-guide-script]').hidden);assert.equal(audio.src,personalClip('gate',1));assert(audio.src.startsWith('blob:'));n.stop();
 n.play('place:alumni','',{auto:true});n.stop();await Promise.resolve();assert(audio.paused);
 assert.equal(speechCalls,0);
 URL.revokeObjectURL(personalClip('gate',1));

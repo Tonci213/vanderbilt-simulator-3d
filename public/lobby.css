@@ -170,3 +170,17 @@
 @keyframes bootHelp{to{visibility:visible}}
 @keyframes bootSweep{from{transform:translateX(-55%)}to{transform:translateX(185%)}}
 @media(prefers-reduced-motion:reduce){#bootWait i:after{animation:none;inset:0}}
+
+#home .quickVisits{display:flex;align-items:stretch;justify-content:center;gap:12px;max-width:100%;margin-top:clamp(9px,1.7vh,22px)}
+#home .quickVisits #joinHome{margin:0}
+#home .quickVisits #buildingGuides{min-height:45px;padding:11px 23px;gap:10px;border:1px solid #ffe3a5bb;border-radius:32px;color:#ffe4ac;background:linear-gradient(135deg,#292a27f5,#142330f5);font-size:1rem;font-weight:720;box-shadow:0 4px 0 #0818288c,0 8px 18px #0418224a}
+#home .quickVisits #buildingGuides:is(:hover,:focus-visible){color:#101e28;background:#ffde9d}
+#home .quickVisits svg{height:21px;width:21px;flex-shrink:0}
+@media(max-width:620px),(max-height:550px){
+ #home .quickVisits{gap:8px;margin-top:8px}
+ #home .quickVisits :is(#buildingGuides,#joinHome){min-height:42px;padding:7px 12px;gap:6px;font-size:.88rem;line-height:1.18;white-space:normal}
+}
+@media(max-width:360px){
+ #home .quickVisits :is(#buildingGuides,#joinHome){padding-inline:9px;font-size:.81rem}
+ #home .quickVisits :is(#buildingGuides,#joinHome) svg{width:18px;height:18px}
+}

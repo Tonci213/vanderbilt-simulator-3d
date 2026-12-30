@@ -1,5 +1,30 @@
-// Original English scripts for stops without their own official YouVisit audio.
+// Original English recordings for the in-game tour. Official panoramas stay separate.
 export const scripts={
+ "vu1": "Look for the bronze statue on West End Avenue. That’s Cornelius Vanderbilt, welcoming visitors to campus since nineteen eighty-six.",
+ "vu2": "Can you picture a gym class here? The Old Gym opened in eighteen eighty. Today, it’s where prospective students meet the admissions team.",
+ "vu3": "Look across Alumni Lawn for the green umbrellas on the terrace. During Founders Walk, new students cross this very lawn.",
+ "vu4": "See the old ginkgo by the entrance? The architects designed Ingram College around that tree. Students call this residence Bronson.",
+ "vu5": "Look up at the clock tower on Kirkland Hall. In eighteen seventy-five, every classroom and lab at Vanderbilt fit inside this building.",
+ "vu6": "Warren and Moore Colleges share the Kissam Center. Students meet here for lunch, then head to small seminars just a few steps away.",
+ "vu7": "Here on Bishops Commons, look for a tree with a twisting trunk. It’s a catalpa, with heart-shaped leaves and little white flowers.",
+ "vu8": "Welcome to Benson Hall, home to English and History. When the interior was renovated, builders used local materials and energy-efficient lighting.",
+ "vu9": "Need a quiet place to read? Head up to the sixth floor of Central Library and look for the reading alcoves.",
+ "vu10": "Stand on Magnolia Lawn and look down the long green space. Those rows of white oaks frame the path through the Peabody campus.",
+ "vu11": "Under the dome of the Wyatt Center, you’ll find a grand circular room. And believe it or not, the basement once held a swimming pool.",
+ "vu12": "Welcome to the Ingram Commons. First-year students live in ten houses here, each with a faculty member who lives alongside them.",
+ "vu13": "Step into the Commons Center for a meal. Beyond the dining hall, you’ll find a café, a market, and places to study with friends.",
+ "vu14": "Imagine hearing the Vanderbilt Orchestra right here at the Blair School of Music. Ingram Hall has seats for five hundred and forty-seven people.",
+ "vu15": "What would you try first at the Recreation Center? There’s a climbing wall, a bowling alley, and a pool with sixteen lanes.",
+ "vu16": "Inside the Engineering and Science Building, look for the workshop at the Wond’ry. Across the hall, windows offer a peek into a research clean room.",
+ "vu17": "Look up in the atrium at Featheringill Hall. It rises through three floors, giving engineering students a place to meet between labs.",
+ "vu18": "On game day, you can cheer for Vanderbilt football at FirstBank Stadium. Next door, Hawkins Field is home to the baseball team.",
+ "vu19": "Notice anything unusual about Memorial Gym? The basketball court is raised, and the teams sit behind the baskets instead of along the sidelines.",
+ "vu20": "That’s West End Tower beside Zeppos College. From the nineteenth floor, you can see all the way to downtown Nashville.",
+ "vu21": "Picking up textbooks at the Vanderbilt Bookstore? Check the edition on your syllabus first. You might spot a Vanderbilt sweatshirt here, too.",
+ "vu22": "At the Studio Arts Center, start with the Student Gallery on the first floor. Upstairs, Space two oh four hosts exhibitions of contemporary art.",
+ "vu23": "Here’s the Student Life Center. You can meet with the Career Center about an internship, or attend an event in the Commodore Ballroom.",
+ "vu24": "These shady paths are part of the West End neighborhood. Some of the ground you’re walking on was once used for parking.",
+ "vu25": "Follow the covered walkway past the outdoor tables. You can meet friends for lunch at Rand, then catch a film at Sarratt Cinema.",
  "gate": "Welcome to the Old Gym entrance. Look to your right for Old Gym, and to your left for the towers of Ingram College.",
  "alumni": "This is Alumni Hall. Follow the broad stone staircase between the brick walls up to the terrace overlooking Alumni Lawn.",
  "wilson": "Where do your eyes go first? Here at Wilson Hall, psychology researchers can track exactly where you look.",
@@ -33,5 +58,5 @@ export const scripts={
 export const recording=id=>Object.hasOwn(scripts,id)?'guide26/'+id+'.mp3':'';
 export function tourAudio(stop,guide){
  const url=guide.exact&&stop.id==='vu'+(guide.entry.i+1)?guide.entry.link:'';
- return {url,src:url?'':recording(stop.id)}
+ return {url,src:recording(stop.id)}
 }

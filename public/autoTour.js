@@ -8,7 +8,7 @@ import {copyFor,warmLibrary,openStudio,personalClip,studioActive} from './audioS
 import {updateTourMap} from './liveMap.js';
 import {beginAlight} from './tourExit.js';
 import {beginBoard} from './tourBoard.js';
-import {tourAudio,scripts} from './stopVoice.js';
+import {tourAudio} from './stopVoice.js';
 import {stopShot,exteriorShot} from './visitFraming.js';
 
 
@@ -19,7 +19,7 @@ const guideLink=(url,name,glyph)=>'<a href="'+esc(url)+'" target="_blank" rel="n
 
 // Text follows the selected language. Audio uses the saved guide or the
 // original recording. YouVisit is opened only by an explicit visitor action.
-export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=>[],sound=()=>true}){
+export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,companions=()=>[],sound=()=>true}){
  let playStarted=0,localOwn=false,loading=false,resumeVoice=false,serial=0;
  let boarding=null,vehicleKind='',localSrc='',local=null,orbit=true,fullUI,voiceState='ready';
  const channel=()=>local??=(typeof Audio!=='undefined'?new Audio():null);
@@ -88,7 +88,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   const language=lang(),token=++serial;
   function choose(mine){
    localOwn=!!mine;localSrc=mine||src;
-   fullUI.setSource(localOwn?'personal':localSrc?'recording':'external')
+   fullUI.setSource(localOwn?'personal':localSrc?'recording':'external',id)
   }
   const saved=personalClip(id,language);
   choose(saved);
@@ -123,14 +123,14 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   panel.innerHTML=wrap('rideFinish',free,icon('walk')+'<span>'+free+'</span>','aria-keyshortcuts="Escape"')+
    '<div class="rideCard"><div class="rideHead">'+
     '<div class="rideBadge">'+icon(kind==='vandy'?'cart':'bus')+'<b>'+title+'</b></div><span id="rideCount"></span>'+
-    wrap('rideListen',tr('Show the English audio guide','Tampilkan pemandu suara berbahasa Inggris','Ver la audioguía en inglés'),icon('sound'),'aria-controls="rideAudioName"')+
+    wrap('rideListen',tr('Listen to the guide','Dengarkan pemandu','Escuchar la guía'),icon('sound'),'aria-controls="rideGuide"')+
     wrap('rideOrbit',tr('Orbit the building','Putari gedung','Girar alrededor del edificio'),icon('rotate'),'aria-pressed="true"')+
     wrap('rideFold',tr('Hide guide','Ciutkan panduan','Ocultar guía'),icon('shrink'),'aria-controls="rideGuide" aria-expanded="true"')+
    '</div><div class="rideTrack" aria-hidden="true"><i></i></div>'+
    '<div class="rideTitle" aria-live="polite" aria-atomic="true"><small id="rideWhere"></small><h3 id="rideName"></h3></div>'+
    '<div id="rideGuide" tabindex="0" aria-label="'+tr('Guide text and panorama','Teks panduan dan panorama','Texto y panorama')+'">'+
     guideControls()+
-    '<div id="rideText" aria-live="polite" aria-atomic="true"></div>'+
+    '<div id="rideText"></div>'+
     '<div id="ridePages"></div><div id="rideLinks"></div>'+
     '<div class="rideAudio"><div class="rideAudioHead">'+icon('sound')+
     '<button id="rideAudioName"></button></div><p id="rideNote"></p></div>'+
@@ -189,19 +189,19 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   label($('#rideListen'),localSrc?prompt+' · '+source:official);
   $('#rideListen').innerHTML=icon(localSrc?playing()?'pause':'play':'sphere');
   $('#rideAudioName').innerHTML='<b>'+esc(localSrc?tr('Replay','Putar ulang','Repetir')+' · '+source:official)+'</b>';
-  const transcript=localSrc&&!localOwn&&scripts[drive.current.id];
   const note=$('#rideNote');
-  note.lang=transcript?'en':['en','id','es'][lang()];
-  note.textContent=transcript||(!localSrc?tr('Opening the student guide pauses this ride.','Tur dijeda saat panduan mahasiswa dibuka.','El recorrido se pausa al abrir la guía estudiantil.'):'');
+  note.textContent=localSrc?'':tr('Opening the student guide pauses this ride.','Tur dijeda saat panduan mahasiswa dibuka.','El recorrido se pausa al abrir la guía estudiantil.');
   note.hidden=!note.textContent;
   $('#rideRecord').textContent=localOwn?tr('Manage recording','Kelola rekaman','Gestionar grabación'):tr('Record a guide','Rekam panduan','Grabar una guía');
   fullUI.status(localSrc&&!sound()?'muted':voiceState)
  }
  function showPage(n){
   page=n;
-  $('#rideText').innerHTML='<p>'+esc(pages[n].text)+'</p>';
+  // Let a visitor finish reading at their own pace while the vehicle waits.
+  // The timer highlights the current paragraph without taking away the others.
+  $('#rideText').innerHTML=pages.map((q,i)=>'<p'+(i===n?' aria-current="true"':'')+'>'+esc(q.text)+'</p>').join('');
   $('#ridePages').innerHTML=pages.map((q,i)=>'<i class="'+(i===n?'current':'')+'"></i>').join('')+'<span>'+tr('Part','Bagian','Parte')+' '+(n+1)+' / '+pages.length+'</span>';
-  $('#rideGuide').scrollTop=0
+  if(n===0)$('#rideGuide').scrollTop=0
  }
  function photo(p,l){
   const img=photoAt(drive.current.id),figure=$('#ridePhoto');
@@ -237,6 +237,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
  }
  function arrive(){
   elapsed=0;paused=false;s.tourShot=stopShot(drive.current);
+  if(folded)fold();
   detail();controls();stamp(drive.current.p);fx('bell')
  }
  function hold(on){
@@ -259,6 +260,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   $('#rideName').textContent=name(drive.current);
   $('#rideText').innerHTML='<p>'+tr('The guide continues when we arrive.','Panduan dilanjutkan setelah kita tiba.','La guía continúa al llegar.')+'</p>';
   $('#rideLinks').innerHTML=$('#ridePages').innerHTML='';
+  $('#rideGuide').scrollTop=0;
   $('#ridePhoto').hidden=true
  }
  function fold(){
@@ -298,7 +300,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   drive=createTourDrive(s,kind,v);
   root=body(kind);
   fullUI=attachGuide(root,lang(),{
-   start:startGuide,stop:()=>pauseVoice(),playing,seek,
+   unmute,start:startGuide,stop:()=>pauseVoice(),playing,seek,
    autoOff(){resumeVoice=false;pauseVoice()}
   });
   $('#rideListen').onclick=()=>{

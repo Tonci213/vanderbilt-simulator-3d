@@ -1,6 +1,7 @@
 import {gateStart} from './public/geography.js';
 import {existsSync} from 'node:fs';
-import {tourAudio} from './public/stopVoice.js';
+import {translations} from './public/guideTranslations.js';
+import {tourAudio,scripts} from './public/stopVoice.js';
 import {tourFamily} from './public/party.js';
 import assert from 'node:assert/strict';
 import {createAutoTour} from './public/autoTour.js';
@@ -71,13 +72,14 @@ for(let l=0;l<3;l++){
   const data=storyFor(stop.p,l),audio=tourAudio(stop,data);
   if(stop.id.startsWith('vu')){
    assert.ok(el('#rideLinks').innerHTML.includes(data.entry.link));
-   assert.equal(stop.id,'vu'+(data.entry.i+1));assert(!audio.src)
+   assert.equal(stop.id,'vu'+(data.entry.i+1));assert.equal(audio.url,data.entry.link)
   }else{
-   assert.equal(audio.src,'guide26/'+stop.id+'.mp3');
-   assert(existsSync('public/'+audio.src));
    assert.doesNotMatch(el('#rideLinks').innerHTML,/youvisit/i)
   }
   assert.equal(attempts,count);
+  assert.equal(audio.src,'guide26/'+stop.id+'.mp3');
+  assert(existsSync('public/'+audio.src));
+  assert.equal(el('[data-guide-script]').textContent,l?translations[stop.id][l-1]:scripts[stop.id]);
   assert.equal(el('#rideName').textContent,stop.p.names?.[l]||stop.name);
   assert.doesNotMatch(el('#ridePhoto').innerHTML,/undefined/);
   assert.doesNotMatch(el('#rideText').innerHTML,/undefined/);
@@ -104,15 +106,16 @@ for(let l=0;l<3;l++){
  assert.equal(attempts,count);
  assert.match(el('#rideLinks').innerHTML,/youvisit/i);
  el('#rideListen').onclick();
- assert.equal(attempts,count+1);
+ assert.equal(attempts,count);
+ el('#rideLinks').onclick({target:{closest:()=>true}});
  assert.match(el('#rideLinks').innerHTML,/youvisit/i);
  tour.tick(120);
  assert.deepEqual(s.tourShot,stopShot(stops[1]));
 
  blocked=false;el('#rideListen').onclick();
- assert(!popup.closed);
- assert.equal(popup.location,storyFor(stops[1].p,l).entry.link);
- tour.key('Escape');assert(!popup.closed);
+ assert.equal(attempts,count);
+ assert(el('#rideLinks').innerHTML.includes(storyFor(stops[1].p,l).entry.link));
+ tour.key('Escape');assert(!popup);
  tour.tick(3);assert.equal(exits,2);
  Object.assign(s,spawn());assert(tour.start(kind));tour.stop();assert(!tour.active&&!s.tourParked&&!s.tourShot&&!root);
  Object.assign(s,spawn());assert(tour.start('manual'));tour.tick(22);assert(!tour.active);assert.equal(s.mode,'vandy');
@@ -158,7 +161,7 @@ for(const l of [0,1,2]){
   const src=tourAudio(stop,storyFor(stop.p,l)).src;
   if(src){
    assert.deepEqual(heard.shift(),[src,0]);assert(ride.speaking);
-   assert.match(el('#rideNote').textContent,/\w/);
+   assert(el('#rideNote').hidden);assert(!el('[data-guide-script]').hidden);
    assert(!el('[data-audio-position]').hidden);
    clip.end();assert(!ride.speaking)
   }else{
@@ -183,10 +186,12 @@ el('#rideReplay').onclick();assert.deepEqual(heard.shift(),[gate,0]);
 seek(8);el('#rideAudioName').onclick();assert.deepEqual(heard.shift(),[gate,0]);
 const stale=clip.onended;
 toggle();assert(clip.paused);player.key('ArrowRight');player.tick(180);stale();
-assert.match(el('[data-full-read]').textContent,/YouVisit/);
-toggle();assert.equal(attempts,prior,'Auto-on must never open YouVisit');
-el('#rideReplay').onclick();assert.equal(attempts,prior);
-read();assert.equal(attempts,prior+1);assert.equal(popup.location,storyFor(stops[1].p,1).entry.link);
+assert.match(el('[data-full-read]').textContent,/Dengarkan/);
+const second='guide26/'+stops[1].id+'.mp3';
+toggle();assert.equal(attempts,prior);assert.deepEqual(heard.shift(),[second,0]);
+el('#rideReplay').onclick();assert.deepEqual(heard.shift(),[second,0]);
+read();assert(!player.speaking);assert.equal(attempts,prior);
+assert(el('#rideLinks').innerHTML.includes(storyFor(stops[1].p,1).entry.link));
 toggle();player.stop();
 const manual=begin(1);assert(!manual.speaking);assert.equal(heard.length,0);
 read();assert.deepEqual(heard.shift(),[gate,0]);sound=false;manual.tick(.1);assert(!manual.speaking);

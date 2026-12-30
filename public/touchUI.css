@@ -165,3 +165,92 @@
 
 #hud #doorPin{max-width:min(194px,88vw);white-space:normal;overflow-wrap:anywhere;width:max-content}
 @media(max-width:375px){#hud #doorPin{padding-inline:9px;font-size:.77rem}}
+
+/* The player and its description share one scroll area at every stop. */
+#tour #tourCopy{display:flex;flex-direction:column;max-height:62dvh;overflow:auto}
+#tour #stopList{flex:none;max-width:100%;overflow-wrap:anywhere}
+#tour #tourCopy #tourCaption:not([hidden]){
+ display:block;overflow-y:auto;min-height:0;max-height:47dvh;
+ overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;pointer-events:auto;
+}
+#tour #captions[aria-expanded=true]{color:var(--gold);background:#ffe3ae18}
+#tour #tourCaption .storyCopy23,#game #hud #insight .storyCopy23,#inside #pickedStop .storyCopy23{max-height:none;overflow:visible}
+#tour #tourCaption .fullGuide,#game #hud #insight .fullGuide{margin:0 0 10px;min-width:0}
+#game #hud #insight h4{margin-right:31px;overflow-wrap:anywhere}
+#game #hud #insight .insight-actions{margin:0;gap:4px}
+#game #hud #insight .insight-actions .fullGuide{order:-1}
+#game.indoors:not(.living) #hud #insight:not([hidden]){display:block}
+#game.living #hud #roomInfo:not([hidden]){display:inline-flex;right:var(--padding);top:calc(var(--padding) + 64px);bottom:auto}
+#game #hud #roomInfo{border:1px solid #88d9c0;color:#c5ffe9;background:#14342f;min-height:44px;z-index:4}
+#game #hud #roomInfo svg{width:19px;height:19px}
+#game #hud:has(#crosswalkCoach:not([hidden])) #roomInfo{visibility:hidden}
+#modal.manualGuide .fullGuide [data-full-auto]{display:none}
+#modal :is(.roomFacts>div,.roomAudio,#mapGuide,.visitAudio,.stopAudio){min-width:0;max-width:100%}
+#modal .picked #mapGuide{
+ display:flex;align-items:center;gap:7px;width:fit-content;min-height:42px;
+ margin:7px 0;padding:8px 13px;border-radius:13px;
+ color:#c5ffe9;background:#1c433a;border:1px solid #88d9c0;
+ font-size:.88rem;font-weight:650;line-height:1.2;white-space:normal;
+}
+#modal .picked #mapGuide svg{flex:none;width:19px;height:19px}
+#modal .picked #mapGuide:is(:hover,:focus-visible){background:#abf5db;color:#0f332b}
+#modal .visitAudio #visitStatus:empty{display:none}
+#modal .roomFacts canvas{flex:none}
+#modal .visitAudio,#modal .roomAudio{margin:10px 0}
+#inside #pickedStop{min-width:0;max-height:36dvh;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+#inside #pickedStop #stopPhotos{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#autoTour #rideGuide{touch-action:pan-y}
+#autoTour #rideText p{padding-inline-start:10px;border-inline-start:2px solid transparent;animation:none}
+#autoTour #rideText p[aria-current=true]{border-color:var(--rideMint);color:#fff}
+
+@media(pointer:coarse),(any-pointer:coarse),(max-width:1024px),(max-height:540px){
+ /* Free exploration has its map on the left. In Student Life it moves right. */
+ #game:is(.indoors,.living) #hud #roomInfo:not([hidden]){
+  top:calc(var(--stack) + var(--mapSize) + 12px);bottom:auto;left:auto;right:var(--r);
+  display:inline-flex;flex-direction:column;gap:3px;padding:6px 3px;border-radius:14px;
+  width:var(--mapSize);height:auto;min-height:44px;white-space:normal;font-size:.75rem;
+ }
+ #game.indoors:not(.living) #hud #roomInfo:not([hidden]){left:var(--l);right:auto}
+ #game #hud #roomInfo span{display:block}
+ #game #hud #insight:not(.fold){max-height:min(50dvh,100dvh - var(--stack) - var(--controlY) - var(--dial) - 8px)}
+ #game #hud #insight:not(.fold) h4{margin-block:2px 8px}
+}
+@media(max-width:760px){
+ /* Keep playback and the introduction ahead of the gallery on phones. */
+ #modal .visitSheet{grid-template-areas:"text" "photo" "gallery" "footer";grid-template-columns:minmax(0,1fr)}
+ #modal .visitCopy{padding:17px}
+ #modal .visitCopy h3{margin:0 35px 9px 0;font-size:1.55rem}
+ #modal .visitCopy .eyebrow{margin-bottom:7px}
+ #modal .roomFacts:has(.roomAudio){display:flex;flex-direction:column-reverse;align-items:stretch;gap:10px}
+ #modal .roomFacts:has(.roomAudio) canvas{width:min(210px,70%);align-self:center;margin:0}
+ #inside #pickedStop{max-height:38dvh;order:-1}
+}
+@media(max-width:600px),(max-height:600px){
+ #tour #tourCopy{max-height:min(50dvh,100dvh - 302px);padding:10px}
+ #tour #stopList strong{font-size:1.16rem;line-height:1.16}
+ #tour #stopList small{letter-spacing:.07em;font-size:.63rem;margin-bottom:3px}
+ #tour #tourCaption .fullGuide,#game #hud #insight .fullGuide,#autoTour #rideGuide .fullGuide{gap:4px;margin-block:0 7px}
+ #tour #tourCaption .fullGuide button,#game #hud #insight .fullGuide button,#autoTour #rideGuide .fullGuide button{
+  min-width:0;flex:1 1 78px;min-height:36px;padding:5px;gap:4px;white-space:normal;font-size:.78rem
+ }
+ #game #hud #insight:not(.fold){padding:10px}
+ #game #hud #insight h4{font-size:1.04rem}
+ #game #hud #insight .fullGuide [data-full-auto]::before{display:none}
+ #autoTour #rideName{font-size:1.1rem}
+ #autoTour #rideText p{font-size:.86rem;line-height:1.44}
+ #autoTour .rideHead{padding-block:4px}
+ #autoTour .rideTitle{padding-block:5px}
+ #autoTour .rideDeck{padding-block:6px}
+ #modal.roomPanel #inside{padding:19px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #tour .tourBottom{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:end}
+ #tour #tourCopy{grid-column:1;grid-row:1 / 3;max-height:calc(100dvh - max(144px,38dvh) - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+ #tour .stopChange,#tour .tourTools{grid-column:2;justify-self:end;align-self:end;margin:0}
+ #tour .tourTools{display:grid;grid-template-columns:repeat(3,36px);gap:2px}
+ #tour .tourTools button{width:36px;height:36px}
+ #tour #showMedia{width:60px;height:42px}
+ #game #hud #insight:not(.fold){max-height:calc(100dvh - var(--stack) - var(--controlY) - 80px)}
+ #game #hud #roomInfo:not([hidden]) i{display:none}
+ #autoTour .rideActions button{min-height:36px}
+}

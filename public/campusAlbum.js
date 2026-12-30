@@ -19,10 +19,10 @@ export function openAlbum({show,lang,tr,narrator}){
    'Pilih salah satu dari 54 lokasi di atas atau ketuk Berikutnya untuk mengikuti urutan tur. Ketuk foto untuk memperbesar.',
    'Elige una de las 54 paradas o pulsa Siguiente para seguir el recorrido. Toca la foto para ampliarla.');
   const previous=tr('Previous','Sebelumnya','Anterior'),next=tr('Next','Berikutnya','Siguiente');
-  show('<section class="albumHead"><div class="eyebrow">Vanderbilt · '+tr('Campus photos','Foto kampus','Fotos del campus')+'</div>'+
+  show('<section class="albumHead"><div class="eyebrow">Vanderbilt · '+tr('Building guides','Panduan gedung','Guías de edificios')+'</div>'+
    '<select id="albumIndex" aria-label="'+tr('Choose a stop','Pilih lokasi','Elige una parada')+'">'+list.map((item,j)=>'<option value="'+j+'"'+(j===n?' selected':'')+'>'+pad(j+1)+' · '+esc(item.p.names?.[l]||item.name)+'</option>').join('')+'</select></section>'+
    '<div class="albumBody"><figure><a href="'+esc(img.path)+'" target="_blank" rel="noopener noreferrer"><img id="albumImage" referrerpolicy="no-referrer" alt="'+esc(img.title)+'" src="'+esc(img.path)+'"></a><figcaption><b>'+esc(img.title)+'</b>'+link(img.source,credit)+' '+(img.licenseUrl?link(img.licenseUrl,tr('License','Lisensi','Licencia')):'')+'</figcaption></figure>'+
-   '<section class="albumText"><h3>'+esc(name)+'</h3><div class="albumLinks">'+link(satellite(p),tr('Google satellite','Satelit Google','Satélite de Google'))+link(guide.google,'Google Maps')+(guide.exact&&!p.arrival?link(guide.entry.link,'YouVisit 360°'):'')+'</div><div id="albumAudio"></div>'+
+   '<section class="albumText"><h3>'+esc(name)+'</h3><div id="albumAudio"></div><div class="albumLinks">'+link(satellite(p),tr('Google satellite','Satelit Google','Satélite de Google'))+link(guide.google,'Google Maps')+(guide.exact&&!p.arrival?link(guide.entry.link,'YouVisit 360°'):'')+'</div>'+
    lines.map(line=>'<p>'+esc(line)+'</p>').join('')+'</section></div>'+
    '<footer class="albumNav"><button id="albumPrev">'+icon('left')+previous+'</button><strong>'+pad(n+1)+' / '+list.length+'</strong><button id="albumNext">'+next+' →</button></footer>','campusAlbum');
   $('albumIndex').onchange=e=>page(+e.target.value);
