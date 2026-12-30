@@ -155,8 +155,6 @@
 
 #albumAudio .fullGuide{margin:14px 0 7px}
 #albumAudio .fullGuide button{min-height:42px;flex:1 0 auto}
-#albumAudio #albumClip{min-width:100%;justify-content:center}
-#albumAudio #albumClip[aria-pressed=true]::before{content:"■"}
 .albumBody [data-full-note]{line-height:1.45}
 @media(max-width:365px){
  #albumAudio .fullGuide{gap:8px 5px}

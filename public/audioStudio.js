@@ -9,7 +9,7 @@ const aliases={...same,admissions:2,lawn:3,benson:8,science:16,bookstore:21,stud
 export function guideId(key=''){
  const [group,ref]=key.split(':');
  if(group==='tour')return 'vu'+(+ref+1);
- const id=ref||group;
+ const id=group==='dorm'&&ref?ref.split('-')[0]:ref||group;
  return Object.hasOwn(aliases,id)?'vu'+aliases[id]:id
 }
 const cache=new Map();

@@ -1,5 +1,5 @@
 import {photoAt} from './photoAtlas.js';
-import {autoFull,defaultClips,guideControls,attachGuide,createReader} from './fullGuide.js';
+import {autoGuide,guideControls,attachGuide} from './fullGuide.js';
 import {icon} from './icons.js';
 import {storyFor,escapeText as esc} from './placeStory.js';
 import {createTourDrive} from './tourDrive.js';
@@ -8,7 +8,7 @@ import {copyFor,warmLibrary,openStudio,personalClip,studioActive} from './audioS
 import {updateTourMap} from './liveMap.js';
 import {beginAlight} from './tourExit.js';
 import {beginBoard} from './tourBoard.js';
-import {tourAudio} from './stopVoice.js';
+import {tourAudio,scripts} from './stopVoice.js';
 import {stopShot,exteriorShot} from './visitFraming.js';
 
 
@@ -17,81 +17,95 @@ const pace=text=>Math.max(6,1.4+text.trim().split(/\s+/).length*.46);
 const guideLink=(url,name,glyph)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+icon(glyph)+esc(name)+icon('out')+'</a>';
 
 
-// Device reading follows paragraph boundaries. YouVisit manages its own audio.
+// Text follows the selected language. Audio uses the saved guide or the
+// original recording. YouVisit is opened only by an explicit visitor action.
 export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=>[],sound=()=>true}){
- let playStarted=0,localOwn=false,loading=false,resumeVoice=false,voiceError=false,serial=0;
- let boarding=null,vehicleKind='',localSrc='',local=null,voiceEnabled=true,orbit=true;
- const reader=createReader();
- let fullUI,resumePart=null,automaticRead=false,autoSummary=false;
- function stopFull(){
-  reader.stop();resumePart=null;fullUI?.status('ready')
- }
- function readFull(from=0,automatic=false){
-  if(!root||!drive||exit||moving())return;
-  if(!sound()){fullUI?.status('muted');return}
-  stopFull();automaticRead=automatic;autoSummary=false;loading=voiceError=resumeVoice=false;
-  const token=++serial;
-  local?.pause();
-  paused=false;voiceEnabled=true;
-  if(!from){elapsed=0;showPage(0)}
-  controls();audioStatus();
-  reader.speak(pages.map(p=>p.text),lang(),{
-   from,
-   page(i){if(token===serial&&root&&i!==page)showPage(i)},
-   done(ok,started){
-    if(token!==serial||!root)return;
-    if(!ok&&!started&&automatic&&autoFull()&&!paused&&voiceEnabled&&sound()&&!document.hidden&&
-       localSrc&&(localOwn||lang()===0)&&channel()){
-     readStop(false,true);return
-    }
-    fullUI.status(ok?'':'error');
-    audioStatus()
-   }
-  });
-  if(reader.active)fullUI.status('speaking')
- }
+ let playStarted=0,localOwn=false,loading=false,resumeVoice=false,serial=0;
+ let boarding=null,vehicleKind='',localSrc='',local=null,orbit=true,fullUI,voiceState='ready';
  const channel=()=>local??=(typeof Audio!=='undefined'?new Audio():null);
+ const playing=()=>!!(localSrc&&local&&(loading||!local.paused&&!local.ended));
  function hush(){
-  stopFull();serial++;loading=resumeVoice=voiceError=false;
-  const a=local;
-  if(a){a.onended=a.onerror=a.onplay=a.onloadedmetadata=null;a.pause();a.removeAttribute('src');a.load()}
-  autoSummary=false;localSrc=''
+  ++serial;loading=resumeVoice=false;voiceState='ready';
+  if(local){
+   local.onended=local.onerror=local.onplay=local.onloadedmetadata=local.ontimeupdate=null;
+   local.pause();local.removeAttribute('src');local.load()
+  }
+  localSrc='';localOwn=false
  }
- function readStop(resume=false,automatic=false){
-  if(!localSrc||!voiceEnabled||!sound()||!channel()||!drive||moving())return;
-  stopFull();
-  if(!resume)autoSummary=automatic&&!localOwn;
+ function pauseVoice(resumeAfterHold=false){
+  if(!playing())return;
+  ++serial;loading=false;resumeVoice=resumeAfterHold;
+  local.pause();voiceState='paused';audioStatus()
+ }
+ function readStop(resume=false){
+  if(!localSrc||!drive||exit||moving()||paused)return;
+  if(!sound()){fullUI.status('muted');return}
+  if(!channel()){voiceState='error';audioStatus();return}
   const a=local,expected=++serial;
-  playStarted=performance.now();loading=true;voiceError=false;resumeVoice=false;
-  function valid(){return root&&expected===serial}
-  const fail=()=>{if(valid()){loading=false;voiceError=true;audioStatus()}};
-  a.onloadedmetadata=()=>{if(valid()&&Number.isFinite(a.duration))duration=Math.max(duration,elapsed+a.duration+1)};
-  a.onended=a.onplay=()=>{if(valid()){loading=false;audioStatus()}};
+  playStarted=performance.now();loading=true;resumeVoice=false;
+  const valid=()=>!!root&&expected===serial;
+  function fail(){
+   if(!valid())return;
+   ++serial;loading=false;a.pause();voiceState='error';audioStatus()
+  }
+  const extend=()=>{
+   if(!valid()||!Number.isFinite(a.duration))return;
+   duration=Math.max(duration,elapsed+a.duration-(a.currentTime||0)+1);
+   fullUI.progress(a.currentTime||0,a.duration)
+  };
+  a.onloadedmetadata=extend;
+  a.ontimeupdate=()=>{if(valid())fullUI.progress(a.currentTime||0,a.duration)};
+  a.onplay=()=>{if(valid()){loading=false;extend();audioStatus()}};
+  a.onended=()=>{if(valid()){++serial;loading=false;voiceState='ended';fullUI.progress(a.duration,a.duration);audioStatus()}};
   a.onerror=fail;
-  if(!resume)a.src=localSrc;
+  // Assigning src again always rewinds a browser audio element. Only do it
+  // for a new visit or a deliberate replay, never when continuing a pause.
+  if(!resume){fullUI.progress(0,0);a.src=localSrc}
+  voiceState=localOwn?'personal':'speaking';
   try{a.play()?.catch(fail)}catch{fail()}
+  if(valid())audioStatus()
+ }
+ function seek(position){
+  if(!localSrc||!local||!Number.isFinite(position)||!Number.isFinite(local.duration)||local.duration<=0)return;
+  const target=Math.max(0,Math.min(local.duration,position));
+  try{local.currentTime=target}catch{return}
+  if(voiceState==='ended'&&target<local.duration){voiceState='paused';audioStatus()}
+  fullUI.progress(target,local.duration)
+ }
+ function startGuide(){
+  if(!root||!drive||exit||moving())return;
+  if(folded)fold();
+  if(!localSrc){
+   if(currentUrl){hold(true);window.open(currentUrl,'_blank','noopener,noreferrer')}
+   return
+  }
+  if(!sound()){fullUI.status('muted');return}
+  if(playing())return;
+  resumeVoice=false;
+  hold(false);readStop(voiceState==='paused')
  }
  function selectAudio(id,src){
-  const mine=personalClip(id,lang());
-  localOwn=!!mine;localSrc=mine||src;
-  if(voiceEnabled&&sound()){
-   if(mine)readStop();
-   else if(autoFull())readFull(0,true);
-   else if(defaultClips()){
-    if(lang()===0&&localSrc)readStop(false,true);
-    else fullUI.status('error')
-   }
+  const language=lang(),token=++serial;
+  function choose(mine){
+   localOwn=!!mine;localSrc=mine||src;
+   fullUI.setSource(localOwn?'personal':localSrc?'recording':'external')
   }
-  const token=serial;
-  if(!mine&&globalThis.indexedDB)warmLibrary().then(()=>{
-   if(!root||moving()||serial!==token||drive.current.id!==id||!personalClip(id,lang()))return;
-   // A slow IndexedDB read must not interrupt a paragraph already in progress.
-   if(reader.active||resumePart!==null){
-    localOwn=true;localSrc=personalClip(id,lang());audioStatus();return
-   }
-   hush();localOwn=true;localSrc=personalClip(id,lang());
-   if(!paused)readStop();audioStatus()
-  });
+  const saved=personalClip(id,language);
+  choose(saved);
+  const autoplay=()=>{
+   if(!localSrc||!autoGuide()||!sound())return;
+   if(paused)resumeVoice=true;
+   else readStop()
+  };
+  if(saved||!globalThis.indexedDB){autoplay();return}
+  // Resolve a late local recording before starting the default clip. A
+  // manual play, changing stops or exiting invalidates this selection.
+  warmLibrary().then(()=>{
+   if(!drive||exit||!root||serial!==token||moving()||drive.current.id!==id)return;
+   const mine=personalClip(id,language);
+   if(mine)choose(mine);
+   autoplay();audioStatus()
+  })
  }
  let drive=null,root=null,exit=null,paused=false,folded=false,fast=false;
  let elapsed=0,seconds=0,duration=0,currentUrl='',previousFocus=null;
@@ -126,7 +140,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
     '<div class="rideTimer" aria-hidden="true"><i></i></div>'+
     '<div class="rideActions">'+wrap('ridePause','', '', 'aria-keyshortcuts="Space"')+
      wrap('rideSpeed',tr('Travel speed','Kecepatan perjalanan','Velocidad del viaje'),'1×','aria-pressed="false"')+
-     wrap('rideReplay',tr('Replay captions','Ulangi teks','Repetir texto'),icon('rotate'))+
+     wrap('rideReplay',tr('Replay this stop','Ulangi lokasi ini','Repetir esta parada'),icon('rotate'))+
      wrap('rideNext','', '', 'aria-keyshortcuts="ArrowRight"')+'</div></div></div>';
   document.body.append(panel);
   return panel
@@ -169,19 +183,19 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   $('.rideTimer i').style.transform='scaleX('+progress.toFixed(4)+')'
  }
  function audioStatus(){
-  const playing=localSrc&&local&&!local.paused&&!local.ended;
   const official=tr('Open YouVisit 360°','Buka YouVisit 360°','Abrir YouVisit 360°');
-  const mine=tr('Your voice','Rekamanmu','Tu grabación'),labelEn=tr('Short EN summary','Ringkasan singkat · EN','Resumen breve · EN');
-  const action=playing?tr('Mute','Bisukan','Silenciar'):tr('Listen','Dengarkan','Escuchar');
-  const word=localSrc?(localOwn?mine:labelEn)+' · '+action:official;
-  label($('#rideListen'),word);
-  $('#rideListen').innerHTML=icon(localSrc?playing?'sound':'mute':'sphere');
-  $('#rideAudioName').innerHTML='<b>'+esc(word)+'</b>';
-  $('#rideNote').textContent=voiceError?tr('Tap Listen to play audio.','Pilih Dengarkan untuk memutar audio.','Pulsa Escuchar para iniciar.'):
-   localOwn?tr('Saved in this browser.','Tersimpan di peramban ini.','Guardada en este navegador.'):
-   localSrc?tr('Original English narration for this simulator.','Narasi bahasa Inggris khusus simulator.','Narración en inglés para el simulador.'):
-   tr('The student guide plays in YouVisit. Opening the link pauses this ride.','Suara pemandu mahasiswa ada di YouVisit. Tur berhenti sementara saat tautan dibuka.','Abre YouVisit para escuchar la guía estudiantil. El recorrido se pausará.');
-  $('#rideRecord').textContent=localOwn?tr('Manage recording','Kelola rekaman','Gestionar grabación'):tr('Record a guide','Rekam panduan','Grabar una guía')
+  const source=localOwn?tr('Your recording','Rekamanmu','Tu grabación'):tr('Guide · EN','Pemandu · EN','Guía · EN');
+  const prompt=playing()?tr('Pause','Jeda','Pausa'):voiceState==='paused'?tr('Resume','Lanjutkan','Reanudar'):tr('Listen','Dengarkan','Escuchar');
+  label($('#rideListen'),localSrc?prompt+' · '+source:official);
+  $('#rideListen').innerHTML=icon(localSrc?playing()?'pause':'play':'sphere');
+  $('#rideAudioName').innerHTML='<b>'+esc(localSrc?tr('Replay','Putar ulang','Repetir')+' · '+source:official)+'</b>';
+  const transcript=localSrc&&!localOwn&&scripts[drive.current.id];
+  const note=$('#rideNote');
+  note.lang=transcript?'en':['en','id','es'][lang()];
+  note.textContent=transcript||(!localSrc?tr('Opening the student guide pauses this ride.','Tur dijeda saat panduan mahasiswa dibuka.','El recorrido se pausa al abrir la guía estudiantil.'):'');
+  note.hidden=!note.textContent;
+  $('#rideRecord').textContent=localOwn?tr('Manage recording','Kelola rekaman','Gestionar grabación'):tr('Record a guide','Rekam panduan','Grabar una guía');
+  fullUI.status(localSrc&&!sound()?'muted':voiceState)
  }
  function showPage(n){
   page=n;
@@ -230,12 +244,10 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   paused=on;
   if(paused){
    s.speed=0;s.steer=0;
-   if(reader.active){
-    resumePart=reader.position;reader.stop();fullUI.status('paused')
-   }
-   if(local&&(!local.paused||loading)){resumeVoice=true;local.pause();loading=false}
-  }else if(resumePart!==null&&voiceEnabled)readFull(resumePart,automaticRead);
-  else if(resumeVoice&&voiceEnabled)readStop(true);
+   pauseVoice(true)
+  }else if(resumeVoice){
+   resumeVoice=false;readStop(voiceState==='paused')
+  }
   if(!moving())audioStatus()
   controls()
  }
@@ -263,13 +275,13 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   const plan=beginBoard(s,kind,companions());
   if(!plan)return false;
   previousFocus=document.activeElement;boarding=plan;vehicleKind=kind;
-  paused=folded=fast=false;voiceEnabled=sound();
+  paused=folded=fast=false;
   orbit=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if(kind!=='manual'){
    warmLibrary();
    // Use the original gesture for the same audio element, silently loading
    // the first narration before playback is allowed at a stationary stop.
-   if(voiceEnabled&&channel()){
+   if(sound()&&autoGuide()&&channel()){
     local.src='guide26/gate.mp3';local.muted=true;
     local.play()?.catch(()=>{});local.pause();local.muted=false
    }
@@ -285,18 +297,19 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   if(kind==='manual'){previousFocus=null;finish(false);refresh();return}
   drive=createTourDrive(s,kind,v);
   root=body(kind);
-  fullUI=attachGuide(root,lang(),{start:()=>readFull(),stop:stopFull,playing:()=>reader.active||resumePart!==null,
-   autoOff(){if(autoSummary){serial++;autoSummary=resumeVoice=loading=false;local?.pause();audioStatus()}}
+  fullUI=attachGuide(root,lang(),{
+   start:startGuide,stop:()=>pauseVoice(),playing,seek,
+   autoOff(){resumeVoice=false;pauseVoice()}
   });
-  $('#rideListen').onclick=$('#rideAudioName').onclick=()=>{
-   if(folded)fold();
+  $('#rideListen').onclick=()=>{
    if(moving())return;
-   stopFull();
-   if(!localSrc&&currentUrl){hold(true);window.open(currentUrl,'_blank','noopener,noreferrer')}
-   else if(local&&!local.paused){voiceEnabled=false;resumeVoice=loading=false;local.pause()}
-   else if(sound()){voiceEnabled=true;resumeVoice=false;hold(false);readStop()}
-   else fullUI.status('muted');
-   audioStatus()
+   if(folded)fold();
+   if(playing())pauseVoice();else startGuide()
+  };
+  $('#rideAudioName').onclick=()=>{
+   if(moving())return;
+   if(!localSrc)return startGuide();
+   resumeVoice=false;hold(false);readStop()
   };
   $('#rideRecord').onclick=()=>{
    if(moving())return;
@@ -317,11 +330,9 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   $('#rideSpeed').onclick=()=>{fast=!fast;controls()};
   $('#rideReplay').onclick=()=>{
    if(moving())return;
-   const full=reader.active||resumePart!==null||autoFull()&&!localOwn;
-   stopFull();elapsed=0;s.tourShot=stopShot(drive.current);showPage(0);
+   elapsed=0;s.tourShot=stopShot(drive.current);showPage(0);
    resumeVoice=false;hold(false);
-   if(full&&voiceEnabled)readFull();
-   else if(sound()&&(localOwn||defaultClips()&&lang()===0))readStop();
+   if(localSrc&&sound())readStop();
    meter()
   };
   $('#rideFold').onclick=fold;
@@ -342,7 +353,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
  }
  function tick(dt){
   if(document.hidden||!Number.isFinite(dt)||dt<=0)return;
-  if(loading&&performance.now()-playStarted>12000){serial++;loading=false;voiceError=true;local?.pause();audioStatus()}
+  if(loading&&performance.now()-playStarted>12000){serial++;loading=false;voiceState='error';local?.pause();audioStatus()}
   if(boarding){
    const n=boarding.seated;
    if(boarding.tick(dt))seated();
@@ -351,9 +362,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
   }
   if(!drive)return;
   if(exit){if(exit.tick(dt))stop();return}
-  if(!sound()&&(reader.active||resumePart!==null||local&&!local.paused)){
-   stopFull();local?.pause();resumeVoice=loading=false;audioStatus()
-  }
+  if(!sound()){resumeVoice=false;pauseVoice()}
   if(paused||studioActive())return;
   if(moving()){
    if(drive.tick(dt*(fast?2:1),0)){
@@ -364,8 +373,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
    elapsed=Math.min(duration,elapsed+dt);
    drive.tick(dt,0);
    if(orbit)s.tourShot=exteriorShot(drive.current,elapsed/duration);
-   if(reader.active){meter();return}
-   if(elapsed>=duration&&!loading&&(!localSrc||!local||local.paused||local.ended)){next();return}
+   if(elapsed>=duration&&!playing()){next();return}
    else while(page+1<pages.length&&elapsed>=pages[page].end)showPage(page+1)
   }
   meter()
@@ -395,5 +403,5 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,companions=()=
  if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>{
   if(document.hidden&&drive&&!exit&&!paused)hold(true)
  });
- return {start,tick,get speaking(){return reader.active||!!local&&!local.paused&&!local.ended},get active(){return !!(drive||boarding)},get passengers(){return boarding?.people??exit?.people},stop,key}
+ return {start,tick,get speaking(){return playing()},get active(){return !!(drive||boarding)},get passengers(){return boarding?.people??exit?.people},stop,key}
 }

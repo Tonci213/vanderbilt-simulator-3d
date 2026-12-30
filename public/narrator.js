@@ -1,5 +1,5 @@
-import {autoFull,defaultClips,guideControls,attachGuide,createReader} from './fullGuide.js';
-import {guideId,personalClip,warmLibrary,catalogue,copyFor} from './audioStudio.js';
+import {autoGuide,guideControls,attachGuide} from './fullGuide.js';
+import {guideId,personalClip,warmLibrary,catalogue} from './audioStudio.js';
 import {recording} from './stopVoice.js';
 // The same script is used by the caption, the nearby card and the photo sheet.
 const guides={
@@ -56,82 +56,87 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   return guides[aliases[name]??name]||original
  }
 
- let a=null,serial=0,current='',control=null,nearKey='',arrival=0,read=false,summary=false;
- const reader=createReader();
- let ui,boundKey='',visibleText=null,boundLanguage=-1;
- const matchStop=key=>catalogue().find(p=>p.id===guideId(key));
- function bindFull(key,host,note,lines=null){
-  if(!host?.insertAdjacentHTML||!canPlay()||!matchStop(key)&&!lines?.length)return;
+ let a=null,serial=0,current='',paused=false,control=null,nearKey='',arrival=0,read=false;
+ let ui,boundKey='',boundLang=-1,automatic=false;
+ const source=id=>personalClip(id,lang())?'personal':recording(id)?'recording':'external';
+ const isPlaying=key=>!!current&&!paused&&(!key||current===key);
+ const panel=key=>key===boundKey&&boundLang===lang()?ui:null;
+ function report(key){
+  if(current!==key||!a)return;
+  panel(key)?.progress(Number(a.currentTime)||0,Number(a.duration))
+ }
+ function pause(key){
+  if(!isPlaying(key))return;
+  paused=true;a?.pause();control?.setAttribute?.('aria-pressed','false');panel(key)?.status('paused')
+ }
+ function stop(mode='ready'){
+  const host=panel(current);serial++;current='';paused=automatic=false;
+  control?.setAttribute?.('aria-pressed','false');control=null;
+  if(a){a.onended=a.onerror=a.onloadedmetadata=a.ontimeupdate=null;a.pause()}
+  host?.status(mode)
+ }
+ function bindFull(key,host,note,lines=[]){
+  if(!host?.insertAdjacentHTML||!canPlay())return;
+  const id=guideId(key);
+  if(!catalogue().some(p=>p.id===id))return;
+  host.querySelector?.('.fullGuide')?.remove?.();
   host.insertAdjacentHTML('beforeend',guideControls());
-  boundKey=key;visibleText=lines;boundLanguage=lang();
-  ui=attachGuide(host,lang(),{playing:()=>current===key&&reader.active,stop,
-   autoOff(){if(summary)stop()},
-   start(){if(note)note.textContent='';speakFull(key)}});
- }
- function speakFull(key,automatic=false){
-  if(!canPlay()||!enabled()){
-   if(key===boundKey)ui?.status('muted');return false
-  }
-  const point=matchStop(key),lines=key===boundKey&&boundLanguage===lang()?visibleText:null;if(!point&&!lines?.length)return false;
-  stop();
-  current=key;
-  if(nearKey===guideId(key)+'/'+lang())read=true;
-  const token=serial,l=lang();
-  reader.speak(lines?.length?lines:copyFor(point,lang()),l,{done:(ok,started)=>{
-   if(token!==serial)return;
-   stop();
-   if(ok||l!==lang())return;
-   if(automatic&&!started&&l===0&&autoFull()&&!globalThis.document?.hidden&&
-      play(key,'',{auto:true,clipOnly:true}))return;
-   if(key===boundKey)ui?.status(enabled()?'error':'muted')
-  }});
-  if(reader.active&&key===boundKey)ui?.status('speaking');
-  return reader.active||summary
- }
- function stop(){
-  reader.stop();summary=false;ui?.status('ready');
-  serial++;current='';control?.setAttribute?.('aria-pressed','false');control=null;
-  if(a){a.onended=a.onerror=null;a.pause()}
+  boundKey=key;boundLang=lang();
+  const l=boundLang;
+  ui=attachGuide(host,l,{
+   playing:()=>isPlaying(key),
+   stop:()=>pause(key),
+   autoOff(){if(automatic&&current===key)stop()},
+   start(){
+    if(note)note.textContent='';
+    play(key,lines?.join(' ')||'',{resume:true})
+   },
+   seek(value){if(a&&current===key&&Number.isFinite(value)){a.currentTime=value;report(key)}}
+  });
+  ui.setSource(source(id));
+  if(current===key){ui.status(paused?'paused':'speaking');report(key)}
  }
  function prime(){
-  if(typeof Audio==='undefined'||!enabled()||current)return;
+  if(typeof Audio==='undefined'||!enabled()||current||!autoGuide())return;
   a??=new Audio();
   const n=++serial;
   a.muted=true;a.src=recording('gate');
   const end=()=>{if(serial===n){a.pause();a.muted=false}};
   try{a.play()?.then(end,end)}catch{end()}
  }
- function play(key,line,{auto=false,button,onUnavailable,clipOnly=false,englishOnly=false}={}){
-  if(!key||!canPlay())return false;
-  if(!enabled()){
-   if(!auto){if(key===boundKey)ui?.status('muted');else onUnavailable?.()}
-   return false
+ function play(key,line,{auto=false,button,onUnavailable,resume=false,ready=false}={}){
+  if(!key||!canPlay()||auto&&!autoGuide())return false;
+  const host=panel(key);
+  if(!enabled()){if(!auto)host?.status('muted');return false}
+  const id=guideId(key);
+  // On a gallery deep link, IndexedDB may not have been opened by the lobby.
+  if(auto&&!ready&&globalThis.indexedDB&&!personalClip(id,lang())){
+   const token=++serial,l=lang();
+   warmLibrary().then(()=>{if(token===serial&&l===lang()&&!document.hidden)play(key,line,{auto,button,onUnavailable,ready:true})});
+   return true
   }
-  stop();
-  const id=guideId(key),mine=!englishOnly&&personalClip(id,lang()),src=mine||recording(id);
-  if(auto&&!mine&&!clipOnly){
-   if(!autoFull()&&!defaultClips())return false;
-   if(!key.startsWith('inside:')&&(matchStop(key)||key===boundKey&&visibleText?.length)){
-    if(autoFull())return speakFull(key,true);
-    if(lang()!==0||!src){if(key===boundKey)ui?.status('error');return false}
-   }
-   if(lang()!==0)return false
-  }
-  const fallback=()=>{
+  const mine=personalClip(id,lang()),src=mine||recording(id);
+  const keep=resume&&current===key&&paused&&a;
+  if(!keep)stop();
+  host?.setSource(source(id));
+  if(!src){
    if(auto)return false;
    if(!guide){onUnavailable?.();return false}
    guide(key,text(key,typeof line==='function'?line():line));return true
-  };
-  if(!src||typeof Audio==='undefined')return fallback();
+  }
+  if(typeof Audio==='undefined'){host?.status('error');onUnavailable?.();return false}
   a??=new Audio();a.muted=false;
-  current=key;summary=auto&&!mine;
-  if(!mine&&key===boundKey)ui?.status('summary');
-  control=button;control?.setAttribute?.('aria-pressed','true');
+  current=key;automatic=auto;paused=false;control=button||control;
+  control?.setAttribute?.('aria-pressed','true');
   if(nearKey===id+'/'+lang())read=true;
-  const token=serial;
-  a.onended=()=>{if(token===serial)stop()};
-  const fail=()=>{if(token===serial){stop();if(auto&&key===boundKey)ui?.status('error');else fallback()}};
-  a.onerror=fail;a.src=src;
+  const token=++serial;
+  const update=()=>{if(token===serial)report(key)};
+  a.onloadedmetadata=a.ontimeupdate=update;
+  a.onended=()=>{if(token===serial){update();stop('ended')}};
+  const fail=()=>{if(token===serial&&!paused){stop('error');if(!host&&!auto)onUnavailable?.()}};
+  a.onerror=fail;
+  if(!keep)a.src=src;
+  host?.status(mine?'personal':'speaking');update();
   try{a.play()?.catch(fail)}catch{fail()}
   return true
  }
@@ -142,11 +147,11 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
    if(current&&(!key||guideId(current)!==guideId(key)||previous&&previous!==k))stop();
    if(current)read=true
   }
-  if(!k||read||!canPlay()||!enabled()||t-arrival<1.2)return;
+  if(!k||read||!canPlay()||!enabled()||!autoGuide()||t-arrival<1.2)return;
   read=true;
   const token=serial;
-  warmLibrary().then(()=>{if(token===serial&&nearKey===k)play(key,line,{...opts,auto:true})})
+  warmLibrary().then(()=>{if(token===serial&&nearKey===k)play(key,line,{...opts,auto:true,ready:true})})
  }
- return {text,play,stop,prime,bindFull,reset(){stop();nearKey='';read=false},near,
-  isPlaying:key=>!!current&&(!key||current===key),replay:(key,line,t,opts)=>play(key,line,opts)}
+ return {text,play,stop,prime,bindFull,reset(){stop();nearKey='';read=false},near,isPlaying,
+  replay:(key,line,t,opts)=>play(key,line,opts)}
 }

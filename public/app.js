@@ -5,7 +5,7 @@ import {greetIndoors,settleGreeting} from './indoorGreeting.js';
 import {trafficBlocked} from './traffic.js';
 import {floorOf} from './bridge.js';
 import {campusSound} from './soundscape.js';
-import {openStudio,studioActive,warmLibrary,personalClip} from './audioStudio.js';
+import {openStudio,studioActive,warmLibrary,personalClip,guideId} from './audioStudio.js';
 import {isPickupArea} from './tourBoard.js';
 import {createAutoTour} from './autoTour.js';
 import {viewCoordinates,extraViews,album as facadeAlbum} from './facadeViews.js';
@@ -317,7 +317,7 @@ function profile(p,visit,fromMap){
 }
 let chosenBuilding=null;
 function gateDetails(){tour.detail({...stops[1],name:gateStart.names[lang],arrival:true,summary:gateStart.summary})}
-const audioMissing=()=>tr('No English voice available. Try another language.','Suara bahasa Indonesia belum tersedia di perangkat ini. Coba bahasa lain.','No hay voz en español. Prueba otro idioma.');
+const audioMissing=()=>tr('Tap the guide to hear the recording.','Ketuk pemandu untuk mendengarkan rekaman.','Pulsa la guía para escuchar la grabación.');
 const bridgeIntro=()=>tr('The 21st Avenue pedestrian bridge links the main campus to Peabody. Cross toward Magnolia Circle to reach the education buildings.','Jembatan pejalan kaki di atas 21st Avenue ini menghubungkan kampus utama dengan Peabody. Ikuti jalurnya ke arah Magnolia Circle untuk menuju gedung-gedung pendidikan.','El puente peatonal sobre la avenida 21 conecta el campus principal con Peabody. Cruza hacia Magnolia Circle para llegar a los edificios de Educación.');
 const atBridge=()=>!life.active&&(s.viewPreset==='street'||!s.belowBridge&&bridgeHeight(s.x,s.z)>0&&hypot(s.x-372.9,s.z-57.6)<39);
 function bridgeGuide(){
@@ -847,7 +847,11 @@ async function start(loadingLabel=''){
 }
 function openGuide(key){
  if(life.active)return;
- narrator.stop();openStudio({id:key,lang,done:()=>{insightKey=''}})
+ narrator.stop();
+ const id=guideId(key);
+ const stop=stops.find(p=>p.id===id);
+ if(stop?.link){window.open(stop.link,'_blank','noopener,noreferrer');return}
+ openStudio({id:key,lang,done:()=>{insightKey=''}})
 }
 function stampStop(p){
  const q=visitPoints.find(q=>q.id!=='hawkins'&&viewFor(q).exact&&viewFor(q).entry.i===p.i);

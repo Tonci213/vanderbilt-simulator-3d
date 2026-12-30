@@ -59,7 +59,7 @@ const n=createNarrator({lang:()=>1,canPlay:()=>true,guide:()=>assert.fail('no po
 n.prime();n.near('tour:3','',0);n.near('tour:3','',1.5);await Promise.resolve();
 assert.equal(playing.src,personalClip('ingram',1));assert(n.isPlaying());
 n.near('place:alumni','',2);assert(playing.paused);n.near('place:alumni','',4);await Promise.resolve();
-assert(playing.paused&&!n.isPlaying(),'No automatic English audio in Indonesian');
+assert(!playing.paused&&n.isPlaying()&&playing.src==='guide26/alumni.mp3','Original voice stays the same in Indonesian');
 n.replay('place:alumni','',4);
 assert.equal(playing.src,'guide26/alumni.mp3');assert(n.isPlaying());
 n.near(null,'',5);assert(playing.paused);assert(!n.isPlaying());

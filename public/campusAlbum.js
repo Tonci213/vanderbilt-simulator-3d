@@ -1,7 +1,6 @@
 import {catalogue,copyFor} from './audioStudio.js';
 import {photoAt,satellite} from './photoAtlas.js';
 import {storyFor,escapeText as esc} from './placeStory.js';
-import {recording} from './stopVoice.js';
 import {icon} from './icons.js';
 
 // A photograph and a location, independent of in-game position and quest state.
@@ -31,18 +30,6 @@ export function openAlbum({show,lang,tr,narrator}){
   $('albumPrev').onclick=()=>page((n+list.length-1)%list.length);
   const controls=$('albumAudio');
   narrator.bindFull(stop.id,controls,null,lines);
-  if(recording(stop.id)&&controls.querySelector('.fullGuide')){
-   const summary=document.createElement('button');
-   summary.type='button';
-   summary.id='albumClip';
-   summary.setAttribute('aria-pressed','false');
-   summary.textContent=tr('Short guide · EN','Panduan singkat · EN','Resumen · EN');
-   summary.onclick=()=>{
-    if(summary.getAttribute('aria-pressed')==='true')narrator.stop();
-    else narrator.play(stop.id,lines.join(' '),{button:summary,englishOnly:true})
-   };
-   controls.querySelector('[data-full-note]').before(summary)
-  }
   narrator.play(stop.id,lines.join(' '),{auto:true})
  }
  page(0)

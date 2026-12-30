@@ -118,3 +118,82 @@ for(let l=0;l<3;l++){
  Object.assign(s,spawn());assert(tour.start('manual'));tour.tick(22);assert(!tour.active);assert.equal(s.mode,'vandy');
 }
 console.log('All languages, 54 timed stops, official guide targets, family exits, pause, blocked popups and replay passed.');
+
+// Supply a real-looking device speech API. The guide must still use the
+// original, unmodified English recording in every caption language.
+globalThis.speechSynthesis={getVoices:()=>[{lang:'en-US'},{lang:'es-ES'},{lang:'id-ID'}],speak(){assert.fail('Device voice invoked on a tour')}};
+globalThis.SpeechSynthesisUtterance=class{constructor(){assert.fail('Tour created a device utterance')}};
+let clip,denied=false;
+const heard=[];
+globalThis.Audio=class{
+ constructor(){clip=this;this.paused=true;this.duration=11}
+ set src(value){this.file=value;this.currentTime=0;this.ended=false}
+ get src(){return this.file}
+ load(){}
+ removeAttribute(k){if(k==='src')this.src=''}
+ play(){
+  if(denied&&!this.muted)return Promise.reject(new Error('Playback needs a tap'));
+  this.paused=false;
+  if(!this.muted)heard.push([this.src,this.currentTime]);
+  this.onloadedmetadata?.();this.onplay?.();
+  return Promise.resolve()
+ }
+ pause(){this.paused=true}
+ end(){this.currentTime=this.duration;this.ended=this.paused=true;this.onended?.()}
+};
+let sound=true;
+function begin(language){
+ const s={mode:'walk',x:gateStart.spawn[0],z:gateStart.spawn[1],y:0,yaw:gateStart.yaw,face:gateStart.yaw,speed:0};
+ const noop=()=>{};
+ const ride=createAutoTour({s,lang:()=>language,tr:(...a)=>a[language],sound:()=>sound,fx:noop,refresh:noop,finish:noop,stamp:noop});
+ assert(ride.start(language===1?'vandy':'busTour'));ride.tick(25);
+ return ride
+}
+const read=()=>el('[data-full-read]').onclick(),toggle=()=>el('[data-full-auto]').onclick();
+const seek=t=>{el('[data-guide-seek]').value=t;el('[data-guide-seek]').oninput()};
+const prior=attempts;
+for(const l of [0,1,2]){
+ const ride=begin(l);
+ for(const stop of stops){
+  const src=tourAudio(stop,storyFor(stop.p,l)).src;
+  if(src){
+   assert.deepEqual(heard.shift(),[src,0]);assert(ride.speaking);
+   assert.match(el('#rideNote').textContent,/\w/);
+   assert(!el('[data-audio-position]').hidden);
+   clip.end();assert(!ride.speaking)
+  }else{
+   assert(!ride.speaking);assert(el('[data-audio-position]').hidden);
+   assert.match(el('[data-full-read]').textContent,/YouVisit/)
+  }
+  assert.equal(heard.length,0);assert.equal(attempts,prior);
+  ride.key('ArrowRight');ride.tick(180)
+ }
+ ride.stop()
+}
+const player=begin(1);
+const gate='guide26/gate.mp3';
+assert.deepEqual(heard.shift(),[gate,0]);seek(4.25);
+assert.equal(clip.currentTime,4.25);assert.match(el('[data-guide-time]').textContent,/0:04/);
+read();assert(!player.speaking);assert.match(el('[data-full-read]').textContent,/Lanjutkan/);
+read();assert.deepEqual(heard.shift(),[gate,4.25]);
+seek(6);player.key('Space');assert(clip.paused);
+player.key('Space');assert.deepEqual(heard.shift(),[gate,6]);
+clip.end();seek(3);read();assert.deepEqual(heard.shift(),[gate,3]);
+el('#rideReplay').onclick();assert.deepEqual(heard.shift(),[gate,0]);
+seek(8);el('#rideAudioName').onclick();assert.deepEqual(heard.shift(),[gate,0]);
+const stale=clip.onended;
+toggle();assert(clip.paused);player.key('ArrowRight');player.tick(180);stale();
+assert.match(el('[data-full-read]').textContent,/YouVisit/);
+toggle();assert.equal(attempts,prior,'Auto-on must never open YouVisit');
+el('#rideReplay').onclick();assert.equal(attempts,prior);
+read();assert.equal(attempts,prior+1);assert.equal(popup.location,storyFor(stops[1].p,1).entry.link);
+toggle();player.stop();
+const manual=begin(1);assert(!manual.speaking);assert.equal(heard.length,0);
+read();assert.deepEqual(heard.shift(),[gate,0]);sound=false;manual.tick(.1);assert(!manual.speaking);
+read();assert.equal(heard.length,0);manual.stop();sound=true;
+const restore=begin(0);toggle();assert.deepEqual(heard.shift(),[gate,0]);restore.stop();
+denied=true;
+const retry=begin(2);await Promise.resolve();assert(!retry.speaking&&clip.paused);
+assert.match(el('[data-full-note]').textContent,/Pulsa/);
+denied=false;read();assert.deepEqual(heard.shift(),[gate,0]);retry.stop();assert(clip.paused);
+console.log('162 audio choices verified. No automatic external links or device speech. Playback, position, mute, replay, blocked autoplay and manual retry passed.');
