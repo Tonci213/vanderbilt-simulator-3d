@@ -1,0 +1,96 @@
+/* The HUD shares the mission column. It never takes screen space in tour mode. */
+#game #hud #lifeVitals {
+  --coin:#ffd677;
+  --mint:#78ebbc;
+  top:calc(var(--padding) + 72px);
+  left:var(--padding);
+  width:276px;
+  height:52px;
+  display:grid;
+  grid-template-columns:1.08fr 1fr;
+  background:linear-gradient(116deg,#1c2940f7,#101c2bf5);
+  border:1px solid #ffffff30;
+  border-radius:15px;
+  box-shadow:0 4px 15px #10182a28;
+  z-index:4;
+  font-variant-numeric:tabular-nums;
+}
+#game #hud #lifeVitals[hidden] {display:none}
+#game #hud:has(#lifeVitals:not([hidden])) #lifeHud {
+  top:calc(var(--padding) + 130px);
+  max-height:calc(100dvh - clamp(154px,23dvh,210px) - 193px);
+}
+#hud:has(#lifeVitals:not([hidden])) #lifeHud .meterRow>span:is(:first-child,:last-child){display:none}
+#game #hud #lifeVitals .vitalMeter {
+  position:relative;
+  display:flex;
+  gap:9px;
+  padding:5px 12px;
+  align-items:center;
+  min-width:0;
+  height:100%;
+  color:var(--coin);
+  font:inherit;
+  border:0;
+  background:none;
+  text-align:left;
+  border-radius:14px;
+  box-shadow:none;
+  pointer-events:auto;
+  cursor:pointer;
+}
+#game #hud #lifeVitals .energy {color:var(--mint)}
+#lifeVitals .energy::before {content:'';position:absolute;left:0;top:18%;height:64%;width:1px;background:#ffffff27}
+#game #hud #lifeVitals .low{color:#ffab82}
+#game #hud #lifeVitals button:is(:hover,:focus-visible) {background:#ffffff12}
+#lifeVitals .vitalIcon {display:grid;place-items:center;border-radius:50%;width:29px;flex:none;aspect-ratio:1;background:#ffcd671d}
+#lifeVitals .energy .vitalIcon {background:#6de2b41c}
+#lifeVitals .low .vitalIcon {background:#ffab821d}
+#game #hud #lifeVitals svg {width:18px;height:18px;display:block}
+#lifeVitals .energy svg {fill:currentColor}
+#lifeVitals .vitalText {display:grid;gap:2px;flex:1;min-width:0;grid-template-columns:minmax(0,1fr)}
+#lifeVitals small {grid-area:1/1;font-size:9px;line-height:1.1;text-transform:uppercase;font-weight:750;letter-spacing:1px}
+#lifeVitals strong {color:white;font-size:17px;line-height:1.1;letter-spacing:-.25px}
+#lifeVitals strong.wide {font-size:12px;letter-spacing:-.6px}
+#lifeVitals .vitalTrack {height:4px;overflow:hidden;border-radius:9px;background:#ffffff26}
+#lifeVitals .vitalTrack i {display:block;width:100%;height:100%;background:currentColor;border-radius:inherit;transform-origin:left;transition:transform .8s ease}
+#lifeVitals .vitalText:has(.vitalDelta:not([hidden])) small {visibility:hidden}
+#lifeVitals .vitalDelta {grid-area:1/1;justify-self:start;align-self:center;margin:-3px 0;color:#102436;background:var(--coin);padding:1px 5px;font-weight:850;font-size:11px;line-height:1.15;border-radius:5px;white-space:nowrap;pointer-events:none;animation:vitalBadge 1.75s both}
+#lifeVitals .energy .vitalDelta {background:var(--mint)}
+#game #hud #lifeVitals .debit {background:#ffae90}
+#lifeVitals .vitalCoin {position:absolute;pointer-events:none;top:25%;left:6%;display:grid;place-items:center;width:23px;height:23px;background:linear-gradient(135deg,#fff0a1,#ffbd2d);border-radius:50%;border:2px solid #ffec91;box-shadow:0 2px #ce7b07,0 3px 10px #76480066,inset 0 0 0 1px #df941f;color:#915011;font:900 15px/1 system-ui}
+@keyframes vitalBadge {0% {opacity:0;translate:0 5px}12%,78% {opacity:1;translate:0 0}100%{opacity:0;translate:0 -8px}}
+@media (prefers-reduced-motion:reduce){
+  #lifeVitals .vitalDelta {animation:none}
+  #lifeVitals .vitalTrack i {transition:none}
+}
+@media(max-height:710px) {#game #hud #lifeVitals{width:238px}}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:1024px),(max-height:540px){
+  #game #hud #lifeVitals {top:var(--stack);left:var(--l);width:min(255px,100vw - var(--l) - var(--r) - var(--mapSize) - 14px);height:46px;border-radius:13px}
+  #game #hud #lifeVitals .vitalMeter {padding:4px 10px;gap:6px}
+  #game #hud:has(#lifeVitals:not([hidden])) #lifeHud {top:calc(var(--stack) + 51px);max-height:calc(100dvh - var(--controlY) - var(--dial) - var(--stack) - 59px)}
+  #game #hud:has(#lifeVitals:not([hidden])) #crosswalkCoach {top:calc(var(--stack) + 52px);max-height:calc(100dvh - var(--stack) - var(--controlY) - var(--dial) - 62px)}
+  #lifeVitals strong{font-size:15px}
+  #lifeVitals .vitalTrack{height:3px}
+}
+@media(orientation:landscape) and (max-height:540px) {
+  #game #hud #lifeVitals {width:min(218px,34vw);height:40px}
+  #game #hud:has(#lifeVitals:not([hidden])) #lifeHud {top:calc(var(--stack) + 44px);max-height:calc(100dvh - var(--controlY) - var(--dial) - var(--stack) - 52px)}
+}
+@media(max-width:374px),(max-height:540px) {
+  #game #hud #lifeVitals .vitalMeter {padding:3px 8px;gap:5px}
+  #lifeVitals .vitalIcon {width:22px}
+  #game #hud #lifeVitals svg {width:15px;height:15px}
+  #lifeVitals small {font-size:8px;letter-spacing:.6px}
+  #lifeVitals strong {font-size:14px}
+  #lifeVitals strong.wide {font-size:10px}
+  #lifeVitals .vitalDelta {font-size:9px;padding-inline:3px}
+}
+/* On compact landscape phones the top strip has room between the location
+   and pause controls. Keep the entire task card clear of the joystick. */
+@media (min-width:550px) and (orientation:landscape) and (max-height:540px) {
+  #game #hud:has(#lifeVitals:not([hidden])) #loc {max-width:114px}
+  #game #hud #lifeVitals {top:var(--t);left:calc(var(--l) + 120px);width:min(218px,100vw - var(--l) - var(--r) - 355px);height:42px}
+  #game #hud:has(#lifeVitals:not([hidden])) #lifeHud {top:var(--stack);max-height:calc(100dvh - var(--controlY) - var(--dial) - var(--stack) - 8px)}
+  #game #hud:has(#lifeVitals:not([hidden])) #crosswalkCoach {top:var(--stack);max-height:calc(100dvh - var(--stack) - 70px)}
+}

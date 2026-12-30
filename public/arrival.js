@@ -1,4 +1,4 @@
-import {packet,arrivalSteps,hiringSteps,cardSteps,tracks} from './intlSteps.js';
+import {packet,arrivalPlan,hiringPlan,cardPlan,tracks} from './intlSteps.js';
 import {jobs} from './campusJobs.js';
 import {icon} from './icons.js';
 const $=id=>document.getElementById(id);
@@ -14,18 +14,22 @@ export function createArrival({state,lang,tr,save,show,fx}){
  const record=()=>state().arrival;
  const track=()=>Object.hasOwn(tracks,record()?.track)?record().track:null;
  let cached,cacheKey;
- const route=()=>{
-  const k=track()+'-'+lang();
-  if(k!==cacheKey){cached=arrivalSteps(track(),lang());cacheKey=k}
+ const itinerary=()=>{
+  const profile=state().profile,history=record()?.steps;
+  const k=[track(),lang(),profile?.visa,profile?.country,profile?.funding,history?.[0],history?.[5]].join('-');
+  if(k!==cacheKey){cached=arrivalPlan(track(),lang(),profile,history);cacheKey=k}
   return cached
  };
+ const route=()=>itinerary().steps;
  const pending=()=>!!track()&&cursor(route(),record().steps)<route().length;
  const kind=()=>track()?'ie':state().funding==='fws'?'fws':'ie';
  const key=k=>(track()||kind())+'-'+k;
  const app=k=>state().applications?.[key(k)];
- const hire=k=>hiringSteps(track(),lang(),jobs[k],kind(),app(k)?.existing);
+ const hiring=k=>hiringPlan(track(),lang(),jobs[k],kind(),app(k)?.existing,state().profile);
+ const hire=k=>hiring(k).steps;
+ const card=()=>cardPlan(lang(),state().profile);
  const unfinished=()=>Object.keys(jobs).find(k=>app(k)?.steps?.length&&!app(k).approved);
- const needsCard=()=>!!track()&&record().worked&&cursor(cardSteps(lang()),record().card)<2;
+ const needsCard=()=>!!track()&&!!record().worked&&cursor(card().steps,record().card)<2;
  const approved=k=>!!(app(k)?.approved&&cursor(hire(k),app(k).steps)===hire(k).length);
  const ready=k=>chosen()&&!pending()&&!needsCard()&&approved(k);
  function worked(){if(track()){record().worked=true;save()}}
@@ -34,18 +38,38 @@ export function createArrival({state,lang,tr,save,show,fx}){
    '<small class="casePrivacy">'+tr('Practice only. No submissions or real data. Check current rules with ISSS, your sponsor and HR.','Hanya latihan. Tidak ada pengiriman atau data pribadi. Cek aturan terkini dengan ISSS, sponsor, dan HR.','Solo práctica, sin trámites ni datos reales. Verifica las normas con ISSS, tu patrocinador y RR. HH.')+'</small></section>','phonePanel casePanel');
   $('caseBack').onclick=back;
  }
- function walk(steps,log,tag,back,done,tip,limit=steps.length){
-  const n=cursor(steps,log),step=steps[n];
-  if(!step||n>=limit)return done();
+ function groupIndex(plan,n){
+  if(!plan.groups)return n;
+  const index=plan.groups.findIndex(g=>g.end>n);
+  return index<0?plan.groups.length:index
+ }
+ function activeStep(plan,n){
+  const {steps,groups}=plan,index=groupIndex(plan,n);
+  if(!groups)return steps[n];
+  const decision=groups[index]?.decision;
+  if(!decision)return;
+  // Saves made mid-card by the older game resume with the first unfinished
+  // item, without asking the student to repeat a decision already recorded.
+  if(n>(groups[index-1]?.end||0))return steps[n];
+  return decision
+ }
+ function walk(plan,log,tag,back,done,tip,limit=plan.steps.length){
+  const {steps,groups}=plan,n=cursor(steps,log);
+  if(n>=limit)return done();
+  const step=activeStep(plan,n),index=groupIndex(plan,n);
+  const end=groups?.[index].end??n+1,total=groups?.length??steps.length;
+  const previous=groups?groups[index-1]?.decision:steps[n-1];
+  const details=groups?'<details class="caseReview"><summary>'+tr('Steps & official links','Urutan dan sumber resmi','Pasos y fuentes oficiales')+'</summary><ol>'+
+   steps.slice(n,end).map(x=>'<li>'+link(x.url,x.title)+'<p>'+x.scene+'</p></li>').join('')+'</ol></details>':'';
   const goodIndex=(step.id.charCodeAt(0)+n+step.id.length)%2;
   const options=[step.good,step.bad];
   if(goodIndex)options.reverse();
-  const documents=packet(step.id,track(),lang());
+  const documents=!groups&&packet(step.id,track(),lang());
   const folder=documents?'<fieldset class="fileList"><legend>'+tr('Choose the required documents','Pilih berkas yang diperlukan','Elige los documentos necesarios')+'</legend>'+documents.map((d,j)=>'<label><input id="doc'+j+'" type="checkbox">'+d.name+'</label>').join('')+'</fieldset>':'';
   panel(step.title,
-   '<div class="caseProgress"><progress max="'+steps.length+'" value="'+n+'"></progress><b>'+(n+1)+' / '+steps.length+'</b></div>'+
-   (n?'<small class="casePrev">✓ '+steps[n-1].title+'</small>':'')+
-   '<p>'+step.scene+'</p>'+folder+'<div class="caseChoices">'+options.map((s,k)=>button('caseChoice'+k,'<b>'+['A','B'][k]+'</b><span>'+s+'</span>')).join('')+
+   '<div class="caseProgress"><progress max="'+total+'" value="'+index+'"></progress><b>'+(index+1)+' / '+total+'</b></div>'+
+   (previous?'<small class="casePrev">✓ '+previous.title+'</small>':'')+
+   '<p>'+step.scene+'</p>'+details+folder+'<div class="caseChoices">'+options.map((s,k)=>button('caseChoice'+k,'<b>'+['A','B'][k]+'</b><span>'+s+'</span>')).join('')+
    '</div><div class="caseFeedback" id="caseFeedback" role="status"></div>'+
    '<footer>'+link(step.url,tr('Official reference','Sumber resmi','Fuente oficial'))+
    (n?'<details><summary>'+tr('Completed steps','Langkah selesai','Pasos completados')+'</summary><ol>'+steps.slice(0,n).map(a=>'<li>'+a.title+'</li>').join('')+'</ol></details>':'')+'</footer>',back,tag);
@@ -67,22 +91,32 @@ export function createArrival({state,lang,tr,save,show,fx}){
       return;
      }
     }
-    log.splice(n,log.length,step.id);save();fx?.('bell');walk(steps,log,tag,back,done,tip,limit)
+    log.splice(n,log.length,...steps.slice(n,end).map(x=>x.id));
+    save();fx?.('bell');walk(plan,log,tag,back,done,tip,limit)
    }
   })
  }
  const chosen=()=>!!track()||record()?.track==='local';
- const count=()=>track()?cursor(route(),record().steps):0;
- const preflight=()=>!!track()&&count()<10;
+ const rawCount=()=>track()?cursor(route(),record().steps):0;
+ // The campus engine uses 10 as the old pre-travel boundary. Keep that
+ // internal contract without recording fake travel or interview steps.
+ const count=()=>{
+  if(!track())return 0;
+  const n=rawCount(),{split,steps}=itinerary();
+  return n>=steps.length?15:n<split?n:10+n-split
+ };
+ const displayCount=()=>groupIndex(itinerary(),rawCount());
+ const displayTotal=()=>itinerary().groups?.length??route().length;
+ const preflight=()=>!!track()&&rawCount()<itinerary().split;
  function followup(back,done){
   if(!needsCard())return done();
-  return walk(cardSteps(lang()),record().card??=[],'Student Life · SSN',back,done)
+  return walk(card(),record().card??=[],'Student Life · SSN',back,done)
  }
  function start(back,done){
   if(!pending())return done();
   const rec=record(),trip=preflight();
-  const stage=trip?tr('Departure','Keberangkatan','Salida'):'ISSS';
-  return walk(route(),rec.steps??=[],stage+' · '+tracks[track()],back,done,null,trip?10:route().length)
+  const stage=trip?(route()[0].id==='transfer'?'SEVIS':tr('Departure','Keberangkatan','Salida')):'ISSS';
+  return walk(itinerary(),rec.steps??=[],stage+' · '+tracks[track()],back,done,null,trip?itinerary().split:route().length)
  }
  function choose(back,done){
   if(chosen())return done();
@@ -100,14 +134,17 @@ export function createArrival({state,lang,tr,save,show,fx}){
  function journal(){
   if(!chosen())return '';
   const chapters=[];
-  function add(name,list,log){
-   const n=cursor(list,log);
+  function add(name,plan,log){
+   const {steps,groups}=plan,n=cursor(steps,log);
    if(!n)return;
-   chapters.push('<h4>'+name+' · '+n+'/'+list.length+'</h4><ol>'+list.slice(0,n).map(s=>'<li>'+link(s.url,s.title)+'<p>'+s.good+'</p></li>').join('')+'</ol>')
+   const count=groupIndex(plan,n),total=groups?.length??steps.length;
+   const recap='<ol>'+steps.slice(0,n).map(s=>'<li>'+link(s.url,s.title)+'<p>'+s.good+'</p></li>').join('')+'</ol>';
+   const heading=name+' · '+count+'/'+total;
+   chapters.push(groups?'<details><summary>'+heading+'</summary>'+recap+'</details>':'<h4>'+heading+'</h4>'+recap)
   }
-  if(track())add(tracks[track()],route(),record().steps);
-  for(const [k,role] of Object.entries(jobs))if(app(k))add(role.office,hire(k),app(k).steps);
-  if(track())add('SSN',cardSteps(lang()),record().card);
+  if(track())add(tracks[track()],itinerary(),record().steps);
+  for(const [k,role] of Object.entries(jobs))if(app(k))add(role.office,hiring(k),app(k).steps);
+  if(track())add('SSN',card(),record().card);
   return chapters.length?'<details class="lifeRecords"><summary>'+tr('My paperwork & jobs','Berkas dan pekerjaanku','Mis trámites y empleos')+'</summary>'+chapters.join('')+'</details>':''
  }
  function apply(k,done,back){
@@ -122,13 +159,14 @@ export function createArrival({state,lang,tr,save,show,fx}){
   // An unfinished second application must not request a second SSN.
   if(!a.existing&&g.hired?.[track()||'local'])a.existing=true;
   save();
-  const steps=hire(k);
-  walk(steps,a.steps,jobs[k].office+' · '+kind().toUpperCase(),back,()=>{
+  const plan=hiring(k),steps=plan.steps;
+  walk(plan,a.steps,jobs[k].office+' · '+kind().toUpperCase(),back,()=>{
    if(key(k)!==token||pending()||cursor(steps,a.steps)!==steps.length)return back();
    a.approved=true;g.hired??={};g.hired[track()||'local']=true;save();
    panel(jobs[k].office,'<div class="casePass">✓ '+jobs[k].title[lang()]+'</div><p>'+tr('Cleared in this simulation. Complete the task on site to earn credits.','Administrasi simulasi selesai. Tuntaskan tugas di lokasi untuk mendapat upah dalam gim.','Trámites simulados completos. Termina la tarea en el lugar para cobrar.')+'</p>'+button('casePlay',tr('Continue','Lanjutkan','Continuar'),'caseGo'),back,'Vanderbilt · '+kind().toUpperCase());
-   $('casePlay').onclick=done
+   const play=$('casePlay');
+   play.onclick=()=>{if(!play.disabled&&$('casePlay')===play&&ready(k)){play.disabled=true;done()}}
   },jobs[k].hint[lang()])
  }
- return {choose,chosen,count,next:()=>pending()?route()[count()].title:'',total:()=>route().length,preflight,journal,followup,start,track,pending,kind,unfinished,needsCard,apply,ready,approved,worked,progress:k=>app(k)?.steps?.length||0};
+ return {choose,chosen,count,displayCount,displayTotal,next:()=>pending()?activeStep(itinerary(),rawCount()).title:'',total:()=>track()?15:0,preflight,journal,followup,start,track,pending,kind,unfinished,needsCard,apply,ready,approved,worked,progress:k=>app(k)?.steps?.length||0};
 }

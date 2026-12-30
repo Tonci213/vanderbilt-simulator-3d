@@ -1,3 +1,5 @@
+import {chooseProfile} from './enrollment.js';
+import {recover as recoverEnergy} from './energy.js';
 import {updateRideMini} from './routeMap.js';
 import {roomWalker} from './roomRoute.js';
 import {greetIndoors,settleGreeting} from './indoorGreeting.js';
@@ -1070,7 +1072,7 @@ const conversation={...dialogue,open(options){
  if(opened)greetings.record(options.person,t);
  return opened
 }};
-const life=createLife({s,get,save,restoreRoom:room=>indoors.restore(room),directory,notice,clearWay:()=>{transit.cancel();waypoint=null},findWay:()=>waypoint?tr('Open your day and follow the path to your friend.','Buka agenda lalu pilih Ikuti jalur ke temanmu.','Abre tu agenda y sigue la ruta hasta tu amigo.'):hint(s,lang),show,close,settings:after=>closet.open(after),conversation,support,lang:()=>lang,tr,back:returnHome,fx,refresh:paintUI,
+const life=createLife({chooseStudent:chooseProfile,s,get,save,restoreRoom:room=>indoors.restore(room),directory,notice,clearWay:()=>{transit.cancel();waypoint=null},findWay:()=>waypoint?tr('Open your day and follow the path to your friend.','Buka agenda lalu pilih Ikuti jalur ke temanmu.','Abre tu agenda y sigue la ruta hasta tu amigo.'):hint(s,lang),show,close,settings:after=>closet.open(after),conversation,support,lang:()=>lang,tr,back:returnHome,fx,refresh:paintUI,
  start:async name=>{await start(name);return running}
 });
 const rec=createRecActivities({s,tr,show,close,fx,onFinish:({id,score,record})=>{
@@ -1078,6 +1080,10 @@ const rec=createRecActivities({s,tr,show,close,fx,onFinish:({id,score,record})=>
  const state=life.state();
  state.recreation??={};state.recreation[id]={score,record,rounds:(state.recreation[id]?.rounds||0)+1};
  state.comfort=Math.min(100,state.comfort+3+(score>0?2:0));
+ if(state.profile){
+  recoverEnergy(state);
+  state.values[0]=Math.min(100,state.values[0]+(score>0?6:3));
+ }
  life.saveGame()
 }});
 $('#recPlay').onclick=()=>rec.open();

@@ -1,3 +1,4 @@
+import {workCost,afterWork,recover} from './energy.js';
 import {cash} from './savedWallet.js';
 import {clubs as clubNames} from './clubs.js';
 import {icon} from './icons.js';
@@ -13,6 +14,7 @@ import {sources,tracks} from './intlSteps.js';
 import {playShift} from './shifts.js';
 
 const $=k=>document.getElementById(k);
+const milestones=g=>g.profile?[0,3,5,7]:[0,4,8,12];
 export const campusStart=()=>({track:null,grades:[null,null,null,null],upgrades:[],ledger:[],shifts:[],bonds:{},comfort:66,food:1,job:null,club:null,clubMeet:false,clubChoices:[],outings:[],studyBreaks:[],quests:[]});
 export function average(g){
  const a=g.grades.filter(n=>n!=null);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):'–'
@@ -24,10 +26,10 @@ export function record(g,amount,title){
 }
 export function connect(g,p,amount=1){g.bonds[p.name]=Math.min(5,(g.bonds[p.name]||0)+amount)}
 export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh,agenda,go,afterShift,afterClass,missionName,settings,support,onGraduate,select}){
- const say=a=>a[lang()],choose=()=>state(),season=()=>Math.min(3,Math.floor(choose().step/4));
+ const say=a=>a[lang()],choose=()=>state(),season=()=>milestones(choose()).filter(n=>choose().step>=n).length-1;
  const office=k=>roles[k].office;
  const cost=k=>roles[k].pay;
- const mood=()=>choose().comfort<35?tr('Needs a break','Butuh jeda','Necesita una pausa'):choose().comfort<65?tr('Settling in','Mulai nyaman','Adaptándose'):tr('Feeling good','Bersemangat','Con ánimo');
+ const mood=()=>choose().comfort<44?tr('Needs a break','Butuh jeda','Necesita una pausa'):choose().comfort<65?tr('Settling in','Mulai nyaman','Adaptándose'):tr('Feeling good','Bersemangat','Con ánimo');
  const styles=[['agenda','#ffbd52'],['cap','#71d7db'],['portfolio','#f49474'],['friends','#c0a2f0'],['home','#f8ca8b'],['cup','#7dddb0'],['wallet','#a7c2f6'],['heart','#f8a6b0'],['shirt','#8dd4ee']];
  const titles=()=>[tr('My day','Agenda','Agenda'),tr('Classes','Kuliah','Clases'),tr('Jobs','Kerja','Trabajo'),tr('Friends','Teman','Amistad'),tr('My room','Kamar','Mi cuarto'),tr('Break','Jeda','Pausa'),tr('Wallet','Dompet','Cartera'),tr('Support','Bantuan','Apoyo'),tr('Avatar','Avatar','Avatar')];
  const getNames=()=>clubNames.map(say);
@@ -71,10 +73,11 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
   const g=choose(),i=season(),pick=g.track===null;
   const term=j=>tr('Project ','Proyek ','Proyecto ')+(j+1);
 
-  shell(1,pick?'<p>'+tr('Choose a track for this story. Complete four projects as the story unfolds.','Pilih bidang yang kamu minati. Setiap empat kegiatan utama, satu proyek baru terbuka.','Elige un itinerario. Se abre un proyecto cada cuatro actividades.')+'</p>'+courses.map((a,j)=>row('track'+j,say(a),tr('Four projects','Empat proyek','Cuatro proyectos'),icon('book'))).join(''):
+  const optional=tr('Optional projects open at the start and after missions 3, 5 and 7. They do not delay graduation.','Proyek pilihan terbuka saat mulai dan setelah misi 3, 5, dan 7. Kamu bisa lulus tanpa mengerjakannya.','Hay proyectos opcionales al inicio y después de las misiones 3, 5 y 7. No son necesarios para graduarte.');
+  shell(1,pick?'<p>'+(g.profile?optional:tr('Choose a track for this story. Complete four projects as the story unfolds.','Pilih bidang yang kamu minati. Setiap empat kegiatan utama, satu proyek baru terbuka.','Elige un itinerario. Se abre un proyecto cada cuatro actividades.'))+'</p>'+courses.map((a,j)=>row('track'+j,say(a),tr('Four projects','Empat proyek','Cuatro proyectos'),icon('book'))).join(''):
     '<div class="courseStat"><b>'+say(courses[g.track])+'</b><strong>'+tr('Game GPA','IPK gim','Media')+' '+average(g)+'</strong></div>'+
-    g.grades.map((v,j)=>row('course'+j,term(j),v===null?(j>i?tr('After activity ','Setelah kegiatan ','Después de la actividad ')+(j*4):tr('Take assignment','Kerjakan tugas','Hacer tarea')):tr('Completed','Selesai','Completada'),v===null?icon(j>i?'clock':'play'):v.toFixed(1)+' / 4',j>i||v!==null)).join('')+
-    '<button class="neutral wide" id="examTrip">'+icon('book')+tr('Practice quiz with Eli','Latihan kuis bersama Eli','Practicar con Eli')+'</button><small class="phoneCaption">'+tr('Fictional course and grades. Older assignments remain available.','Mata kuliah dan IPK ini fiktif. Tugas yang terlewat masih bisa dikerjakan.','Curso y notas ficticias. Puedes completar tareas anteriores.')+'</small>'+
+    g.grades.map((v,j)=>row('course'+j,term(j),v===null?(j>i?(g.profile?tr('After mission ','Setelah misi ','Después de la misión '):tr('After activity ','Setelah kegiatan ','Después de la actividad '))+milestones(g)[j]:tr('Take assignment','Kerjakan tugas','Hacer tarea')):tr('Completed','Selesai','Completada'),v===null?icon(j>i?'clock':'play'):v.toFixed(1)+' / 4',j>i||v!==null)).join('')+
+    '<button class="neutral wide" id="examTrip">'+icon('book')+tr('Practice quiz with Eli','Latihan kuis bersama Eli','Practicar con Eli')+'</button><small class="phoneCaption">'+(g.profile?optional+' ':'')+tr('Fictional course and grades. Older assignments remain available.','Mata kuliah dan IPK ini fiktif. Tugas yang terlewat masih bisa dikerjakan.','Curso y notas ficticias. Puedes completar tareas anteriores.')+'</small>'+
     '<button class="littleLink" id="askCoach">'+tr('Need study help?','Butuh bantuan belajar?','¿Necesitas apoyo académico?')+'</button>');
   if(pick)courses.forEach((a,j)=>$('track'+j).onclick=()=>{g.track=j;refresh();classes()});
   else{
@@ -86,7 +89,7 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
      if(g.grades[j]!=null||!Number.isFinite(grade))return;
      g.grades[j]=Math.max(0,Math.min(4,grade));
      applyEffect([0,Math.round(grade*2)+(g.upgrades.includes('laptop')?3:0),0,0],3,15);
-     if(g.step===16&&g.grades.every(n=>n!==null))return onGraduate();
+     if(!g.profile&&g.step===16&&g.grades.every(n=>n!==null))return onGraduate();
      afterClass(term(j)+' · '+g.grades[j]+' / 4',Math.round(grade*2)+(g.upgrades.includes('laptop')?3:0))
     }})
    });
@@ -108,9 +111,12 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
    '<a href="'+sources.jobs+'" target="_blank" rel="noopener noreferrer">HireADore ↗</a></div>'+
    '<small class="phoneCaption">'+(intl?tr('Institutional Employment only. Confirm eligibility and permission before each job.','Hanya Institutional Employment. Pastikan kelayakan serta izin untuk tiap pekerjaan.','Solo empleo institucional. Confirma elegibilidad y autorización antes de cada empleo.'):fws?tr('Practice with a Federal Work-Study award. Check the real posting and your award before applying.','Latihan dengan alokasi Federal Work-Study. Cek dana dan syarat posisi asli sebelum melamar.','Práctica con ayuda Federal Work-Study. Confirma fondos y vacante antes de solicitar.'):tr('Institutional Employment · no FWS award in this exercise.','Institutional Employment · latihan tanpa bantuan FWS.','Empleo institucional · práctica sin ayuda FWS.'))+'</small>'+
    hours+
+   (g.profile?'<div class="courseStat"><b>'+tr('Next shift','Giliran berikut','Próximo turno')+'</b><strong>−'+workCost(g)+' '+tr('energy','energi','energía')+'</strong></div>'+
+    (g.values[0]<workCost(g)?'<button class="neutral wide" id="restFirst">'+tr('Take a break first','Istirahat dulu','Descansa primero')+'</button>':''):'')+
    (g.job?'<div class="courseStat"><b>'+office(g.job)+'</b><strong>+$'+cost(g.job)+'</strong></div><button class="primary wide" id="toJob">'+icon('walk')+tr('Follow the path to work','Ikuti jalur ke tempat kerja','Seguir el camino al trabajo')+'</button><button id="unbook" class="littleLink">'+tr('Cancel shift','Batalkan giliran','Cancelar turno')+'</button>':
    pool.map((k,j)=>{const done=g.shifts.includes(id(k));return row('accept'+j,office(k),say(roles[k].title)+' · '+(done?tr('Completed','Selesai','Completado'):status(k)),done?icon('check'):'+$'+cost(k),done||week.full)}).join(''))+
    '<small class="phoneCaption"><a href="'+sources.work+'" target="_blank" rel="noopener noreferrer">Vanderbilt Student Employment ↗</a></small>');
+  if(g.profile&&g.values[0]<workCost(g))$('restFirst').onclick=()=>rest();
   if(!intl&&!g.job)for(const [id,kind] of [['useFWS','fws'],['useIE','ie']])$(id).onclick=()=>{if(g.job||g.funding===kind)return;g.funding=kind;refresh();jobs()};
   if(g.job){
    $('toJob').onclick=()=>arrival&&!arrival.ready(g.job)?arrival.apply(g.job,go,jobs):go();
@@ -127,12 +133,15 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
   if(!place||workWeek(g,clock().dateKey).full||g.shifts.includes(id))return jobs();
   if(arrival&&!arrival.ready(place))return arrival.apply(place,shift,jobs);
   if(place==='bookstore')return s.bookstoreShift();
-  if(g.values[0]<10)return rest();
+  const fatigue=workCost(g);
+  if(g.values[0]<fatigue)return rest(tr('Energy needed for this shift','Energi yang diperlukan untuk bekerja','Energía necesaria para este turno')+' · '+fatigue);
   const play=place==='library'||place==='rec'?playShift:dutyShift;
   play({place,show,tr,back:jobs,done:()=>{
-   if(g.job!==place||g.shifts.includes(id)||g.values[0]<10||arrival&&!arrival.ready(place))return;
-   finishWork(g,clock().dateKey);g.shifts.push(id);g.job=null;applyEffect([-10,3,5,cost(place)],2,30,office(place));
-   arrival?.worked();afterShift(office(place),cost(place));
+   if(g.job!==place||g.shifts.includes(id)||g.values[0]<fatigue||arrival&&!arrival.ready(place))return;
+   finishWork(g,clock().dateKey);g.shifts.push(id);g.job=null;
+   afterWork(g);
+   applyEffect([-fatigue,3,5,cost(place)],g.profile?0:2,30,office(place));
+   arrival?.worked();afterShift(office(place),cost(place),fatigue);
   }});
  }
  function wallet(){
@@ -170,15 +179,36 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
  }
  function rest(msg=''){
   const g=choose(),bonus=g.upgrades.includes('plant')?4:0;
-  shell(5,'<div class="myCard">'+badge(s.avatar)+'<div><b>'+mood()+'</b><small>'+tr('Avatar energy','Energi karakter','Energía')+' '+g.values[0]+' / 100</small></div></div>'+note(msg)+
-    row('feedTrip',tr('Meet Maya for food','Makan bersama Maya','Comer con Maya'),'Rand Hall',icon('walk'))+row('wellTrip',tr('Find support','Cari dukungan','Buscar apoyo'),'Center for Student Wellbeing',icon('heart'))+row('restBench',tr('Sit under a tree','Duduk di bawah pohon','Sentarse bajo un árbol'),tr('10 min · Free','10 menit · Gratis','10 min · Gratis'),'+12 '+icon('energy'),g.values[0]>=100&&g.comfort>=100)+
-    row('eatNow',tr('Have a snack','Makan camilan','Comer algo'),tr('In your bag','Di dalam tas','En la mochila')+' · '+g.food,'+22 '+icon('energy'),g.food===0||g.values[0]===100)+
+  const energy=tr('Energy','Energi','Energía'),food=tr('Fullness','Kenyang','Saciedad'),comfort=tr('Mood','Suasana hati','Ánimo');
+  const earn=n=>Math.min(n,100-g.values[0]);
+  const canEat=()=>g.food>0&&(g.values[0]<100||g.meal<100);
+  const freeMeal=()=>g.profile&&g.values[3]<4&&!g.food&&g.meal<60;
+  const canRest=()=>g.values[0]<100||g.comfort<100||!!g.workStreak;
+  const nextShift=tr('Next shift','Giliran berikut','Próximo turno')+' · −'+workCost(g)+' '+energy.toLowerCase();
+  const tip=tr('Back-to-back shifts take more energy. Rest to reset the extra cost. Hunger or stress also drains energy while you play.','Kerja berturut-turut lebih melelahkan. Istirahat untuk menghapus beban tambahan. Lapar atau stres juga menguras energi selama bermain.','Los turnos seguidos cuestan más energía. Descansa para eliminar el recargo. El hambre o el estrés también reducen la energía al jugar.');
+  const boost=(label,points,fullness,mood,minutes)=>{
+   const before=[g.values[0],g.meal,g.comfort];
+   recover(g);
+   g.meal=Math.min(100,g.meal+fullness);
+   applyEffect([points,0,0,0],mood,minutes);
+   const result=[g.values[0],g.meal,g.comfort].map((n,i)=>n>before[i]?[energy,food,comfort][i]+' +'+(n-before[i]):'').filter(Boolean);
+   rest([label,...result].join(' · '))
+  };
+  shell(5,'<div class="myCard">'+badge(s.avatar)+'<div><b>'+mood()+'</b><small>'+energy+' '+g.values[0]+' / 100</small></div></div>'+note(msg)+
+    '<div class="courseStat"><b>'+food+' '+g.meal+'%</b><strong>'+comfort+' '+g.comfort+'%</strong></div>'+
+    (g.profile?'<p class="phoneCaption"><b>'+nextShift+'</b><br>'+tip+'</p>':'')+
+    (freeMeal()?row('mealShare',tr('Share lunch with a friend','Makan bersama teman','Compartir el almuerzo'),tr('Free in this story · 15 min','Gratis dalam cerita · 15 menit','Gratis en la historia · 15 min'),'+'+earn(16)+' '+icon('energy')):'')+
+    row('restBench',tr('Sit under a tree','Duduk di bawah pohon','Sentarse bajo un árbol'),tr('10 min · Free','10 menit · Gratis','10 min · Gratis'),'+'+earn(12)+' '+icon('energy'),!canRest())+
+    row('eatNow',tr('Have a snack','Makan camilan','Comer algo'),tr('In your bag','Di dalam tas','En la mochila')+' · '+g.food,'+'+earn(22)+' '+icon('energy'),!canEat())+
     row('buyNow',tr('Pack a snack','Beli camilan','Comprar merienda'),tr('Save for later','Simpan untuk nanti','Para luego'),'$4',g.food>=4||g.values[3]<4)+
+    row('feedTrip',tr('Meet Maya for food','Makan bersama Maya','Comer con Maya'),'Rand Hall',icon('walk'))+
+    row('wellTrip',tr('Find support','Cari dukungan','Buscar apoyo'),'Center for Student Wellbeing',icon('heart'))+
     '<button id="careMenu" class="neutral wide">'+icon('heart')+tr('Talk through a problem','Latihan meminta bantuan','Practicar cómo pedir ayuda')+'</button>');
   $('feedTrip').onclick=()=>select('meal');$('wellTrip').onclick=()=>select('breath');
-  $('restBench').onclick=()=>{applyEffect([12,0,0,0],12+bonus,10);rest(tr('Short break taken.','Selesai istirahat sebentar.','Pausa terminada.'))};
-  $('eatNow').onclick=()=>{if(!g.food)return;g.food--;g.meal=Math.min(100,g.meal+28);applyEffect([22,0,0,0],6,5);rest(tr('Feeling refueled.','Energi bertambah.','Energía recuperada.'))};
-  $('buyNow').onclick=()=>{if(g.food>=4||g.values[3]<4)return;g.food++;applyEffect([0,0,0,-4],0,0,['Snack','Camilan','Merienda']);rest(tr('Snack packed.','Camilan masuk tas.','Merienda guardada.'))};
+  if(freeMeal())$('mealShare').onclick=()=>{if(freeMeal())boost(tr('Lunch shared','Selesai makan bersama','Almuerzo compartido'),16,45,6,15)};
+  $('restBench').onclick=()=>{if(canRest())boost(tr('Short break taken','Selesai beristirahat','Pausa terminada'),12,0,12+bonus,10)};
+  $('eatNow').onclick=()=>{if(!canEat())return;g.food--;boost(tr('Snack eaten','Selesai makan camilan','Merienda terminada'),22,28,6,5)};
+  $('buyNow').onclick=()=>{if(g.food>=4||g.values[3]<4)return;g.food++;applyEffect([0,0,0,-4],0,0,['Snack','Camilan','Merienda']);rest(tr('Snack packed.','Camilan masuk tas.','Merienda guardada.')+' · −$4')};
   $('careMenu').onclick=()=>support.open('feelings',()=>rest())
  }
  function friends(){

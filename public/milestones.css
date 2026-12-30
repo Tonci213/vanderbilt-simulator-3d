@@ -1,0 +1,30 @@
+.lifePanel .gradHero{min-height:104px;height:clamp(105px,19vh,165px);position:relative;overflow:hidden;isolation:isolate}
+.gradHero:after{content:'';position:absolute;z-index:3;pointer-events:none;inset:0;background:radial-gradient(ellipse 3px 6px at 8% 23%,#ffd88c 96%,transparent),radial-gradient(ellipse 3px 5px at 34% 9%,#fff0c3 96%,transparent),radial-gradient(ellipse 3px 6px at 88% 60%,#ffde8e 96%,transparent),radial-gradient(ellipse 3px 4px at 78% 22%,#fff 95%,transparent),radial-gradient(ellipse 3px 5px at 98% 41%,#ffd789 95%,transparent);animation:gradFloat 1.8s ease-out both}
+@keyframes gradFloat{0%{transform:translateY(-48px) rotate(-6deg);opacity:0}30%{opacity:1}100%{transform:translateY(26px) rotate(5deg);opacity:0}}
+.gradBody .gradTrack{display:flex;align-items:center;gap:5px;padding:0;margin:0 0 12px}
+.gradTrack i{flex:1;background:#e6e4dd;border-radius:5px;height:6px}
+.gradTrack .done{background:#be8b36}
+.gradTrack .done:not(:has(+.done)){transform-origin:left;animation:gradFill .65s ease-out}
+@keyframes gradFill{from{transform:scaleX(0)}}
+.gradBody .gradReceipt{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0;font-variant-numeric:tabular-nums}
+.gradReceipt>div{position:relative;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:flex-start;overflow:hidden;background:#f1f6f4;color:#203f34;border-radius:12px;padding:10px 10px 14px;font-size:14px}
+.gradReceipt>div.gradCash{background:#fbf3e0;color:#624611}
+.gradReceipt i{position:absolute;bottom:0;left:0;height:5px;width:var(--now);background:#3a907a;animation:gradCount .88s ease-out}
+.gradCash i{background:#d1a04c}
+@keyframes gradCount{from{width:var(--prior)}}
+.gradReceipt b{margin-left:auto;font-size:12px}
+.gradReceipt .income{color:#126349;animation:gradRise .8s ease-out both}
+.gradReceipt .spent{color:#93352a}
+@keyframes gradRise{from{transform:translateY(14px);opacity:0}}
+.gradReceipt svg{height:17px;width:17px}
+.gradBody .gradCard{background:linear-gradient(135deg,#162c35,#112028);border:4px double #d9bc7a;padding:18px 10px;border-radius:10px;text-align:center;margin-bottom:14px;color:#fff}
+.gradCard strong{font-family:Georgia,serif;display:block;font-size:28px;font-weight:500;margin:10px auto;overflow-wrap:anywhere}
+.gradCard small,.gradCard b{color:#f7d998}
+.gradBody .gradCard p{color:#f6f1e7;font-size:13px;margin:4px auto 0}
+.gradBody .nextLead p{margin:4px 0;line-height:1.35}
+@media(prefers-reduced-motion:reduce){.gradHero:after,.gradTrack .done,.gradReceipt b,.gradReceipt i{animation:none!important}}
+@media(max-width:440px){.gradReceipt>div{padding:9px 6px 13px;gap:3px;font-size:12px}.gradReceipt b{font-size:11px}.gradBody .gradReceipt{gap:6px}}
+@media(max-height:480px){.lifePanel .gradHero{min-height:85px;height:85px;padding:10px 68px 8px 18px}.gradHero .eyebrow{display:block;font-size:10px}.lifePanel .gradHero h3{font-size:24px;margin:5px 0}.gradBody .primary.wide{position:static}.gradBody .nextLead{padding:4px 8px}.gradBody .nextLead p,.gradBody>p{font-size:13px;margin:4px 0}}
+.lifePanel .gradHero:has(.lifeCredit){height:auto;min-height:145px;padding-top:54px}
+.lifePanel .gradBody #liveOn{margin-bottom:10px}
+.gradBody .gradReceipt>div{max-width:100%;min-width:0;overflow-wrap:anywhere}

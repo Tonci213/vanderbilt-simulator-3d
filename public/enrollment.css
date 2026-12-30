@@ -1,0 +1,163 @@
+/* Student Life enrollment. Keep the next action visible while options scroll. */
+#modal.enrollPanel{
+ --enroll-mint:#91edda;--enroll-muted:#c4dadd;--enroll-border:#bbdfed38;
+ width:min(870px,95vw);height:min(595px,93dvh);
+ max-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));
+ border-radius:24px;border:1px solid #86c2ceaa;background:#102c3b;color:#fdfaf0;
+ overflow:hidden;box-shadow:0 26px 70px #0007,0 5px 0 #112533b0;
+}
+#modal.enrollPanel .panel,#modal.enrollPanel #inside{padding:0;height:100%;width:100%;margin:0}
+#modal.enrollPanel .close{top:12px;right:12px;width:39px;height:39px;background:#0a2232b3;border:1px solid #b2d2e469;color:white}
+#modal.enrollPanel :is(button,select):focus-visible{outline:3px solid #ffe395;outline-offset:2px}
+#modal.enrollPanel button:hover{filter:brightness(1.13)}
+#enrollWrap{display:grid;grid-template-columns:minmax(0,37%) minmax(0,1fr);height:100%;isolation:isolate}
+.enrollArt{
+ display:flex;flex-direction:column;justify-content:space-between;padding:27px 24px;
+ background:linear-gradient(#0c283c99,#0c283c00 22%,#0c283c00 58%,#0c283ce8 96%),url(campus-friends.webp) 40% center/cover;
+ border-right:1px solid #d4eff024;
+}
+.enrollArt[data-stage="2"]{background-image:linear-gradient(#0c283c99,#0c283c00 25%,#0c283c11 60%,#0c283cf7),url(peabody.webp);background-position:54% 55%}
+.enrollArt[data-stage="3"]{background-image:linear-gradient(#0c283c99,#0c283c00 25%,#0c283c11 60%,#0c283cf7),url(student-life.webp);background-position:65% 55%}
+.enrollArt span{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:800;color:white;text-shadow:0 2px 4px #0009}
+.enrollArt span svg{color:#ffe098;width:24px;height:24px}
+.enrollArt div{font:690 clamp(24px,2.6vw,33px)/1.12 var(--serif);text-wrap:balance;text-shadow:0 2px 14px #0c182e99;letter-spacing:-.02em}
+.enrollFlow{
+ --pad:clamp(16px,2.9vw,30px);display:flex;flex-direction:column;min-width:0;min-height:0;
+ background:radial-gradient(110% 65% at 88% 0,#1b5162,transparent 91%),linear-gradient(156deg,#142f40,#0d2433);
+}
+.enrollProgress{display:flex;gap:12px;align-items:center;margin:0 60px 0 var(--pad);padding:19px 0 14px;min-height:58px;list-style:none;flex:none}
+.enrollProgress li{display:flex;align-items:center;gap:6px;min-width:0;color:var(--enroll-muted);font-size:12px;font-weight:640}
+.enrollProgress li+li:before{content:"";width:clamp(8px,2.2vw,24px);height:1px;background:#b8dce361;margin-right:4px;flex:none}
+.enrollProgress b{display:grid;place-items:center;flex:none;border:1px solid #dbe6e966;width:24px;height:24px;border-radius:50%;font-weight:740;font-size:12px}
+.enrollProgress li[aria-current]{color:var(--gold)}
+.enrollProgress li[aria-current] b{background:var(--gold);color:#173145}
+.enrollProgress li.done b{color:#0e3443;background:var(--enroll-mint)}
+.enrollProgress b svg{width:14px;height:14px;stroke-width:3px}
+#enrollBody{padding:6px var(--pad) 14px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;touch-action:pan-y;flex:1 1 auto;min-height:0;text-align:left}
+#enrollBody h3{font:650 31px/1.15 var(--serif);letter-spacing:-.025em;color:#fffaf0;margin:0 0 18px;text-wrap:balance;outline:none}
+.enrollGroup{margin:0;padding:0;border:none;min-width:0}
+.enrollGroup+.enrollGroup,.enrollFixed+.enrollGroup,.enrollHint+.enrollGroup,.enrollCard+.enrollField{margin-top:17px}
+.enrollGroup legend,.enrollField{display:block;color:#d8e9ea;font-size:14px;line-height:1.35;font-weight:630;padding:0;margin:0}
+.enrollGroup legend{margin-bottom:9px}
+.enrollGrid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.enrollStarts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.enrollGrid button,.enrollField select{
+ background:#213f4e;border:1px solid var(--enroll-border);border-radius:13px;
+ color:#fbfaf3;font-weight:650;min-width:0;line-height:1.23;min-height:49px;padding:9px 10px;
+ font-size:14px;overflow-wrap:break-word;
+}
+.enrollGrid button[aria-pressed=true]{background:#1a554f;color:#e3fff5;border-color:var(--enroll-mint);box-shadow:inset 0 0 0 1px #88efd66b}
+.enrollGrid button[aria-pressed=true] .enrollIcon{background:var(--enroll-mint);color:#153f42}
+.enrollGrid button[aria-pressed=true] small{color:var(--enroll-mint)}
+.enrollStarts button[aria-pressed=true]{background:#ffda8f;color:#162e3c;border-color:#ffda8f;box-shadow:none}
+.enrollLevels button{justify-content:flex-start;text-align:left;gap:11px;min-height:64px}
+.enrollLevels small,.enrollFixed small{display:block;font-size:12px;color:var(--enroll-muted);margin-top:3px;font-weight:510;line-height:1.3}
+.enrollIcon{height:35px;width:35px;display:grid;place-items:center;background:#d2fbff12;color:#a1e7e4;border-radius:11px;flex:none}
+.enrollIcon svg,.enrollRegions svg{width:20px;height:20px}
+#enrollBody .enrollPreview{display:flex;align-items:start;gap:9px;margin:12px 0 0;font-size:14px;line-height:1.35;color:var(--enroll-muted);text-wrap:pretty}
+.enrollPreview svg{flex:none;color:var(--gold);width:19px;height:19px}
+.enrollField>span{display:block;position:relative;min-width:0;margin-top:7px}
+.enrollField select{appearance:none;font-family:inherit;display:block;width:100%;padding-right:36px;font-size:16px;font-weight:580;cursor:pointer;text-overflow:ellipsis}
+.enrollField svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;width:17px;height:17px}
+.enrollHint{display:block;margin-top:8px;font-size:13px;line-height:1.4;color:var(--enroll-muted);text-wrap:pretty}
+.enrollIntl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.enrollIntl>:only-child,.enrollIntl>:nth-child(3),.enrollIntl .enrollHint{grid-column:1/-1}
+.enrollIntl .enrollHint{margin:0}
+.enrollFixed{display:flex;align-items:center;gap:11px;font-size:15px;background:#193d4c;border:1px solid var(--enroll-border);border-radius:13px;padding:12px}
+.enrollFixed svg{color:var(--enroll-mint)}
+.enrollHint+.enrollFixed{margin-top:15px}
+.enrollCard{
+ color:#152e3e;border-radius:17px;background:radial-gradient(ellipse at 100% 0,#ffdd9b 1%,transparent 65%),#fff3d8;
+ box-shadow:0 4px 0 #d9b770;position:relative;overflow:hidden;padding:15px 18px;line-height:1.3;
+}
+.enrollCard>div{display:flex;align-items:center;gap:7px;color:#5b4932;text-transform:uppercase;font-size:12px;font-weight:730;letter-spacing:.08em}
+.enrollCard>strong{display:block;font-size:21px;letter-spacing:-.022em;line-height:1.15;margin:11px 0 3px}
+.enrollCard>small{display:block;font-size:13px;line-height:1.35}
+.enrollCard dl{padding-top:10px;margin:12px 0 0;border-top:1px dashed #1a303c59;font-size:13px}
+.enrollCard dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin:5px 0}
+.enrollCard dt{color:#4a5155}
+.enrollCard dd{margin:0;text-align:right;font-weight:710}
+.enrollApplication{margin-top:14px;display:grid;gap:9px}
+.enrollApplication .enrollField>span{margin-top:4px}
+.enrollApplication select{min-height:44px}
+#enrollBody:has(.enrollApplication) h3{margin-bottom:11px}
+#enrollBody:has(.enrollApplication) .enrollCard{padding-block:12px}
+#enrollBody:has(.enrollApplication) .enrollCard>strong{font-size:18px;margin:6px 0 3px}
+#enrollBody:has(.enrollApplication) .enrollCard dl{display:flex;flex-wrap:wrap;gap:3px 14px;margin:7px 0 0;padding-top:6px}
+#enrollBody:has(.enrollApplication) .enrollCard dl>div{gap:4px;margin:1px 0}
+#enrollBody:has(.enrollApplication) .enrollCard dd{text-align:left}
+.enrollNav{display:flex;justify-content:space-between;align-items:center;padding:14px var(--pad) 20px;background:#0f2435c4;border-top:1px solid #ffebbd1c;flex:none;gap:11px}
+.enrollNav button{min-height:46px;border-radius:14px;font-weight:700;gap:7px;color:#e5f2f2;padding:8px 0;font-size:15px}
+.enrollNav button:last-child{background:linear-gradient(115deg,#ffe097,#f4bf6a);color:#14283b;box-shadow:0 4px 0 #b47c36;padding-inline:19px;min-width:39%}
+.enrollNav button:last-child:active{transform:translateY(2px);box-shadow:0 2px 0 #b47c36}
+@media(max-width:800px),(max-height:540px){
+ #modal.enrollPanel{width:min(96vw,535px);height:min(755px,95dvh)}
+ #enrollWrap{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(88px,14dvh,123px) minmax(0,1fr)}
+ .enrollArt{padding:14px 17px;border:0;background-position:50% 28%}
+ .enrollArt div{font-size:19px;max-width:80%;line-height:1.14}
+ .enrollProgress{margin:0 var(--pad);justify-content:space-between;min-height:0;padding:12px 0;gap:6px}
+ .enrollProgress li{font-size:11px;gap:5px}
+ .enrollProgress li+li:before{width:clamp(6px,3vw,34px);margin:0}
+ #enrollBody h3{font-size:26px;margin-bottom:13px}
+ .enrollStarts button{font-size:13px;padding-inline:5px}
+ .enrollLevels button{padding:8px;min-height:61px;gap:7px;font-size:13px}
+ .enrollLevels small{font-size:11px}
+ .enrollIcon{width:29px;height:32px}
+ .enrollIcon svg,.enrollRegions svg{width:17px;height:17px}
+ .enrollNav{padding-block:9px 14px}
+ .enrollRegions button{gap:6px;padding-inline:6px;font-size:13px}
+}
+@media(max-width:380px){
+ .enrollFlow{--pad:12px}
+ .enrollProgress li{font-size:10.5px}
+ .enrollProgress li+li:before{display:none}
+ .enrollGrid{gap:6px}
+ .enrollLevels button .enrollIcon{display:none}
+ .enrollRegions svg{display:none}
+ .enrollNav button{font-size:14px}
+ .enrollNav button:last-child{padding-inline:12px}
+}
+@media(max-width:465px){
+ .enrollIntl{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+ .enrollField>span{margin-top:4px}
+ .enrollField select{min-height:44px}
+ #enrollBody .enrollPreview{font-size:13px}
+}
+@media(max-width:465px) and (max-height:725px), (min-width:801px) and (max-width:925px){
+ .enrollGroup+.enrollGroup{margin-top:11px}
+ .enrollGroup legend{margin-bottom:5px}
+ .enrollLevels button{min-height:55px;padding-block:6px}
+}
+@media(max-height:660px){
+ #enrollWrap{grid-template-rows:minmax(0,1fr)}
+ .enrollArt{display:none}
+ .enrollProgress{margin-right:65px;min-height:55px;padding-block:10px}
+ .enrollProgress li+li:before{display:none}
+ #modal.enrollPanel .close{top:8px;right:9px;width:36px;height:36px}
+ .enrollNav{padding-block:8px 12px}
+ .enrollNav button{min-height:42px}
+}
+@media(min-width:801px) and (min-height:541px) and (max-height:660px){
+ #modal.enrollPanel{width:min(96vw,565px)}
+ #enrollWrap{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:420px){
+ #modal.enrollPanel{width:min(96vw,725px)}
+ .enrollProgress{justify-content:start;gap:16px;min-height:46px}
+ #enrollBody{padding-top:0}
+ #enrollBody h3{font-size:22px;margin-bottom:10px}
+ .enrollLevels{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .enrollLevels button{min-height:45px;padding:6px}
+ .enrollGrid button{min-height:42px}
+ .enrollGroup+.enrollGroup{margin-top:12px}
+ .enrollGroup legend{margin-bottom:5px}
+ .enrollNav{padding-block:6px 10px}
+}
+@media(max-height:660px) and (max-width:405px){
+ .enrollProgress li:not([aria-current]) span{display:none}
+ .enrollProgress{justify-content:start;gap:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #enrollTitle{animation:welcomeLine .28s ease-out}
+ @keyframes welcomeLine{from{transform:translateY(5px);opacity:.45}}
+}

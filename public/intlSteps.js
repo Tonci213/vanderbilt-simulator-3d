@@ -189,3 +189,125 @@ export function packet(id,path,i){
  const [need,unused]=choices;
  return [need[0],unused[0],...need.slice(1,-1),unused[1],need.at(-1)].map(x=>({name:lang(x,i),required:need.includes(x)}));
 }
+
+// Group a short decision with the ordered checklist it represents. The original
+// IDs remain the permanent save format, even when a student changes language.
+function group(steps,through,decision){
+ const index=steps.findIndex(x=>x.id===through);
+ if(index<0)throw Error('Missing checklist item '+through);
+ return {end:index+1,decision}
+}
+export function arrivalPlan(path,i,profile,history=[]){
+ const full=arrivalSteps(path,i);
+ if(!full.length||!profile)return {steps:full,split:full.length?10:0};
+ const t=text=>lang(text,i), q=step(i), external=path==='ext', j=path!=='f',doc=j?'DS-2019':'I-20';
+ // A partially completed old journey stays on its original route.
+ const visa=history?.[0]==='sponsor'?'initial':profile.visa;
+ const active=visa==='active',transfer=visa==='transfer';
+ if(active){
+  const status=q('status',j?'https://www.vanderbilt.edu/isss/immigration/j-1-students/':'https://www.vanderbilt.edu/isss/immigration/f-1-students/reduced-course-load-authorization-form/',
+   'Your schedule changed|Jadwalmu berubah|Cambio de horario',
+   'You already checked in. A course conflicts with your project, but dropping it might put you below full time. What comes first?|Kamu sudah lapor kedatangan. Satu kelas bentrok dengan proyekmu. Jika dibatalkan, beban kuliahmu bisa kurang. Apa langkah pertama?|Ya completaste el registro. Una clase coincide con tu proyecto, pero dejarla puede reducir tu carga por debajo del mínimo. ¿Qué haces primero?',
+   external?'Check with my program sponsor before dropping|Konsultasi ke sponsor sebelum membatalkan kelas|Consultar con mi patrocinador antes de dejarla':
+   'Consult ISSS and get any required approval first|Konsultasi ke ISSS dan dapatkan izin yang diperlukan dulu|Consultar con ISSS y obtener antes la autorización necesaria',
+   'Drop it first and tell my advisor next month|Batalkan dulu dan lapor bulan depan|Dejarla y avisar el mes próximo');
+  return {steps:[status],split:0,groups:[{end:1,decision:status}]}
+ }
+ const steps=full.slice(),groups=[];
+ if(transfer){
+  const change=q('transfer','https://www.vanderbilt.edu/isss/transferring-your-sevis-record-to-vanderbilt/',
+   'SEVIS · Vanderbilt',
+   external?'You are changing schools within the U.S. Your DS-2019 is sponsored externally. Admission alone does not update your program.|Kamu pindah kampus di AS. DS-2019 kamu diterbitkan sponsor luar. Surat penerimaan saja belum memperbarui programmu.|Cambias de universidad dentro de EE. UU. Tu DS-2019 tiene patrocinio externo. La admisión por sí sola no actualiza el programa.':
+   'You are staying in the U.S. between schools. Check eligibility and release dates with your current school and Vanderbilt ISSS.|Kamu tetap di AS saat pindah kampus. Cek syarat dan tanggal pengalihan SEVIS bersama kampus lama dan ISSS Vanderbilt.|Te quedas en EE. UU. al cambiar de universidad. Confirma los requisitos y la fecha de transferencia con tu universidad e ISSS.',
+   external?'Ask my sponsor and ISSS to confirm the steps before I change schools|Pastikan prosedurnya dengan sponsor dan ISSS sebelum pindah|Consultar los pasos con mi patrocinador e ISSS antes del traslado':
+   'Complete the ISSS transfer questionnaire and request release from my school|Isi kuesioner transfer ISSS dan minta kampus lama mengalihkan SEVIS|Completar el cuestionario de ISSS y solicitar el traslado en mi universidad',
+   'Assume admission transfers my SEVIS record|Anggap SEVIS otomatis pindah saat diterima|Suponer que la admisión transfiere SEVIS');
+  steps.splice(0,10,change);
+  groups.push(group(steps,'transfer',change))
+ }else{
+  const request=steps.find(x=>x.id==='request');
+  const selfFunded=profile.funding==='self',assistant=['ra','ta'].includes(profile.funding);
+  const funds=assistant?t('Check your assistantship letter and its duties.|Cek surat penunjukan asisten dan tugasnya.|Revisa tu carta de ayudantía y las tareas.'):
+   selfFunded?t('Check the proof of funds requested.|Cek bukti dana yang diminta.|Revisa el comprobante de fondos solicitado.'):
+   t('Check what the award covers.|Cek komponen pendanaan yang ditanggung.|Revisa qué cubre la beca.');
+  const grant=external?{...request,scene:funds+' '+request.scene,good:t('Request the DS-2019 from my sponsor|Minta DS-2019 dari sponsor|Pedir el DS-2019 a mi patrocinador'),bad:t('Ask Vanderbilt for a second DS-2019|Minta DS-2019 kedua dari Vanderbilt|Pedir un segundo DS-2019 a Vanderbilt')}:
+   {...request,scene:t('Your admission email is here. Activate your VUnetID. Which documents go with your request?|Surel penerimaan tiba. Aktifkan VUnetID. Berkas apa yang disertakan dalam permohonanmu?|Llegó tu admisión. Activa tu VUnetID. ¿Qué documentos acompañan tu solicitud?')+' '+funds,
+    good:t('Admission letter, passport ID page and proof of funds|Surat penerimaan, halaman identitas paspor, dan bukti dana|Carta de admisión, página de datos del pasaporte y prueba de fondos'),
+    bad:t('Student ID and a plane ticket|Kartu mahasiswa dan tiket pesawat|Carné universitario y billete de avión')};
+  groups.push(group(steps,'signed',grant));
+  // Home country alone does not establish citizenship or legal status.
+  const exempt=history?.[5]!=='ds160'&&['Canada','Bermuda','CA','BM'].includes(profile.country);
+  if(exempt){
+   const check=q('verifyVisa','visa','SEVIS · I-901',
+    'In this story, your advisor confirms a visa stamp exemption. Your school or sponsor still needs to confirm documents and fees.|Dalam cerita ini, penasihat mengonfirmasi pengecualian stempel visa. Tetap cek dokumen dan biaya dengan kampus atau sponsor.|En esta historia se confirma una exención de visado. Revisa documentos y tasas con tu universidad o patrocinador.',
+    'Verify my signed document and retain any required I-901 receipt|Periksa dokumen bertanda tangan dan simpan bukti I-901 bila wajib|Verificar el documento firmado y guardar el recibo I-901 si corresponde',
+    'Travel with only an admission letter|Berangkat hanya dengan surat penerimaan|Viajar solo con la carta de admisión');
+   steps.splice(5,3,check);groups.push(group(steps,'verifyVisa',check));
+   steps.find(x=>x.id==='travel').scene=t('The advisor confirmed this scenario’s visa exemption. Check the 30-day initial entry window.|Penasihat sudah mengonfirmasi pengecualian dalam cerita ini. Cek batas 30 hari untuk masuk pertama kali.|Tu asesor confirmó la exención de este caso. Revisa el plazo de 30 días para entrar por primera vez.');
+   steps.find(x=>x.id==='cbp').good=t('Carry my passport and signed document|Bawa paspor dan dokumen bertanda tangan di tas kabin|Llevar a mano pasaporte y documento firmado')
+  }else{
+   const consulate=q('interview',j?'j':'f','DS-160 · '+(j?'J-1':'F-1'),
+    'Verify names and dates with the issuer, then sign. In this story you need a visa. Which plan gets you ready for the interview?|Cek nama dan tanggal dengan penerbit, lalu tanda tangani. Dalam cerita ini kamu perlu visa. Bagaimana persiapan wawancaramu?|Revisa nombre y fechas con el emisor y firma. En esta historia necesitas visa. ¿Cómo preparas la entrevista?',
+    'Check I-901, pay if required, submit DS-160 and follow consulate booking instructions|Cek I-901, bayar jika wajib, kirim DS-160, lalu ikuti petunjuk janji temu konsulat|Verificar I-901, pagar si procede, enviar DS-160 y seguir las instrucciones de cita',
+    'Use my I-901 receipt as an interview appointment|Gunakan bukti bayar I-901 sebagai jadwal wawancara|Usar el recibo I-901 como cita');
+   groups.push(group(steps,'interview',consulate))
+  }
+  const border=steps.find(x=>x.id==='cbp');
+  const start=exempt?t('Travel documents ready.|Dokumen perjalanan siap.|Documentos de viaje listos.'):t('Your visa was issued in this story.|Dalam cerita ini visamu sudah terbit.|Se aprobó la visa en esta historia.');
+  const board={...border,title:t('Next stop, Nashville|Tujuan berikutnya, Nashville|Próxima parada, Nashville'),
+   scene:start+' '+t('You arrive 14 days before the program, within the 30-day window for initial entry. CBP inspects documents before baggage claim.|Kamu tiba 14 hari sebelum program dimulai, masih dalam batas 30 hari untuk masuk pertama kali. CBP memeriksa berkas sebelum bagasi diambil.|Llegas 14 días antes del programa, dentro del plazo de 30 días para la entrada inicial. CBP revisa documentos antes de recoger el equipaje.')};
+  groups.push(group(steps,'cbp',board))
+ }
+ const split=groups.at(-1).end;
+ const check=steps.find(s=>s.id==='checkin'),verify=steps.find(s=>s.id==='validation');
+ if(transfer&&!external)check.scene=t('You have your transfer document. Complete online SEVIS check-in promptly at Vanderbilt. Confirm the deadline with ISSS.|Dokumen transfermu sudah siap. Segera lapor SEVIS daring di Vanderbilt dan pastikan tenggatnya dengan ISSS.|Ya tienes tu documento de traslado. Completa pronto el registro SEVIS en Vanderbilt y confirma el plazo con ISSS.');
+ const first={...check,title:'I-94 · SEVIS check-in',
+  scene:t('Check your latest I-94. Update your address, U.S. phone and emergency contact in YES.|Cek I-94 terbaru. Perbarui alamat, nomor AS, dan kontak darurat di YES.|Revisa el último I-94. Actualiza dirección, teléfono y contacto de emergencia en YES.')+' '+check.scene};
+ const last={...verify,title:t('Ready for class?|Siap kuliah?|¿Listo para clase?'),
+  scene:t('Before orientation, confirm your SEVIS record. Ask before reducing your course load.|Sebelum orientasi, pastikan status SEVIS. Konsultasikan dulu sebelum mengurangi beban kuliah.|Antes de la orientación, verifica tu registro SEVIS. Consulta antes de reducir la carga académica.'),
+  good:external?verify.good:t('Check the ISSS Portal for|Cek ISSS Portal untuk|Buscar en el portal ISSS')+' '+(j?'Validation (J)':'SEVIS registration (F-M)'),
+  bad:t('Assume uploading alone completes check-in|Anggap unggah berkas saja sudah cukup|Suponer que solo subir archivos basta')};
+ groups.push(group(steps,'checkin',first),group(steps,'enroll',last));
+ return {steps,split,groups}
+}
+
+export function hiringPlan(path,i,role,kind,existing,profile){
+ const steps=hiringSteps(path,i,role,kind,existing);
+ if(!profile)return {steps};
+ const t=text=>lang(text,i),find=id=>steps.find(s=>s.id===id),groups=[];
+ const interview=find('interview');
+ const apply=path?t('You applied for an Institutional Employment (IE) job. At your interview…|Kamu melamar lewat Institutional Employment (IE). Saat wawancara…|Solicitaste un puesto de Institutional Employment (IE). En la entrevista…'):
+  kind==='fws'?t('You verified your FWS award and submitted your résumé. The supervisor asks…|Kamu mengecek alokasi FWS dan mengirim CV. Penyelia bertanya…|Verificaste tu ayuda FWS y enviaste el currículum. Te preguntan…'):
+  t('You sent your résumé and available hours. Your supervisor asks…|Kamu mengirim CV dan jadwal kosong. Penyelia bertanya…|Enviaste el currículum y tu horario. Te preguntan…');
+ groups.push(group(steps,'interview',{...interview,scene:apply+' '+interview.scene}));
+ if(path){
+  const auth=find('approval');
+  const limit=t('The offer fits the 19-hour limit across Vanderbilt jobs this term. Check pay, dates and duties.|Tawaran sesuai batas 19 jam per pekan untuk gabungan pekerjaan Vanderbilt semester ini. Cek upah, tanggal, dan tugas.|La oferta respeta el límite de 19 horas semanales entre empleos de Vanderbilt este semestre. Revisa salario, fechas y tareas.');
+  const permissions=path==='f'?t('Check that the employer and duties qualify as on-campus work.|Pastikan pemberi kerja dan tugas memenuhi syarat kerja kampus.|Confirma que empleador y tareas califican como trabajo en el campus.'):
+   path==='ext'?t('Your DS-2019 was issued externally. Who must authorize this job first?|DS-2019 diterbitkan sponsor luar. Siapa yang harus mengizinkan kerja ini dahulu?|Tu DS-2019 es externo. ¿Quién debe autorizar este empleo primero?'):
+   t('This position needs prior approval in SEVIS, even for an assistantship.|Posisi ini perlu izin sebelumnya di SEVIS, termasuk untuk asisten.|Este puesto requiere autorización previa en SEVIS, incluso para ayudantías.');
+  groups.push(group(steps,find('renew')?'renew':'approval',{...auth,scene:limit+' '+permissions}))
+ }else groups.push(group(steps,'offer',find('offer')));
+ let last;
+ if(existing)last=find('rehire');
+ else if(path){
+  if(['transfer','active'].includes(profile.visa)&&path!=='ext')find('ssntime').scene=t('Verify your SEVIS record and eligibility with ISSS. Confirm the application date, at most 30 days before the start of campus work.|Periksa status SEVIS dan kelayakanmu dengan ISSS. Konfirmasi waktu pengajuan, paling awal 30 hari sebelum kerja kampus dimulai.|Revisa tu registro y requisitos con ISSS. Confirma la fecha de solicitud, como máximo 30 días antes de iniciar el empleo en el campus.');
+  const letter=path==='ext'?t('Get your letter from your sponsor.|Minta surat dari sponsor penerbit DS-2019.|Pide la carta a tu patrocinador.'):
+   t('Use your supervisor’s signed form to request an ISSS letter.|Gunakan formulir bertanda tangan penyelia untuk meminta surat ISSS.|Pide la carta de ISSS con el formulario firmado por tu supervisor.');
+  const after=t('Confirm timing. Apply through SSA and take the originals to your appointment. Your SSN is pending. Can you start?|Cek jadwal. Ajukan ke SSA dan bawa berkas asli sesuai janji temu. SSN masih diproses. Boleh mulai kerja?|Confirma las fechas. Solicita el SSN ante la SSA y lleva originales a tu cita. ¿Puedes empezar con el SSN pendiente?');
+  const good=t('Check authorization and start date with HR. Complete I-9 and Sprintax as instructed|Cek izin dan tanggal mulai dengan HR. Lengkapi I-9 dan Sprintax sesuai petunjuk|Confirmar permiso y fecha con RR. HH. y completar I-9 y Sprintax según las indicaciones');
+  last={...find('pending'),title:'SSN · I-9 · Sprintax',url:sources.ssn,scene:letter+' '+after,good}
+ }else last={...find('i92'),title:'Form I-9',
+  scene:t('You submitted the compliance form and your own Section 1 through HireRight. What do you take to the I-9 document review?|Kamu mengirim formulir kepatuhan dan melengkapi Bagian 1 sendiri di HireRight. Apa yang dibawa saat pemeriksaan I-9?|Enviaste el formulario de cumplimiento y completaste tu sección 1 con HireRight. ¿Qué llevas a la revisión I-9?')};
+ groups.push(group(steps,steps.at(-1).id,last));
+ return {steps,groups}
+}
+
+export function cardPlan(i,profile){
+ const steps=cardSteps(i);
+ if(!profile)return {steps};
+ const t=text=>lang(text,i);
+ return {steps,groups:[group(steps,'update',{...steps[0],title:'SSN · Registrar',
+  scene:t('Your card arrived after your first shift. How do you update your details securely?|Kartu SSN tiba setelah giliran pertama. Bagaimana kamu memperbarui data secara aman?|Tu tarjeta llegó después del primer turno. ¿Cómo actualizas tus datos de forma segura?'),
+  good:t('Visit the Registrar first, then update I-9, International Tax and Sprintax|Datangi Registrar dulu, lalu perbarui data I-9, International Tax, dan Sprintax|Ir primero al Registro y actualizar I-9, Impuestos Internacionales y Sprintax')})]}
+}

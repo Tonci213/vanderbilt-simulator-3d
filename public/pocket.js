@@ -1,3 +1,4 @@
+import {workCost,afterWork,recover} from './energy.js';
 import {workWeek,finishWork} from './workWeek.js';
 import {boardPrice,deckId,decks,boardArt} from './skate.js';
 import {trafficRule,trafficBlocked} from './traffic.js';
@@ -70,9 +71,12 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   if(owns(k)&&k!=='meal')return next();
   if(!account(game(),-prices[k],item[k])){reason=tr('Take a shift to earn more.','Ambil giliran kerja untuk menambah saldo.','Trabaja un turno para ganar más.');return open()}
   const g=game();
-  if(k==='meal'){g.meal=Math.min(100,g.meal+52);g.values[0]=Math.min(100,g.values[0]+24)}
+  const energyBefore=g.values[0];
+  if(k==='meal'){recover(g);g.meal=Math.min(100,g.meal+52);g.values[0]=Math.min(100,g.values[0]+24)}
   else bag()[k]=true;
-  reason=word(k)+' · −'+money(prices[k]);save();next()
+  reason=word(k)+' · −'+money(prices[k]);
+  if(k==='meal')reason+=' · '+tr('Energy','Energi','Energía')+' +'+(g.values[0]-energyBefore);
+  save();next()
  }
  const arriveHere=()=>here('bookstore')||here('rand')||here('commons')||here('stevenson','stevenson-desk');
  const label=()=>here('bookstore')?'Bookstore':here('rand')||here('commons')?word('meal'):here('stevenson','stevenson-desk')?tr('Loans','Pinjam','Préstamos'):tr('Wallet','Dompet','Billetera');
@@ -88,7 +92,8 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   body+=row('book',owns('loan')?tr('Return TI-84 Plus','Kembalikan TI-84 Plus','Devolver TI-84 Plus'):tr('Borrow TI-84 Plus','Pinjam TI-84 Plus','Pedir TI-84 Plus'),tr('Stevenson · Level 2 · Service desk','Stevenson · Lift 2 · Meja peminjaman','Stevenson · Nivel 2 · Préstamos'),desk?'$0':icon('route'),loan);
   body+=order('calculator','Vanderbilt Bookstore')+order('pencil','Vanderbilt Bookstore');
   body+=row('cap',tr('Group budget','Anggaran kelompok','Presupuesto del grupo'),has?tr('Try a problem','Kerjakan soal','Resolver ejercicio'):tr('Find a calculator first','Cari kalkulator dulu','Consigue una calculadora'),owns('solved')?'✓':'+5',has&&!owns('solved')?quiz:null);
-  body+=row('portfolio',word('job'),tr('Sort a pickup order','Siapkan pesanan buku','Preparar un pedido'),g.shifts.includes(today)?'✓':'+$12',g.shifts.includes(today)?null:()=>store?shift(today):go('bookstore'));
+  const energy=g.profile&&!g.shifts.includes(today)?' · −'+workCost(g)+' '+tr('energy','energi','energía'):'';
+  body+=row('portfolio',word('job'),tr('Sort a pickup order','Siapkan pesanan buku','Preparar un pedido')+energy,g.shifts.includes(today)?'✓':'+$12',g.shifts.includes(today)?null:()=>store?shift(today):go('bookstore'));
   panel(tr('Study supplies','Peralatan kuliah','Material de estudio'),body,link(gear,tr('Equipment list','Katalog peminjaman','Catálogo de préstamos')))
  }
  function quiz(){
@@ -104,14 +109,20 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   if(!here('bookstore')||game().shifts.includes(key))return tools();
   if(workWeek(game(),life.clock().dateKey).full)return life.phone.jobs();
   if(life.arrival&&!life.arrival.ready('bookstore'))return life.arrival.apply('bookstore',()=>shift(key),tools);
-  if(game().values[0]<8){reason=tr('Eat or rest first.','Makan atau istirahat dulu.','Come o descansa primero.');return open()}
+  const g=game(),fatigue=g.profile?workCost(g):8;
+  if(g.values[0]<fatigue){
+   const msg=tr('Eat or rest first. Energy needed','Makan atau istirahat dulu. Kebutuhan energi','Come o descansa primero. Energía necesaria')+' · '+fatigue;
+   if(life.phone.rest)return life.phone.rest(msg);
+   reason=msg;return open()
+  }
   panel(word('job')+' · '+(i+1)+'/3','<p>'+tr('Match the course AND shelf on the ticket.','Cocokkan kode mata kuliah dan rak pada tiket.','Busca el curso y estante del recibo.')+'</p><div class="pocketTicket">'+task+'</div>'+
   [task,task.slice(0,-1)+'2',tasks[(i+1)%3]].sort().map(a=>row('book',a,'','',()=>{
    if(a!==task){reason=tr('Check the course and shelf.','Cek kembali kode dan rak.','Revisa el código y el estante.');return shift(key,i)}
    if(i<2)return shift(key,i+1);
-   if(!game().shifts.includes(key)&&usable()&&(!life.arrival||life.arrival.ready('bookstore'))&&account(game(),12,item.job)){
-    finishWork(game(),life.clock().dateKey);game().shifts.push(key);if(game().job==='bookstore')game().job=null;life.arrival?.worked();game().values[0]-=8;game().elapsed+=150;save();
-    reason=tr('Order ready. You earned $12.','Pesanan siap. Kamu mendapat $12.','Pedido listo. Ganaste $12.');
+   if(g===game()&&g.values[0]>=fatigue&&!g.shifts.includes(key)&&usable()&&(!life.arrival||life.arrival.ready('bookstore'))&&account(game(),12,item.job)){
+    finishWork(g,life.clock().dateKey);g.shifts.push(key);if(g.job==='bookstore')g.job=null;
+    g.values[0]-=fatigue;afterWork(g);g.elapsed+=150;life.arrival?.worked();save();
+    reason=tr('Order ready. You earned $12.','Pesanan siap. Kamu mendapat $12.','Pedido listo. Ganaste $12.')+' · '+tr('Energy','Energi','Energía')+' −'+fatigue;
     if(life.arrival?.needsCard())return life.arrival.followup(close,tools)
    }
    tools()

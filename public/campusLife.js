@@ -1,3 +1,7 @@
+import {campaign,terms,termIndex,missionCount,contextFor,esc,enroll} from './academicPath.js';
+import {profileLabel} from './enrollment.js';
+import {createVitals} from './vitals.js';
+import {drainTime,workCost,afterWork,recover} from './energy.js';
 import {finishWork} from './workWeek.js';
 import {createArrival} from './arrival.js';
 import {jobs} from './campusJobs.js';
@@ -61,7 +65,7 @@ export function restorePosition(s,game,enter){
  if(inside)enter?.(saved);
  return true;
 }
-export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back,fx,refresh,settings,conversation,support,clearWay,notice,findWay,directory}){
+export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,start,tr,lang,back,fx,refresh,settings,conversation,support,clearWay,notice,findWay,directory}){
  let worldTime=0;
  const farewells=createFarewells({s,tr,notice,conversation,now:()=>worldTime});
  let original=null,launching=false;
@@ -75,11 +79,19 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   library:{place:'library',cover:'library.webp',title:['Extra library shift','Giliran tambahan di perpustakaan','Turno extra en la biblioteca']},
   rec:{place:'rec',cover:'student-life.webp',title:['Equipment desk','Meja peminjaman alat','Material deportivo']}
  };
+ let lastProfile,program;
+ const curriculum=()=>{
+  if(!game.profile)return stories;
+  if(lastProfile!==game.profile){lastProfile=game.profile;program=campaign(lastProfile)}
+  return program
+ };
+ const peer=i=>game.profile?studentNames[curriculum()[i].variant-1]:friendName(i);
+ const total=()=>game.profile||chooseStudent?missionCount:stories.length;
  const club=()=>game.clubMeet&&!game.job&&game.club!=null;
  const path=()=>routes[game.route];
  const onRoute=()=>!!path()&&!game.errand&&!game.job&&!club();
- const focus=()=>taskById[game.errand]||(onRoute()?taskById[path().steps[game.trips[game.route]]]:null)||(!game.job&&!club()&&game.step>=16?daily(clock()).find(q=>!game.today.includes(q.id)):null);
- const act=()=>game.practiceDone?null:focus()||duties[game.job]||(club()?clubEvent(game.club,game.clubChoices.at(-1)):stories[game.step]);
+ const focus=()=>taskById[game.errand]||(onRoute()?taskById[path().steps[game.trips[game.route]]]:null)||(!game.job&&!club()&&game.step>=total()?daily(clock()).find(q=>!game.today.includes(q.id)):null);
+ const act=()=>game.practiceDone?null:focus()||duties[game.job]||(club()?clubEvent(game.club,game.clubChoices.at(-1)):curriculum()[game.step]);
  const atPeabody=()=>onRoute()&&game.route==='cross'&&game.trips.cross===1;
  const where=a=>atPeabody()&&a===taskById.exam?byId.peabodylib.name:locName(a);
  const phase=()=>focus()?21+tasks.indexOf(focus()):game.job==='library'?16:game.job?17:club()?18+game.club:game.step;
@@ -109,10 +121,11 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   const g=JSON.parse(get(storageKey,'null'));
   if(g&&Array.isArray(g.log)&&g.log.every(i=>i===0||i===1)&&Array.isArray(g.values)&&Number.isInteger(g.step)&&g.step>=0&&g.step<=16&&g.values?.length===4&&g.values.every(Number.isFinite)&&g.log?.length===g.step)game={...blank(),...g}
  }catch{}
+ if(game.profile&&game.step>missionCount){game.step=missionCount;game.log.length=missionCount}
  if(game.job&&!Object.hasOwn(duties,game.job))game.job=null;
  const wallet=savedWallet(get,save);
  wallet.load(game);
- const hasSave=()=>Boolean(game.step||game.position||game.arrival?.track);
+ const hasSave=()=>Boolean(game.profileDraft||game.step||game.position||game.arrival?.track);
  function resetDay(){
   if(game.dateKey===clock().dateKey)return;
   if(game.dateKey){game.conversations=[];game.today=[];game.values[0]=Math.max(70,game.values[0]);game.meal=Math.max(62,game.meal);game.comfort=Math.max(65,game.comfort);game.studyBreaks=[]}
@@ -123,10 +136,14 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   if(launching)return;
   if(active&&s.y<4&&Number.isFinite(s.x+s.z+s.yaw)){game.position=s.onBus?.origin?.length===3?s.onBus.origin:s.room?.outside||[s.x,s.z,s.yaw];game.under=s.room?false:!!s.belowBridge;
    game.interior=s.room?{id:s.room.id,level:s.room.level,x:s.x,z:s.z,yaw:s.yaw}:null}
-  if(!original){wallet.persist(game);save(storageKey,JSON.stringify(game))}last='';
+  if(!original){wallet.persist(game);save(storageKey,JSON.stringify(game))}vitals.sync(game,active&&!original);last='';
  }
  function healthVisit(finished){
   if(!active)return;
+  if(game.profile){
+   if(!finished&&game.visitCost==null){game.injuryDrain=Math.min(game.values[0],8);game.values[0]-=game.injuryDrain}
+   if(finished){game.values[0]=cap(game.values[0]+(game.injuryDrain||0),0);delete game.injuryDrain}
+  }
   if(!finished)game.visitCost=Math.min(12,game.comfort);
   game.comfort=cap(game.comfort+(finished?(game.visitCost??0):-game.visitCost),0);
   if(finished)delete game.visitCost;
@@ -145,15 +162,16 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
  }
  const arrival=createArrival({state:()=>game,show,tr,lang,save:saveGame,fx});
  const phone=createPhone({s,arrival,state:()=>game,tr,lang,show,close,fx,clock,refresh:()=>{clearWay();beginScene()},agenda,go,
-  afterShift:(name,amount)=>{
+  afterShift:(name,amount,cost=10)=>{
    const library=name==='Central Library';
    if(host?.seq===(library?16:17))farewells.leave(host);
    connect(game,{name:friendName(library?16:17)});saveGame();
-   nextClue(name,[-10,3,5,amount],library?'library.webp':'student-life.webp')
+   nextClue(name,[-cost,3,5,amount],library?'library.webp':'student-life.webp')
   },
   afterClass:(name,points)=>nextClue(name,[0,points,0,0],'library.webp'),
   missionName:()=>taskNow()?.title||(act()?((checkpoint()?.name||partner().name+' · '+where(act()))+' · '+choose(act().title)):''),
   settings,support,onGraduate:finale,directory,select});
+ const vitals=createVitals({tr,lang,wallet:()=>phone.wallet(),rest:()=>phone.rest()});
  function meters(){const p=partner();return p?Math.hypot(s.x-p.x,s.z-p.z):0}
  function arrived(){
   return active&&!game.clinicStage&&!!act()&&!checkpoint()&&canMeet(s,partner());
@@ -177,12 +195,15 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   const c=clock();return '<div class="todayStrip">'+icon(c.weather==='clear'?c.period:c.weather)+dateLabel(c,lang())+' · '+word(c.season)+' · '+c.degrees+'°C</div>'
  }
  function confirmReset(){
-  present('<div class="lifeBody"><div class="eyebrow">'+modeName()+'</div><h3>'+tr('A new year?','Mulai tahun baru?','¿Un año nuevo?')+'</h3><p>'+tr('This replaces your student story. Your wallet, purchases and passport stay with you.','Cerita mahasiswa yang tersimpan akan diganti. Saldo, barang yang dibeli, dan stempel paspor tetap tersimpan.','Se sustituirá tu historia actual. Conservarás el saldo, las compras y los sellos del pasaporte.')+'</p><div class="lifeButtons"><button class="neutral" id="cancelReset">'+tr('Cancel','Batal','Cancelar')+'</button><button class="primary" id="confirmReset">'+tr('Start over','Mulai ulang','Reiniciar')+'</button></div></div>');
+  present('<div class="lifeBody"><div class="eyebrow">'+modeName()+'</div><h3>'+tr('Start a new story?','Mulai cerita baru?','¿Empezar una historia nueva?')+'</h3><p>'+tr('This replaces your student story. Your wallet, purchases and passport stay with you.','Cerita mahasiswa yang tersimpan akan diganti. Saldo, barang yang dibeli, dan stempel paspor tetap tersimpan.','Se sustituirá tu historia actual. Conservarás el saldo, las compras y los sellos del pasaporte.')+'</p><div class="lifeButtons"><button class="neutral" id="cancelReset">'+tr('Cancel','Batal','Cancelar')+'</button><button class="primary" id="confirmReset">'+tr('Start over','Mulai ulang','Reiniciar')+'</button></div></div>');
   $('#cancelReset').onclick=active?agenda:welcome;
   $('#confirmReset').onclick=()=>{if(original)return back();game=wallet.restart(game,blank());cachedClimate=null;wallet.persist(game);save(storageKey,JSON.stringify(game));if(active){active=false;back()}welcome()};
  }
  async function launch(backTo=welcome){
   if(launching)return;
+  if(!original&&chooseStudent&&!game.profile)return chooseStudent({game,tr,lang,show,back:backTo,
+   saveDraft:p=>{game.profileDraft=p;saveGame()},
+   done:p=>{enroll(game,p);host=null;saveGame();return launch(backTo)}});
   if(!original&&!arrival.chosen())return arrival.choose(backTo,()=>launch(backTo));
   if(!original&&arrival.preflight())return arrival.start(backTo,()=>launch(backTo));
   launching=true;active=true;cachedClimate=null;last='';close();
@@ -194,6 +215,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   }finally{launching=false}
   beginScene();
   if(original)return;
+  if(game.graduated&&!game.sawDiploma)return finale();
   if(atGate()&&[0,1].includes(game.mayaPlan)&&arrived())return resumeMaya(close);
   if(arrival.pending()&&(!atGate()||arrival.count()>10))return arrival.start(close,agenda);
   if(arrival.needsCard())return arrival.followup(close,agenda);
@@ -210,8 +232,9 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   }
  }
  function chapter(){
+  if(game.profile&&game.step<total())return choose(terms[termIndex(game.step)])+' · '+mission();
   const i=Math.min(3,Math.floor(game.step/4));
-  return game.step===16?tr('Daily missions','Misi harian','Misiones diarias'):tr('Chapter ','Bab ','Capítulo ')+(i+1)+' / 4 · '+choose(chapters[i])
+  return game.step===total()?tr('Daily missions','Misi harian','Misiones diarias'):tr('Chapter ','Bab ','Capítulo ')+(i+1)+' / 4 · '+choose(chapters[i])
  }
  const shortName=q=>q.id==='breath'?'Student Wellbeing':q.id==='bridge'?tr('Peabody Bridge','Jembatan Peabody','Puente Peabody'):locName(q);
  function routeHeader(){
@@ -222,11 +245,11 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   if(checkpoint()){
    const via=checkpoint();
    const context=onRoute()?choose(game.trips[game.route]?path().link:path().context):
-    !focus()&&!game.job&&!club()&&game.step<16?choose(links[game.step]):'';
+    !focus()&&!game.job&&!club()&&game.step<total()?(game.profile?mainScene()?.why:choose(links[game.step])):'';
    return via.door&&context?context+' '+via.clue:via.clue
   }
   if(onRoute())return choose(game.trips[game.route]?path().link:path().context);
-  if(!focus()&&!game.job&&!club()&&game.step<16)return choose(links[game.step]);
+  if(!focus()&&!game.job&&!club()&&game.step<total())return (game.profile?mainScene()?.why:choose(links[game.step]));
   return act()?goals(act()):'';
  }
  const rowsFor=(key,idx=0)=>routes[key].steps.slice(idx).map(id=>{
@@ -248,17 +271,23 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
     saved.map(q=>'<section><b>'+choose(q.title)+'</b>'+memo(q)+sources(q)+'</section>').join('')+'</details>':''
  }
  // Keep the briefing and the actual branch tied to the same action.
- const actionFor=answer=>[1,2,3,4,6,7,9,10,11,13,14].includes(game.step)?1-answer:answer;
- const mainScene=()=>!original&&!focus()&&!game.job&&!club()&&game.step<16?storyGuide(game.step,lang()):null;
- const mission=()=>tr('Mission ','Misi ','Misión ')+(game.step+1)+' / 16';
+ const actionFor=answer=>game.profile?answer:[1,2,3,4,6,7,9,10,11,13,14].includes(game.step)?1-answer:answer;
+ const mainScene=()=>!original&&!focus()&&!game.job&&!club()&&game.step<total()?storyScene():null;
+ function storyScene(){
+  if(!game.profile)return storyGuide(game.step,lang());
+  const a=curriculum()[game.step];
+  return {title:choose(a.title),why:contextFor(game,curriculum(),game.step,lang()),question:choose(a.prompt),
+   goal:tr('Meet ','Temui ','Busca a ')+peer(game.step)+' · '+where(a),lesson:choose(a.outcomes)}
+ }
+ const mission=()=>tr('Mission ','Misi ','Misión ')+(game.step+1)+' / '+total();
  // Admission, check-in and work belong to the same saved student as the campus story.
  const atGate=()=>game.step===0&&!!mainScene();
- const storyEmployer=()=>!original&&[2,6].includes(game.step)&&mainScene()&&!arrival.approved(act().place)?act().place:null;
+ const storyEmployer=()=>!original&&(game.profile?game.step===3:[2,6].includes(game.step))&&mainScene()&&!arrival.approved(act().place)?act().place:null;
  function taskNow(){
   if(original)return null;
   if(arrival.pending())return {
-   title:tr('Arrival report','Lapor kedatangan','Registro de llegada')+' · ISSS',
-   text:(atGate()?tr('Meet Maya at Old Gym, then check in online.','Temui Maya di Old Gym, lalu laporkan kedatangan secara daring.','Busca a Maya en Old Gym y registra tu llegada en línea.')+' ':'')+arrival.next(),
+   title:(game.profile?.visa==='active'?tr('Review status','Tinjau status','Revisa tu estado'):tr('Arrival report','Lapor kedatangan','Registro de llegada'))+' · ISSS',
+   text:(atGate()&&game.profile?.visa!=='active'?tr('Meet Maya at Old Gym, then check in online.','Temui Maya di Old Gym, lalu laporkan kedatangan secara daring.','Busca a Maya en Old Gym y registra tu llegada en línea.')+' ':'')+arrival.next(),
    cta:tr('Complete check-in','Lapor kedatangan','Registrar llegada')};
   if(arrival.needsCard())return {title:tr('Your SSN card arrived','Kartu SSN tiba','Llegó tu tarjeta SSN'),
    text:tr('Your first pay is in your wallet. Now update your university and payroll records.','Upah pertama sudah masuk ke dompet. Sekarang perbarui data kampus dan penggajianmu.','Ya recibiste tu primer pago. Actualiza los registros de la universidad y de nómina.'),
@@ -285,25 +314,36 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
  function briefCard(compact=false){
   const g=mainScene();
   if(!g)return '';
-  const place=locName(stories[game.step]);
+  const place=locName(curriculum()[game.step]);
   const first=game.step===0&&!active;
   const instruction=first?tr('Walk straight through the gate along the gold dots. Face Maya to start talking.','Jalan lurus melewati gerbang mengikuti titik emas. Hadap ke Maya untuk mulai mengobrol.','Cruza la entrada siguiendo los puntos dorados. Mira a Maya para conversar.'):g.goal;
-  return '<section class="sceneBrief"><div class="sceneTag">'+icon('pin')+mission()+' &nbsp;·&nbsp; '+friendName(game.step)+' · '+place+'</div><strong>'+g.title+'</strong><p>'+g.why+'</p>'+
+  return '<section class="sceneBrief"><div class="sceneTag">'+icon('pin')+mission()+' &nbsp;·&nbsp; '+peer(game.step)+' · '+place+'</div><strong>'+g.title+'</strong><p>'+g.why+'</p>'+
    (compact?'':'<em>'+g.question+'</em>')+'<div class="sceneHow">'+icon(first?'walk':'friends')+'<span>'+instruction+'</span></div></section>'
  }
  function guideEntry(i){
   const chosen=game.log[i];
-  return '<article><b>'+String(i+1).padStart(2,'0')+'</b><div><strong>'+locName(stories[i])+' · '+friendName(i)+'</strong><p>'+guideTip(i,chosen,lang())+'</p><small>'+tr('My choice','Pilihanku','Mi decisión')+' · '+choose(stories[i].choices[chosen][0])+'</small></div></article>'
+  return '<article><b>'+String(i+1).padStart(2,'0')+'</b><div><strong>'+locName(curriculum()[i])+' · '+peer(i)+'</strong><p>'+guideTip(i,chosen,lang())+'</p><small>'+tr('My choice','Pilihanku','Mi decisión')+' · '+choose(curriculum()[i].choices[chosen][0])+'</small></div></article>'
  }
  function journal(expand=false){
   if(!game.step)return arrival.journal();
+  if(game.profile){
+   const archive=game.carried?'<p>'+tr('Credit from your previous story','Progres dari cerita sebelumnya','Progreso anterior')+' · '+game.carried+' / '+total()+'</p>':'';
+   const pages=curriculum().slice(0,game.step).map((m,i)=>i<game.carried?'':'<article><b>'+(i+1)+'</b><div><strong>'+choose(m.title)+'</strong><p>'+choose(m.choices[game.log[i]][0])+'</p><small>'+peer(i)+' · '+where(m)+'</small></div></article>').join('');
+   return '<details class="myGuide" '+(expand?'open':'')+'><summary>'+icon('book')+tr('My story','Ceritaku','Mi historia')+' <span>'+game.step+' / '+total()+'</span></summary>'+archive+pages+'</details>'+arrival.journal()
+  }
   const pages=[];
   for(let j=0;j<game.step;j+=4)pages.push('<h4>'+choose(chapters[j/4])+'</h4>'+game.log.slice(j,j+4).map((_,k)=>guideEntry(j+k)).join(''));
   return '<details class="myGuide" '+(expand?'open':'')+'><summary>'+icon('book')+tr('My campus guide','Panduan kampusku','Mi guía del campus')+' <span>'+game.step+' / 16</span></summary>'+pages.join('')+'</details>'+arrival.journal()
  }
  function entry(){
+  if(chooseStudent&&!game.profile)return {
+   pitch:tr('Choose your program, find your people and walk across Alumni Lawn on graduation day.','Pilih program studi, temukan teman, lalu rayakan wisuda di Alumni Lawn.','Elige un programa, haz amistades y celebra tu graduación en Alumni Lawn.'),
+   content:storyNotice({title:tr('Your student profile','Profil mahasiswamu','Tu perfil de estudiante'),
+    text:game.step?tr('Choose a profile to carry over your progress and wallet.','Pilih profil untuk membawa progres dan saldo ke cerita baru.','Elige un perfil para conservar tu progreso y saldo.'):tr('Your starting point, degree and funding shape your story. Campus activities are open to everyone.','Tahap studi, jenjang, dan pendanaan menentukan ceritamu. Kegiatan kampus terbuka untuk semua.','Tu etapa, carrera y financiación dan forma a tu historia. Todos comparten las actividades del campus.')})+
+   '<p class="savedLife">'+icon('wallet')+' $'+game.values[3].toFixed(2)+'</p>',
+   caption:game.profileDraft?tr('Continue my profile','Lanjutkan profil','Continuar mi perfil'):tr('Create my profile','Buat profilku','Crear mi perfil')};
   const a=act(),main=mainScene();
-  const pitch=tr('You’re new at Vanderbilt. Turn a wrong turn at Old Gym into a guide for the next class. Balance study, friendships, energy and money as you go.','Kamu mahasiswa baru Vanderbilt. Berawal dari tersesat di Old Gym, buat panduan untuk mahasiswa berikutnya. Jaga keseimbangan antara kuliah, pertemanan, energi, dan uang saku.','Acabas de llegar a Vanderbilt. Convierte un despiste en Old Gym en una guía para quienes lleguen después. Equilibra estudio, amistades, energía y dinero.');
+  const pitch=game.profile?profileLabel(game.profile,lang())+' · '+chapter():tr('You’re new at Vanderbilt. Turn a wrong turn at Old Gym into a guide for the next class. Balance study, friendships, energy and money as you go.','Kamu mahasiswa baru Vanderbilt. Berawal dari tersesat di Old Gym, buat panduan untuk mahasiswa berikutnya. Jaga keseimbangan antara kuliah, pertemanan, energi, dan uang saku.','Acabas de llegar a Vanderbilt. Convierte un despiste en Old Gym en una guía para quienes lleguen después. Equilibra estudio, amistades, energía y dinero.');
   const content=main?briefCard(true):'<div class="sceneBrief"><div class="sceneTag">'+routeHeader()+'</div><strong>'+(a?choose(a.title):tr('Free time','Waktu bebas','Tiempo libre'))+'</strong>'+(a?'<p>'+where(a)+' · '+(onRoute()?choose(game.trips[game.route]?path().link:path().context):goals(a))+'</p>':'')+'</div>';
   const k=arrival.unfinished();
   const info=hasSave()?'<p class="savedLife">'+icon('wallet')+' $'+game.values[3].toFixed(2)+' · '+(k?tr('Application','Lamaran','Solicitud')+' / '+jobs[k].office:tr('Saved on this browser','Tersimpan di peramban ini','Guardado en este navegador'))+'</p>':'';
@@ -313,28 +353,29 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
     text:tr('F-1 and J-1 students prepare for travel, meet Maya and report to ISSS. Domestic students meet Maya directly.','Mahasiswa F-1 dan J-1 mengurus dokumen perjalanan, menemui Maya, lalu lapor ke ISSS. Mahasiswa domestik langsung menemui Maya.','Los estudiantes F-1 y J-1 preparan el viaje, conocen a Maya y se registran con ISSS. Los estudiantes nacionales conocen a Maya directamente.')})+info,
    caption:hasSave()?tr('Continue my story','Lanjutkan ceritaku','Continuar mi historia'):tr('Open my letter','Buka suratku','Abrir mi carta')};
   if(arrival.preflight())return {pitch:tr('Prepare for your flight to Nashville. Maya will meet you at Old Gym.','Siapkan perjalananmu ke Nashville. Maya menunggumu di Old Gym.','Prepara tu viaje a Nashville. Maya te espera en Old Gym.'),
-   content:storyNotice({title:arrival.next(),text:tr('Arrival','Kedatangan','Llegada')+' · '+(arrival.count()+1)+' / '+arrival.total()})+info,caption:tr('Continue my trip','Lanjutkan perjalanan','Continuar mi viaje')};
+   content:storyNotice({title:arrival.next(),text:tr('Arrival','Kedatangan','Llegada')+' · '+(arrival.displayCount()+1)+' / '+arrival.displayTotal()})+info,caption:tr('Continue my trip','Lanjutkan perjalanan','Continuar mi viaje')};
   return {pitch,content:storyNotice(taskNow())+content+info,caption:hasSave()?tr('Continue','Lanjutkan','Continuar')+' · '+(main?mission():routeHeader()):tr('Meet Maya at Old Gym','Temui Maya di Old Gym','Conoce a Maya en Old Gym')}
  }
  function welcome(){
   cachedClimate=localClimate();resetDay();
   const saved=hasSave(),resume=act(),trips=game.trips;
-  const main=!path()&&!game.errand&&!game.job&&!club()&&game.step<16;
-  const chapterList=chapters.map((h,j)=>'<li class="'+(game.step>=4*j+4?'done':game.step>=4*j?'now':'')+'"><b>'+(game.step>=4*j+4?'✓':j+1)+'</b>'+choose(h)+'</li>').join('');
-  const caption=saved?tr('Continue','Lanjutkan','Continuar'):tr('Begin at Old Gym','Mulai di Old Gym','Empezar en Old Gym');
+  const main=!path()&&!game.errand&&!game.job&&!club()&&game.step<total();
+  const buildingProfile=chooseStudent&&!game.profile;
+  const chapterList=game.profile||buildingProfile?terms.map((h,j)=>'<li class="'+(game.step>=[3,5,8,10][j]?'done':termIndex(game.step)===j?'now':'')+'"><b>'+(game.step>=[3,5,8,10][j]?'✓':j+1)+'</b>'+choose(h)+'</li>').join(''):chapters.map((h,j)=>'<li class="'+(game.step>=4*j+4?'done':game.step>=4*j?'now':'')+'"><b>'+(game.step>=4*j+4?'✓':j+1)+'</b>'+choose(h)+'</li>').join('');
+  const caption=buildingProfile?entry().caption:saved?tr('Continue','Lanjutkan','Continuar'):tr('Begin at Old Gym','Mulai di Old Gym','Empezar en Old Gym');
   const makeCards=onlyDaily=>Object.entries(routes).filter(([,r])=>!!r.everyday===onlyDaily).map(([key,r])=>{
    const done=game.history.includes(key),idx=trips[key]||0;
    const [name,place]=rowsFor(key,idx)[0];
    return '<button class="storyCard" style="--tint:'+r.color+'" data-scenario="'+key+'"><span class="storySign">'+icon(r.icon)+'</span><small>'+(idx?tr('Continue · 2/2','Lanjut · 2/2','Seguir · 2/2'):done?tr('✓ Play again','✓ Main lagi','✓ Repetir'):tr('2 stops','2 lokasi','2 paradas'))+'</small><strong>'+choose(r.title)+'</strong><span>'+name+' · '+place+'</span></button>'
   }).join('');
-  show('<div class="storiesHome"><div class="eyebrow">'+modeName()+' &nbsp; / &nbsp; Nashville · '+time(clock().hour)+'</div><h3>'+tr('Your first year','Tahun pertamamu','Tu primer año')+'</h3>'+
-    '<button id="playYear" class="continueBook"><div><small>'+routeHeader()+'</small><strong>'+caption+'</strong><span>'+(resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>'+
-    (main?'<ol class="chapterTrail">'+chapterList+'</ol>'+briefCard(true):'')+journal()+
+  show('<div class="storiesHome"><div class="eyebrow">'+modeName()+' &nbsp; / &nbsp; Nashville · '+time(clock().hour)+'</div><h3>'+tr('Road to graduation','Perjalanan menuju wisuda','Camino a la graduación')+'</h3>'+
+    '<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('10 missions','10 misi','10 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose a starting point and a degree','Pilih tahap awal dan jenjang studi','Elige una etapa y una carrera'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>'+
+    (main?'<ol class="chapterTrail">'+chapterList+'</ol>'+(buildingProfile?'':briefCard(true)):'')+(buildingProfile?'':journal())+
     '<details class="optionalRoutes" open><summary>'+tr('Optional stories','Cerita sampingan','Historias opcionales')+'</summary>'+
     '<div class="storyAlt">'+tr('Everyday life','Cerita sehari-hari','Vida cotidiana')+'</div><div class="storyGrid dayStories">'+makeCards(true)+'</div>'+
     '<div class="storyAlt">'+tr('Studies & wellbeing','Kuliah dan kesejahteraan','Estudios y bienestar')+'</div><div class="storyGrid">'+makeCards(false)+'</div></details>'+
     '<div class="storyFoot"><button id="introLook">'+badge(s.avatar)+tr('Customize avatar','Atur avatar','Personalizar avatar')+'</button>'+
-    (path()||game.errand||game.job||club()?'<button id="mainBook">'+tr('Main story','Cerita utama','Historia principal')+' · '+game.step+'/16</button>':'')+
+    (path()||game.errand||game.job||club()?'<button id="mainBook">'+tr('Main story','Cerita utama','Historia principal')+' · '+game.step+'/'+total()+'</button>':'')+
     (saved?'<button id="resetYear">'+tr('Start over','Mulai ulang','Reiniciar')+'</button>':'')+
     '</div><small class="finePrint">'+tr('Move with the joystick or arrows. Progress saves in this browser.','Gunakan joystick atau tombol panah. Progres tersimpan di peramban ini.','Usa el mando o las flechas. El progreso se guarda en este navegador.')+'</small></div>','lifePanel journeyPanel');
   $('#introLook').onclick=()=>settings(welcome);
@@ -397,6 +438,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
  }
  function nextClue(label,delta,cover,doneTitle='',journey='',lesson=''){
   clearWay();host=null;
+  if(game.profile&&!original)return celebrate(label,delta,cover,doneTitle,journey,lesson);
   const a=act(),via=checkpoint();
   const task=taskNow();
   if(task){
@@ -422,8 +464,8 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   if(game.job)rows.push([friendName(game.job==='library'?16:17),locName(duties[game.job]),choose(duties[game.job].title)]);
   if(game.clubMeet&&game.club!=null){const meet=clubEvent(game.club,game.clubChoices.at(-1));rows.push([friendName(18+game.club),locName(meet),choose(meet.title)])}
   if(path())return rows.concat(rowsFor(game.route,game.trips[game.route]));
-  for(let i=game.step;i<Math.min(game.step+4,16);i++)rows.push([friendName(i),locName(stories[i]),choose(stories[i].title)]);
-  if(game.step>=16)for(const q of daily(clock()))if(q.id!==game.errand&&!game.today.includes(q.id))rows.push([studentNames[q.variant-1],locName(q),choose(q.title)]);
+  for(let i=game.step;i<Math.min(game.step+4,total());i++)rows.push([peer(i),locName(curriculum()[i]),choose(curriculum()[i].title)]);
+  if(game.step>=total())for(const q of daily(clock()))if(q.id!==game.errand&&!game.today.includes(q.id))rows.push([studentNames[q.variant-1],locName(q),choose(q.title)]);
   return rows
  }
  function goals(a){
@@ -434,14 +476,14 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   if(club())return tr('Meet your club and choose a way to help.','Temui teman klub dan pilih cara membantu.','Encuentra a tu club y decide cómo ayudar.');
   if(game.job&&!['rec','library'].includes(game.job))return choose(jobs[game.job].hint);
   if(game.job)return game.job==='rec'?tr('Read the request and pack one bag for each team.','Baca permintaan tiap tim lalu siapkan tasnya.','Lee cada solicitud y prepara una bolsa para cada equipo.'):tr('Match book codes to the three readers.','Cocokkan kode buku dengan permintaan tiga peminjam.','Busca los códigos para los tres lectores.');
-  return choose(aims[game.step])
+  return game.profile?choose(a.prompt):choose(aims[game.step])
  }
  function need(){
   if(game.errand||onRoute())return;
   if(game.meal<32)return 'meal';
-  if(game.comfort<44||game.values[0]<19||([7,14].includes(game.step)&&!game.today.includes('breath')))return 'breath';
+  if(game.comfort<44||game.values[0]<19||(!game.profile&&[7,14].includes(game.step)&&!game.today.includes('breath')))return 'breath';
   if(game.job||club())return;
-  if(game.step===3&&game.tests===0&&!game.today.includes('exam'))return 'exam'
+  if(!game.profile&&game.step===3&&game.tests===0&&!game.today.includes('exam'))return 'exam'
  }
  const office=()=>directory(agenda);
  function select(id){
@@ -487,7 +529,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
    '<div class="dailyTasks">'+[...basicTasks].sort((a,b)=>Number(b.id===n)-Number(a.id===n)).map(q=>'<button data-errand="'+q.id+'" aria-pressed="'+(focus()?.id===q.id)+'"><b>'+(game.today.includes(q.id)?'✓ ':'')+choose(q.title)+'</b><small>'+studentNames[q.variant-1]+' · '+where(q)+'</small></button>').join('')+'</div>'+
    '<button id="readServices" class="neutral wide">'+icon('heart')+tr('Campus services and contacts','Fungsi dan kontak layanan kampus','Guía de servicios')+'</button>'+
    '<small class="dailyNote">'+tr('These are game meetings. Check actual campus hours before visiting.','Ini jadwal permainan. Periksa jam buka resmi sebelum berkunjung langsung.','Reuniones ficticias. Consulta los horarios reales antes de ir.')+'</small>'+statLine()+
-   '<div class="lifeFooter"><button id="agendaPhone">'+tr('Phone','Ponsel','Móvil')+'</button>'+(game.step===16?'<button id="recap">'+tr('Milestones','Pencapaian','Logros')+'</button>':'')+'<button id="freeExit">'+tr('Save & exit','Simpan dan keluar','Guardar y salir')+'</button><button id="resetYear">'+tr('Start over','Mulai ulang','Reiniciar')+'</button></div></div>';
+   '<div class="lifeFooter"><button id="agendaPhone">'+tr('Phone','Ponsel','Móvil')+'</button>'+(game.step===total()?'<button id="recap">'+tr('Milestones','Pencapaian','Logros')+'</button>':'')+'<button id="freeExit">'+tr('Save & exit','Simpan dan keluar','Guardar y salir')+'</button><button id="resetYear">'+tr('Start over','Mulai ulang','Reiniciar')+'</button></div></div>';
   present(body);
   if(actionable)$('#storyTask').onclick=()=>proceed(go);
   $('#agendaPhone').onclick=phone.open;
@@ -501,7 +543,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   }
   $('#pickStory').onclick=welcome;
   if(game.errand||onRoute())$('#dropErrand').onclick=drop;
-  if(game.step===16)$('#recap').onclick=finale;
+  if(game.step===total())$('#recap').onclick=finale;
   for(const b of document.querySelectorAll('[data-errand]'))b.onclick=()=>select(b.dataset.errand);
   $('#resetYear').onclick=confirmReset;$('#freeExit').onclick=back;
  }
@@ -530,6 +572,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
    const d=delta.slice();if(!first){d[1]=0;d[2]=0}
    if(d[3])record(game,d[3],a.title);
    game.values=updateValues(game.values,d);
+   if(['meal','breath','move','picnic'].includes(a.id))recover(game);
    game.comfort=cap(game.comfort+(['breath','move'].includes(a.id)?25:6),0);
    game.meal=a.id==='meal'?100:a.id==='picnic'&&game.notes.invite===0?Math.min(100,game.meal+35):Math.max(0,game.meal-3);
    if(a.everyday)game.elapsed+=a.id==='picnic'?10:5;
@@ -596,6 +639,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
    }
    if(game.job)return [{label:game.values[0]<10?tr('Take a break first','Istirahat dulu','Descansar primero'):tr('Start the shift','Mulai bekerja','Iniciar turno'),glyph:'portfolio',act:phone.shift}];
    // Each answer leads to the action the two students actually agreed on.
+   if(game.profile&&!original)return careerChoice(a,i);
    const chosen=actionFor(i);
    const list=a.choices.map(([text,delta],index)=>{
     const reason=game.values[0]+delta[0]<0?tr('Rest first','Istirahat dulu','Descansa primero'):game.values[3]+delta[3]<0?tr('Not enough money','Uang tidak cukup','Falta dinero'):'';
@@ -621,7 +665,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
    return list
   };
   const note=original?tr('Practice together at the café.','Latihan bersama di kafe.','Practiquen en la cafetería.'):onRoute()&&game.trips[game.route]===1?choose(path().link):
-    !focus()&&!game.job&&!club()&&game.step>0?choose(links[game.step]):'';
+    !focus()&&!game.job&&!club()&&game.step>0?(game.profile?mainScene()?.why:choose(links[game.step])):'';
   const prior=a.everyday&&onRoute()&&game.trips[game.route]===1?taskById[path().steps[0]]:null;
   const dialogue=prior?rememberedDialogue(a,game.notes?.[prior.id],clock()):a.dialogue;
   greetings.dismiss();
@@ -630,10 +674,10 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
    close();
   }};
   const scene=mainScene();
-  const intro=atGate()&&arrival.pending()?tr('Maya reminds you to report your arrival online before heading to Rand.','Maya mengingatkanmu untuk lapor kedatangan secara daring sebelum pergi ke Rand.','Maya te recuerda registrar tu llegada en línea antes de ir a Rand.'):'';
-  const decision=scene?{question:scene.question,labels:[0,1].map(i=>choose(a.choices[actionFor(i)][0]))}:null;
+  const intro=atGate()&&arrival.pending()&&game.profile?.visa!=='active'?tr('Maya reminds you to report your arrival online before heading to Rand.','Maya mengingatkanmu untuk lapor kedatangan secara daring sebelum pergi ke Rand.','Maya te recuerda registrar tu llegada en línea antes de ir a Rand.'):'';
+  const decision=scene&&game.profile?{question:tr('What do you choose?','Apa pilihanmu?','¿Qué eliges?'),labels:[]}:scene?{question:scene.question,labels:[0,1].map(i=>choose(a.choices[actionFor(i)][0]))}:null;
   conversation.open({person,phase:phase(),custom:dialogue,game,place:where(a),buttons,decision,note:intro||(scene?scene.why:prior?'':note),
-   followup:friendQuestion(phase(),a.id,lang()),later,
+   followup:scene&&game.profile?null:friendQuestion(phase(),a.id,lang()),later,
    onDismiss:()=>{if(active&&person===partner())farewells.leave(person,{later:true})}});
  }
  function challenge(){
@@ -653,8 +697,99 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   };
   $('#returnScene').onclick=activity;
  }
+ function missionDelta(a,i){
+  const d=a.choices[i][1].slice();
+  if(d[3]>0)d[0]=-workCost(game);
+  else d[0]+=3;
+  return d
+ }
+ function careerChoice(a,i){
+  const d=missionDelta(a,i);
+  const short=game.values[3]+d[3]<0,tired=game.values[0]+d[0]<0;
+  const list=[{
+   label:arrival.pending()?tr('Continue to ISSS','Lanjut ke ISSS','Continuar a ISSS'):
+    d[3]>0&&!arrival.ready(a.place)?tr('Apply and work','Lamar dan bekerja','Solicitar y trabajar'):
+    a.kind==='graduate'?tr('Graduate','Rayakan wisuda','Graduarme'):tr('Confirm choice','Pilih ini','Confirmar'),
+   sub:change(d),disabled:short||tired,note:short?tr('Not enough money','Saldo kurang','Falta dinero'):tired?tr('Rest first','Istirahat dulu','Descansa primero'):'',
+   act:()=>{
+    if(act()!==a||!arrived()||short||tired)return;
+    if(arrival.pending()){
+     game.mayaPlan=i;saveGame();return resumeMaya(agenda)
+    }
+    const commit=()=>{if(act()===a)finish(i)};
+    if(d[3]>0&&!arrival.ready(a.place))return arrival.apply(a.place,commit,agenda);
+    return commit()
+   }
+  }];
+  if(short)list.push({label:choose(a.choices[1][0]),sub:change(missionDelta(a,1)),act:()=>{if(act()===a)finish(1)}});
+  if(tired)list.push({label:tr('Take a short break','Istirahat sebentar','Tomar un descanso'),glyph:'energy',act:()=>{
+   if(act()!==a)return;
+   game.values[0]=cap(game.values[0]+20,0);recover(game);game.comfort=cap(game.comfort+8,0);game.elapsed+=30;beginScene();activity()
+  }});
+  return list
+ }
+ function finishMission(a,index){
+  if(!mainScene()||arrival.pending()||arrival.needsCard()||![0,1].includes(index))return;
+  const d=missionDelta(a,index),before=game.values,paid=d[3]>0;
+  if(paid&&!arrival.ready(a.place)||before[0]+d[0]<0||before[3]+d[3]<0)return activity();
+  const person=partner();
+  farewells.leave(person);connect(game,person,d[2]>=10?2:1);
+  if(paid){
+   afterWork(game);finishWork(game,clock().dateKey);
+  }else{
+   const recovery=['lunch','care','club'].includes(a.kind);
+   if(recovery)recover(game);
+   game.meal=a.kind==='lunch'||a.kind==='care'&&index===0?100:Math.max(0,game.meal-10);
+   game.comfort=cap(game.comfort+(a.kind==='care'?24:recovery?10:d[2]>6?4:-7),0)
+  }
+  record(game,d[3],locName(a));
+  game.values=updateValues(before,d);game.replies[game.step]=index;
+  game.log.push(index);game.step++;game.elapsed=0;delete game.mayaPlan;
+  const diff=game.values.map((v,i)=>v-before[i]);
+  if(game.step===total()){game.graduated=true;game.lastBonus=diff}
+  if(paid)arrival.worked();
+  host=null;clearWay();beginScene();fx('bell');
+  if(game.graduated)return finale();
+  return nextClue(choose(a.choices[index][0]),diff,a.cover,tr('Mission complete','Misi selesai','Misión completada')+' · '+game.step+' / '+total(),' ',choose(a.outcomes))
+ }
+ function progressRibbon(){
+  return '<div class="gradTrack" role="progressbar" aria-label="'+tr('Graduation','Wisuda','Graduación')+'" aria-valuemin="0" aria-valuemax="'+total()+'" aria-valuenow="'+game.step+'">'+
+   curriculum().map((_,i)=>'<i class="'+(i<game.step?'done':'')+'"></i>').join('')+'</div>'
+ }
+ function receipt(delta){
+  const pay=delta[3],balance=game.values[3],scale=Math.max(50,Math.ceil(Math.max(balance,balance-pay)/50)*50);
+  return '<div class="gradReceipt" aria-live="polite">'+
+   '<div class="gradCash" style="--prior:'+((balance-pay)/scale*100)+'%;--now:'+(balance/scale*100)+'%">'+icon('wallet')+'<strong>$'+balance.toFixed(2)+'</strong>'+(pay?'<b class="'+(pay>0?'income':'spent')+'">'+(pay>0?'+':'−')+'$'+Math.abs(pay).toFixed(2)+'</b>':'')+'<i></i></div>'+
+   '<div style="--prior:'+(game.values[0]-delta[0])+'%;--now:'+game.values[0]+'%">'+icon('energy')+'<strong>'+game.values[0]+' / 100</strong>'+(delta[0]?'<b class="'+(delta[0]>0?'income':'spent')+'">'+(delta[0]>0?'+':'')+delta[0]+'</b>':'')+'<i></i></div></div>'
+ }
+ function celebrate(label,delta,cover,doneTitle,journey,lesson){
+  const a=act(),issue=taskNow(),via=checkpoint();
+  const heading=a?(via?.door?null:via?.name)||partner().name+' · '+where(a):tr('Free time','Waktu bebas','Tiempo libre');
+  const text=a?(via?.clue||mainScene()?.question||clue()):tr('Choose an activity in your agenda.','Pilih kegiatan di agenda.','Elige una actividad en la agenda.');
+  present(backdrop(cover||'student-life.webp',doneTitle||tr('Activity complete','Kegiatan selesai','Actividad completa'),tr('Congratulations!','Selamat!','¡Felicidades!'),'gradHero')+
+    '<div class="lifeBody gradBody">'+progressRibbon()+'<div class="outcome"><b>'+label+'</b>'+change([0,delta[1],delta[2],0])+'</div>'+
+    (lesson?'<p>'+lesson+'</p>':'')+receipt(delta)+journey+
+    (issue?storyNotice(issue):'<div class="nextLead"><small>'+tr('Next','Berikutnya','Siguiente')+' · '+(mainScene()?mission():routeHeader())+'</small><strong>'+heading+'</strong><p>'+text+'</p></div>')+
+    '<button id="nextWalk" class="primary wide">'+(issue?issue.cta:a?tr('Continue','Lanjutkan','Continuar'):tr('My day','Buka agenda','Mi agenda'))+' →</button></div>');
+  $('#nextWalk').onclick=()=>proceed(a?go:agenda)
+ }
+ function diploma(){
+  const g=game.profile;
+  const closeDiploma=fn=>()=>{game.sawDiploma=true;saveGame();return fn()};
+  present(backdrop('visits/03.jpg','Alumni Lawn · '+total()+' / '+total(),tr('Congratulations, graduate!','Selamat wisuda!','¡Felicidades por graduarte!'),'gradHero')+
+   '<div class="lifeBody gradBody">'+progressRibbon()+
+   '<section class="gradCard"><small>Student Life · '+tr('Class memories','Kenangan kuliah','Recuerdos de clase')+'</small><strong>'+esc(s.avatar?.name||tr('Graduate','Wisudawan','Graduado'))+'</strong><b>'+esc(profileLabel(g,lang()))+'</b><p>'+esc(g.school)+'</p></section>'+
+   (!game.sawDiploma&&game.lastBonus?receipt(game.lastBonus):'')+
+   (game.carried<10||!game.carried?'<div class="outcome"><b>'+choose(curriculum()[9].choices[game.log[9]][0])+'</b></div>':'')+
+   '<p>'+tr('Your friends, jobs and daily activities are still here.','Teman, pekerjaan, dan kegiatan harianmu tetap tersedia.','Tus amigos, empleos y actividades diarias siguen aquí.')+'</p>'+journal()+
+   '<button class="primary wide" id="liveOn">'+tr('Continue campus life','Lanjutkan kehidupan kampus','Continuar en el campus')+'</button><div class="lifeButtons"><button id="again" class="neutral">'+tr('New profile','Profil baru','Perfil nuevo')+'</button><button id="finishLife" class="primary">'+icon('home')+tr('Home','Beranda','Inicio')+'</button></div></div>');
+  $('#liveOn').onclick=closeDiploma(active?agenda:launch);
+  $('#again').onclick=confirmReset;$('#finishLife').onclick=closeDiploma(active?back:close)
+ }
+
  function finish(index){
   const a=act();if(!a?.choices||!arrived())return;
+  if(game.profile&&!original)return finishMission(a,index);
   const [choice,base]=a.choices[index],before=game.values;
   if(base[3]>0&&!original&&!arrival.ready(a.place))return arrival.apply(a.place,activity,agenda);
   if(before[3]+base[3]<0)return activity();
@@ -669,11 +804,12 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   game.meal=[2,6,14].includes(game.step)?98:Math.max(0,game.meal-14);
   const diff=game.values.map((v,i)=>v-before[i]);
   beginScene();fx('bell');
-  clearWay();if(game.step===16)return finale();
+  clearWay();if(game.step===total())return finale();
   const saved='<section class="earnedTip"><div class="sceneTag">'+icon('book')+tr('Added to your campus guide','Ditambahkan ke panduanmu','Añadido a tu guía')+' · '+game.step+' / 16</div><b>'+guideTip(game.step-1,index,lang())+'</b></section>';
   nextClue(game.step===4&&!index?tr('Field goals','Tendangan masuk','Goles')+' · '+game.kicks+'/3':choose(choice),diff,a.cover,where(a)+' · '+game.step+' / 16',saved,storyGuide(game.step-1,lang()).lesson)
  }
  function finale(){
+  if(game.profile&&game.step>=total())return diploma();
   const v=game.values;
   const result=v[1]>=85&&v[2]>=85?tr('Campus all-rounder','Aktif di kelas dan komunitas','Equilibrio en el campus'):v[1]>v[2]?tr('Curious scholar','Penjelajah ilmu','Espíritu investigador'):tr('Community builder','Penggerak komunitas','Espíritu comunitario');
   const graduate=game.grades.every(n=>n!==null);
@@ -714,6 +850,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
  function step(dt,t){
   if(!active)return;
   worldTime=t;
+  if(!original&&!$('#modal')?.open)drainTime(game,dt,Math.abs(s.speed||0)>.2);
   if(s.mode!=='walk'||s.onBus||s.entry)greetings.dismiss();
   const via=!game.clinicStage&&!s.room&&bridgeCheckpoint();
   if(via&&Math.hypot(s.x-via.x,s.z-via.z)<(game.cross===0?4:2.6)&&(!game.cross||!s.belowBridge)){
@@ -722,6 +859,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   if(t<saveAt||t-saveAt>3){saveAt=t;const old=clock().dateKey;cachedClimate=localClimate();if(old!==clock().dateKey)resetDay();saveGame()}
  }
  function hud(distance=null,marked=null){
+  vitals.paint(game,active&&!original);
   const el=$('#lifeHud');
   if(!active){el.hidden=true;return}
   const a=act(),here=arrived(),c=clock(),d=distance??Math.round(checkpoint()?Math.hypot(s.x-checkpoint().x,s.z-checkpoint().z):meters()),n=need(),p=partner();
@@ -729,7 +867,7 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
   const key=[lang(),phase(),game.cross,game.route,s.room?.id,s.room?.level,game.invited,marked,game.meal,game.comfort,here?0:d,here,c.hour,c.dateKey,...game.values].join('/');
   el.hidden=false;if(last===key)return;last=key;
   $('#lifeOpen').innerHTML='<span class="lifeClock">'+icon(c.weather==='clear'?c.period:c.weather)+'<b>'+dateLabel(c,lang(),true)+' · '+time(c.hour)+'</b> · '+word(c.season)+' · '+c.degrees+'°C</span>'+
-    '<span class="goalTitle">'+(a?(via?via.name:(original?'':onRoute()?(game.trips[game.route]+1)+'/2 · ':!focus()&&!game.job&&!club()?(game.step+1)+'/16 · ':'')+choose(a.title)):(game.practiceDone?tr('Quiz complete','Kuis selesai','Prueba terminada'):tr('All done today','Hari ini tuntas','Todo listo')))+'</span>'+
+    '<span class="goalTitle">'+(a?(via?via.name:(original?'':onRoute()?(game.trips[game.route]+1)+'/2 · ':!focus()&&!game.job&&!club()?(game.step+1)+'/'+total()+' · ':'')+choose(a.title)):(game.practiceDone?tr('Quiz complete','Kuis selesai','Prueba terminada'):tr('All done today','Hari ini tuntas','Todo listo')))+'</span>'+
     '<span class="goalInfo">'+(a?(via?.door?p.name+' · '+choose(a.title):via?tr('Waypoint','Penanda','Punto')+' '+(game.cross+1)+'/3':p.name+' · '+where(a))+(here||marked?'':' · '+d+' m'):(game.practiceDone?exitHint():tr('Choose a new activity','Pilih kegiatan lain','Elige otra actividad')))+'</span>'+
     '<span class="meterRow">'+game.values.map((v,i)=>'<span>'+icon(marks[i])+(i===3?'$':'')+v+'</span>').join('')+'</span>';
   const list=game.practiceDone?[]:dayList();
@@ -767,13 +905,13 @@ export function createLife({s,get,save,restoreRoom,show,close,start,tr,lang,back
    saveGame()
   }
  });
- function suspend(){farewells.reset();greetings.reset();if(active)saveGame();if(original){game=original;original=null}s.coop=false;s.partner=null;host=null;active=false;last='';saveAt=0;$('#lifeHud').hidden=true}
+ function suspend(){farewells.reset();greetings.reset();if(active)saveGame();vitals.sync(game,false);if(original){game=original;original=null}s.coop=false;s.partner=null;host=null;active=false;last='';saveAt=0;$('#lifeHud').hidden=true}
  window.addEventListener('pagehide',()=>{if(active)saveGame()});
  document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&active)saveGame()});
  return {arrival,farewells,entry,play:(backTo=welcome)=>active?agenda():launch(backTo),state:()=>game,knows,passing:greetings.passing,dismissGreeting:greetings.dismiss,get active(){return active},get complete(){return !act()},get sample(){return !!original},get sampleDone(){return !!original&&game.practiceDone},phone,partner,checkpoint,cheer(){
    if(!active||game.quests.includes('p2'+game.step))return;
    game.quests.push('p2'+game.step);game.values=updateValues(game.values,[4,0,2,0]);game.comfort=cap(game.comfort+3,0);beginScene()
   },select,rehearse,targetRoom,destination:()=>act()?partner().name+' · '+where(act()):'',current,clock,step,hud,agenda,activity,arrived,talk,suspend,saveGame,healthVisit,welcome,
-  paint(){ $('#studentStart strong').textContent=modeName();$('#studentStart small').textContent=!act()?'16 / 16':hasSave()?tr('Continue','Lanjutkan','Continuar')+' · '+game.step+'/16':tr('Today','Hari ini','Hoy');last=''; }
+  paint(){ $('#studentStart strong').textContent=modeName();$('#studentStart small').textContent=!act()?total()+' / '+total():hasSave()?tr('Continue','Lanjutkan','Continuar')+' · '+game.step+'/'+total():tr('Today','Hari ini','Hoy');last=''; }
  };
 }
