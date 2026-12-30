@@ -1,3 +1,4 @@
+import {yearLimits} from './studentYears.js';
 import {icon} from './icons.js';
 
 // Curated in-game combinations. Only codes and known names are saved, never
@@ -56,66 +57,72 @@ export function profileParts(p,lang=0){
  return [roles[role].label,background?backgrounds[background]:null]
 }
 export function profileLabel(p,lang=0){return profileParts(p,lang).filter(Boolean).join(' · ')}
-export function chooseProfile({game,tr,show,back,done,saveDraft}){
- const get=id=>document.getElementById('enroll'+id);
- const saved=game.profileDraft||{};
- const oldRole=legacyRole(saved);
- const locked=game.arrival?.track;
- const fixedIntl=internationalTracks.includes(locked);
- let role=Object.hasOwn(roles,saved.role)?saved.role:oldRole;
- let background=Object.hasOwn(backgrounds,saved.background)?saved.background:
-  saved.track==='local'?'local':internationalTracks.includes(saved.track)?'international':null;
- if(fixedIntl)background='international';
- if(locked==='local'&&background!=='citizen')background='local';
- let finished=false;
- const allowed=key=>fixedIntl?key==='international':locked==='local'?key!=='international':true;
- function choose(group,key){
-  if(group==='role')role=key;
-  else background=key;
-  saveDraft?.({...saved,role,background});
-  draw('-'+group+'-'+key)
+const yearsFor={undergrad:yearLimits.undergrad,graduate:yearLimits.master,phd:yearLimits.phd};
+const options={prospective:'Prospective',new:'New Student',undergrad:'Undergrad',graduate:'Master',phd:'PhD'};
+export function pickerState(saved={},stage){
+ const degree=saved.entryStatus==='new'&&saved.role===null?null:Object.hasOwn(roles,saved.role)?saved.role:legacyRole(saved);
+ const status=stage==='visit'?'prospective':['move','gradMove','phdMove'].includes(stage)?'new':
+  ['undergrad','master','phd'].includes(stage)?degree:saved.entryStatus||(degree==='prospective'?'prospective':saved.status==='new'?'new':degree);
+ return {entryStatus:Object.hasOwn(options,status)?status:null,role:degree,year:saved.year||1,background:backgroundOf(saved)}
+}
+export function academicPicker({saved={},stage,locked,tr,change=()=>{}}){
+ const state=pickerState(saved,stage);
+ if(internationalTracks.includes(locked))state.background='international';
+ if(locked==='local'&&!['citizen','local'].includes(state.background))state.background='local';
+ const allowed=k=>!locked||(locked==='local'?k!=='international':k==='international');
+ const ready=()=>Boolean(state.entryStatus&&state.role&&state.background);
+ function optionsFor(){
+  const groups=[['role',tr('Starting point','Mulai sebagai','Punto de partida'),Object.keys(options),state.entryStatus,k=>icon(roles[k]?.icon||'home')+options[k]]];
+  if(state.entryStatus==='new')groups.push(['degree',tr('New student program','Program mahasiswa baru','Programa de ingreso'),['undergrad','graduate','phd'],state.role,k=>roles[k].label]);
+  if(Object.hasOwn(yearsFor,state.entryStatus))groups.push(['year',tr('Year of study','Tahun kuliah','Año de estudios'),Array.from({length:yearsFor[state.role]},(_,i)=>i+1),state.year,k=>String(k)]);
+  groups.push(['background',tr('Student background','Latar mahasiswa','Procedencia'),Object.keys(backgrounds),state.background,k=>backgrounds[k]]);
+  return groups
+ }
+ function html(){
+  return optionsFor().map(([g,title,keys,selected,label])=>'<fieldset><legend>'+title+'</legend><div class="enrollGrid '+g+'">'+keys.map(k=>'<button type="button" id="enroll-'+g+'-'+k+'" aria-pressed="'+(selected===k)+'"'+(g==='background'&&!allowed(k)?' disabled':'')+'>'+label(k)+'</button>').join('')+'</div></fieldset>').join('')
+ }
+ function bind(redraw){
+  for(const [g,,keys] of optionsFor())for(const k of keys){
+   const id='enroll-'+g+'-'+k,el=document.getElementById(id);
+   if(g==='background'&&!allowed(k))continue;
+   el.onclick=()=>{
+    if(document.getElementById(id)!==el||el.disabled)return;
+    if(g==='role'){
+     if(state.entryStatus!==k){state.entryStatus=k;state.role=k==='new'?null:k;state.year=1}
+    }else if(g==='degree')state.role=k;
+    else state[g]=k;
+    change({...saved,...state});redraw(id)
+   }
+  }
  }
  function result(){
-  const sameStory=role===oldRole;
-  const level=sameStory?saved.level:roles[role].level;
-  const previous=sameStory&&programs[level].find(([,name])=>name===saved.program);
-  const [degree,program,school]=previous||(degreeNames[level]?[degreeNames[level],'','Vanderbilt University']:programs[level][0]);
-  const intl=background==='international';
-  const track=intl?(fixedIntl?locked:internationalTracks.includes(saved.track)?saved.track:'f'):'local';
-  const status=role==='prospective'?'prospect':sameStory&&saved.status==='continuing'?'continuing':'new';
-  const visa=!intl?'local':locked&&game.arrival?.steps?.length?'initial':
-   incomingVisas.includes(saved.visa)&&saved.track===track?saved.visa:status==='prospect'?'pending':'initial';
-  const profile={role,background,status,level,degree,program,school,track,visa,
+  if(!ready())return null;
+  const {role,background,entryStatus}=state,oldRole=legacyRole(saved);
+  const level=role===oldRole?saved.level:roles[role].level;
+  const prev=programs[level]?.find(([,name])=>name===saved.program);
+  const [degree,program,school]=prev||(degreeNames[level]?[degreeNames[level],'','Vanderbilt University']:programs[level][0]);
+  const status=entryStatus==='prospective'?'prospect':entryStatus==='new'?'new':'continuing';
+  const track=background==='international'?(internationalTracks.includes(locked)?locked:internationalTracks.includes(saved.track)?saved.track:'f'):'local';
+  const visa=track==='local'?'local':incomingVisas.includes(saved.visa)&&track===saved.track?saved.visa:status==='prospect'?'pending':status==='continuing'?'active':'initial';
+  const profile={role,background,entryStatus,status,year:entryStatus==='prospective'?null:Math.max(1,Math.min(yearsFor[role],Math.trunc(state.year)||1)),level,degree,program,school,track,visa,
    funding:fundingTypes.includes(saved.funding)&&saved.track===track?saved.funding:'self'};
-  if(intl&&saved.track===track&&typeof saved.country==='string')profile.country=saved.country;
+  if(track!=='local'&&saved.track===track&&typeof saved.country==='string')profile.country=saved.country;
   if(status==='prospect'&&saved.application==='community')profile.application='community';
   return profile
  }
- function draw(focus='Title'){
-  function group(id,title,keys,selected,label){
-   return '<fieldset><legend>'+title+'</legend><div class="enrollGrid '+id+'">'+keys.map(key=>
-    '<button type="button" id="enroll-'+id+'-'+key+'" aria-pressed="'+(key===selected)+'"'+
-    (id==='background'&&!allowed(key)?' disabled':'')+'>'+label(key)+'</button>').join('')+'</div></fieldset>'
-  }
-  const roleGroup=group('role',tr('Student role','Peran mahasiswa','Perfil estudiantil'),Object.keys(roles),role,
-   key=>icon(roles[key].icon)+roles[key].label);
-  const backgroundGroup=group('background',tr('Student background','Latar mahasiswa','Procedencia'),Object.keys(backgrounds),background,
-   key=>icon({international:'globe',local:'home',citizen:'studentid'}[key])+backgrounds[key]);
-  const ready=Boolean(role&&background);
+ return {html,bind,ready,result}
+}
+export function chooseProfile({game,tr,show,back,done,saveDraft}){
+ const locked=game.arrival?.track, picker=academicPicker({tr,saved:game.profileDraft||{},locked,change:saveDraft});
+ let finished=false;
+ function draw(focus='enrollTitle'){
   show('<section id="enrollWrap" aria-labelledby="enrollTitle"><div class="enrollArt" aria-hidden="true"></div>'+
    '<div class="enrollFlow"><div id="enrollBody"><h3 id="enrollTitle" tabindex="-1">'+tr('Your student profile','Profil mahasiswa','Tu perfil estudiantil')+'</h3>'+
-   roleGroup+backgroundGroup+'</div><div class="enrollNav"><button id="enrollBack">'+icon('left')+tr('Back','Kembali','Volver')+
-   '</button><button id="enrollConfirm"'+(ready?'':' disabled')+'>'+tr('Start playing','Mulai bermain','Empezar a jugar')+icon('play')+
-   '</button></div></div></section>','enrollPanel');
-  function bind(id,fn){
-   const el=get(id);
-   el.onclick=()=>{if(!finished&&get(id)===el&&!el.disabled)return fn()}
-  }
-  for(const key of Object.keys(roles))bind('-role-'+key,()=>choose('role',key));
-  for(const key of Object.keys(backgrounds))if(allowed(key))bind('-background-'+key,()=>choose('background',key));
-  bind('Back',()=>{finished=true;return back()});
-  bind('Confirm',()=>{if(ready){finished=true;return done(result())}});
-  get(focus)?.focus?.({preventScroll:true})
+   picker.html()+'</div><div class="enrollNav"><button id="enrollBack">'+icon('left')+tr('Back','Kembali','Volver')+'</button><button id="enrollConfirm"'+(picker.ready()?'':' disabled')+'>'+tr('Open mission cards','Buka kartu misi','Ver misiones')+icon('right')+'</button></div></div></section>','enrollPanel');
+  picker.bind(draw);
+  document.getElementById('enrollBack').onclick=()=>{if(!finished){finished=true;return back()}};
+  document.getElementById('enrollConfirm').onclick=()=>{if(!finished&&picker.ready()){finished=true;return done(picker.result())}};
+  document.getElementById(focus)?.focus?.({preventScroll:true})
  }
  draw()
 }

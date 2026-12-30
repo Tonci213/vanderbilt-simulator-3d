@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {campaign,degreeLevels} from './public/academicPath.js';
+import {missionsFor} from './public/studentLevels.js';
+import {degreeLevels} from './public/academicPath.js';
 import {createLife} from './public/campusLife.js';
 import {doorNear} from './public/doors.js';
 import {canAdvance,gateStart} from './public/geography.js';
@@ -21,12 +22,13 @@ const seen=new Set(),covers=new Set();
 let profiles=0;
 for(const level of degreeLevels)for(const program of programs[level]){
  const profile={level,program,status:'new',track:'local',visa:'local',funding:'self'};
- const story=campaign(profile);
+ const stage=level==='undergrad'?'undergrad':level==='phd'?'phd':'master';
+ const story=missionsFor({profile,stage,editionFrom:0});
  let origin=gateStart.spawn,previous='gate';
  for(const [step,a] of story.entries()){
   // Load the real mission. Old Gym and Alumni Lawn have outdoor targets.
   const s={x:origin[0],z:origin[1],mode:'walk',y:0,yaw:0};
-  const game={profile,step,log:Array(step).fill(0),values:[80,50,50,25],arrival:{track:'local',steps:[],card:[]}};
+  const game={profile,stage,editionFrom:0,step,log:Array(step).fill(0),values:[80,50,50,25],arrival:{track:'local',steps:[],card:[]}};
   const life=createLife({s,get:(k,f)=>k==='campusLife1'?JSON.stringify(game):f,
    save:noop,show:noop,close:noop,start:async()=>true,tr:t=>t,lang:()=>0,
    fx:noop,refresh:noop,clearWay:noop,notice:noop,conversation:{}});

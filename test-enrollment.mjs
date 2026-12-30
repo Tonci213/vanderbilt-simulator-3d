@@ -9,8 +9,8 @@ function picker(game={},language=1){
  function show(html,kind){
   assert.equal(kind,'enrollPanel');
   assert.doesNotMatch(html,/undefined|\bNaN\b|<(?:select|input|textarea)\b|aria-current="step"/);
-  assert.equal((html.match(/<fieldset>/g)||[]).length,2);
-  assert.equal((html.match(/id="enroll-role-/g)||[]).length,4);
+  assert([2,3].includes((html.match(/<fieldset>/g)||[]).length));
+  assert.equal((html.match(/id="enroll-role-/g)||[]).length,5);
   assert.equal((html.match(/id="enroll-background-/g)||[]).length,3);
   nodes=Object.fromEntries([...html.matchAll(/id="([^"]+)"([^>]*)>/g)].map(([,id,attrs])=>[id,{disabled:attrs.includes(' disabled')}]));
   ui.html=html
@@ -36,9 +36,15 @@ for(const language of [0,1,2])for(const [role,name] of Object.entries(roles)){
   assert.equal(p.role,role);assert.equal(p.background,background);
   assert.equal(profileLabel(p,language),name+' · '+label);
   assert.equal(p.track,background==='international'?'f':'local');
-  assert.equal(p.status,role==='prospective'?'prospect':'new');
+  assert.equal(p.status,role==='prospective'?'prospect':'continuing');
   assert.equal(p.country,undefined);
  }
+}
+for(const [role,count] of [['undergrad',4],['graduate',2],['phd',6]]){
+ const p=picker();p.click('-role-new');assert(p.el('Confirm').disabled);p.click('-degree-'+role);p.click('-background-local');p.click('Confirm');
+ assert.equal(p.choices[0].year,1);assert.equal(p.choices[0].status,'new');
+ const q=picker();q.click('-role-'+role);assert.equal((q.html.match(/id="enroll-year-/g)||[]).length,count);
+ q.click('-year-'+count);q.click('-background-local');q.click('Confirm');assert.equal(q.choices[0].year,count)
 }
 const resume=picker({profileDraft:{screen:3,level:'edd',program:'Higher Education Leadership and Policy',track:'j',status:'continuing',visa:'active',funding:'ra'}});
 resume.click('Confirm');

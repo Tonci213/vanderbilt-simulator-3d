@@ -1,3 +1,4 @@
+import {studentClip} from './studentDialogue.js';
 import {envelopes} from './envelopes.js';
 import {takes} from './dub.js';
 import {voiceLines,roles} from './voiceLines.js';
@@ -9,6 +10,7 @@ export function clipFor({lang,gender,text,recording}){
  const bank=voiceLines[lang]?.[slot];
  if(!bank||!text)return null;
  if(lang===1){
+  const student=studentClip(text,slot);if(student)return student;
   if(recording&&roles[recording]===slot)return [recording,0];
   const take=Object.hasOwn(takes[slot],text)&&takes[slot][text];
   // Two old batches carry conflicting labels and change timbre mid-scene.

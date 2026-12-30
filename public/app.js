@@ -1055,7 +1055,7 @@ $('#bridgeStart').onclick=async()=>{
 $('#hallStart').onclick=async()=>{
  if(running)return lookout('hall');await start();if(running)waypoint=alumni;
 };
-const closet=createCloset({onSaved:after=>pass.open(after),show,close,tr,lang:()=>lang,get,save,climate:()=>s.climate,change:look=>{
+const closet=createCloset({studentState:()=>life.state(),setStudent:p=>life.setStudent(p),onSaved:after=>pass.open(after),show,close,tr,lang:()=>lang,get,save,climate:()=>s.climate,change:look=>{
  s.avatar=look;peers.changed();if(running){s.first=false;s.pitch=-.12;s.zoom=1}paintUI();
 }});
 s.avatar=closet.profile();
@@ -1219,7 +1219,7 @@ document.addEventListener('error',photoFallback,true);
 const album=(id='gate')=>openAlbum({show,lang:()=>lang,tr,narrator,initial:typeof id==='string'?id:'gate'});
 const welcome=createWelcome({family,album,rideCampus,s,tr,show,close,life,get,save,running:()=>running,begin:()=>start(),
  visit:id=>{const p=visitPoints.find(q=>q.id===id);if(p)profile(p,false,true)},route:()=>tour.go(1,true),map:()=>openMap(),
- rooms:()=>indoors.index(),closet:back=>closet.open(back),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
+ rooms:()=>indoors.index(),closet:back=>closet.open(back,'person'),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
  guide:()=>{narrator.stop();openStudio({id:s.room?.id||activeStop?.id||activePlace?.id||(atBridge()?'bridge':'gate'),lang,done:()=>{insightKey=''}})},bridge:()=>lookout('west')});
 $('#start').onclick=()=>welcome.intro();
 window.addEventListener('resize',()=>engine?.resize());paintUI();

@@ -154,3 +154,13 @@
  .levelFoot{padding-block:9px 15px}#modal #inside .levelFoot .yearPitch{margin-bottom:7px}
  #modal .levelPoster .levelPlay{min-height:40px;padding-block:7px}
 }
+#modal .roomActivity{padding:clamp(12px,2vw,24px);background:#173c4b;color:#fff9e6}
+#modal .roomActivity h3{margin:0 42px 12px 0;font:800 clamp(18px,3vw,29px)/1.16 Inter,system-ui,sans-serif}
+.roomPhoto{position:relative;isolation:isolate;border-radius:14px;overflow:hidden}
+.roomPhoto img{display:block;width:100%;height:clamp(155px,33vh,340px);object-fit:cover}
+#modal .roomPhoto button{position:absolute;min-height:40px;background:#163749ed;color:#fff9e5;border:1px solid #abe5d8;border-radius:18px;padding:6px 9px;font-size:.81rem}
+.roomPhoto .spot-bed{left:5%;top:47%}.roomPhoto .spot-desk{right:6%;top:24%}.roomPhoto .spot-storage{left:19%;bottom:4%}
+.roomWork{padding-top:12px}.roomWork p{margin:7px 0}.roomItems{display:flex;flex-wrap:wrap;gap:6px}
+#modal .roomItems button{border:1px solid #83a5a7;background:#244f60;color:#f8faf5;border-radius:9px;padding:7px 9px}
+#modal .roomItems button[aria-pressed=true]{background:#ffe3a1;color:#143443}
+.roomWork button:disabled,.roomPhoto button:disabled{opacity:.65}

@@ -2,6 +2,7 @@ import {displayName,skinColors,hairColors,outfitColors,normalizeLook,majors,reso
 import {seasons,label} from './climate.js';
 import {campusStyles,tryStyle} from './campusStyles.js';
 import {createWardrobe,paletteLabels} from './wardrobe.js';
+import {academicPicker} from './enrollment.js';
 import {icon} from './icons.js';
 
 const symbols={
@@ -97,7 +98,7 @@ async function showModel(surface,state,signal){
 }
 
 
-export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved}){
+export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved,studentState,setStudent}){
  const key='avatar1';
  let value,previous;
  try{value=normalizeLook(JSON.parse(get(key,'null')))}catch{value=normalizeLook()}
@@ -109,6 +110,9 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   const current=climate?.()?.season||get('season','fall');
   const state={draft:profile(),season:seasons.includes(current)?current:'fall',zoom:false,angle:0,revision:0};
   const {draft}=state;
+  const game=studentState?.();
+  let academicChanged=false;
+  const academic=game&&academicPicker({saved:game.profile||game.profileDraft||{},stage:game.profile?game.stage:null,tr,change:()=>{academicChanged=true}});
   const wardrobe=createWardrobe({state,tr,lang,current:state.season});
   const genders=[['female',tr('Female','Perempuan','Mujer')],['male',tr('Male','Laki-laki','Hombre')]];
   const cuts={female:3,male:0,[draft.gender]:draft.hair};
@@ -169,6 +173,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
      '<div class="avCards">'+gallery+'</div></div>'+
     wardrobe.html+
     '<div class="avOptions identity23" hidden>'+
+     (academic?'<div id="enrollBody" class="avAcademic"></div>':'')+
      '<div class="avGender" role="group" aria-label="'+tr('Gender','Jenis kelamin','Género')+'">'+genders.map(([id,name])=>'<button type="button" data-look="gender" data-id="'+id+'"><svg viewBox="0 0 48 46" aria-hidden="true"></svg><span>'+name+'</span>'+icon('check')+'</button>').join('')+'</div>'+
      '<div class="avIdentity"><label class="avName"><span>'+tr('Nickname','Nama panggilan','Apodo')+'</span><input type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="'+tr('e.g. Kai','Misalnya Kai','Ej. Kai')+'"></label>'+
      '<label class="avName avMajor"><span>'+tr('Field of study','Jurusan','Área de estudio')+'</span><select aria-describedby="avIdentityHelp">'+
@@ -193,6 +198,11 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   const root=document.querySelector('.avStudio'),dialog=root.closest('dialog');
   const $=s=>root.querySelector(s);
   const surface=$('.avSurface'),canvas=$('canvas'),nickname=$('.avName input'),zoom=$('.avZoom');
+  if(academic){
+   const group=$('.avAcademic');
+   function drawAcademic(focus){group.innerHTML=academic.html();academic.bind(drawAcademic);if(focus)document.getElementById(focus)?.focus({preventScroll:true})}
+   drawAcademic()
+  }
   nickname.value=value.name;
   const publish=$('#avPublic');publish.checked=!!value.publicName;
   nickname.oninput=()=>nickname.setCustomValidity('');
@@ -319,6 +329,11 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
     nickname.setCustomValidity(tr('Enter one nickname with letters only, e.g. Rafael.','Tulis satu nama panggilan dengan huruf saja, misalnya Rafael.','Escribe un apodo solo con letras, por ejemplo Rafael.'));
     nickname.reportValidity();return
    }
+   if(academicChanged&&!academic.ready()){
+    setTab('person');const field=$('.avAcademic fieldset:has(button):not(:has([aria-pressed=true])) button');
+    field?.focus();return
+   }
+   if(academicChanged)setStudent(academic.result());
    value=normalizeLook({...draft,publicName,name:nickname.value,major:major.value});
    save(key,JSON.stringify(value));
    controller.abort();close();change?.(profile());

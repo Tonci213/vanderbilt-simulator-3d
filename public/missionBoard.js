@@ -1,6 +1,6 @@
 import {profileParts} from './enrollment.js';
 import {esc,missionCount} from './academicPath.js';
-import {stageNames,savedStage,nextStages,levelNumber,housingOptions,residence} from './studentLevels.js';
+import {stageNames,savedStage,stageLabel,nextFor,levelNumber,housingOptions,residence} from './studentLevels.js';
 import {icon} from './icons.js';
 
 const paths={
@@ -15,18 +15,19 @@ const paths={
 // Put the title and all actions in the DOM so the illustrated cards stay
 // readable in each language and continue to use the player's actual progress.
 export function levelPoster({game,tr,pitch,caption,buttonId}){
- const stage=game?.profile?tr(...stageNames[savedStage(game)]):'';
+ const stage=game?.profile?tr(...[0,1,2].map(l=>stageLabel(game,l))):'';
  return '<section class="levelPoster"><header class="levelArt">'+
   '<div class="levelType">'+(stage?'<div class="levelStage">'+esc(stage)+'</div>':'')+
   '<div class="levelTitleRow"><h3>Student Life</h3><span class="levelRibbon">'+icon('gamepad')+
   tr('10 missions per level','10 misi per level','10 misiones por nivel')+'</span></div></div></header>'+
-  '<div class="levelFoot"><p class="yearPitch">'+esc(pitch)+'</p><button id="'+buttonId+'" class="levelPlay">'+
-  '<span>'+esc(caption)+'</span>'+icon('right')+'</button></div></section>'
+  '<div class="levelFoot"><p class="yearPitch">'+esc(pitch)+'</p>'+(buttonId?'<button id="'+buttonId+'" class="levelPlay">'+
+  '<span>'+esc(caption)+'</span>'+icon('right')+'</button>':'')+'</div></section>'
 }
 function photo(src){
  return '<img class="posterPhoto" src="'+esc(src)+'" loading="lazy" decoding="async" alt="">'
 }
 function missionPhoto(a){
+ if(a.kind==='tidy'||a.kind==='dormTour')return a.cover;
  if(a.kind==='housing')return a.place==='commons'?'dorm-hank-double.webp':'student-life.webp';
  if(a.place==='admissions')return a.kind==='admit'||a.variant===1?'campus-friends.webp':'old-gym.webp';
  const site=a.place||a.p?.id;
@@ -36,7 +37,7 @@ function missionPhoto(a){
  return site&&/^[a-z]+$/.test(site)?'rooms/'+site+'.webp':'student-life.webp'
 }
 export function pathCards(game,lang,preview=false){
- const t=(...w)=>w[lang],options=nextStages(savedStage(game)),available=!preview&&game.step===missionCount;
+ const t=(...w)=>w[lang],options=nextFor(game),available=!preview&&game.step===missionCount;
  const status=profileParts(game.profile,lang)[1];
  const heading=options.length===2?t('Choose your next path','Pilih jalur berikutnya','Elige tu próximo camino'):t('Next level','Level berikutnya','Siguiente nivel');
  const instruction=available?t('Start level','Mulai level','Empezar nivel')+' '+(levelNumber(game)+1):t('Unlocks after mission 10','Terbuka setelah misi 10','Se abre tras la misión 10');
@@ -44,7 +45,7 @@ export function pathCards(game,lang,preview=false){
   const [src,mark,summary]=paths[key];
   return '<button type="button" class="pathCard posterCard" id="path-'+key+'"'+(available?'':' disabled')+'>'+
    '<span class="posterTop">'+photo(src)+'<span class="posterChip">'+icon(mark)+missionCount+' '+t('missions','misi','misiones')+'</span>'+
-   '<strong class="posterTitle">'+esc(stageNames[key][lang])+'</strong></span>'+
+   '<strong class="posterTitle">'+esc(key===savedStage(game)&&game.profile?.year&&key!=='alumni'?stageLabel({...game,profile:{...game.profile,year:game.profile.year+1}},lang):stageNames[key][lang])+'</strong></span>'+
    '<span class="posterBody">'+(status?'<small class="posterStatus">'+esc(status)+'</small>':'')+
    '<span class="posterSummary">'+summary.split('|')[lang]+'</span>'+
    '<span class="posterAction">'+instruction+icon(available?'right':'lock')+'</span></span></button>'
@@ -65,9 +66,9 @@ export function boardMarkup({game,missions,lang,place,preview=false}){
    '<strong class="posterTitle">'+esc(a.title[lang])+'</strong></span><span class="posterBody"><span class="posterPlace">'+icon('pin')+esc(place(a))+'</span>'+
    (a.background&&status?'<small class="posterStatus">'+esc(status)+'</small>':'')+(badge?'<span class="posterAction">'+badge+icon(live?'right':i<step?'check':'lock')+'</span>':'')+'</span></button></li>'
  }).join('');
- return '<section class="missionBoard"><header><span>'+t('Level','Level','Nivel')+' '+n+(preview?' · '+t('Preview','Pratinjau','Vista previa'):' · '+step+'/'+missionCount)+'</span><h3>'+esc(stageNames[stage][lang])+'</h3></header>'+profile+'<ol>'+cards+'</ol>'+
+ return '<section class="missionBoard"><header><span>'+t('Level','Level','Nivel')+' '+n+(preview?' · '+t('Preview','Pratinjau','Vista previa'):' · '+step+'/'+missionCount)+'</span><h3>'+esc(stageLabel(game,lang))+'</h3></header>'+profile+(step===missionCount?pathCards(game,lang,preview):'')+'<ol>'+cards+'</ol>'+
   (preview?'':'<button class="homeTile" id="chooseResidence">'+icon('home')+'<span><strong>'+t('My housing','Tempat tinggalku','Mi alojamiento')+'</strong><small>'+(home?esc(home.name[lang]):t('Choose housing','Pilih tempat tinggal','Elegir alojamiento'))+'</small></span>'+icon('right')+'</button>')+
-  pathCards(game,lang,preview)+'</section>'
+  (step===missionCount?'':pathCards(game,lang,preview))+'</section>'
 }
 export function housingMarkup(stage,lang,home){
  const t=(...w)=>w[lang];

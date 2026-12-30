@@ -1,5 +1,6 @@
 import {campaign,missionCount} from './academicPath.js';
 import {backgroundOf} from './enrollment.js';
+import {yearMilestone,yearLimits} from './studentYears.js';
 import {everyday} from './everyday.js';
 
 const t=s=>s.split('|');
@@ -17,6 +18,7 @@ export const stageNames=Object.fromEntries(stages.map(([k,s])=>[k,t(s)]));
 export const academicStage=k=>['undergrad','master','phd'].includes(k);
 export function startStage(p){
  if(p.role==='prospective'||p.status==='prospect')return 'visit';
+ if(p.entryStatus&&p.status==='continuing')return p.level==='undergrad'?'undergrad':p.level==='phd'?'phd':'master';
  if(p.level==='phd')return 'phdMove';
  return p.level==='undergrad'?'move':'gradMove'
 }
@@ -25,6 +27,13 @@ export function savedStage(g){
  if(!g.profile)return 'visit';
  if(!g.step&&!g.graduated&&g.mayaPlan==null)return startStage(g.profile);
  return g.profile.level==='phd'?'phd':g.profile.level==='undergrad'?'undergrad':'master'
+}
+export const finalYear=g=>!g.profile?.year||g.profile.year>=yearLimits[savedStage(g)];
+export function nextFor(g){const k=savedStage(g);return academicStage(k)&&!finalYear(g)?[k]:nextStages(k)}
+export function stageLabel(g,lang){
+ const k=savedStage(g),y=g.profile?.year;
+ if(academicStage(k)&&y)return (k==='undergrad'?'Undergrad':k==='master'?'Master':'PhD')+' · '+['Year ','Tahun ','Año '][lang]+y;
+ return stageNames[k][lang]
 }
 const successors={
  visit:['move','gradMove'],move:['undergrad'],undergrad:['gradMove'],gradMove:['master'],
@@ -35,11 +44,14 @@ export const levelNumber=g=>(g.completedLevels?.length||0)+1;
 
 const residences={
  hank:{name:t('Hank Ingram House|Hank Ingram House|Hank Ingram House'),place:'hank',pic:'dorm-hank-double.webp'},
+ guestDouble:{name:t('Shared residence room (simulation)|Kamar asrama berdua (simulasi)|Habitación compartida (simulación)'),place:'rothschild',pic:'dorm-rothschild-double.webp'},
+ guestSingle:{name:t('Single residence room (simulation)|Kamar asrama tunggal (simulasi)|Habitación individual (simulación)'),place:'ingram',pic:'dorm-ingram-single.webp'},
  murray:{name:t('Murray House|Murray House|Murray House'),place:'commons',pic:'dorm-hank-corner.webp'},
  shared:{name:t('Shared apartment|Apartemen bersama|Apartamento compartido'),place:'slc'},
  studio:{name:t('Studio apartment|Apartemen studio|Apartamento individual'),place:'library'}
 };
-export function housingOptions(stage){
+export function housingOptions(stage,edition=true){
+ if(edition&&['phdMove','gradMove'].includes(stage))return ['guestDouble','guestSingle'];
  return ['visit','move','undergrad'].includes(stage)?['hank','murray']:['shared','studio']
 }
 export function residence(id){return Object.hasOwn(residences,id)?residences[id]:null}
@@ -111,16 +123,32 @@ const endings={
  gradMove:['wyatt','Choose a capstone direction|Pilih arah proyek akhir|Elige tu proyecto final','Meet a project partner|Temui mitra proyek|Visitar a un socio','Draft a proposal|Tulis usulan proyek|Escribir una propuesta'],
  phdMove:['stevenson','Agree on a research plan|Sepakati rencana riset|Acuerda un plan de investigación','Plan a pilot study|Rancang studi awal|Diseñar un piloto','Schedule a proposal review|Jadwalkan ulasan proposal|Agendar una revisión']
 };
-function housingMission(stage){
- const keys=housingOptions(stage),dorm=keys[0]==='hank';
+function housingMission(stage,edition){
+ const keys=housingOptions(stage,edition),dorm=keys[0]==='hank';
  const m=scene(dorm?'commons':'slc',dorm?'Choose your dorm|Pilih asramamu|Elige tu residencia':'Choose graduate housing|Pilih hunian pascasarjana|Elige tu alojamiento',
   'Where would you like to live in the game?|Di mana kamu ingin tinggal dalam permainan ini?|¿Dónde quieres vivir en el juego?',
   ...keys.map(k=>residence(k).name.join('|')),'Your housing choice sets the next meeting point.|Pilihan tempat tinggalmu menentukan lokasi pertemuan berikutnya.|Tu alojamiento determina el próximo punto de encuentro.','housing',5);
+ if(edition){
+   const title=stage==='visit'?'Choose a dorm to tour|Pilih asrama untuk tur|Elige una residencia para visitar':'Choose your residence room|Pilih kamar asramamu|Elige tu habitación';
+   m.title=t(title);m.cover=residence(keys[0]).pic||m.cover;m.conversationKey=stage==='visit'?'tour':'home'
+  }
  return {...m,housingKeys:keys}
 }
-function housingVisit(stage,id){
- const keys=housingOptions(stage),selected=keys.includes(id)?residence(id):null;
+function housingVisit(stage,id,edition){
+ const keys=housingOptions(stage,edition),selected=keys.includes(id)?residence(id):null;
  const place=selected?.place||(keys[0]==='hank'?'commons':'slc');
+ if(edition){
+  const tour=stage==='visit',home=selected||residence(keys[0]);
+  const label=t(tour?'Tour the dorm room|Keliling kamar asrama|Visita la habitación':'Tidy your dorm room|Bereskan kamar asrama|Ordena tu habitación');
+  const m=scene(home.place,label.map((s,i)=>s+' · '+home.name[i]).join('|'),
+   tour?'What would you like to see first?|Mau lihat bagian mana dulu?|¿Qué quieres ver primero?':'Where should we start unpacking?|Kita mulai beres-beres dari mana?|¿Por dónde empezamos?',
+   tour?'Look at the desk|Lihat meja belajar|Ver el escritorio':'Start with my desk|Mulai dari meja belajar|Empezar por el escritorio',
+   tour?'Check the space under the bed|Lihat ruang di kolong ranjang|Ver el espacio bajo la cama':'Start with my bed|Mulai dari tempat tidur|Empezar por la cama',
+   tour?'You know what to pack for move-in.|Kini kamu tahu barang apa yang perlu dibawa.|Ya sabes qué llevar.':'There is a clear path to the door and your desk is ready for class.|Jalan ke pintu sudah lega dan mejamu siap dipakai belajar.|La salida está despejada y el escritorio está listo.',tour?'dormTour':'tidy',5);
+  m.dialogue.words[2]=t(tour?'Sure. Try sitting here and see if the light works for you.|Boleh. Coba duduk di sini, lihat apakah cahayanya cukup buatmu.|Claro. Siéntate y prueba la luz.':'I’ll hold the lamp while you put the books down.|Aku pegang lampunya, kamu taruh bukunya di meja, ya.|Sujeto la lámpara mientras colocas los libros.');
+  m.dialogue.words[4]=t(tour?'Let me move my bag so you can see how deep it is.|Sebentar, aku geser tasku biar kamu bisa lihat sampai belakang.|Aparto mi bolso para que veas el espacio.':'Good idea. Pass me the blanket and we’ll clear the doorway next.|Boleh. Sini selimutnya, habis itu kita kosongkan jalan ke pintu.|Pásame la manta y después despejamos la puerta.');
+  return {...m,cover:home.pic||'dorm-hank-double.webp',conversationKey:tour?'tour':'tidy'}
+ }
  const title=selected?selected.name.map((s,i)=>['Meet your host · ','Temui pendamping · ','Conoce a tu guía · '][i]+s).join('|'):
   'Visit your housing meeting point|Kunjungi titik temu hunianmu|Visita el punto de encuentro';
  return scene(place,title,'Your host has a floor plan. What do you want to check first?|Pendampingmu membawa denah. Apa yang mau kamu cek dulu?|Tu guía tiene un plano. ¿Qué revisarás primero?',
@@ -128,8 +156,27 @@ function housingVisit(stage,id){
 }
 export function missionsFor(g){
  const k=savedStage(g);
- if(academicStage(k))return campaign(g.profile);
- const housing=[housingMission(k),housingVisit(k,g.home)];
+ const updated=i=>i>=(g.editionFrom??(g.profile?.entryStatus?0:Infinity));
+ if(academicStage(k)){
+  const plan=campaign(g.profile),year=g.profile?.year;
+  if(k==='undergrad'&&updated(7))plan[7]=housingVisit(k,g.home,true);
+  const task=yearMilestone(k,year);
+  if(task){
+   const bg=backgroundOf(g.profile);
+   const row=studentMissions[{undergrad:'move',master:'gradMove',phd:'phdMove'}[k]]?.[bg];
+   if(row)plan[4]={...scene(...row,'We have a time and place to meet again.|Kita sudah sepakat kapan dan di mana akan bertemu lagi.|Ya tenemos hora y lugar para volver a vernos.'),background:bg};
+   const [place,title,prompt,a,b]=task;
+   plan[2]=scene(place,title,prompt,a,b,'Bring the plan to your next meeting.|Bawa rencana itu ke pertemuan berikutnya.|Lleva el plan a la próxima reunión.','yearGoal',2);
+   if(!finalYear(g)){
+    plan[8]=scene(place,'Review your progress with a peer|Tinjau perkembanganmu bersama teman|Revisa tu avance con un colega',
+     'Your partner missed the last meeting. What will help them catch up?|Temanmu melewatkan pertemuan terakhir. Apa yang bisa membantunya mengejar?|Tu compañero faltó a la última reunión. ¿Cómo lo pondrás al día?',
+     'Walk through an example together|Bahas satu contoh bersama|Revisar juntos un ejemplo','Compare notes and flag an open question|Bandingkan catatan dan tandai satu pertanyaan|Comparar notas y señalar una duda','Your classmate helped you revise the plan.|Temanmu membantu memperbaiki rencana itu.|Tu colega te ayudó a revisar el plan.','plan',3);
+    plan[9]=scene('library','Plan your next year|Siapkan tahun kuliah berikutnya|Prepara el próximo año','You have one afternoon before the break. What will you take into next year?|Ada satu sore sebelum libur. Apa yang mau kamu siapkan untuk tahun depan?|Queda una tarde antes de las vacaciones. ¿Qué prepararás para el próximo año?','Write a note for my adviser|Tulis catatan untuk pembimbing|Escribir una nota para mi tutor','Save a portfolio of this year’s work|Simpan hasil kerjaku tahun ini|Guardar un portafolio','Next year is open.|Tahun berikutnya terbuka.|El próximo año está disponible.');
+   }
+  }
+  return plan
+ }
+ const housing=[housingMission(k,updated(1)),housingVisit(k,g.home,updated(2))];
  if(k==='visit')return [visits[0],...housing,visits[1],dailyMission('invite'),dailyMission('picnic'),visits[2],visits[3],statusMission(g,k,dailyMission('ask')),visits[4]];
  if(k==='alumni'){
   const pairs=['invite','picnic','flight','advisor','roommate','break','ask','coach','lateDraft','teamPlan','nightCall','quietPlan','emptyPocket','deskPlan','fastTalk','takeTurn'];
@@ -145,16 +192,37 @@ export function missionsFor(g){
   ...routines,
   scene(endSite,endTitle,'What will you take into your next semester?|Apa yang ingin kamu siapkan untuk semester berikutnya?|¿Qué prepararás para el próximo semestre?',endA,endB,'Your next level is open.|Level berikutnya terbuka.|El siguiente nivel está disponible.','plan',4)]
 }
+const progressFields=['stage','step','log','replies','home','roomActivity','graduated','sawDiploma','lastBonus','completedLevels','mayaPlan','carried','editionFrom','statusMission'];
+export const trackKey=(stage,profile)=>stage+'-'+(academicStage(stage)?profile.year||1:0);
+export function archiveTrack(g){
+ const tracks=g.studentPaths??={};
+ const snapshot=Object.fromEntries(progressFields.filter(k=>g[k]!==undefined).map(k=>[k,g[k]]));
+ // Keep the old year's journal separate when the next level is appended.
+ tracks[trackKey(savedStage(g),g.profile)]=structuredClone(snapshot)
+}
+export function switchTrack(g,next,profile){
+ archiveTrack(g);
+ const saved=g.studentPaths[trackKey(next,profile)];
+ for(const field of progressFields)delete g[field];
+ Object.assign(g,{stage:next,step:0,log:[],replies:[],completedLevels:[],editionFrom:0,statusMission:true},saved?structuredClone(saved):{})
+}
 export function advanceLevel(g,next){
  const stage=savedStage(g);
- if(!g.profile||g.step!==missionCount||g.log?.length!==missionCount||!nextStages(stage).includes(next))return false;
+ if(!g.profile||g.step!==missionCount||g.log?.length!==missionCount||!nextFor(g).includes(next))return false;
+ archiveTrack(g);
  (g.completedLevels??=[]).push({stage,log:[...g.log],home:g.home||null,profile:{...g.profile}});
  const role=next==='move'?'undergrad':next==='gradMove'?'graduate':next==='phdMove'?'phd':null;
- if(role&&role!==g.profile.role){
+ if(role){
   const level={undergrad:'undergrad',graduate:'master',phd:'phd'}[role];
-  g.profile={...g.profile,role,level,status:'new',degree:{undergrad:'Undergraduate',master:'Graduate',phd:'PhD'}[level],program:'',school:'Vanderbilt University'}
+  g.profile={...g.profile,role,level,entryStatus:'new',year:1,status:'new',degree:{undergrad:'Undergraduate',master:'Graduate',phd:'PhD'}[level],program:'',school:'Vanderbilt University'}
  }
- Object.assign(g,{stage:next,statusMission:true,step:0,log:[],replies:[],elapsed:0,carried:0,graduated:false,sawDiploma:false,lastBonus:null});
+ if(academicStage(next))g.profile={...g.profile,status:'continuing',entryStatus:g.profile.role,year:next===stage?(g.profile.year||1)+1:1};
+ Object.assign(g,{editionFrom:0,roomActivity:null,stage:next,statusMission:true,step:0,log:[],replies:[],elapsed:0,carried:0,graduated:false,sawDiploma:false,lastBonus:null});
  delete g.mayaPlan;
+ const prior=g.studentPaths[trackKey(next,g.profile)];
+ if(prior&&next!=='alumni'){
+  const history=g.completedLevels;
+  Object.assign(g,structuredClone(prior),{completedLevels:history})
+ }
  return true
 }

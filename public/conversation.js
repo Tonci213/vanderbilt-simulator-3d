@@ -1,4 +1,5 @@
 import {friendCheckIn} from './friendCheckIn.js';
+import {missionOpening} from './studentDialogue.js';
 import {opening,exchange,campusChat} from './exchanges.js';
 import {speak,stopSpeech,prime} from './speaker.js';
 import {portrait} from './closet.js';
@@ -12,7 +13,7 @@ export const badge=look=>'<svg class="faceBadge" style="--base:'+outfitColors[lo
 const $=id=>document.getElementById(id);
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 export function createConversation({s,tr,lang,show,close,support,routeTo,enabled=()=>false,toggle=()=>{}}){
- function open({person,phase,place,buttons,note,decision,custom,ask,friendship=0,followup,later,onDismiss,alreadyWaved=false}){
+ function open({person,phase,place,buttons,note,decision,custom,mission,ask,friendship=0,followup,later,onDismiss,alreadyWaved=false}){
   if(!canMeet(s,person))return false;
   const cam=frameMeeting(s,person);
   const player=s.avatar.name||tr('You','Kamu','Tú'),name=person.name;
@@ -33,14 +34,15 @@ export function createConversation({s,tr,lang,show,close,support,routeTo,enabled
   if(!main)lead=wet&&!s.room?tr('Want to sit somewhere dry and talk?', 'Cari tempat berteduh sambil ngobrol, yuk?', '¿Buscamos un lugar seco para hablar?'):
    tr('I’ve got a few minutes before class. What’s up?', 'Masih ada waktu sebelum kelas. Ada apa?', 'Tengo un rato antes de clase. ¿Qué tal?');
   const friendGender=classmateLook(person.variant).gender;
+  if(mission)messages.push(...missionOpening(mission,lang()));
   if(d?.intro)messages.push(...d.intro.map((line,i)=>[i%2===1,line[lang()]]));
   else if(main)messages.push(...opening(phase,lang()));
   if(!messages.length)messages.push([false,lead],...campusChat(phase,lang()));
   const story=messages;
   const checkIn=friendCheckIn({s,person,phase,friendship,alreadyWaved,tr,canRoute:!!routeTo});
-  let turn=checkIn.start;
+  let turn=mission?null:checkIn.start;
   const exchangeLines=(mine,theirs)=>mine?[[true,mine],[false,theirs]]:[[false,theirs]];
-  messages=exchangeLines(turn.player,turn.answer);
+  if(turn)messages=exchangeLines(turn.player,turn.answer);
   let pivot=messages.length,questionStart=0,clarified=false,detach=null;
   function endReply(){detach?.();detach=null}
   function clarify(){

@@ -56,3 +56,12 @@
 #modal .enrollNav #enrollConfirm:enabled{box-shadow:inset 0 1px #fff4d2,0 3px #9e773c}
 @media(max-width:540px){#enrollBody .enrollGrid.role button{min-height:72px;padding:9px}}
 @media(max-height:430px){#enrollBody .enrollGrid.role button{min-height:54px;padding:7px;font-size:.81rem}}
+#enroll-role-new{--role-art:url(dorm-hank-double.webp)}
+.enrollGrid.year{display:flex;flex-wrap:wrap;gap:6px}
+#enrollBody .enrollGrid.year button{min-height:40px;min-width:40px;justify-content:center;padding:6px}
+.enrollGrid.degree{grid-template-columns:repeat(3,minmax(0,1fr))}
+.avForm .avAcademic{background:#143747;border-radius:14px;padding:12px!important;color:#fff8e8}
+.avAcademic fieldset{min-width:0;margin:0 0 12px;padding:0;border:0}
+.avAcademic legend{font-weight:750;margin-bottom:6px}
+.avAcademic fieldset:last-child{margin-bottom:0}
+.avAcademic .enrollGrid.role button{min-height:54px!important}
