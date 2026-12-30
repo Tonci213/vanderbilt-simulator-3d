@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vanderbilt Simulator · Student Life & Campus Tour</title>
-<meta name="description" content="Spend four seasons as a student, ride a 54-stop circuit, or explore a 3D interpretation of Vanderbilt University in Nashville. An unofficial campus game.">
+<meta name="description" content="Spend four seasons as a student, ride a 58-stop circuit, or explore a 3D interpretation of Vanderbilt University in Nashville. An unofficial campus game.">
 <meta name="theme-color" content="#10191d">
 <link rel="icon" href="compass.svg">
 <link rel="preload" href="old-gym.webp" as="image">
 <link rel="preload" href="playfair-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="playfair-display-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="campus-play-L453BUUA.js"><link rel="stylesheet" href="campus-style-31eda1fef2e9.css">
+<link rel="modulepreload" href="campus-play-6KFMJ5O3.js"><link rel="stylesheet" href="campus-style-b73d687e253c.css">
 </head>
 <body>
 <div id="bootWait" role="status"><img src="compass.svg" alt="" width="58" height="58"><strong>Vanderbilt</strong><span>Menyiapkan kampus · Loading campus</span><i></i><a href="">Muat ulang · Reload</a></div>
@@ -73,6 +73,8 @@
 </div>
 <div id="game" hidden>
  <canvas id="world" tabindex="0" aria-label="3D campus"></canvas>
+ <div id="incidentBanner" role="status" hidden></div>
+ <button id="rideMonitor" aria-keyshortcuts="l" hidden><b></b><small></small></button>
  <div id="hud">
   <div id="savedNotice" class="glass" role="status" hidden></div><div id="turn" hidden></div>
   <button id="skyHud" class="glass"></button><aside id="lifeHud" class="glass" hidden><button id="healthMission" hidden></button><button id="lifeOpen"></button><div id="priorities"></div><div class="lifeShortcuts"><button id="lifeAct"></button><button id="studentPhone"></button></div></aside>
@@ -86,7 +88,7 @@
   <button id="doorAction" hidden class="primary"></button>
   <div id="doorPin" hidden></div><button id="roomInfo" class="glass" hidden><i data-icon="info"></i><span></span></button>
   <div id="indoorCue" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffdb89" d="M12 2L21 21L12 17L3 21Z"/></svg><span></span></div>
-  <div id="roomTools" hidden><button id="roomWalk24" class="glass"></button><button id="liftBtn" class="glass"></button><button id="shopBtn" class="glass"></button></div>
+  <div id="roomTools" hidden><button id="roomWalk24" class="glass"></button><button id="liftBtn" class="glass"></button><button id="recPlay" aria-keyshortcuts="g" hidden class="glass"></button><button id="shopBtn" class="glass"></button></div>
   <div id="flyReadout" class="glass" hidden></div>
   <div id="peerTags"></div><button id="wave" hidden class="glass"></button>
   <div id="partnerBadge" hidden></div><div id="marker" hidden><div><i data-icon="pin"></i><span></span></div></div>
@@ -144,5 +146,5 @@
  <div id="tourProgress"></div>
 </section>
 <dialog id="modal"><div class="panel"><button class="close round" aria-label="Close"><i data-icon="x"></i></button><div id="inside"></div></div></dialog>
-<script type="module" src="campus-play-L453BUUA.js"></script>
+<script type="module" src="campus-play-6KFMJ5O3.js"></script>
 </body></html>
