@@ -337,9 +337,9 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  }
  function entry(){
   if(chooseStudent&&!game.profile)return {
-   pitch:tr('Choose your program, find your people and walk across Alumni Lawn on graduation day.','Pilih program studi, temukan teman, lalu rayakan wisuda di Alumni Lawn.','Elige un programa, haz amistades y celebra tu graduación en Alumni Lawn.'),
+   pitch:tr('Meet your classmates and graduate on Alumni Lawn.','Temui teman kuliahmu dan rayakan wisuda di Alumni Lawn.','Conoce a tu clase y celebra tu graduación en Alumni Lawn.'),
    content:storyNotice({title:tr('Your student profile','Profil mahasiswamu','Tu perfil de estudiante'),
-    text:game.step?tr('Choose a profile to carry over your progress and wallet.','Pilih profil untuk membawa progres dan saldo ke cerita baru.','Elige un perfil para conservar tu progreso y saldo.'):tr('Your starting point, degree and funding shape your story. Campus activities are open to everyone.','Tahap studi, jenjang, dan pendanaan menentukan ceritamu. Kegiatan kampus terbuka untuk semua.','Tu etapa, carrera y financiación dan forma a tu historia. Todos comparten las actividades del campus.')})+
+    text:game.step?tr('Choose a profile to carry over your progress and wallet.','Pilih profil untuk membawa progres dan saldo ke cerita baru.','Elige un perfil para conservar tu progreso y saldo.'):tr('Choose your role and student background to begin.','Pilih peran dan latar mahasiswa untuk memulai cerita.','Elige tu rol y tu procedencia para empezar.')})+
    '<p class="savedLife">'+icon('wallet')+' $'+game.values[3].toFixed(2)+'</p>',
    caption:game.profileDraft?tr('Continue my profile','Lanjutkan profil','Continuar mi perfil'):tr('Create my profile','Buat profilku','Crear mi perfil')};
   const a=act(),main=mainScene();
@@ -369,7 +369,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
    return '<button class="storyCard" style="--tint:'+r.color+'" data-scenario="'+key+'"><span class="storySign">'+icon(r.icon)+'</span><small>'+(idx?tr('Continue · 2/2','Lanjut · 2/2','Seguir · 2/2'):done?tr('✓ Play again','✓ Main lagi','✓ Repetir'):tr('2 stops','2 lokasi','2 paradas'))+'</small><strong>'+choose(r.title)+'</strong><span>'+name+' · '+place+'</span></button>'
   }).join('');
   show('<div class="storiesHome"><div class="eyebrow">'+modeName()+' &nbsp; / &nbsp; Nashville · '+time(clock().hour)+'</div><h3>'+tr('Road to graduation','Perjalanan menuju wisuda','Camino a la graduación')+'</h3>'+
-    '<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('10 missions','10 misi','10 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose a starting point and a degree','Pilih tahap awal dan jenjang studi','Elige una etapa y una carrera'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>'+
+    '<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('10 missions','10 misi','10 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose your role and background','Pilih peran dan latar mahasiswa','Elige tu rol y tu procedencia'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>'+
     (main?'<ol class="chapterTrail">'+chapterList+'</ol>'+(buildingProfile?'':briefCard(true)):'')+(buildingProfile?'':journal())+
     '<details class="optionalRoutes" open><summary>'+tr('Optional stories','Cerita sampingan','Historias opcionales')+'</summary>'+
     '<div class="storyAlt">'+tr('Everyday life','Cerita sehari-hari','Vida cotidiana')+'</div><div class="storyGrid dayStories">'+makeCards(true)+'</div>'+
@@ -778,7 +778,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   const closeDiploma=fn=>()=>{game.sawDiploma=true;saveGame();return fn()};
   present(backdrop('visits/03.jpg','Alumni Lawn · '+total()+' / '+total(),tr('Congratulations, graduate!','Selamat wisuda!','¡Felicidades por graduarte!'),'gradHero')+
    '<div class="lifeBody gradBody">'+progressRibbon()+
-   '<section class="gradCard"><small>Student Life · '+tr('Class memories','Kenangan kuliah','Recuerdos de clase')+'</small><strong>'+esc(s.avatar?.name||tr('Graduate','Wisudawan','Graduado'))+'</strong><b>'+esc(profileLabel(g,lang()))+'</b><p>'+esc(g.school)+'</p></section>'+
+   '<section class="gradCard"><small>Student Life · '+tr('Class memories','Kenangan kuliah','Recuerdos de clase')+'</small><strong>'+esc(s.avatar?.name||tr('Graduate','Wisudawan','Graduado'))+'</strong><b>'+esc(g.role&&!g.program?g.degree:profileLabel(g,lang()))+'</b><p>'+esc(g.school)+'</p></section>'+
    (!game.sawDiploma&&game.lastBonus?receipt(game.lastBonus):'')+
    (game.carried<10||!game.carried?'<div class="outcome"><b>'+choose(curriculum()[9].choices[game.log[9]][0])+'</b></div>':'')+
    '<p>'+tr('Your friends, jobs and daily activities are still here.','Teman, pekerjaan, dan kegiatan harianmu tetap tersedia.','Tus amigos, empleos y actividades diarias siguen aquí.')+'</p>'+journal()+

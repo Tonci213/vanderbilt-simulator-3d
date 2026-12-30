@@ -195,13 +195,14 @@ export function campaign(p){
 export function contextFor(g,plan,i,lang){
  const p=g.profile,t=s=>text(s,lang),prev=j=>plan[j]?.choices[g.log[j]]?.[0][lang];
  if(g.carried&&i<=g.carried)return plan[i]?.title[lang]||'';
- if(i===0)return (p.status==='prospect'?(p.application==='community'?t('Your community work earned a place in the class.|Kamu diterima lewat cerita kontribusi sosialmu.|Tu propuesta comunitaria fue aceptada.'):t('Your project proposal was accepted.|Usulan proyekmu diterima.|Tu proyecto fue aceptado.')):p.status==='continuing'?t('Welcome back for the new term.|Selamat kembali di semester baru.|Bienvenido al nuevo semestre.'):t('Welcome to Vanderbilt!|Selamat datang di Vanderbilt!|¡Te damos la bienvenida a Vanderbilt!'))+' '+esc(p.degree)+' · '+esc(p.program);
+ if(i===0&&p.role==='prospective')return t('Your offer has arrived. Meet Maya at Old Gym to talk about your next step.|Surat penerimaanmu sudah tiba. Temui Maya di Old Gym untuk membahas langkah berikutnya.|Tu carta de admisión ha llegado. Habla con Maya en Old Gym sobre el siguiente paso.');
+ if(i===0)return (p.status==='prospect'?(p.application==='community'?t('Your community work earned a place in the class.|Kamu diterima lewat cerita kontribusi sosialmu.|Tu propuesta comunitaria fue aceptada.'):t('Your project proposal was accepted.|Usulan proyekmu diterima.|Tu proyecto fue aceptado.')):p.status==='continuing'?t('Welcome back for the new term.|Selamat kembali di semester baru.|Bienvenido al nuevo semestre.'):t('Welcome to Vanderbilt!|Selamat datang di Vanderbilt!|¡Te damos la bienvenida a Vanderbilt!'))+' '+(p.program?esc(p.degree)+' · '+esc(p.program):esc(p.degree));
  if(i===1&&p.status!=='new')return t('Maya is waiting at Rand. Bring your class schedule.|Maya menunggu di Rand. Bawa jadwal kuliahmu.|Maya te espera en Rand. Trae tu horario.');
  if(i===1)return g.log[0]===0?t('Maya is saving you a seat.|Maya menyimpan satu kursi untukmu.|Maya te guarda un sitio.'):t('You found Rand using the campus map.|Kamu menemukan Rand lewat peta kampus.|Encontraste Rand en el mapa.');
- if(i===2)return esc(p.school)+' · '+esc(p.program)+' · '+t('Confirm your course plan with a classmate.|Susun rencana kuliah bersama teman.|Prepara tu plan de estudios con un compañero.');
+ if(i===2)return esc(p.school)+(p.program?' · '+esc(p.program):'')+' · '+t('Confirm your course plan with a classmate.|Susun rencana kuliah bersama teman.|Prepara tu plan de estudios con un compañero.');
  if(i===3)return fundingGoal(p,lang)+' · '+t('Simulated shift|Giliran kerja simulasi|Turno simulado');
  if([4,6,8].includes(i)&&prev(2)&&!(g.carried>2))return t('Your project|Proyekmu|Tu proyecto')+' · '+prev(2)+(i>4&&prev(i-2)?' / '+prev(i-2):'');
- if(i===9)return esc(p.degree)+' · '+(prev(8)||esc(p.program));
+ if(i===9)return esc(p.degree)+' · '+(prev(8)||esc(p.program||p.school));
  if(i===5)return t('Check your energy before your next class.|Periksa energimu sebelum kelas berikutnya.|Comprueba tu energía antes de clase.');
  if(i===7)return t('Take a break from your project and meet new friends.|Istirahat dari proyekmu dan berkenalan dengan teman baru.|Descansa de tu proyecto y haz nuevos amigos.');
  return plan[i].title[lang]

@@ -1,3 +1,4 @@
+import {missionCount} from './academicPath.js';
 import {chooseProfile} from './enrollment.js';
 import {recover as recoverEnergy} from './energy.js';
 import {updateRideMini} from './routeMap.js';
@@ -120,7 +121,13 @@ function populate(dt){
  npcs.push(...(autoTour.passengers??tourFamily(s,dt,!life.active,npcs)));
  if(life.active&&!tour.isOn())npcs=life.farewells.cast(npcs,dt);
 }
-const stampText=()=>stamps.size+' / '+places.length+' '+L('stamps');
+function progressText(){
+ if(life.active){
+  if(life.sample)return tr('Practice with Eli','Latihan bersama Eli','Práctica con Eli');
+  return tr('Missions completed','Misi selesai','Misiones completadas')+' '+life.state().step+'/'+missionCount
+ }
+ return tr('Tour stamps','Stempel tur','Sellos de la visita')+' '+stamps.size+'/'+places.length
+}
 let vy=0,pan=null,roomWalk;
 const held=new Map();
 const arrows=all('[data-arrow]');
@@ -266,13 +273,13 @@ function help(){
   ['Rec Center',tr('Select Rec Center in Pause. Enter the building and tap Play sports or press G.','Pilih Rec Center di menu Jeda. Masuk, lalu ketuk Olahraga atau tekan G.','Elige Rec Center en Pausa. Entra y toca Deportes o pulsa G.')]);
  if(life.active)return show(title('Student Life',L('help'))+list.map(([a,b])=>'<div class="split"><span>'+a+'</span><span>'+b+'</span></div>').join('')+'<p>'+tr('Follow the gold dots on foot. The map sets a waypoint. Open your agenda to resume the story path.','Ikuti titik emas dengan berjalan kaki. Gunakan peta untuk menandai tujuan dan buka agenda untuk kembali ke jalur misi.','Sigue los puntos dorados a pie. El mapa marca un destino. Abre la agenda para retomar la ruta.')+'</p>'+btn(L('resume')));
  list.push([tr('Record per stop','Rekam per lokasi','Grabar por parada'),tr('My tour → Audio studio. On a ride, choose Record a guide while stopped.','Tur saya → Studio suara. Saat kendaraan berhenti, pilih Rekam panduan.','Mi visita → Estudio de audio. En las paradas, elige Grabar una guía.')]);
- show(title('Vanderbilt Simulator',L('help'))+list.map(([a,b])=>'<div class="split"><span>'+a+'</span><span>'+b+'</span></div>').join('')+'<p>'+tr('In free exploration, select Bike for an instant ride or fly above campus. Land to return to your departure point.','Di Jelajah Bebas, pilih Sepeda untuk langsung berkendara atau terbang di atas kampus. Mendarat akan mengembalikanmu ke titik awal penerbangan.','En modo libre, elige la bici o vuela por el campus. Al aterrizar vuelves al punto de inicio.')+'</p><p>'+tr('Start at Old Gym Gate. Open My tour for the 25-stop route, family, residence halls or Vandy Cart. Pause near a building to see its guide. In YouVisit, select Play audio guide to hear a student speak in English.','Dari gerbang Old Gym, buka Tur saya untuk memilih rute 25 lokasi, keluarga, asrama, atau Vandy Cart. Berhenti di dekat gedung untuk melihat detailnya. Pilih Pemandu lalu Play audio guide di YouVisit untuk mendengarkan mahasiswa berbahasa Inggris.','Desde Old Gym, abre Mi visita para ver las 25 paradas, acompañantes, residencias o Vandy Cart. Detente cerca de un edificio para ver sus detalles. En YouVisit, pulsa Play audio guide para oír a un estudiante en inglés.')+'</p><p>'+tr('Search 52 destinations by name or building number. The map includes 34 passport locations, eight other entrances and ten outdoor viewpoints.','Cari 52 tujuan berdasarkan nama atau nomor gedung. Ada 34 lokasi stempel, delapan pintu masuk lainnya, dan sepuluh titik di luar ruangan.','Busca 52 destinos por nombre o número de edificio. El mapa incluye 34 lugares con sello, ocho entradas más y diez puntos al aire libre.')+'</p><div class="row stretch">'+btn(running?L('resume'):tr('Got it','Mengerti','Entendido'))+'</div>');
+ show(title('Vanderbilt Simulator',L('help'))+list.map(([a,b])=>'<div class="split"><span>'+a+'</span><span>'+b+'</span></div>').join('')+'<p>'+tr('In free exploration, select Bike for an instant ride or fly above campus. Land to return to your departure point.','Di Jelajah Bebas, pilih Sepeda untuk langsung berkendara atau terbang di atas kampus. Mendarat akan mengembalikanmu ke titik awal penerbangan.','En modo libre, elige la bici o vuela por el campus. Al aterrizar vuelves al punto de inicio.')+'</p><p>'+tr('Start at Old Gym Gate. Open My tour for the 25-stop route, family, residence halls or Vandy Cart. Pause near a building to see its guide. In YouVisit, select Play audio guide to hear a student speak in English.','Dari gerbang Old Gym, buka Tur saya untuk memilih rute 25 lokasi, keluarga, asrama, atau Vandy Cart. Berhenti di dekat gedung untuk melihat detailnya. Pilih Pemandu lalu Play audio guide di YouVisit untuk mendengarkan mahasiswa berbahasa Inggris.','Desde Old Gym, abre Mi visita para ver las 25 paradas, acompañantes, residencias o Vandy Cart. Detente cerca de un edificio para ver sus detalles. En YouVisit, pulsa Play audio guide para oír a un estudiante en inglés.')+'</p><p>'+(life.active?tr('Follow the gold route to your next mission.','Ikuti jalur emas menuju misi berikutnya.','Sigue la ruta dorada hasta tu próxima misión.'):tr('Search 52 destinations by name or building number. The map includes 34 passport locations, eight other entrances and ten outdoor viewpoints.','Cari 52 tujuan berdasarkan nama atau nomor gedung. Ada 34 lokasi stempel, delapan pintu masuk lainnya, dan sepuluh titik di luar ruangan.','Busca 52 destinos por nombre o número de edificio. El mapa incluye 34 lugares con sello, ocho entradas más y diez puntos al aire libre.'))+'</p><div class="row stretch">'+btn(running?L('resume'):tr('Got it','Mengerti','Entendido'))+'</div>');
 }
 $('#help').onclick=$('#gamehelp').onclick=help;
 function pause(){
  const guides=(life.active&&!life.sample?
   btn(icon('gamepad')+'Rec Center','id="pauseRec"',false)+btn(tr('Safety log','Catatan keselamatan','Registro de seguridad'),'id="pauseSafety"',false):'')+(life.active?btn(icon('heart')+tr('Find Zerfoss Student Health','Cari klinik mahasiswa Zerfoss','Buscar la clínica Zerfoss'),'id="pauseClinic"',false):'')+btn(icon('sound')+tr('Building guides','Panduan gedung','Guías de edificios'),'id="pauseGuides"',false);
- show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div>'+guides+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+stampText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
+ show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div>'+guides+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+progressText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
  paintUI();
  if(!life.active)family.bind('tour',true);
  $('#pauseLook').onclick=()=>closet.open(pause);$('#pauseCare').onclick=()=>support.open(null,pause);
@@ -316,7 +323,7 @@ let focusSince='',restTime=0;
 function collectStamp(p){
  if(!p||p.outside||!byId[p.id]||stamps.has(p.id))return;
  stamps.add(p.id);save('stamps',[...stamps].join(','));fx('bell');
- notice('✓ '+p.name+' · '+stampText())
+ if(!life.active)notice('✓ '+p.name+' · '+progressText())
 }
 const spotAddress=p=>(p.record.isEntrance?tr('Entrance near ','Pintu masuk dekat ','Entrada cerca de '):'')+p.record.address;
 function profile(p,visit,fromMap){
@@ -332,10 +339,10 @@ function profile(p,visit,fromMap){
  if(p.id==='alumni')sources.push(link(hallPhotos,tr('Restoration photos','Foto restorasi','Fotos de la restauración')));
  if(r.addressSource)sources.push(link(r.addressSource,tr('Address','Alamat','Dirección')));
  const key='place:'+p.id,lines=storyFor(p,lang).paragraphs;
- const info=title(status+' · '+stampText(),esc(r.name))+
+ const info=title(life.active?progressText():status+' · '+progressText(),esc(r.name))+
  '<div class="address">'+icon('pin')+'<span>'+esc(spotAddress(p))+', Nashville, TN</span></div>'+
  '<div class="visitAudio" id="profileVoice"></div>'+renderStory(p,lang,false)+tour.realLink(p)+'<div class="links"><div class="languageRow">'+link(p.google,'Google Maps')+'<button id="profileLang">'+icon('globe')+languages[lang].name+'</button></div><div>'+tr('Sources','Sumber','Fuentes')+' · '+sources.join(' &nbsp; ')+'</div></div>'+
- (done?'<p>'+tr('You’ve found all '+places.length+' stops. Your campus passport is complete.','Kamu menemukan '+places.length+' lokasi. Paspor kampusmu lengkap.','Has visitado los '+places.length+' lugares. Tu pasaporte está completo.')+'</p>':'')+
+ (done&&!life.active?'<p>'+tr('You’ve found all '+places.length+' stops. Your campus passport is complete.','Kamu menemukan '+places.length+' lokasi. Paspor kampusmu lengkap.','Has visitado los '+places.length+' lugares. Tu pasaporte está completo.')+'</p>':'')+
  '<div class="row stretch">'+btn(icon('map')+L('map'),'id="discoverMap"',false)+
  (fromMap?btn(life.active?L('guide'):L('travel'),'id="travelNow"'):btn(tr('Keep exploring','Lanjut jelajah','Seguir explorando')))+'</div>';
  show(info,life.active?'profile manualGuide':'profile');
@@ -453,7 +460,7 @@ function openMap(initial){
   const numbers=buildingNumbers(p);
   return (numbers.length?tr('Bldg. ','Gedung ','Edif. ')+numbers.join(' / ')+' · ':'')+at(p)
  };
- show(title(tr('Campus passport','Paspor kampus','Pasaporte del campus')+' · '+stampText(),tr('Campus map','Peta kampus','Mapa del campus'))+
+ show(title(progressText(),tr('Campus map','Peta kampus','Mapa del campus'))+
  '<div class="bridgeTools"><button id="mapClinic">'+icon('heart')+tr('Student Health','Klinik mahasiswa','Salud estudiantil')+'</button><button id="toCrossing">'+icon('walk')+bridgeEast.names[lang]+'</button><button id="fromStreet">'+tr('View from 21st Ave','Lihat dari 21st Ave','Ver desde 21st Ave')+'</button><button id="fromHall">'+icon('pin')+'Alumni Hall</button>'+link('https://www.vanderbilt.edu/map/',tr('Vanderbilt map','Peta Vanderbilt','Mapa Vanderbilt'))+link('https://www.google.com/maps/search/google+maps+vanderbilt/@36.1447034,-86.8053159,927m/data=!3m1!1e3!4m3!1m2!29m1!3sca7cca15-24a0-475f-8acf-7c98a8e2ce40?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D','Google Maps')+'</div><div class="maplayout"><div class="plan"><canvas id="bigmap" aria-label="'+L('map')+'" width="1500" height="1250"></canvas>'+
  '<div class="zoom"><button id="plus" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="minus" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
  '<div class="finder"><input id="search" type="search" aria-label="'+search+'" placeholder="'+search+'" autocomplete="off" spellcheck="false"><div class="destlist">'+
@@ -831,7 +838,7 @@ function hud(){
  trip=dest?{door:dest,trail,name:waypoint?.name||(life.active?life.destination():''),id:waypoint?.id||(life.active?life.current()?.id:''),meters:remaining()}:null;life.hud(!waypoint?remaining():null,waypoint?.name);care.hud(trip?.meters);
  if(t-lastHud>.075||lastHud===0){
   $('#area').textContent=s.stopLabel||byId[viewCoordinates[s.viewPreset]?.id]?.name|| (s.viewPreset==='street'?'21st Ave S · Edgehill Ave':s.viewPreset==='hall'||s.viewPreset==='side'||s.viewPreset==='terrace'?'Alumni Hall':nearBridge(s.x,s.z,5)?bridgeEast.names[lang]:atGate?gateStart.names[lang]:activeStop?activeStop.name:activePlace?placeName(activePlace):d<60?placeName(place):tr('Vanderbilt campus','Kampus Vanderbilt','Campus de Vanderbilt'));
-  $('#passport').textContent=stampText();
+  $('#passport').textContent=progressText();
   drawMap($('#mini'),s,stamps,trip,false,null,1,lang);
   lastHud=t;
  }

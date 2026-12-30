@@ -78,22 +78,28 @@ const paths=[
  ['md','new','local','local',2]
 ];
 
+const roles={prospective:'undergrad',undergrad:'undergrad',graduate:'master',phd:'phd'};
+const scenarios=[];
+for(const [role,level] of Object.entries(roles)){
+ for(const [lang,background] of ['local','international','citizen'].entries()){
+  const status=role==='prospective'?'prospect':'new';
+  const track=background==='international'?'f':'local';
+  const visa=track==='local'?'local':status==='prospect'?'pending':'initial';
+  scenarios.push({role,background,level,status,track,visa,lang})
+ }
+}
 for(const [level,status,track,visa,lang] of paths){
- test('Student Life from enrollment to graduation and free play · '+level+' / '+track,async()=>{
-  const store={};
+ const role=status==='prospect'?'prospective':level==='phd'||level==='undergrad'?level:'graduate';
+ const background=track==='local'?'local':'international';
+ scenarios.push({role,background,level,status,track,visa,lang,draft:{level,status,track,visa,application:'community'}})
+}
+for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
+ test('Student Life to graduation and free play · '+role+' / '+background+(draft?' (legacy '+level+')':''),async()=>{
+  const store=draft?{campusLife1:JSON.stringify({profileDraft:draft,step:0,log:[],values:[78,0,0,25]})}:{};
   let ui=load(store,lang);
   await ui.life.play();
-  ui.click('enroll-status-'+status);
-  ui.click('enroll-level-'+level);
-  ui.click('enrollNext');
   const intl=track!=='local';
-  if(intl){
-   ui.click('enroll-region-international');
-   ui.select('track',track);
-   if(visa==='transfer')ui.select('visa',visa)
-  }
-  ui.click('enrollNext');
-  if(status==='prospect')ui.select('application','community');
+  ui.click('enroll-role-'+role);ui.click('enroll-background-'+background);
   // Leaving the form before confirmation must restore the draft, not restart.
   ui=load(store,lang);await ui.life.play();
   await ui.click('enrollConfirm');
@@ -105,7 +111,8 @@ for(const [level,status,track,visa,lang] of paths){
   assert.equal(g.profile.status,status);
   assert.equal(g.profile.track,track);
   assert.equal(g.profile.visa,visa);
-  if(status==='prospect')assert.equal(g.profile.application,'community');
+  assert.equal(g.profile.role,role);assert.equal(g.profile.background,background);
+  if(draft&&status==='prospect')assert.equal(g.profile.application,'community');
   assert.equal(plan.length,10);
   assert.equal(g.values[3],25);
   assert.equal(ui.life.arrival.pending(),intl);
@@ -177,7 +184,7 @@ test('Legacy saves retain purchases, grades and funds without repeating a paid l
  for(const n of [2,3,4,9,15,16]){
   const old={step:n,log:Array(n).fill(0),values:[70,43,12,0],kit:{skate:true},grades:[3,null,null,null],arrival:{track:'local',steps:[],card:[]}};
   const store={campusLife1:JSON.stringify(old)};
-  let ui=load(store);await ui.life.play();ui.click('enrollNext');ui.click('enrollNext');await ui.click('enrollConfirm');
+  let ui=load(store);await ui.life.play();ui.click('enroll-role-undergrad');await ui.click('enrollConfirm');
   const first=ui.life.state().step;
   assert(n<=2?first<=3:first>=4);
   assert.equal(first===10,n===16);
@@ -193,8 +200,8 @@ test('Reloading a half-completed check-in or work application resumes the pendin
  const store={};
  let ui=load(store);
  await ui.life.play();
- ui.click('enrollNext');ui.click('enroll-region-international');ui.select('track','j');
- ui.click('enrollNext');await ui.click('enrollConfirm');
+ ui.click('enroll-role-undergrad');ui.click('enroll-background-international');
+ await ui.click('enrollConfirm');
  assert.equal(ui.answers(1),1);
  const reload=async()=>{
   if(ui.life.active)ui.life.suspend();

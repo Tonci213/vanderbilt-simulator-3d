@@ -6,9 +6,9 @@ An independent, interactive campus tour and student life simulation set in Nashv
 
 ## Play on GitHub Pages
 
-[Student Life](https://tonci213.github.io/vanderbilt-simulator-3d/#student-life) follows one student through **10 missions**, from an offer, orientation or a returning semester to graduation on Alumni Lawn. Choose one of 14 programs in six tracks (undergraduate, master's, Ph.D., Ed.D., J.D., M.D.). The academic storyline changes by track. Friends, club events, work, free time and daily activities remain available after graduation. All story assignments, outcomes and ceremonies are fictional.
+[Student Life](https://tonci213.github.io/vanderbilt-simulator-3d/#student-life) follows one student through **10 missions**, from an offer, orientation or a returning semester to graduation on Alumni Lawn. Choose a role (Prospective, Undergrad, Graduate or PhD) and a background (International Student, Local Student or US Citizen) on one screen. The role sets the opening and academic storyline. Friends, club events, work, free time and daily activities remain available after graduation. All story assignments, outcomes and ceremonies are fictional.
 
-Set your student profile once. For an international profile, travel preparation and ISSS check-in happen inside the story. First-time travelers get three travel decisions and two on arrival, with expandable details. Transfer and active scenarios are shorter. No personal documents or identifiers are submitted.
+Previously saved programs and progress carry over. For an international profile, travel preparation and ISSS check-in happen inside the story. First-time travelers get three travel decisions and two on arrival, with expandable details. Transfer and active scenarios are shorter. No personal documents or identifiers are submitted.
 
 Progress is saved locally in the current browser. Existing players can choose a profile and carry over prior progress, purchases and money. Tap the wallet to see the ledger or energy to eat and rest. Shifts get more tiring in succession. Hunger and stress use up energy during active play. Activity costs, rewards, and the next destination appear on the completion screen.
 
@@ -48,7 +48,7 @@ No GitHub sign-in is required. The Pages version runs in your browser. Game prog
 
 The [Vanderbilt campus map](https://www.vanderbilt.edu/map/) and the [Facilities campus plan](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/20/2025/05/ColorCampusMap09102024-1.pdf) are visual references. The bundled Campus Viewer footprints, paths and roads supply coordinates. The map is a snapshot. Building heights, facades, stairs and interiors are illustrative, and routes are for play only.
 
-The searchable map has 52 destinations, including all 42 entrances and ten outdoor viewpoints. Search by name, street or campus building number (try 121 for Sarratt or 23B for Zerfoss). Numbered pins identify simulator destinations. A shared footprint can have multiple destinations, and a single destination can span several buildings. The walking marker points to the in-game reader or outdoor viewing spot. The 34 passport stamps and 58-stop tour are separate collections.
+The searchable map has 52 destinations, including all 42 entrances and ten outdoor viewpoints. Search by name, street or campus building number (try 121 for Sarratt or 23B for Zerfoss). Numbered pins identify simulator destinations. A shared footprint can have multiple destinations, and a single destination can span several buildings. The walking marker points to the in-game reader or outdoor viewing spot. The tour passport counts stamps from 34 campus locations. Student Life displays completed missions out of 10.
 
 ## Publishing
 
