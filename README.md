@@ -6,7 +6,7 @@ An independent, interactive campus tour and student life simulation set in Nashv
 
 ## Play on GitHub Pages
 
-[Student Life](https://tonci213.github.io/vanderbilt-simulator-3d/#student-life) follows one student through **10 missions**, from an offer, orientation or a returning semester to graduation on Alumni Lawn. Choose a role (Prospective, Undergrad, Graduate or PhD) and a background (International Student, Local Student or US Citizen) on one screen. The role sets the opening and academic storyline. Friends, club events, work, free time and daily activities remain available after graduation. All story assignments, outcomes and ceremonies are fictional.
+[Student Life](https://tonci213.github.io/vanderbilt-simulator-3d/#student-life) has **10 missions per level**. Choose a role (Prospective, Undergrad, Graduate or PhD) and background (International Student, Local Student or US Citizen). The mission board gives each destination before play. Housing choices set the next meeting point. Complete a level to open the next stage, from campus visits and move-in to undergraduate study, graduate projects, doctoral research and alumni activities. Wallet, relationships, housing and completed level records carry forward in the same browser.
 
 Previously saved programs and progress carry over. For an international profile, travel preparation and ISSS check-in happen inside the story. First-time travelers get three travel decisions and two on arrival, with expandable details. Transfer and active scenarios are shorter. No personal documents or identifiers are submitted.
 

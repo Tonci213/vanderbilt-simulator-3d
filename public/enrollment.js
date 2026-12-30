@@ -44,13 +44,14 @@ function legacyRole(p){
  if(p.level==='phd'||p.level==='undergrad')return p.level;
  return 'graduate'
 }
-export function profileLabel(p,lang=0){
+export function profileParts(p,lang=0){
  const role=p&&(Object.hasOwn(roles,p.role)?p.role:legacyRole(p));
- if(!role)return ['Student','Mahasiswa','Estudiante'][lang];
+ if(!role)return [['Student','Mahasiswa','Estudiante'][lang],null];
  const background=Object.hasOwn(backgrounds,p.background)?p.background:
   p.track==='local'?'local':internationalTracks.includes(p.track)?'international':null;
- return background?roles[role].label+' · '+backgrounds[background]:roles[role].label
+ return [roles[role].label,background?backgrounds[background]:null]
 }
+export function profileLabel(p,lang=0){return profileParts(p,lang).filter(Boolean).join(' · ')}
 export function chooseProfile({game,tr,show,back,done,saveDraft}){
  const get=id=>document.getElementById('enroll'+id);
  const saved=game.profileDraft||{};

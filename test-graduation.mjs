@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {setImmediate as tick} from 'node:timers/promises';
 import {createLife} from './public/campusLife.js';
 import {chooseProfile} from './public/enrollment.js';
+import {missionsFor,savedStage,startStage,nextStage,levelNumber} from './public/studentLevels.js';
 import {campaign,degreeLevels} from './public/academicPath.js';
 import {portal,building} from './public/doors.js';
 import {gateStart} from './public/geography.js';
@@ -94,7 +95,7 @@ for(const [level,status,track,visa,lang] of paths){
  scenarios.push({role,background,level,status,track,visa,lang,draft:{level,status,track,visa,application:'community'}})
 }
 for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
- test('Student Life to graduation and free play · '+role+' / '+background+(draft?' (legacy '+level+')':''),async()=>{
+ test('Saved academic level through graduation and next level · '+role+' / '+background+(draft?' (legacy '+level+')':''),async()=>{
   const store=draft?{campusLife1:JSON.stringify({profileDraft:draft,step:0,log:[],values:[78,0,0,25]})}:{};
   let ui=load(store,lang);
   await ui.life.play();
@@ -103,6 +104,12 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
   // Leaving the form before confirmation must restore the draft, not restart.
   ui=load(store,lang);await ui.life.play();
   await ui.click('enrollConfirm');
+  assert(ui.visible('startLevel'));
+  // A returning player may already be in the ten-mission academic chapter.
+  const saved=JSON.parse(store.campusLife1);
+  saved.stage=level==='phd'?'phd':level==='undergrad'?'undergrad':'master';
+  store.campusLife1=JSON.stringify(saved);
+  ui=load(store,lang);await ui.life.play();
   assert.equal(ui.answers(),visa==='transfer'?1:!intl||visa==='active'?0:3);
   await tick();
   const g=ui.life.state(),plan=campaign(g.profile);
@@ -161,12 +168,13 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
     assert.equal(ui.life.arrival.needsCard(),false)
    }
   }
-  ui.click('liveOn');
-  assert(ui.visible('recap'));
   ui.life.suspend();ui=load(store,lang);await ui.life.play();
-  assert.equal(ui.life.state().step,10);
+  assert.equal(ui.life.state().step,10);assert(ui.visible('liveOn'));
+  ui.click('liveOn');assert(ui.visible('startLevel'));
+  assert.equal(ui.life.state().step,0);assert.equal(ui.life.state().stage,nextStage(saved.stage));
+  await ui.click('startLevel');
   assert.equal(ui.life.state().values[3],lunchBalance+12);
-  ui.life.agenda();ui.click('recap');assert(ui.visible('liveOn'));
+  assert.equal(ui.life.state().completedLevels[0].log.length,10);
   assert.equal(ui.life.state().ledger.filter(r=>r.amount>0).length,1)
  })
 }
@@ -202,6 +210,8 @@ test('Reloading a half-completed check-in or work application resumes the pendin
  await ui.life.play();
  ui.click('enroll-role-undergrad');ui.click('enroll-background-international');
  await ui.click('enrollConfirm');
+ const saved=JSON.parse(store.campusLife1);saved.stage='undergrad';store.campusLife1=JSON.stringify(saved);
+ ui=load(store);await ui.life.play();
  assert.equal(ui.answers(1),1);
  const reload=async()=>{
   if(ui.life.active)ui.life.suspend();
@@ -221,4 +231,57 @@ test('Reloading a half-completed check-in or work application resumes the pendin
  ui.meet().buttons(0)[0].act();assert.equal(ui.life.state().values[3],30);
  await reload();assert.equal(ui.life.state().step,4);assert.equal(ui.answers(),1);
  assert(!ui.life.arrival.needsCard());assert.equal(ui.life.state().values[3],30)
+});
+
+for(const role of ['prospective','undergrad','graduate','phd'])for(const background of ['international','local','citizen']){
+ test('Mission cards, housing and level handoff · '+role+' / '+background,async()=>{
+  const store={};let ui=load(store);
+  assert.equal((ui.life.board().match(/class="missionTile /g)||[]).length,10);
+  await ui.life.play();
+  ui.click('enroll-role-'+role);ui.click('enroll-background-'+background);
+  await ui.click('enrollConfirm');
+  assert(ui.visible('startLevel'));assert.equal((ui.html().match(/class="missionTile /g)||[]).length,10);
+  assert(ui.html().includes('Pilih asramamu')||ui.html().includes('Pilih hunian pascasarjana'));
+  let current=ui.life.state();assert.equal(current.stage,startStage(current.profile));
+  await ui.click('startLevel');ui.answers();await tick();assert(ui.life.active);
+  const count=role==='prospective'&&background==='local'?9:1;
+  for(let level=0;level<count;level++){
+   current=ui.life.state();
+   const stage=current.stage;
+   for(let i=0;i<10;i++){
+    assert.equal(current.step,i);
+    const plan=missionsFor(current),m=plan[i];
+    const meeting=ui.meet(),action=meeting.buttons(i%2)[0];
+    assert(!action.disabled);action.act();ui.answers();
+    assert.equal(current.step,i+1,'mission '+stage+' '+i);
+    if(m.kind==='housing'){
+     assert.equal(current.home,m.housingKeys[i%2]);
+     assert(missionsFor(current)[i+1].title[1].includes(current.home==='murray'?'Murray':'studio'));
+    }
+    assert.match(ui.html(),/Selamat/);
+    if(i===9)break;
+    ui.click('nextWalk');ui.answers();if(ui.visible('casePlay'))ui.click('casePlay');
+   }
+   const balance=current.values[3],home=current.home;
+   // Resume at the boundary and guard against a duplicate continue event.
+   ui.life.suspend();ui=load(store);await ui.life.play();assert(ui.visible('liveOn'));
+   const done=ui.life.state();assert.equal(done.step,10);
+   ui.click('liveOn');assert.equal(done.step,0);assert.equal(done.stage,nextStage(stage));
+   assert.equal(done.values[3],balance);assert.equal(done.home,home);
+   assert.equal(levelNumber(done),level+2);assert.equal(done.completedLevels.at(-1).log.length,10);
+   assert.equal((ui.html().match(/class="missionTile /g)||[]).length,10);
+   await ui.click('startLevel');assert(ui.life.active)
+  }
+ })
+}
+test('Existing profiles reopen the correct board without losing their completed missions',async()=>{
+ const profile={level:'phd',degree:'Ph.D.',status:'continuing',track:'local',program:'Education Policy and Leadership',school:'Peabody'};
+ for(const step of [0,4,10]){
+  const initial={profile,step,log:Array(step).fill(0),values:[80,10,5,33],arrival:{track:'local',steps:[]},sawDiploma:step===10};
+  const ui=load({campusLife1:JSON.stringify(initial)});
+  assert.equal(savedStage(ui.life.state()),step===0?'phdMove':'phd');
+  assert.equal((ui.life.board().match(/missionTile done/g)||[]).length,step);
+  assert.equal(ui.life.state().values[3],33);
+  if(step===10){await ui.life.play();ui.click('liveOn');assert.equal(ui.life.state().stage,'alumni')}
+ }
 });

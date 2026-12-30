@@ -38,3 +38,23 @@
  .meetPanel .subtitles:has(.decisionPrompt){max-height:66dvh}
  #modal .yearList{margin:0;font-size:.85rem}
 }
+
+.missionBoard{margin:14px 0;padding:clamp(13px,2vw,22px);border:1px solid #b9c8bb;border-radius:18px;background:#f7f7ed;color:#173b37;text-align:left;line-height:1.35}
+.missionBoard header>span,.missionBoard footer{font-size:.76rem;font-weight:700;color:#506751}
+#modal .missionBoard header h3{font-size:clamp(1.1rem,3vw,1.5rem);color:#163e36;margin:3px 0 12px}
+.missionBoard ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0}
+.missionTile{display:flex;align-items:center;gap:8px;border-radius:11px;border:1px solid #d7dfd4;background:#fffef9;padding:9px;position:relative;min-width:0}
+.missionTile.current{background:#e2f3e3;border-color:#528568}.missionTile.done{background:#edf1e9}
+.missionTile>span:nth-child(2){min-width:0}.missionTile strong,.homeTile strong{display:block;font-size:.86rem;color:#173b37}
+.missionTile small,.homeTile small{display:flex;align-items:center;gap:3px;color:#51635b;font-size:.72rem;line-height:1.3;margin-top:2px}.missionTile svg{height:12px;width:12px;flex:none}
+.missionOrdinal{color:#376f5b;font-size:.77rem;font-weight:800}.missionTile em{position:absolute;left:-10000px}
+.missionBoard footer{margin-top:12px}
+#modal .homeTile{display:flex;align-items:center;gap:10px;border:1px solid #a4bdab;border-radius:11px;background:white;color:#214739;width:100%;text-align:left;margin-top:10px;padding:10px}
+.homeTile span{flex:1}.homeTile>svg{width:19px}.homeOptions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+#modal .homeOptions button{border:1px solid #b7cbb9;border-radius:12px;overflow:hidden;background:white;color:#214739;padding:0 0 10px}
+#modal .homeOptions button[aria-pressed=true]{outline:2px solid #376f5b;outline-offset:-2px}.homeOptions img{width:100%;height:clamp(64px,16vh,140px);object-fit:cover;display:block;margin-bottom:8px}
+@media(max-width:440px){.missionBoard{padding:10px}.missionBoard ol{gap:5px}.missionTile{align-items:flex-start;padding:7px;gap:5px}.missionTile strong{font-size:.78rem}.missionTile small{font-size:.69rem}}
+.boardProfile{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 10px}
+.boardProfile>div{border-left:3px solid #638a72;padding:4px 8px;background:#e9eee3;border-radius:3px}
+.boardProfile small,.boardProfile strong{display:block}.boardProfile small{font-size:.67rem;color:#506751}.boardProfile strong{font-size:.86rem}
+.homeGlyph{display:grid;place-items:center;height:72px;background:#e3ecdf;margin-bottom:8px}.homeGlyph svg{width:32px;height:32px}

@@ -124,7 +124,7 @@ function populate(dt){
 function progressText(){
  if(life.active){
   if(life.sample)return tr('Practice with Eli','Latihan bersama Eli','Práctica con Eli');
-  return tr('Missions completed','Misi selesai','Misiones completadas')+' '+life.state().step+'/'+missionCount
+  return tr('Level','Level','Nivel')+' '+((life.state().completedLevels?.length||0)+1)+' · '+tr('Missions completed','Misi selesai','Misiones completadas')+' '+life.state().step+'/'+missionCount
  }
  return tr('Tour stamps','Stempel tur','Sellos de la visita')+' '+stamps.size+'/'+places.length
 }
