@@ -21,7 +21,7 @@ async function play(lang,step,values=[82,9,7,25],raw){
  const [x,z]=gateStart.spawn;
  const s={x,z,yaw:gateStart.yaw,y:0,mode:'walk',avatar:normalizeLook({})};
  const seen={view:'',notices:[],saved:null,meeting:null};
- const life=createLife({s,get:()=>raw??JSON.stringify({step,log:logFor(step),values}),
+ const life=createLife({s,get:()=>raw??JSON.stringify({arrival:{track:'local'},step,log:logFor(step),values}),
   save:(_,value)=>seen.saved=JSON.parse(value),show:html=>{seen.view=html},close:noop,
   tr:(...args)=>args[lang],lang:()=>lang,start:async()=>true,back:noop,fx:noop,refresh:noop,
   settings:noop,conversation:{open:o=>{seen.meeting=o}},support:{},clearWay:noop,
@@ -30,6 +30,7 @@ async function play(lang,step,values=[82,9,7,25],raw){
  life.welcome();
  assert(seen.view.includes('id="playYear"'));
  await item('#playYear').onclick();
+ if(!life.active)await item('#routelocal').onclick();
  assert(life.active);
  const arrive=()=>{
   const room=life.targetRoom();

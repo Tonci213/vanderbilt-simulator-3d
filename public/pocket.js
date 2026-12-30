@@ -111,7 +111,8 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
    if(i<2)return shift(key,i+1);
    if(!game().shifts.includes(key)&&usable()&&(!life.arrival||life.arrival.ready('bookstore'))&&account(game(),12,item.job)){
     finishWork(game(),life.clock().dateKey);game().shifts.push(key);if(game().job==='bookstore')game().job=null;life.arrival?.worked();game().values[0]-=8;game().elapsed+=150;save();
-    reason=tr('Order ready. You earned $12.','Pesanan siap. Kamu mendapat $12.','Pedido listo. Ganaste $12.')
+    reason=tr('Order ready. You earned $12.','Pesanan siap. Kamu mendapat $12.','Pedido listo. Ganaste $12.');
+    if(life.arrival?.needsCard())return life.arrival.followup(close,tools)
    }
    tools()
   })).join(''))

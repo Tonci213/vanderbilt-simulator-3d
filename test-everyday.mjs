@@ -44,7 +44,7 @@ for(const [route,story] of Object.entries(dailyRoutes)){
  for(let lang=0;lang<3;lang++)for(const first of [0,1])for(const last of [0,1]){
   const s={x:0,y:0,z:0,yaw:0,mode:'walk',avatar:normalizeLook({})};
   let saved,dialogue,view;
-  const life=createLife({s,get:()=>JSON.stringify({step:0,log:[],values:[80,20,20,24],route,trips:{[route]:0}}),save:(_,v)=>saved=JSON.parse(v),show:h=>view=h,close:noop,start:async()=>true,tr:(...args)=>args[lang],lang:()=>lang,restore:noop,restoreInterior:noop,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{open:o=>dialogue=o},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
+  const life=createLife({s,get:()=>JSON.stringify({arrival:{track:'local'},step:0,log:[],values:[80,20,20,24],route,trips:{[route]:0}}),save:(_,v)=>saved=JSON.parse(v),show:h=>view=h,close:noop,start:async()=>true,tr:(...args)=>args[lang],lang:()=>lang,restore:noop,restoreInterior:noop,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{open:o=>dialogue=o},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
   life.welcome();await item('#playYear').onclick();
   for(const id of story.steps){
    const branch=id===story.steps[0]?first:last;
@@ -90,35 +90,36 @@ console.log(played+' everyday choices verified. All walks connected. Upper floor
 const s={x:0,z:0,y:0,yaw:0,mode:'walk',avatar:normalizeLook({}),climate:{hour:9}};
 const person={x:0,z:-1.85,yaw:Math.PI,speed:1.4,variant:1,name:'Maya'};
 const heard=[],replies=[],chats=[];
-const g=greeter({s,tr:(_,id)=>id,lang:()=>1,conversation:{greet:(_,text)=>heard.push(text)},active:()=>true,marked:p=>p.name==='Maya'||p.name==='Imani',closeToHost:()=>false,record:(_,invite)=>replies.push(invite),talk:p=>chats.push(p.name)});
+const g=greeter({s,tr:(_,id)=>id,lang:()=>1,conversation:{greet:(_,text,{done}={})=>{heard.push(text);done?.('ok')}},active:()=>true,marked:p=>!p.reader&&!s.room&&['Maya','Imani'].includes(p.name),closeToHost:()=>false,record:(_,invite)=>replies.push(invite),talk:p=>chats.push(p.name)});
 const offer=(p,t)=>g.passing(p,[p],t,true);
 offer({...person,name:'Nico'},1); // stranger
 offer({...person,yaw:0},2); // facing away
 offer({...person,online:true},3);
 offer({...person,reader:true},4);
 offer({...person,host:true},5);
-s.room={};offer(person,6);s.room=null;
+s.room={clear:()=>true};offer(person,6);s.room=null;
 assert(!elements.has('aside'));assert(!heard.length);
 offer(person,7);assert(!item('aside').hidden);
-assert.equal(heard.length,0);assert(person.waving);
+assert.equal(heard.length,2);assert(person.waving);
+assert.match(heard[0],/Hai, Maya!/);assert.match(heard[1],/Pagi!/);
 assert.match(item('span').textContent,/Pagi!/);
 item('more').onclick();
-assert.equal(heard.length,1);assert(replies[0]);assert(s.waveUntil>0);
-assert.match(item('strong').textContent,/Hai, Maya!/);
-offer(person,10.5);assert.match(item('strong').textContent,/Dadah!/);assert.match(item('span').textContent,/Sampai nanti/);
+assert.equal(heard.length,4);assert(replies[0]);assert(s.waveUntil>0);
+assert.match(item('strong').textContent,/Janjian makan/);
+offer(person,10.5);assert.equal(heard.length,6);assert.match(item('strong').textContent,/Dadah!/);assert.match(item('span').textContent,/Sampai nanti/);
 offer(person,15);assert(item('aside').hidden);
-offer({...person,name:'Imani'},17);assert(item('aside').hidden);
-offer({...person},61);assert(item('aside').hidden); // same name after respawning
+offer({...person,name:'Imani'},16);assert(item('aside').hidden);
+offer({...person},50);assert(item('aside').hidden); // same name after respawning
 offer({...person,name:'Imani'},64);assert(!item('aside').hidden);
-item('wave').onclick();assert(!replies[1]);assert.equal(heard.length,2);
+item('wave').onclick();assert(!replies[1]);assert.equal(heard.length,8);
 offer(person,72);
 offer(person,160);assert(!item('aside').hidden);
 item('chat').onclick();assert.deepEqual(chats,['Maya']);assert(item('aside').hidden);
 offer(person,320);assert(!item('aside').hidden);
 s.z=5;item('chat').onclick();assert.equal(chats.length,1);
-offer(person,321);assert(item('aside').hidden);s.z=0;
+offer(person,321);assert.match(item('strong').textContent,/Dadah!/);offer(person,324);assert(item('aside').hidden);s.z=0;
 offer(person,500);assert(!item('aside').hidden);
-offer(person,509);assert(item('aside').hidden);assert.equal(heard.length,2);
+offer(person,509);assert(item('aside').hidden);assert.equal(heard.length,16);
 g.reset();
 for(let lang=0;lang<3;lang++){
  const distinct=new Set();
@@ -129,7 +130,7 @@ for(let lang=0;lang<3;lang++){
  }
  assert.equal(distinct.size,45);assert.equal(distinct.size,21+tasks.length+everyday.length)
 }
-const life=createLife({s,get:()=>JSON.stringify({step:1,log:[0],values:[80,20,20,24],bonds:{Maya:1}}),save:noop,show:noop,close:noop,start:async()=>true,tr:(en,id)=>id,lang:()=>1,restore:noop,restoreInterior:noop,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{open:()=>chats.push('open')},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
+const life=createLife({s,get:()=>JSON.stringify({arrival:{track:'local'},step:1,log:[0],values:[80,20,20,24],bonds:{Maya:1}}),save:noop,show:noop,close:noop,start:async()=>true,tr:(en,id)=>id,lang:()=>1,restore:noop,restoreInterior:noop,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{open:()=>chats.push('open')},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
 assert(!life.knows(person));
 life.talk(person);assert.equal(chats.length,1);
 life.welcome();await item('#playYear').onclick();
@@ -140,4 +141,4 @@ for(const sample of [{...person,name:'Nico',variant:12},{...person,online:true},
 assert.equal(chats.length,1);
 life.talk(person);assert.equal(chats.length,2);
 life.suspend();assert(!life.knows(person));life.talk(person);assert.equal(chats.length,2);
-console.log('45 optional questions across 3 languages, deferring without progress loss, known-friend gating and nonblocking silent wave cooldowns verified.');
+console.log('45 optional questions across 3 languages, deferring without progress loss, known-friend gating and voiced greetings and cooldowns verified.');

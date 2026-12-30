@@ -89,7 +89,7 @@ const {normalizeLook}=await import('./public/looks.js');
 const s={avatar:normalizeLook({}),climate:{weather:'clear'},x:0,y:0,z:0,room:{clear:()=>true},mode:'walk'};
 const friend={name:'Maya',variant:1,x:0,z:-1.5};
 let view,btns,later=false,chosen;
-const element=k=>nodes[k]??=actor();
+const element=k=>nodes[k]??={...actor(),closest:sel=>sel==='.subtitles'?sheet:null};
 document.getElementById=id=>id==='replyInput'?root:element('#'+id);
 document.querySelector=element;
 document.querySelectorAll=()=>btns;
@@ -105,7 +105,7 @@ const open=()=>chat.open({person:friend,phase:0,place:'Old Gym',
  buttons:i=>{chosen=i;return [{label:'Siap!',act:close}]}
 });
 const reply=q=>{input.value=q;input.oninput();root.onsubmit(event)};
-assert(open());
+assert(open());assert.equal(btns.length,4);btns[0].onclick();
 element('#skipStory').onclick();assert(view.includes('Kenapa gerbang ini?'));assert.equal(btns.length,4);
 reply('3');assert(element('#spokenLine').innerHTML.includes('Kenapa gerbang ini?'));assert(!view.includes('Kenapa gerbang ini?'));
 element('#skipLine').onclick();assert(element('#spokenLine').innerHTML.includes('Tandanya tampak dari jalan.'));assert.equal(btns.length,3);
@@ -115,5 +115,5 @@ element('#skipLine').onclick();assert.equal(btns.length,1);
 element('#chatReplay').onclick();assert.equal(btns.length,3);
 reply('1');assert.equal(chosen,0);
 element('#skipLine').onclick();reply('1');assert(!modal.open);
-assert(open());element('#skipStory').onclick();reply('empat');assert(later);assert(!modal.open);
+assert(open());assert.equal(btns.length,4);btns[0].onclick();element('#skipStory').onclick();reply('empat');assert(later);assert(!modal.open);
 console.log('Clarification, both story branches, changed reply and defer-to-later confirmed.');

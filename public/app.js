@@ -1222,8 +1222,7 @@ if(location.hash==='#my-card')pass.open();
 if(location.hash==='#vandyride')$('#busStart').click();
 if(location.hash==='#dorms')album('hank');
 if(location.hash==='#buildings')indoors.index();
-if(location.hash==='#international')life.arrival.open(welcome.game);
-if(location.hash==='#student-life')welcome.game();
+if(['#international','#student-life'].includes(location.hash))welcome.game();
 if(location.hash==='#avatar')closet.open();
 if(location.hash==='#tour')welcome.intro();
 // The two landmark links only change free exploration.

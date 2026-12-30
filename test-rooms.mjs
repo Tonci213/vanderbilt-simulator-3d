@@ -40,7 +40,7 @@ const noop=()=>{};
 async function check(step,extra={}){
  const s={x:0,y:0,z:0,yaw:0,mode:'walk',avatar:{}};
  let saved,dialogue;
- const life=createLife({s,get:()=>JSON.stringify({step,log:Array(step).fill(0),values:[80,40,50,40],...extra}),save:(k,v)=>{saved=JSON.parse(v)},show:noop,close:noop,start:async()=>true,tr:(a,b)=>b,lang:()=>1,restore:noop,restoreInterior:noop,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{open:obj=>dialogue=obj},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
+ const life=createLife({s,get:()=>JSON.stringify({arrival:{track:'local'},step,log:Array(step).fill(0),values:[80,40,50,40],...extra}),save:(k,v)=>{saved=JSON.parse(v)},show:noop,close:noop,start:async()=>true,tr:(a,b)=>b,lang:()=>1,restore:noop,restoreInterior:noop,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{open:obj=>dialogue=obj},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
  life.welcome();await el('#playYear').onclick();life.hud();
  const id=life.targetRoom();
  if(!id){assert([0,15].includes(step));return}

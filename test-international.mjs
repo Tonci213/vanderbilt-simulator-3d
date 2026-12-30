@@ -66,9 +66,9 @@ test('no skipping, repeated clicks or reissued SSN even across reloads and job c
   env();
   let g={},saved,finished=0;
   const init=()=>createArrival({state:()=>g,lang:()=>i,tr:(...a)=>a[i],show,active:()=>false,play:noop,save:()=>saved=JSON.stringify(g)});
-  ui=init();ui.open(noop);elements['route'+path].onclick();assert(ui.pending());attempt();
+  ui=init();ui.choose(noop,()=>ui.start(noop,()=>ui.start(noop,()=>show(""))));elements['route'+path].onclick();assert(ui.pending());attempt();
   const previous=elements.caseChoice0;
-  g=JSON.parse(saved);ui=init();ui.open(noop);
+  g=JSON.parse(saved);ui=init();ui.start(noop,()=>ui.start(noop,()=>show("")));
   previous.onclick();assert.equal(g.arrival.steps.length,1);assert(!ui.ready('library'));
   assert.equal(complete(),14);assert(!ui.pending());
   ui.apply('library',()=>finished++,noop);
@@ -92,7 +92,7 @@ function load(store){
 }
 test('all twelve posts lead to the right building and repeat bookings cannot duplicate pay',async()=>{
  for(const [idx,key] of Object.keys(jobs).entries()){
-  const store={};const {life,s}=load(store);await life.play();
+  const store={};const {life,s}=load(store);await life.play();await elements.routelocal.onclick();
   life.phone.jobs();assert(elements.accept11);
   if(idx%2)elements.useFWS.onclick();
   elements['accept'+idx].onclick();assert.equal(life.state().job,null);
@@ -119,7 +119,7 @@ test('all twelve posts lead to the right building and repeat bookings cannot dup
 });
 test('launch resumes exact funds, job, path, and direction after a cold boot, preserving arrival gates',async()=>{
  const store={};let {life,s}=load(store);
- life.arrival.open(noop);elements.routeext.onclick();attempt();await life.play();
+ await life.play();elements.routeext.onclick();attempt();await life.play();
  assert(!life.active);assert.equal(life.state().arrival.steps.length,1);
  complete();await new Promise(r=>setImmediate(r));assert(life.active);
  assert(account(life.state(),-25,'Test'));Object.assign(s,{x:15,z:-330,yaw:1.03});life.saveGame();
@@ -138,4 +138,84 @@ test('combine all campus roles in one teaching week and protect story shifts',()
  assert(workWeek(g,'2027-01-03').full);
  assert(!workWeek(g,'2027-01-04').full);
  assert.equal(workWeek(g,'2027-01-04').count,0)
+});
+
+test('one Student Life save connects Maya, online check-in, Rand, hiring, the first payslip and card updates',async()=>{
+ for(const path of ['f','j','ext','local']){
+  const store={};
+  let {life,s,seen}=load(store);
+  await life.play();
+  assert(!life.active);assert(elements.routelocal&&elements.routef&&elements.routej&&elements.routeext);
+  await elements['route'+path].onclick();
+  if(path!=='local'){
+   assert(!life.active);assert.equal(complete(),10);await new Promise(r=>setImmediate(r));
+   assert(life.arrival.pending());assert.equal(life.arrival.count(),10);
+  }
+  assert(life.active);life.agenda();
+  if(path!=='local')assert.match(html,/ISSS/);
+  const meet=room=>{
+   if(room){
+    const d=portal(building(room));
+    s.room={id:room,level:0,host:[1,-4],outside:[d.x,d.z,d.yaw??0],exit:[0,11],clear:()=>true,readers:[]};
+   }
+   const p=life.partner();[s.x,s.z]=p.spot;s.yaw=p.angle;
+   seen.meeting=null;life.activity();assert(seen.meeting);
+   return seen.meeting
+  };
+  const maya=meet();
+  assert.equal(maya.person.name,'Maya');
+  maya.buttons(0)[0].act();
+  if(path!=='local'){
+   assert.equal(life.state().step,0);
+   attempt();attempt();
+   assert.equal(life.arrival.count(),12);life.suspend();
+   ({life,s,seen}=load(store));await life.play();
+   assert.equal(life.state().mayaPlan,0);
+   assert.equal(complete(),3);assert(!life.arrival.pending());
+   assert.equal(life.state().mayaPlan,undefined)
+  }
+  assert.equal(life.state().step,1);
+  elements.nextWalk.onclick();
+  meet('rand').buttons(1)[0].act();
+  assert.equal(life.state().values[3],18);
+  assert.equal(life.state().step,2);
+  assert.match(html,/Central Library/);assert.match(html,/Lamar pekerjaan ini/);
+  elements.nextWalk.onclick();attempt();attempt();
+  life.suspend();
+  ({life,s,seen}=load(store));await life.play();
+  assert.equal(life.state().values[3],18);
+  assert.equal(life.arrival.progress('library'),2);
+  assert.equal(complete(),path==='local'?4:path==='j'?14:13);
+  elements.casePlay.onclick();
+  assert(life.arrival.ready('library'));
+  assert.equal(life.state().job,null);
+  assert.equal(life.targetRoom(),'library');
+  const responses=[{},{}];document.querySelectorAll=q=>q==='[data-response]'?responses:[];
+  meet('library').buttons(0)[0].act();responses[0].onclick();
+  assert.equal(life.state().step,3);
+  assert.equal(life.state().values[3],25);
+  if(path!=='local'){
+   assert(life.arrival.needsCard());assert.match(html,/SSN/);
+   elements.nextWalk.onclick();attempt();life.suspend();
+   ({life,s,seen}=load(store));await life.play();
+   assert.equal(complete(),1);assert(!life.arrival.needsCard());
+   assert.equal(life.state().values[3],25);
+   assert.equal(life.state().step,3);
+   life.agenda();assert.match(html,/SEVIS check-in/);assert.match(html,/International Tax Office/);
+  }
+  life.suspend()
+ }
+});
+test('legacy saves keep their story, equipment, grades and empty wallet while selecting a profile once',async()=>{
+ const store={campusLife1:JSON.stringify({step:6,log:[1,0,0,0,1,0],values:[73,34,12,0],kit:{skate:true},grades:[3,null,null,null]})};
+ const {life}=load(store);await life.play();assert(!life.active);
+ await elements.routelocal.onclick();life.suspend();
+ const resumed=load(store);await resumed.life.play();
+ assert(resumed.life.active);
+ const g=resumed.life.state();
+ assert.equal(g.step,6);assert.equal(g.values[3],0);assert.equal(g.grades[0],3);
+ assert(g.kit.skate);assert.equal(resumed.life.arrival.pending(),false);
+ resumed.life.agenda();assert(elements.storyTask);elements.storyTask.onclick();
+ assert.equal(complete(),6);assert(resumed.life.arrival.ready('rec'));
+ resumed.life.suspend()
 });

@@ -50,6 +50,7 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
   refresh();fx('bell');return true;
  }
  function open(){
+  if(arrival?.needsCard())return arrival.followup(close,open);
   const g=choose(),i=season();
   const level=1+Math.floor((g.step+g.shifts.length+g.grades.filter(x=>x!=null).length)/4);
   const task=missionName?.(),resume=arrival?.unfinished();
@@ -58,14 +59,12 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
    '<button class="phoneInbox" id="phoneInbox">'+icon(g.job?'portfolio':g.clubMeet?'friends':g.values[0]<30?'cup':'book')+noteText+'</button>'+
    (resume?row('resumeApp',tr('Continue application','Lanjutkan lamaran','Continuar solicitud'),office(resume),'›'):'')+
    '<div class="appTiles">'+titles().map((a,j)=>'<button data-app="'+j+'"><i style="--tile:'+styles[j][1]+'">'+icon(styles[j][0])+'</i>'+a+'</button>').join('')+'</div>'+
-   (arrival?row('intlPhone',arrival.needsCard()?tr('Your SSN card arrived','Kartu SSN tiba','Llegó tu tarjeta SSN'):tr('International student','Mahasiswa internasional','Estudiante internacional'),arrival.track()?tracks[arrival.track()]:'F-1 / J-1 · SEVIS · SSN','›'):'')+
    '<button class="coopSwitch" id="coopSwitch" aria-pressed="'+!!s.coop+'">'+icon('gamepad')+tr('Local co-op','Main berdua','Dos jugadores')+'<strong>'+(s.coop?tr('On','Aktif','Sí'):tr('Off','Nonaktif','No'))+'</strong></button>'+
    (s.coop?'<small class="phoneCaption">'+tr('Arrows for you. Your study partner uses W A S D to move and F to cheer you on nearby. Share one keyboard.','Kamu pakai panah. Temanmu pakai W A S D untuk bergerak dan F untuk menyemangati dari dekat. Gunakan satu papan ketik.','Usa las flechas. La otra persona usa W A S D y pulsa F para animarte de cerca. Compartan un teclado.')+'</small>':''));
   const apps=[agenda,classes,jobs,friends,room,rest,wallet,()=>support.open(null,open),()=>settings(open)];
   document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>apps[b.dataset.app]());
   $('phoneInbox').onclick=()=>task?agenda():apps[g.job?2:g.clubMeet?0:g.values[0]<30?5:g.grades[i]==null?1:3]();
   if(resume)$('resumeApp').onclick=jobs;
-  if(arrival)$('intlPhone').onclick=()=>arrival.open(open);
   $('coopSwitch').onclick=()=>{s.coop=!s.coop;s.partner=null;open()}
  }
  function classes(){
@@ -94,6 +93,7 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
   }
  }
  function jobs(){
+  if(arrival?.needsCard())return arrival.followup(close,jobs);
   const g=choose(),i=clock().dateKey;
   const pool=Object.keys(roles).filter(k=>k!=='bookstore'||s.bookstoreShift);
   const retry=arrival?.unfinished();
@@ -107,11 +107,10 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
    '<div class="jobTypes">'+(intl?'<b>'+tracks[intl]+' · IE</b>':g.job?'<b>'+arrival?.kind().toUpperCase()+'</b>':'<button id="useIE" aria-pressed="'+!fws+'">IE</button><button id="useFWS" aria-pressed="'+!!fws+'">FWS</button>')+
    '<a href="'+sources.jobs+'" target="_blank" rel="noopener noreferrer">HireADore ↗</a></div>'+
    '<small class="phoneCaption">'+(intl?tr('Institutional Employment only. Confirm eligibility and permission before each job.','Hanya Institutional Employment. Pastikan kelayakan serta izin untuk tiap pekerjaan.','Solo empleo institucional. Confirma elegibilidad y autorización antes de cada empleo.'):fws?tr('Practice with a Federal Work-Study award. Check the real posting and your award before applying.','Latihan dengan alokasi Federal Work-Study. Cek dana dan syarat posisi asli sebelum melamar.','Práctica con ayuda Federal Work-Study. Confirma fondos y vacante antes de solicitar.'):tr('Institutional Employment · no FWS award in this exercise.','Institutional Employment · latihan tanpa bantuan FWS.','Empleo institucional · práctica sin ayuda FWS.'))+'</small>'+
-   hours+(arrival?row('jobsIntl',arrival.needsCard()?tr('Your SSN card arrived','Kartu SSN tiba','Llegó tu tarjeta SSN'):tr('International student','Mahasiswa internasional','Estudiante internacional'),'F-1 / J-1 · ISSS','›'):'')+
+   hours+
    (g.job?'<div class="courseStat"><b>'+office(g.job)+'</b><strong>+$'+cost(g.job)+'</strong></div><button class="primary wide" id="toJob">'+icon('walk')+tr('Follow the path to work','Ikuti jalur ke tempat kerja','Seguir el camino al trabajo')+'</button><button id="unbook" class="littleLink">'+tr('Cancel shift','Batalkan giliran','Cancelar turno')+'</button>':
    pool.map((k,j)=>{const done=g.shifts.includes(id(k));return row('accept'+j,office(k),say(roles[k].title)+' · '+(done?tr('Completed','Selesai','Completado'):status(k)),done?icon('check'):'+$'+cost(k),done||week.full)}).join(''))+
    '<small class="phoneCaption"><a href="'+sources.work+'" target="_blank" rel="noopener noreferrer">Vanderbilt Student Employment ↗</a></small>');
-  if(arrival)$('jobsIntl').onclick=()=>arrival.open(jobs);
   if(!intl&&!g.job)for(const [id,kind] of [['useFWS','fws'],['useIE','ie']])$(id).onclick=()=>{if(g.job||g.funding===kind)return;g.funding=kind;refresh();jobs()};
   if(g.job){
    $('toJob').onclick=()=>arrival&&!arrival.ready(g.job)?arrival.apply(g.job,go,jobs):go();

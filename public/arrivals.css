@@ -3,17 +3,17 @@
 .caseFile header,.caseProgress,.jobTypes,.caseFile footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .caseFile header{padding-right:51px;padding-bottom:15px;border-bottom:1px solid #ffffff25;font-size:12px;letter-spacing:.03em;color:#a5ece3}
 .caseFile header button,.jobTypes button{min-height:34px;padding:6px 11px;border-radius:12px;background:#eaf7ff16;color:#fff;font-size:13px}
-.caseFile header button svg,.intlRoute svg{width:18px;height:18px}
+.caseFile header button svg{width:18px;height:18px}
 #modal .caseFile h3{margin:18px 0 14px;font:700 clamp(22px,4vw,29px)/1.13 Georgia,serif;letter-spacing:-.015em;color:white}
 #modal .caseFile p,#modal .jobsIntro{font-size:15px;line-height:1.5;margin:14px 0 17px;color:#e3ecf9}
 .caseProgress{font-variant-numeric:tabular-nums;font-size:12px;color:#ffd090}
 .caseProgress progress{flex:1;min-width:70px;accent-color:#e6b670;height:10px}
 .casePrev{display:block;padding-top:10px;color:#96ecc9;font-weight:700}
-#modal .caseBtn,#modal .intlRoute{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;margin:9px 0;width:100%;text-align:left;border-radius:15px;background:linear-gradient(120deg,#f2faff14,#eefaff09);border:1px solid #a4d0ff4a;font-size:14px;line-height:1.36;font-weight:650;color:white;white-space:normal}
+#modal .caseBtn{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;margin:9px 0;width:100%;text-align:left;border-radius:15px;background:linear-gradient(120deg,#f2faff14,#eefaff09);border:1px solid #a4d0ff4a;font-size:14px;line-height:1.36;font-weight:650;color:white;white-space:normal}
 #modal .caseBtn:hover,#modal .caseBtn:focus-visible{background:#2b5468;border-color:#9de5dd}
 #modal .caseBtn[disabled]{opacity:.45;text-decoration:line-through}
-#modal .caseBtn span,#modal .intlRoute span{flex:1}
-#modal .caseBtn small,#modal .intlRoute small{display:block;font-size:12px;font-weight:500;margin-top:3px;color:#c3e4f9}
+#modal .caseBtn span{flex:1}
+#modal .caseBtn small{display:block;font-size:12px;font-weight:500;margin-top:3px;color:#c3e4f9}
 #modal .caseBtn b{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:#c9f3fa21;color:#a6ebd7}
 #modal .caseGo,.jobTypes button[aria-pressed=true]{background:#ffd47b;color:#112035;justify-content:center}
 #modal .caseGo:hover{color:white}
@@ -23,7 +23,6 @@
 .caseFeedback{color:#ffd480;font-size:14px;line-height:1.45}
 .casePass{font-weight:700;font-size:15px;color:#92eed4}
 .caseFile a,.jobTypes a,.phoneCaption a{color:#a2efe7;text-decoration:underline}
-#modal .intlRoute{background:linear-gradient(116deg,#193b50,#1c524e);margin:10px 0 0}
 .jobTypes{font-size:13px;margin-bottom:8px}
 .jobTypes a{margin-left:auto}
 @media(max-height:485px),(max-width:355px){#modal .caseFile{padding:14px}#modal .caseFile p,#modal .caseBtn{font-size:13px}#modal .caseBtn{padding:11px}}
@@ -39,3 +38,13 @@
 
 #modal p.savedLife{font-size:13px;font-weight:650;text-align:center;padding:3px 0;margin:.35rem auto;line-height:1.45;display:flex;gap:7px;align-items:center;justify-content:center}
 #modal p.savedLife svg{width:17px;height:17px}
+#modal .lifeRecords{border-block:1px solid #8396ad57;padding:13px 3px;font-size:14px;line-height:1.45;margin:14px 0}
+.lifeRecords summary{font-weight:700;cursor:pointer}
+.lifeRecords h4{margin:14px 0 5px}
+.lifeRecords ol{padding-left:23px}
+.lifeRecords a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#modal .lifeRecords li p{font-size:13px;line-height:1.45;margin:4px 0 13px}
+#modal .storyNotice{display:flex;align-items:start;gap:10px;font-size:14px;line-height:1.45;margin:10px 0;padding:12px 15px;text-align:left;background:#f3e7c9;color:#433210;border-radius:14px}
+#modal .storyNotice svg{flex:none;width:21px;height:21px;margin-top:2px}
+#modal .storyNotice b{display:block;margin-bottom:3px}
+#modal button.storyNotice{width:100%;cursor:pointer;border:1px solid #ffe290}
