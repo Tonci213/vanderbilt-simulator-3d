@@ -6,6 +6,18 @@ An independent, interactive campus tour and student life simulation set in Nashv
 
 ## Play on GitHub Pages
 
+[International student](https://tonci213.github.io/vanderbilt-simulator-3d/#international) is a fictional first-entry exercise for a new student who needs a visa and travels without dependents. Choose F-1, Vanderbilt-sponsored J-1, or an outside J-1 sponsor. The first 15 steps include a document exercise, visa preparation, arrival and SEVIS check-in. Progress is stored locally after each completed decision. No forms, photos, personal documents or identifiers are sent.
+
+In Student Life, open **Phone → Jobs**. Apply for a simulated position, interview, finish onboarding and follow the gold route. This game uses invented shifts, pay in game credits and a teaching-week calendar. International tracks use Institutional Employment. The separate FWS exercise assumes a student with an award. The first international hire practices SSN application steps before the shift, then follows up on the card after working. The game sequence is illustrative. Confirm real start dates with your sponsor, ISSS and HR.
+
+- [ISSS documents and admission](https://www.vanderbilt.edu/isss/new-students-and-scholars/new-students/how-to-get-i-20-ds-2019/) · [SEVIS check-in](https://www.vanderbilt.edu/isss/check-in/)
+- [SSN guidance](https://www.vanderbilt.edu/isss/social-security-number-ssn-itin/) · [I-9](https://hr.vanderbilt.edu/i9/) · [Hiring international students](https://hr.vanderbilt.edu/international-tax/HiringInternationalStudents/)
+- [HireADore job board](https://vanderbilt.studentemployment.ngwebsolutions.com/) · [Student Centers](https://www.vanderbilt.edu/student-affairs/student-centers/student-employment/) · [Campus Dining](https://www.vanderbilt.edu/dining/about/employment/student-employees/)
+
+[My avatar](https://tonci213.github.io/vanderbilt-simulator-3d/#avatar) has 53 stylized starting looks, 30 hair options and 50 outfits for each of four seasons. Adjust shoes, sandals and bags independently. Branded styles are unofficial game designs. Save your selections to use them on campus. In **My Ride**, buy one skateboard with $18 of game credit, then choose a deck finish. Use paved routes and dismount at stairs.
+
+New visits resume your last saved spot, including valid interiors. A bus ride resumes at its boarding stop. For reliable saves keep site storage enabled and use the same browser profile.
+
 [Student Life](https://tonci213.github.io/vanderbilt-simulator-3d/#student-life) starts a four-chapter story at Old Gym. Follow the gold trail, face your classmate and choose an action. Each of 16 decisions adds an entry to your campus guide. Open Mission to revisit the goal, choose an optional situation or read your guide.
 
 [Vanderbilt Tour](https://tonci213.github.io/vanderbilt-simulator-3d/#tour) includes a [58-stop itinerary with photographs](https://tonci213.github.io/vanderbilt-simulator-3d/#photos). Look for Housing in the itinerary to explore sample rooms, including the [three layouts at Hank Ingram House](https://tonci213.github.io/vanderbilt-simulator-3d/#photos/hank). Some photographs are loaded from the credited publisher. The Vandy Cart departs when everyone is seated, with a brief welcome on the way to the next stop. The walk, bus and photo itinerary retain the full Old Gym introduction.

@@ -7,7 +7,9 @@ const v=new Vector3();
 for(let hair=0;hair<hairCount;hair++){
  for(const mode of ['walk','bike','scooter','cart','vandy']){
   const group=new Group();
-  const rig=student(group,0,mode,{gender:'female',hair,hairColor:1,faceShape:hair%4,glasses:true,shades:hair%2===0,hoops:true,beard:1+hair%2,wardrobe:{spring:{top:'gown',bottom:'cargo'},summer:{top:'trench',bottom:'skirt'},fall:{top:'cardigan',bottom:'joggers'},winter:{top:'winter',bottom:'wide'}}});
+  const rig=student(group,0,mode,{gender:'female',hair,hairColor:1,faceShape:hair%4,glasses:true,shades:hair%2===0,hoops:true,beard:1+hair%2,
+   eyes:hair%3,smile:hair%3,frame:hair%3,iris:hair%5,
+   wardrobe:{spring:{top:'gown',bottom:'cargo'},summer:{top:'trench',bottom:'skirt'},fall:{top:'cardigan',bottom:'joggers'},winter:{top:'winter',bottom:'wide'}}});
   let body; group.traverse(o=>{if(o.isSkinnedMesh)body=o});
   const g=body.geometry;
   peak=Math.max(peak,g.attributes.position.count); assert(peak<65536);

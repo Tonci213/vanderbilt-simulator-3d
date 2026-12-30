@@ -1,3 +1,4 @@
+import {decks,deckId} from './skate.js';
 import {cartBody,trolleyBody,cartOccupants,seats,tires,guardPanels,boardingPose} from './tourCart.js';
 import {createTapPose} from './tapPose.js';
 import {student} from './studentModel.js';
@@ -472,6 +473,124 @@ function scooter(root,variant,profile){
   }
 }
 
+// Kicktail cruiser. Trucks steer in opposite directions, independently of deck roll.
+function skateboard(root,variant,profile){
+  const radius=.034,d=decks[0],deck=node(root,0,.105),plank=parts(deck),trucks=[],wheels=[];
+  deck.name='Skate deck';
+  // Sections of a curved pressed wood deck: [distance from center, half-width, rise].
+  const tip=[[.303,.13,0],[.358,.129,.003],[.409,.119,.021],[.444,.096,.035],[.466,.054,.043],[.472,.001,.046]];
+  const outline=[...tip.slice().reverse().map(([z,x,h])=>[-z,x,h]),...tip];
+  for(let i=1;i<outline.length;i++){
+    const [a,w,y]=outline[i-1],[b,u,h]=outline[i];
+    plank.panel(d.grip,[-w,y,a],[-u,h,b],[u,h,b],[w,y,a]);
+    plank.panel(d.base,[-w,y-.018,a],[w,y-.018,a],[u,h-.018,b],[-u,h-.018,b]);
+    for(const k of [-1,1]){
+      const left=k===1?[w,y,a]:[-u,h,b],right=k===1?[u,h,b]:[-w,y,a];
+      const down=([x,v,z],off)=>[x,v-off,z];
+      for(const [c,start,end] of [[d.edge,0,.006],[0xc68951,.006,.012],[d.base,.012,.018]])
+        plank.panel(c,down(left,start),down(right,start),down(right,end),down(left,end))
+    }
+  }
+  for(const k of [-1,1]){
+    plank.beam(d.edge,[k*.069,.001,-.064],[0,.001,.063],.011);
+    plank.beam(d.stripe,[k*.042,.001,-.062],[0,.001,.016],.003);
+    plank.beam(d.edge,[k*.069,-.019,-.064],[0,-.019,.063],.012);
+    plank.box(d.edge,0,.001,k*.322,.248,.002,.029,0,.139);
+    plank.box(d.stripe,0,.001,k*.35,.23,.002,.006,0,.139);
+    plank.box(d.edge,0,-.019,k*.195,.251,.002,.051,0,.32);
+    plank.box(d.stripe,0,-.019,k*.147,.251,.002,.009,0,.32);
+    for(const x of [-.043,.043])for(const z of [-.025,.025])plank.cyl(chrome,x,.002,k*.277+z,.006,.004);
+    const truck=node(root,0,radius,k*.277),hardware=parts(truck);
+    truck.name='Skate truck';trucks.push(truck);
+    hardware.box(steel,0,.045,0,.105,.014,.083);
+    hardware.beam(chrome,[0,.039,-k*.026],[0,0,.009],.022);
+    hardware.cyl(rubber,0,.021,k*.02,.017,.031,-k*.38);
+    hardware.cyl(chrome,0,0,0,.012,.225,0,0,PI/2);
+    hardware.build();
+    for(const x of [-1,1]){
+      const wheel=node(truck,x*.11),p=parts(wheel);
+      wheel.name='Skate wheel';wheels.push(wheel);
+      p.cyl(d.wheel,0,0,0,radius,.042,0,0,PI/2,16);
+      p.cyl(ink,x*.021,0,0,.018,.004,0,0,PI/2);
+      p.cyl(chrome,x*.024,0,0,.01,.008,0,0,PI/2,6);
+      p.box(d.base,x*.022,.025,0,.003,.007,.008);
+      p.build()
+    }
+  }
+  plank.build();
+  // Keep the existing mesh and bone graph when changing a finish mid-ride.
+  const channels=['grip','edge','stripe','base','wheel'],swatches=decks.map(f=>channels.map(c=>new THREE.Color(f[c])));
+  const paints=[],sample=new THREE.Color();
+  for(const part of [deck,...wheels]){
+    const rgb=part.children[0].geometry.attributes.color,slots=new Map();
+    for(let i=0;i<rgb.count;i++){
+      sample.fromBufferAttribute(rgb,i);
+      const slot=swatches[0].findIndex(c=>
+        Math.abs(sample.r-c.r)+Math.abs(sample.g-c.g)+Math.abs(sample.b-c.b)<.0001);
+      if(slot===-1)continue;
+      if(!slots.has(slot))slots.set(slot,[]);
+      slots.get(slot).push(i)
+    }
+    paints.push({rgb,slots})
+  }
+  const {hips,torso,head,sides,pose}=student(root,variant,'bike',profile);
+  const shoeYaw=new THREE.Quaternion();
+  for(const side of sides){
+    side.thigh.rotation.order='ZXY';
+    side.shoe.name=side.s>0?'Lead ankle':'Push ankle'
+  }
+  let phase=0,turn=0,finish=0;
+  const ease=(x)=>{const n=clamp(x);return n*n*(3-2*n)};
+  return (t,speed,steer,dt,climate,person)=>{
+    pose(t,climate,person,speed);
+    const next=deckId(person?.skateFinish);
+    if(next!==finish){
+      finish=next;
+      for(const {rgb,slots} of paints){
+        for(const [slot,indices] of slots){
+          const {r,g,b}=swatches[finish][slot];
+          for(const i of indices)rgb.setXYZ(i,r,g,b)
+        }
+        rgb.needsUpdate=true
+      }
+    }
+    turn+=(steer-turn)*(1-Math.exp(-9*dt));
+    const moving=ease(speed/2.6),lean=turn*moving;
+    for(const w of wheels)w.rotation.x=(w.rotation.x-dt*speed/radius)%TAU;
+    for(const axle of trucks)axle.rotation.y=Math.sign(axle.position.z)*.16*lean;
+    deck.rotation.z=-.07*lean;
+    // Finish a push after the key is released, then glide with both feet planted.
+    if(phase>0||speed>.08&&person?.skatePush!==false)phase+=dt*(.855+.047*speed);
+    if(phase>=1)phase=0;
+    const off=ease(phase/.18)*(1-ease((phase-.51)/.18));
+    const press=ease((phase-.11)/.15)*(1-ease((phase-.43)/.15));
+    const back=ease((phase-.215)/.29);
+    const yaw=1.09-.55*off,shift=.034+.012*off+.042*lean;
+    hips.rotation.y=yaw;
+    hips.position.set(shift,.962-.038*moving-.103*press-.021*off+.003*sin(t*3),-.048*off);
+    torso.rotation.set(-.055-.139*moving-.077*press,-.48+.29*off,-.183*lean-.08*press);
+    head.rotation.set(.026+.119*moving,-yaw-torso.rotation.y-.18*turn,.074*lean);
+    for(const side of sides){
+      // Resolve each ankle in pelvis space. The rear foot steps out alongside
+      // the deck, sweeps against the pavement, then comes back over the tail.
+      const front=side.s===1;
+      const angle=front?.53-.34*off:1.37*(1-off);
+      const x=front?.032:.055+.175*off;
+      const z=front?-.183:.229+off*(-.334+.443*back);
+      const y=front?.194:.194+.059*off-.164*press;
+      const rx=x-hips.position.x,rz=z-hips.position.z;
+      const dx=cos(yaw)*rx-sin(yaw)*rz-side.s*.097,dz=sin(yaw)*rx+cos(yaw)*rz;
+      const rise=hips.position.y-y;
+      leg(side,-hypot(rise,dx),dz);
+      side.thigh.rotation.z=atan2(dx,rise);
+      side.shoe.quaternion.copy(hips.quaternion).multiply(side.thigh.quaternion)
+        .multiply(side.calf.quaternion).invert().multiply(shoeYaw.setFromAxisAngle(up,angle));
+      side.shoulder.rotation.set(-.145+side.s*off*(.29-.72*back),0,side.s*(.153+.401*moving+.18*press)-.17*lean);
+      side.arm.rotation.x=.324+.156*press+.08*moving
+    }
+  }
+}
+
 // Two-seat campus runabout with a short wheelbase, floating roof and
 // a glazed cabin. Separate front knuckles keep steering and wheel spin independent.
 const vehicleGlass=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide});
@@ -743,7 +862,7 @@ function tourCart(root,variant,profile,bus=false){
 export function makeRider(mode,variant=0,profile=null){
   const group=new THREE.Group();
   group.name='Rider '+mode+' '+variant;
-  const animate=mode==='busTour'?tourCart(group,variant,profile,true):({walk:pedestrian,bike:bicycle,cart:compactCar,vandy:tourCart,scooter}[mode]||pedestrian)(group,variant,profile);
+  const animate=mode==='busTour'?tourCart(group,variant,profile,true):({walk:pedestrian,bike:bicycle,cart:compactCar,vandy:tourCart,scooter,skate:skateboard}[mode]||pedestrian)(group,variant,profile);
   let last;
   function update(t,speed=0,steer=0,climate,person,entry){
     const dt=last===undefined?1/60:clamp(t-last,0,.09);

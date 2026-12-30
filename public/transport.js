@@ -75,7 +75,7 @@ export function createTransport({s,tr,show,close,notice,fx,guide,finish,mission,
   const goal=mission();
   const suggested=goal&&Number.isFinite(goal.x+goal.z)&&closestStop(goal);
   const destination=plan?.departure===dep?plan.destination:suggested&&suggested!==dep?suggested:nextStop(dep);
-  const ride=s.onBus={bus,departure:dep,destination,seat:0,progress:0,fast:false,exterior:false};
+  const ride=s.onBus={bus,origin:[s.x,s.z,s.yaw],departure:dep,destination,seat:0,progress:0,fast:false,exterior:false};
   startBoarding(ride,s);
   bus.door=1;bus.light='yellow';bus.pause=.95;action.hidden=true;
   s.speed=s.steer=s.y=0;s.partner=null;panel.hidden=false;

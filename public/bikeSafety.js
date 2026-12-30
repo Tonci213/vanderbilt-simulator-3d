@@ -2,7 +2,7 @@ import {canAdvance,paved} from './geography.js';
 import {floorOf} from './bridge.js';
 import {stairHeight} from './terrain.js';
 
-// Bicycle and scooter wheels must stay on a path or the paved apron.
+// Bicycle, scooter and skateboard wheels must stay on a path or the paved apron.
 // A pedestrian can still get to outdoor quests on the lawn.
 export function ridingSurface(s,x,z){
  if(Math.abs(stairHeight(x,z))>.075)return false;
@@ -12,7 +12,7 @@ export function ridingSurface(s,x,z){
 export function encounter(s,x,z,people){
  const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz);
  if(d<.00001||s.y>1.5)return null;
- const wheel=s.mode==='bike'?.64:s.mode==='scooter'?.38:0;
+ const wheel=s.mode==='bike'?.64:s.mode==='scooter'?.38:s.mode==='skate'?.32:0;
  const a=x+dx*wheel/d,b=z+dz*wheel/d;
  for(const p of people){
   if(!p||Math.abs(x-p.x)>1.6||Math.abs(z-p.z)>1.6||p.family||p.partner||p===s.partner||p.peer||p.online)continue;
@@ -49,7 +49,7 @@ export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision,roadTe
    if(state.person!==hit){state.person=hit;onCollision(hit)}
    return false
   }
-  if(s.mode==='scooter'&&!permit(u,v))return false;
+  if((s.mode==='scooter'||s.mode==='skate')&&!permit(u,v))return false;
   if(!move(u,v))return null;
   s.x=u;s.z=v;return true
  }
@@ -133,14 +133,14 @@ export function reaction(options){
  const {s,tr,btn,title,link,get,save,dismount}=options;
  const rules='https://www.vanderbilt.edu/transportation-parking/transportation-and-mobility/coummutecampus/micromobility/';
  const count=Math.max(0,parseInt(get('simCollisions',0))||0)+1;
- const bike=s.mode==='bike';
+ const bike=s.mode==='bike',skate=s.mode==='skate';
  save('simCollisions',count);s.speed=0;
  const heading=title(tr('Simulation · Violation','Simulasi · Pelanggaran','Simulación · Infracción')+' '+(options.violationCount??count),tr('Give pedestrians priority','Dahulukan pejalan kaki','Da prioridad a los peatones'));
- const context='<p>'+tr('Your '+(bike?'bike':'scooter')+' hit a pedestrian. You’ve stopped. Check on them and wait for the path to clear.',(bike?'Sepeda':'Skuter')+'mu menabrak pejalan kaki. Kamu berhenti. Pastikan orang itu baik-baik saja dan tunggu sampai jalur aman.',(bike?'Tu bicicleta':'Tu patinete')+' chocó con un peatón. Te has detenido. Comprueba que esté bien y espera a que el camino esté libre.')+'</p>'+
+ const context='<p>'+tr('Your '+(bike?'bike':skate?'skateboard':'scooter')+' hit a pedestrian. You’ve stopped. Check on them and wait for the path to clear.',(bike?'Sepeda':skate?'Skateboard':'Skuter')+'mu menabrak pejalan kaki. Kamu berhenti. Pastikan orang itu baik-baik saja dan tunggu sampai jalur aman.',(bike?'Tu bicicleta':skate?'Tu monopatín':'Tu patinete')+' chocó con un peatón. Te has detenido. Comprueba que esté bien y espera a que el camino esté libre.')+'</p>'+
  '<p>'+tr('Slow down, signal before passing and leave room. Walk in crowds.','Pelankan laju, beri tanda sebelum mendahului, dan jaga jarak. Turun dan berjalan kaki saat ramai.','Reduce la velocidad, avisa antes de adelantar y mantén la distancia. Camina si hay mucha gente.')+'</p>'+
  link(rules,tr('Vanderbilt guidelines','Panduan Vanderbilt','Normas de Vanderbilt'));
  const park=()=>byId('parkAfterContact')?.addEventListener('click',dismount,{once:true});
  checkIn(options,heading,context,first=>
-  btn(tr('Wait on the bike or scooter','Tunggu di kendaraan','Esperar sin bajar'),'data-close id="yieldAfterContact"',false)+
+  btn(tr(skate?'Wait on the skateboard':'Wait on the bike or scooter','Tunggu di kendaraan','Esperar sin bajar'),'data-close id="yieldAfterContact"',false)+
   btn(tr('Park & walk','Parkir dan jalan kaki','Aparcar y caminar'),'data-close id="parkAfterContact"',!first),park)
 }

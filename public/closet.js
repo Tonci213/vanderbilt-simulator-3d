@@ -1,4 +1,4 @@
-import {displayName,skinColors,hairColors,outfitColors,normalizeLook,majors,resolveWear,outfitFor} from './looks.js';
+import {displayName,skinColors,hairColors,outfitColors,normalizeLook,majors,resolveWear,outfitFor,gearFor} from './looks.js';
 import {seasons,label} from './climate.js';
 import {campusStyles,tryStyle} from './campusStyles.js';
 import {createWardrobe,paletteLabels} from './wardrobe.js';
@@ -72,8 +72,8 @@ async function showModel(surface,state,signal){
   function animate(now){
    if(signal.aborted)return;
    try{
-    const dt=Math.min(.1,(now-previous)/1000),target=state.zoom?1:0;
-    const view=[state.revision,state.angle,state.zoom,state.season,camera.aspect,surface.clientHeight].join(',');
+    const dt=Math.min(.1,(now-previous)/1000),target=state.feet?-1:state.zoom?1:0;
+    const view=[state.revision,state.angle,state.zoom,state.feet,state.season,camera.aspect,surface.clientHeight].join(',');
     if(view!==lastView||(!reduce&&dt>=1/34)){
      if(revision!==state.revision){remake();revision=state.revision}
      const speed=reduce?1:1-Math.exp(-dt*12);
@@ -81,7 +81,7 @@ async function showModel(surface,state,signal){
      orientation+=(state.angle-orientation)*speed;
      model.group.rotation.y=Math.PI+orientation+(reduce?0:.075*Math.sin(now*.00074));
      model.update(reduce?0:now/1000,0,0,{season:state.season,period:'day',weather:'clear'},{talking:false});
-     const center=.98+.44*detail,height=Math.max(2.26-1.03*detail,(1.16-.17*detail)/camera.aspect);
+     const center=.98+(detail<0?.66:.44)*detail,height=Math.max(2.26+(detail<0?1.24:-1.03)*detail,(1.16+(detail<0?.28:-.17)*detail)/camera.aspect);
      const dist=height/(2*Math.tan(camera.fov*Math.PI/360));
      camera.position.set(0,center+.17,dist);
      camera.lookAt(0,center,0);
@@ -123,7 +123,11 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
    tr('Bob & fringe','Bob berponi','Bob con flequillo'),tr('Short curls','Ikal pendek','Rizos cortos'),
    tr('Braids','Kepang','Trenzas'),tr('Long fringe','Panjang berponi','Flequillo largo'),
    tr('Side fringe','Poni samping','Flequillo lateral'),tr('Buzz cut','Cepak','Rapado'),
-   tr('Low ponytail','Kuncir rendah','Coleta baja'),tr('Long waves','Ombak panjang','Ondas largas')];
+   tr('Low ponytail','Kuncir rendah','Coleta baja'),tr('Long waves','Ombak panjang','Ondas largas'),
+   tr('Sleek tie','Ikat rapi','Recogido'),tr('Pompadour','Pompadour','Tupé'),tr('Curly fade','Ikal gradasi','Rizos degradados'),
+   tr('Twin braids','Dua kepang','Dos trenzas'),tr('Sun hat','Topi pantai','Sombrero'),tr('Graduation tam','Topi wisuda','Birrete'),
+   tr('Slicked back','Sisir belakang','Peinado atrás'),tr('Shag','Acak berlapis','Despeinado'),tr('Cap & waves','Topi dan ombak','Gorra y ondas'),
+   tr('Curly bob','Bob ikal','Bob rizado'),tr('High hairline','Garis tinggi','Frente amplia'),tr('Side waves','Ombak samping','Ondas laterales'),tr('Low bun','Cepol rendah','Moño bajo')];
   const colors={
    capColor:paletteLabels(tr),
    skin:skinColors.map((v,i)=>names.skin+' '+(i+1)),
@@ -175,8 +179,12 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
      '<div class="avHair" role="group" aria-label="'+names.hair+'">'+hairStyles.map((name,i)=>'<button type="button" data-look="hair" data-id="'+i+'" title="'+name+'" aria-label="'+name+'"></button>').join('')+'</div>'+
      swatches('hairColor',hairColors)+'<div class="avCap" hidden>'+swatches('capColor',outfitColors)+'</div>'+swatches('skin',skinColors)+
      featureRow('faceShape',tr('Face','Wajah','Rostro'),[tr('Oval','Oval','Ovalado'),tr('Round','Bulat','Redondo'),tr('Slim','Tirus','Fino'),tr('Square','Persegi','Cuadrado')])+
+     featureRow('eyes',tr('Eyes','Mata','Ojos'),[tr('Classic','Klasik','Clásicos'),tr('Wide','Bulat','Grandes'),tr('Almond','Almon','Almendra')])+
+     featureRow('iris',tr('Iris','Iris','Iris'),[tr('Brown','Cokelat','Café'),tr('Honey','Madu','Miel'),'Hazel',tr('Blue','Biru','Azul'),tr('Gray','Abu','Gris')])+
+     featureRow('smile',tr('Smile','Senyum','Sonrisa'),[tr('Warm','Hangat','Cálida'),tr('Wide','Lebar','Amplia'),tr('Soft','Tipis','Suave')])+
+     featureRow('frame',tr('Frames','Bingkai','Montura'),[tr('Classic','Klasik','Clásica'),tr('Round','Bulat','Redonda'),tr('Square','Persegi','Cuadrada')])+
      featureRow('beard',tr('Beard','Janggut','Barba'),[tr('None','Tanpa','Sin barba'),tr('Stubble','Tipis','Corta'),tr('Full','Lebat','Tupida')])+
-     '<div class="avAccessories">'+['glasses','shades','hoops','bag'].map(k=>'<button type="button" data-look="'+k+'">'+glyph(k)+'<span>'+names[k]+'</span><b>'+icon('check')+'</b></button>').join('')+'</div>'+
+     '<div class="avAccessories">'+['glasses','shades','hoops'].map(k=>'<button type="button" data-look="'+k+'">'+glyph(k)+'<span>'+names[k]+'</span><b>'+icon('check')+'</b></button>').join('')+'</div>'+
 
     '</div>'+
     '<div class="avFooter"><button type="button" class="avDice neutral">'+glyph('dice')+tr('Shuffle','Acak','Al azar')+'</button>'+
@@ -192,7 +200,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   const major=$('.avMajor select');major.value=value.major;
   nickname.setAttribute('aria-describedby','avIdentityHelp');
   let selectedTab;
-  const matchPose=appearance=>Object.keys(appearance).every(k=>k==='wardrobe'||k==='outfit'||draft[k]===appearance[k]);
+  const matchPose=appearance=>Object.keys(appearance).every(k=>['wardrobe','outfit','gear','shoe','pack','bag'].includes(k)||draft[k]===appearance[k]);
   function pickStyle(i){
    if(i===-1)Object.assign(draft,profile());
    else tryStyle(draft,i,$('.avBundle input').checked);
@@ -214,13 +222,19 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   }
   setTab(tab);
   for(const button of root.querySelectorAll('[data-tab]'))button.onclick=()=>{setTab(button.dataset.tab);state.zoom=false;front();render()};
-  wardrobe.bind($('.wardrobe23'),msg=>{
-   state.zoom=false;front();state.revision++;render(msg)
+  wardrobe.bind($('.wardrobe23'),(msg,viewOnly)=>{
+   state.zoom=false;front();
+   if(state.rack==='shoe'){state.angle=-.64;state.feet=true}
+   if(state.rack==='pack'){
+    const {pack,bag}=gearFor(draft,state.season);
+    state.angle=!bag?0:[0,1,2,6].includes(pack)?2.83:.34
+   }
+   if(!viewOnly)state.revision++;render(msg)
   });
   function render(message){
    wardrobe.paint($('.wardrobe23'),message);
    const preview={...draft,outfit:outfitFor(draft,state.season).color};
-   $('.avCap').hidden=![4,6].includes(draft.hair);
+   $('.avCap').hidden=![4,6,21,22,25].includes(draft.hair);
    for(const el of root.querySelectorAll('[data-preset]')){
     const {appearance}=campusStyles[el.dataset.preset];
     el.setAttribute('aria-pressed',String(matchPose(appearance)));
@@ -237,11 +251,12 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
    }
    $('.avSketch').innerHTML=illustration(draft,state.season);
    surface.classList.toggle('isClose',state.zoom);
-   const hint=state.zoom?tr('Full length','Seluruh tubuh','Cuerpo entero'):tr('Zoom in','Perbesar wajah','Acercar');
-   zoom.innerHTML=glyph(state.zoom?'full':'zoom');zoom.title=hint;zoom.setAttribute('aria-label',hint);
+   surface.classList.toggle('isFeet',!!state.feet);
+   const hint=state.zoom||state.feet?tr('Full length','Seluruh tubuh','Cuerpo entero'):tr('Zoom in','Perbesar wajah','Acercar');
+   zoom.innerHTML=glyph(state.zoom||state.feet?'full':'zoom');zoom.title=hint;zoom.setAttribute('aria-label',hint);
   }
   function front(){
-   state.angle=Math.round(state.angle/(2*Math.PI))*2*Math.PI;
+   state.feet=false;state.angle=Math.round(state.angle/(2*Math.PI))*2*Math.PI;
   }
   function setOption(button){
    const {look,id}=button.dataset;
@@ -256,7 +271,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
     if(look==='shades'&&draft.shades)draft.glasses=false;
     if(look==='glasses'&&draft.glasses)draft.shades=false;
     if(look==='hair')cuts[draft.gender]=draft.hair;
-    if(look==='bag'){state.angle=draft.bag?Math.PI:0;state.zoom=false}
+    if(look==='frame'&&!draft.shades){draft.glasses=true;front()}
     else if(look==='outfit'){state.zoom=false;front()}
     else front();
     state.revision++;
@@ -272,14 +287,14 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
     const i=Math.floor(Math.random()*campusStyles.length);
     pickStyle(i);$('[data-preset="'+i+'"]').scrollIntoView({block:'nearest'});return;
    }
-   if(selectedTab==='wardrobe'){wardrobe.shuffle();state.angle=0;state.zoom=false;state.revision++;render();return}
+   if(selectedTab==='wardrobe'){wardrobe.shuffle();state.angle=0;state.zoom=false;state.feet=false;state.revision++;render();return}
    const pick=n=>Math.floor(Math.random()*n);
-   Object.assign(draft,{skin:pick(skinColors.length),hair:pick(hairStyles.length),hairColor:pick(hairColors.length),bag:!!pick(2),glasses:!!pick(2),shades:false,hoops:!!pick(2),faceShape:pick(4),beard:0,capColor:pick(outfitColors.length)});
+   Object.assign(draft,{skin:pick(skinColors.length),hair:pick(hairStyles.length),hairColor:pick(hairColors.length),smile:pick(3),eyes:pick(3),iris:pick(5),frame:pick(3),glasses:!!pick(2),shades:false,hoops:!!pick(2),faceShape:pick(4),beard:0,capColor:pick(outfitColors.length)});
    cuts[draft.gender]=draft.hair;
-   state.angle=0;state.zoom=false;state.revision++;render();
+   state.angle=0;state.zoom=false;state.feet=false;state.revision++;render();
   };
   $('.avSpin').onclick=()=>{state.angle+=Math.PI/2};
-  zoom.onclick=()=>{state.zoom=!state.zoom;front();render()};
+  zoom.onclick=()=>{state.zoom=!state.zoom&&!state.feet;front();render()};
   let drag=null;
   canvas.onpointerdown=e=>{
    if(!e.isPrimary)return;

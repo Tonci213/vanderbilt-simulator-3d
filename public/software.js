@@ -1,4 +1,6 @@
-import {paintLite,shortSleeve} from './avatarArt.js';
+import {deckId,decks} from './skate.js';
+import {liveShoe} from './gearArt.js';
+import {paintLite,shortSleeve,sleeveless} from './avatarArt.js';
 import {liteVerge} from './walkFinish.js';
 import {hankBays} from "./hankFrame.js";
 import {liteTraffic,drawTraffic} from './trafficLite.js';
@@ -1266,14 +1268,16 @@ export function software(canvas,quality=1) {
    const t=(p.y-q.y)/100*(o.familyLook?.scale??1);
    if(t>h*.04)return;
    g.save();g.translate(p.x,p.y);g.scale(t,t);
-   const bike=o.mode==='bike', cart=o.mode==='cart', board=o.mode==='scooter',walk=!bike&&!cart&&!board;
+   const bike=o.mode==='bike', cart=o.mode==='cart', board=o.mode==='scooter',skate=o.mode==='skate',walk=!bike&&!cart&&!board&&!skate;
    const swing=sin(now*8+o.i)*min(1,abs(o.speed||0)*.9);
    const look=o.player?o.avatar||defaultLook:o.familyLook||classmateLook(o.variant);
-   const raincoat=(bike||board)&&climate.wet;
+   const raincoat=(bike||board||skate)&&climate.wet;
    const clothes=resolveWear(look,climate);
    const coat=raincoat?'#ffbf32':clothes.color,skin=skinColors[look.skin],hair=hairColors[look.hairColor];
-   const summer=shortSleeve(clothes.top),winter=clothes.top==='winter',sleeve=clothes.top==='fall'?'#fff1d8':coat;
-   const skirt=clothes.bottom==='skirt',bare=clothes.bottom==='shorts'||skirt&&!clothes.winter;
+   const summer=shortSleeve(clothes.top),winter=clothes.top==='winter';
+   const sleeve=sleeveless(clothes.top)?skin:clothes.top==='fall'||clothes.top==='vest'?'#fff1d8':coat;
+   const skort=clothes.bottom==='skort',skirt=skort||clothes.bottom==='skirt';
+   const bare=clothes.bottom==='shorts'||clothes.bottom==='boardshorts'||skirt&&!clothes.winter;
    const heading=o.player?o.face:o.yaw;
    const face=!!o.chat||(s*sin(heading)+co*cos(heading))<0;
    const waving=walk&&!o.chat&&(o.waving||o.waveUntil>now);
@@ -1282,6 +1286,23 @@ export function software(canvas,quality=1) {
    g.beginPath();g.ellipse(0,0,cart?57:21,6,0,0,tau);g.fillStyle='#27293466';g.fill();
    if(o.player&&o.incident?.fall){
      const k=o.incident.fall;g.translate(0,-12*k);g.rotate(-k*1.47)
+   }
+   const kick=skate&&o.skatePush?Math.max(0,sin(now*6.42))*min(1,o.speed):0;
+   if(skate){
+     const finish=decks[deckId(o.skateFinish)];
+     for(const n of [-1,1]){
+       for(const j of [-1,1]){
+         ellipse(n*15+j*2.5,-2.3,2.7,2.7,finish.wheel);
+         ellipse(n*15+j*2.5,-2.3,1.3,1.3,finish.base)
+       }
+       block(n*15-3,-6,6,3,'#797e86')
+     }
+     ellipse(0,-6,25,3,finish.edge);ellipse(0,-7.5,24,2,finish.grip);
+     for(const n of [-1,1]){
+       block(n*17-1.5,-8.5,3,3,finish.edge);
+       g.save();g.translate(n*2,-7.5);g.rotate(-n*.85);block(-2.7,-.7,5.4,1.4,finish.edge);g.restore()
+     }
+     g.translate(0,-7)
    }
    if(board){
      const tint=o.rentalColor||'#26c7ab';
@@ -1302,7 +1323,7 @@ export function software(canvas,quality=1) {
    }
    if(!cart){
    for(const k of [-1,1]){
-     const dx=board?k*4:k*7+(walk?0:k*2),dy=board?-1:k*swing*(walk?5:10)-(bike?10:0);
+     const dx=skate?k*8+(k>0?kick*3:0):board?k*4:k*7+(walk?0:k*2),dy=skate?(k>0?kick*7:0):board?-1:k*swing*(walk?5:10)-(bike?10:0);
      const fabric=skirt&&clothes.winter?'#302f41':clothes.bottomColor;
      const leg=clothes.bottom==='wide'?7:clothes.bottom==='cargo'?6:5;
      block(dx-leg,-43,leg*2,bare?18:39+dy,fabric);
@@ -1314,11 +1335,20 @@ export function software(canvas,quality=1) {
        block(dx+k*3-1,-42,2,30+dy,'#fff4df');
        block(dx-5,-11+dy,10,4,'#17203b55')
      }
-     if(bare){block(dx-4,-25,8,19+dy,skin);block(dx-4,-13+dy,8,7,'#ffefd4')}
+     if(bare)block(dx-4,-25,8,19+dy,skin);
      if(clothes.bottom==='shorts')block(dx-5,-28,10,1.5,'#e6d4b6');
-     block(dx-6,-7+dy,12,6,'#eee5d8');
+     if(clothes.bottom==='boardshorts'){
+       block(dx-5,-30,10,8,fabric);
+       block(dx-5,-26,10,1.5,'#ffefd4');block(dx-5,-24,10,2,'#171a2d6c');
+       block(dx+k*4-1,-41,2,17,'#ffefd4')
+     }
+     liveShoe(block,clothes,dx,dy,skin,bare,k);
      if(board){
        block(k*15-3,-71,6,18,sleeve);ellipse(k*15,-53,3.8,4.8,winter?'#263644':skin)
+     }else if(skate){
+       g.save();g.translate(k*13,-70);g.rotate(-k*(.38+.35*min(1,o.speed)+kick*.2));
+       block(-3,0,6,26,sleeve);if(summer)block(-3,11,6,15,skin);
+       ellipse(0,27,3.7,4.7,skin);g.restore()
      }else if(waving&&k===(face?-1:1)){
        g.save();g.translate(k*14,-70);g.rotate(-k*1.89);
        block(-3,-1,6,16,sleeve);g.translate(0,14);g.rotate(-k*(1.12+.37*sin(now*9)));
@@ -1330,20 +1360,16 @@ export function software(canvas,quality=1) {
    }
    if(skirt){
      g.save();
-     const hem=bike?-28:-21,flare=bike?16:18,shift=walk?swing*1.3:0;
+     const hem=bike?-28:skort?-27:-21,flare=skort?15:bike?16:18,shift=walk?swing*1.3:0;
      g.fillStyle=clothes.bottomColor;g.beginPath();g.moveTo(-11,-44);g.lineTo(11,-44);g.lineTo(flare+shift,hem);
      g.quadraticCurveTo(shift,hem+4,-flare+shift,hem);g.closePath();g.fill();
-     for(const j of [-2,-1,0,1,2]){
+     if(!skort)for(const j of [-2,-1,0,1,2]){
       g.fillStyle='#14203f44';g.beginPath();g.moveTo(j*3.5,-42);g.lineTo(j*5+shift-1.7,hem);g.lineTo(j*5+shift+1,hem);g.fill()
      }
      g.strokeStyle='#f5e6ca';g.lineWidth=1.15;g.beginPath();g.moveTo(-flare+shift+1,hem-2);
      g.quadraticCurveTo(shift,hem+2,flare+shift-1,hem-2);g.stroke();g.restore()
    }
-   paintLite(g,look,clothes,face,bike||board,o.talking);
-   if(look.bag&&!face){
-     block(-11,-71,22,24,'#263543');block(-8,-57,16,7,'#485f64');
-     block(-5,-69,10,4,'#efcd8a');
-   }
+   paintLite(g,look,clothes,face,bike||board||skate,o.talking);
    if(raincoat){
      g.fillStyle=coat;g.beginPath();
      for(const [x,y] of [[-16,-72],[0,-79],[16,-72],[18,-36],[-18,-36]])g.lineTo(x,y);
@@ -1352,7 +1378,7 @@ export function software(canvas,quality=1) {
      ellipse(0,-72,15,12,'#bf7421');ellipse(0,-74,14,12,coat);
      g.strokeStyle='#fffada';g.lineWidth=1.4;g.beginPath();g.moveTo(-6,-73);g.lineTo(0,-65);g.lineTo(6,-73);g.stroke();
    }
-   if(bike||board){
+   if(bike||board||skate){
      ellipse(0,-100,14.5,10,raincoat?'#21303b':coat);block(-14,-99,28,3,'#1c2b3c');
      if(board){ellipse(0,.33,5.35,3.32,'#26303a');block(-4,-.56,8,2.44,'#ff6442')}
      for(const k of [-1,1])ellipse(k*4,-106,1.61,2.6,'#1c2b3c')

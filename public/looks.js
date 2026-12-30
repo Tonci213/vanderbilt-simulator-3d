@@ -1,12 +1,13 @@
+import {shoes,packs} from './gear.js';
 // All indices are stable save keys. Keep source data independent of the rendering engine.
 export const skinColors=['#f5c7a2','#e9a774','#c68153','#a75f40','#784331','#512e28'];
 export const hairColors=['#211b23','#513127','#93432d','#d8a45e','#554771','#9b9898','#e0dfdb','#585458'];
 export const outfitColors=['#e8a328','#147775','#37579e','#bd4a43','#815398','#548043','#f2ebd9','#242f45','#772b40','#ef87a8','#9bcdf0','#483833','#81804a','#191b24','#cdd1d6','#fffdf6'];
 export const bottomColors=['#283349','#506e94','#c3a277','#ebe4d2','#90404c','#375449','#765673','#282633','#96b6d4','#fffdf6','#171922','#a6a8af'];
 export const tops=['summer','spring','fall','winter'];
-export const garments=[...tops,'polo','cardigan','bomber','striped','shirt','trench','sweater','denim','jersey','blazer','fleece','gown'];
-export const bottoms=['pants','shorts','skirt','cargo','joggers','wide'];
-export const hairCount=17;
+export const garments=[...tops,'polo','cardigan','bomber','striped','shirt','trench','sweater','denim','jersey','blazer','fleece','gown','tank','vandytee','vandyhood','batik','cabana','vandyjersey','blouse','vest'];
+export const bottoms=['pants','shorts','skirt','cargo','joggers','wide','boardshorts','skort'];
+export const hairCount=30;
 const validIndex=(i,list)=>Number.isInteger(i)&&i>=0&&i<list.length;
 export function outfitFor(look,season){
  const key=tops.includes(season)?season:'fall';
@@ -18,10 +19,20 @@ export function outfitFor(look,season){
   bottomColor:validIndex(e?.bottomColor,bottomColors)?e.bottomColor:key==='summer'?2:0
  }
 }
+// Store footwear and bag choices independently. A change of shirt must
+// never swap a player's shoes or turn a hidden pack back on.
+export function gearFor(look,season){
+ const e=look?.gear?.[tops.includes(season)?season:'fall'];
+ return {
+  shoe:validIndex(e?.shoe,shoes)?e.shoe:validIndex(look?.shoe,shoes)?look.shoe:0,
+  pack:validIndex(e?.pack,packs)?e.pack:validIndex(look?.pack,packs)?look.pack:0,
+  bag:typeof e?.bag==='boolean'?e.bag:look?.bag!==false
+ };
+}
 export function resolveWear(look,climate={}){
  const season=climate?.season||'fall';
  const {top,bottom,color,bottomColor}=outfitFor(look,season);
- return {top:climate?.weather==='rain'?'rain':top,bottom,color:outfitColors[color],bottomColor:bottomColors[bottomColor],winter:season==='winter'}
+ return {...gearFor(look,season),top:climate?.weather==='rain'?'rain':top,bottom,color:outfitColors[color],bottomColor:bottomColors[bottomColor],winter:season==='winter'}
 }
 // Only the avatar editor and its local game pass read this choice. Keep the
 // key stable when changing language or reopening an older avatar save.
@@ -59,14 +70,14 @@ export function displayName(input){
  const v=typeof input==='string'?input.normalize('NFC').trim():'';
  return [...v].length<=20&&/^\p{L}[\p{L}\p{M}]*(?:-\p{L}[\p{L}\p{M}]*)*$/u.test(v)?v:''
 }
-export const defaultLook=Object.freeze({name:'',publicName:'',major:'undecided',gender:'male',skin:2,hair:0,hairColor:0,outfit:0,glasses:false,bag:true,shades:false,hoops:false,faceShape:0,beard:0,capColor:12});
+export const defaultLook=Object.freeze({name:'',publicName:'',major:'undecided',gender:'male',skin:2,hair:0,hairColor:0,outfit:0,glasses:false,bag:true,shades:false,hoops:false,faceShape:0,beard:0,capColor:12,shoe:0,pack:0,eyes:0,frame:0,iris:0,smile:0});
 export function normalizeLook(raw){
-  const o={...defaultLook,wardrobe:{}};
+  const o={...defaultLook,wardrobe:{},gear:{}};
   if(!raw||typeof raw!=='object')return o;
   if(typeof raw.major==='string'&&Object.hasOwn(majors,raw.major))o.major=raw.major;
   if(typeof raw.name==='string')o.name=[...raw.name.replace(/[<>&"'\x00-\x1F\x7F\u202A-\u202E\u2066-\u2069]/gu,'').trim()].slice(0,20).join('');
   o.publicName=displayName(raw.publicName);
-  for(const [k,len] of [['skin',skinColors.length],['hair',hairCount],['faceShape',4],['beard',3],['capColor',outfitColors.length],['hairColor',hairColors.length],['outfit',outfitColors.length]]){
+  for(const [k,len] of [['shoe',shoes.length],['pack',packs.length],['eyes',3],['frame',3],['iris',5],['smile',3],['skin',skinColors.length],['hair',hairCount],['faceShape',4],['beard',3],['capColor',outfitColors.length],['hairColor',hairColors.length],['outfit',outfitColors.length]]){
     if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<len)o[k]=raw[k];
   }
   for(const k of ['glasses','bag','shades','hoops'])if(typeof raw[k]==='boolean')o[k]=raw[k];
@@ -79,6 +90,7 @@ export function normalizeLook(raw){
   // Every season has its own independent draft. Empty records retain
   // the original automatic outfits and the player's legacy shirt color.
   for(const k of tops)if(raw.wardrobe?.[k]&&typeof raw.wardrobe[k]==='object'&&!Array.isArray(raw.wardrobe[k]))o.wardrobe[k]=outfitFor(raw,k);
+  for(const k of tops)if(raw.gear?.[k]&&typeof raw.gear[k]==='object'&&!Array.isArray(raw.gear[k]))o.gear[k]=gearFor(raw,k);
   return o;
 }
 // Distinct, repeatable looks for classmates. Character 1 is Maya.
@@ -101,7 +113,7 @@ export function classmateLook(variant=1){
    const top=season==='fall'&&index%3===0?'spring':season==='spring'&&index%3===1?'summer':season;
    wardrobe[season]={top,bottom,color:outfit,bottomColor:[0,1,7,2,5,6,3,4,7,1,0][index%11]}
   }
-  return {name:'',gender:female?'female':'male',skin,hair,hairColor,outfit,glasses:!!glasses,bag:!!bag,wardrobe};
+  return {name:'',gender:female?'female':'male',skin,hair,hairColor,outfit,glasses:!!glasses,bag:!!bag,shoe:index%6,pack:[0,1,2,6][index%4],wardrobe};
 }
 
 // Tour relatives are local character presets. The player’s name, college,

@@ -4,7 +4,7 @@ import {floorOf} from './bridge.js';
 const {abs,min,max,hypot,sin,cos}=Math;
 export function streetActor(s){
  return s&&!s.room&&!s.entry&&!s.liftRide&&!s.onBus&&!s.drone&&!s.meeting&&!s.incident&&
-  ['bike','scooter','walk'].includes(s.mode)&&!(s.y>.95)&&floorOf(s)<.55
+  ['bike','scooter','skate','walk'].includes(s.mode)&&!(s.y>.95)&&floorOf(s)<.55
 }
 export function carContact(s,x,z,c,prev=c,protectedLane=false){
  if(!c||c.occupied===false||c.bus||c.priority||abs(x-c.x)>4.4||abs(z-c.z)>4.4)return;
@@ -12,7 +12,7 @@ export function carContact(s,x,z,c,prev=c,protectedLane=false){
  const incoming=hypot(cx,cz);
  if(d+incoming<.000001||incoming>2.5)return;
  const vx=c.vx??sin(c.yaw),vz=c.vz??-cos(c.yaw);
- const wheel=s.mode==='bike'?.68:s.mode==='scooter'?.45:0;
+ const wheel=s.mode==='bike'?.68:s.mode==='scooter'?.45:s.mode==='skate'?.39:0;
  const wx=wheel*(d?dx/d:sin(s.face??s.yaw)),wz=wheel*(d?dz/d:-cos(s.face??s.yaw));
  const parked=c.parked||c.lot!=null;
  const speed=parked?0:(c.speed||0);

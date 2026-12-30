@@ -161,7 +161,7 @@ function hall(canvas,id,look){
  box(0xbdbaa9,0,7.99,-9,22,.2,45);
  const actor=new T.Group();scene.add(actor);
  const kit={top:'summer',bottom:'shorts',color:swim?2:look.outfit,bottomColor:0};
- const rig=student(actor,0,'walk',{...look,wardrobe:{summer:kit},bag:false,glasses:swim?false:look.glasses});
+ const rig=student(actor,0,'walk',{...look,wardrobe:{summer:kit},gear:{},shoe:0,bag:false,glasses:swim?false:look.glasses});
  const {hips,torso,head,sides}=rig;
  const gymProfile={season:'summer',weather:'clear'};
  const shadow=ell(new T.MeshBasicMaterial({color:0x0b1e2e,opacity:.26,transparent:true,depthWrite:false}),0,.015,0,.57,.005,.31);

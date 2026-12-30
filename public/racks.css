@@ -1,0 +1,72 @@
+/* Wardrobe controls stay accessible above the long lists of seasonal sets. */
+.avForm .wardrobe23{container-type:inline-size;overflow-anchor:none}
+.avForm .fitMenu{
+ position:sticky;top:-1px;z-index:3;isolation:isolate;
+ gap:5px;background:#12222a;box-shadow:0 -7px 0 #12222a,0 6px 0 #12222a;
+}
+.avForm .wardrobe23 .fitTile b{right:1px;top:1px}
+.avForm .fitMenu button{font-size:.81rem;padding:4px 2px;min-width:0;min-height:37px;overflow-wrap:anywhere}
+.avForm .fitHead{line-height:1.25;font-size:1rem}
+.avForm .fitHead span{flex:none;max-width:45%;text-align:center}
+.avForm .fitFilters{display:flex;gap:5px;align-items:stretch}
+.avForm .fitFilters button{
+ flex:1 0 auto;font-size:.78rem;line-height:1.1;padding:7px 3px;color:#c8e1e6;
+ border-radius:20px;min-height:32px;border:1px solid #64808c73
+}
+.avForm .fitFilters button[aria-pressed=true]{background:#b7eee3;color:#10333c;border-color:#a2dfd5;font-weight:690}
+.avForm .fitFilters button:hover,.avForm .fitMenu button:hover{border-color:#ffda9c}
+.avForm .wardrobe23 button:focus-visible{outline-offset:1px;scroll-margin-top:50px}
+.avForm .fitSets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.avForm .fitSets button{overflow-wrap:anywhere}
+.avForm .fitGroup.shoe,.avForm .fitGroup.pack{gap:10px}
+.avForm .fitGroup [data-selection]{text-align:right;color:#a6e7db}
+.avForm :is(.shoe,.pack) .fitRack{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+.avForm .avOptions .gearTile{
+ gap:1px;padding:4px 3px 7px;justify-content:flex-start;
+ background:linear-gradient(140deg,#fff9ea,#d2e3e9);overflow-wrap:anywhere;
+}
+.avForm .gearTile>svg{width:76px;max-width:96%;height:58px;filter:drop-shadow(0 3px 1px #142f4745)}
+.avForm .gearTile strong{font-size:.82rem;line-height:1.15;font-weight:760}
+.avForm .gearTile small{font-size:.75rem;line-height:1.2;color:#375265}
+.avForm .gearTile[aria-pressed=true] small{color:#583617}
+@container (max-width:388px){
+ .avForm .fitMenu,.avForm .fitFilters{gap:3px}
+ .avForm .fitMenu button{font-size:.75rem}
+ .avForm .fitFilters button{font-size:.74rem;padding-inline:1px}
+ .avForm .fitHead{font-size:.88rem}
+ .avForm .fitHead span{font-size:.69rem;padding-inline:6px}
+ .avForm :is(.shoe,.pack) .fitRack{gap:8px 6px}
+ .avForm .gearTile strong{font-size:.76rem}
+ .avForm .gearTile small{font-size:.69rem}
+ .avForm .gearTile>svg{height:48px}
+ .avForm .fitGroup>div:first-child{font-size:.84rem}
+ .avForm .fitGroup [data-selection]{font-size:.75rem}
+}
+@container (max-width:323px){
+ .avForm .fitMenu button{font-size:.71rem;padding-inline:1px}
+ .avForm .fitFilters button{font-size:.7rem}
+ .avForm .fitHead{font-size:.81rem}
+ .avForm :is(.shoe,.pack) .fitRack{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .avForm .fitGroup.top .fitRack{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (max-width:285px){
+ .avForm .fitMenu,.avForm .fitFilters{flex-wrap:wrap}
+ .avForm .fitMenu button,.avForm .fitFilters button{flex:1 1 29%}
+ .avForm .fitSets{grid-template-columns:1fr}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .avForm .fitMenu{position:static;box-shadow:none}
+ .avForm .wardrobe23{gap:8px}
+}
+/* Keep the footwear preview on screen if the editor falls back to SVG.
+   A matching viewBox ratio avoids centering the shoes below a short stage. */
+.avSurface.isFeet:not(.hasModel) .avSketch{container-type:size}
+.avSurface.isFeet:not(.hasModel) .avSketch svg{
+ inset:auto auto 7% 50%;height:195%;height:min(222cqh,238cqw);width:auto;
+ aspect-ratio:80/125;transform:translate(-50%,8%);
+}
+.avSurface.isFeet:not(.hasModel) .avPedestal{bottom:1%}
+@media(max-width:680px){
+ .avSurface.isFeet:not(.hasModel) .avSketch svg{height:175%;height:min(175cqh,178cqw);left:54%}
+}
+.avSurface.isFeet.hasModel .avPedestal{bottom:14%;left:12%;width:76%}

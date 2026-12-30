@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import * as T from './public/three.module.min.js';
 import {student} from './public/studentModel.js';
-import {tops as seasons,garments,bottoms,resolveWear} from './public/looks.js';
+import {tops as seasons,garments,bottoms,resolveWear,outfitColors,bottomColors} from './public/looks.js';
+import {illustration} from './public/avatarArt.js';
 
 // Exercise the real index buffer of a single skinned actor. All seasonal
 // selections must be reusable without allocating or uploading a new model.
@@ -11,9 +12,9 @@ for(const mode of ['walk','bike','cart']){
  for(const [b,bottom] of bottoms.entries()){
   for(let index=0;index<garments.length;index+=seasons.length){
    const wardrobe=Object.fromEntries(seasons.map((season,i)=>[season,{
-    top:garments[index+i]??season,bottom,color:index+i,bottomColor:b+5
+    top:garments[index+i]??season,bottom,color:(index+i)%outfitColors.length,bottomColor:(b+5)%bottomColors.length
    }]));
-   const profile={gender:b%2?'female':'male',bag:b%3!==2,hair:[8,10,12,15,16,5][b],
+   const profile={gender:b%2?'female':'male',skin:2,hairColor:0,bag:b%3!==2,hair:[8,10,12,15,16,5,11,3][b%8],
     faceShape:b%4,shades:b===0,hoops:b%2===1,beard:b%2?0:2,wardrobe};
    const root=new T.Group();
    const rig=student(root,0,mode,profile);
@@ -43,6 +44,7 @@ for(const mode of ['walk','bike','cart']){
     const before=pose(season).slice();
     assert(before.every(i=>i<pos.count));
     layerEnds.add(before.at(-1));
+    assert(!/NaN|undefined|Infinity/.test(illustration(profile,season)));
     const version=indices.version,dyes=g.attributes.color.version;
     for(let i=0;i<30;i++)rig.pose(1+i/30,{season},{},2);
     assert.equal(indices.version,version);assert.equal(g.attributes.color.version,dyes);
@@ -54,4 +56,5 @@ for(const mode of ['walk','bike','cart']){
   }
  }
 }
+assert(combinations>=24*8*3);
 console.log({combinations,mostVertices,mostTriangles,elapsedMs:Math.round(performance.now()-start)});

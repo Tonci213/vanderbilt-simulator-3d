@@ -497,7 +497,7 @@ export function build(canvasEl,quality,gl,profile=null){
  }),transparent:true,depthWrite:false});
  function actor(mode,i=0,relative=null){
    const rider=makeRider(mode,i,i?relative:profile);rider.group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});
-   const shadow=new T.Mesh(plane,blob);shadow.rotation.x=-PI/2;shadow.scale.set(mode==='busTour'?3.1:mode==='vandy'?2.84:mode==='cart'?3:1.45,mode==='busTour'?5.41:mode==='vandy'?5.23:mode==='walk'?1.1:2.9,1);
+   const shadow=new T.Mesh(plane,blob);shadow.rotation.x=-PI/2;shadow.scale.set(mode==='busTour'?3.1:mode==='vandy'?2.84:mode==='cart'?3:1.45,mode==='busTour'?5.41:mode==='vandy'?5.23:mode==='walk'?1.1:mode==='skate'?1.52:2.9,1);
    scene.add(rider.group,shadow);return {...rider,shadow};
  }
  function shadowAt(plane,x,z,floor,face,lift){
@@ -690,6 +690,7 @@ export function build(canvasEl,quality,gl,profile=null){
   const vehicle=s.tourVehicle==='busTour'?'busTour':mode;
   const parked=!visitor&&!s.room&&(s.tourParked||s.gateCart);
   const parkMode=parked&&(parked.tourVehicle==='busTour'?'busTour':'vandy');
+  if(vehicle==='skate'&&!modes.skate)modes.skate=actor('skate');
   if((vehicle==='vandy'||parkMode==='vandy')&&!modes.vandy)modes.vandy=actor('vandy');
   if((vehicle==='busTour'||parkMode==='busTour')&&!modes.busTour)modes.busTour=actor('busTour');
   const height=s.first?(cart?1.47:1.69):(cart?2.65:1.8);
@@ -739,7 +740,7 @@ export function build(canvasEl,quality,gl,profile=null){
     if(p.group.parent!==stage)stage.add(p.group,p.shadow);
     p.group.position.set(x,floor+(chat?0:y),z);p.group.rotation.y=-face;
     p.group.userData.feet=m==='walk'&&!s.room?feet(s,floor,face):null;
-    p.update(chat?talkingTime:t,chat?0:s.speed,chat?0:s.steer,clothes,{boarding:!!s.boardCamera,fall:s.incident?.fall,talking:speaking&&chat.me,waving:!chat&&s.waveUntil>t,conversation:!!chat,viseme:speaking&&chat.me?amplitude:undefined,gaze:chat?chat.facing-chat.bearing:0,rentalColor:s.rentalColor,familySize:s.familySize,familyRoles:s.familyRoles,reverse:s.reverse},e||s.busTap);
+    p.update(chat?talkingTime:t,chat?0:s.speed,chat?0:s.steer,clothes,{boarding:!!s.boardCamera,fall:s.incident?.fall,talking:speaking&&chat.me,waving:!chat&&s.waveUntil>t,conversation:!!chat,viseme:speaking&&chat.me?amplitude:undefined,gaze:chat?chat.facing-chat.bearing:0,skateFinish:s.skateFinish,skatePush:s.skatePush,rentalColor:s.rentalColor,familySize:s.familySize,familyRoles:s.familyRoles,reverse:s.reverse},e||s.busTap);
     shadowAt(p.shadow,x,z,e?.exit?y:floor,face,.065);
    }
   }

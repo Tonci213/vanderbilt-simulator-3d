@@ -30,6 +30,7 @@ import {createNarrator} from './narrator.js';
 import {tourText} from './tourDetails.js';
 import {insideGuide} from './insideGuide.js';
 import {createFlight} from './flight.js';
+import {skateDrive} from './skate.js';
 import {createPocket} from './pocket.js';
 import {createDormTours,residenceKeywords} from './dormTours.js';
 import {createLevels} from './levels.js';
@@ -151,10 +152,10 @@ function paintUI(){
  for(let [selector,word] of [['#cam','cam'],['#pause','pause'],['#jump','up'],['#minimap','map'],['.close','close']])describe($(selector),L(word));
  const vehicleNames={walk:L('walk'),bus:'VandyRide',vandy:tr('Drive cart','Setir cart','Conducir'),cartTour:'Vandy Cart',busTour:tr('Bus Tour','Bus Tour','Tour en bus'),scooter:tr('Scooter','Skuter','Patinete'),bike:tr('Bike','Sepeda','Bici'),own:tr('My ride','Kendaraanku','Mi vehículo'),air:tr('Drone','Drone','Dron'),heli:tr('Helicopter','Helikopter','Helicóptero')};
  const modeList=life.sample?['walk','bus','bike','scooter']:life.active?['walk','bus','bike','scooter','own']:['walk','cartTour','busTour','bike','scooter','vandy','heli','air'];
- const activeMode=flight.type||s.rentalKind||(s.mode==='cart'?'own':s.mode);
+ const activeMode=flight.type||s.rentalKind||(s.mode==='cart'||s.mode==='skate'?'own':s.mode);
  const cardTitle=tr('My card','Kartuku','Mi tarjeta');
  $('#modes').hidden=false;
- $('#modes').innerHTML=modeList.map((m,i)=>'<button data-mode="'+m+'" aria-label="'+vehicleNames[m]+'" aria-pressed="'+(activeMode===m)+'"><small>'+({walk:1,bus:2,cartTour:2,busTour:'B',bike:3,scooter:6,own:5,vandy:5,heli:'V',air:'D'})[m]+'</small>'+icon(m==='busTour'?'bus':m==='cartTour'||m==='vandy'?'cart':m)+'<span>'+vehicleNames[m]+'</span></button>').join('')+
+ $('#modes').innerHTML=modeList.map((m,i)=>'<button data-mode="'+m+'" aria-label="'+vehicleNames[m]+'" aria-pressed="'+(activeMode===m)+'"><small>'+({walk:1,bus:2,cartTour:2,busTour:'B',bike:3,scooter:6,own:5,vandy:5,heli:'V',air:'D'})[m]+'</small>'+icon(m==='own'&&s.mode==='skate'?'skate':m==='busTour'?'bus':m==='cartTour'||m==='vandy'?'cart':m)+'<span>'+vehicleNames[m]+'</span></button>').join('')+
  '<button id="idGame" aria-label="'+cardTitle+'"><small>4</small>'+icon('studentid')+'<span>'+cardTitle+'</span></button>';
  $('#idGame').hidden=!life.active;$('#idGame').onclick=()=>{if(life.active)pass.open()};
  $('#tourMobility').innerHTML=icon('heli')+'<span>'+tr('Explore','Jelajah','Explorar')+'</span>';
@@ -256,6 +257,7 @@ function help(){
   [tr('Reply','Jawab','Responder'),tr('Pick, type or say an option, then confirm','Pilih, ketik, atau ucapkan jawaban lalu konfirmasi','Elige, escribe o di tu opción y confirma')]);
  list.push([tr('Building guides','Panduan gedung','Guías de edificios'),tr('Pause → Building guides. Choose a building and press Play.','Jeda → Panduan gedung. Pilih gedung dan tekan Putar.','Pausa → Guías de edificios. Elige un edificio y pulsa Reproducir.')]);
  if(life.active&&!touch())list.push([tr('Student agenda','Agenda mahasiswa','Agenda estudiantil'),'J'],[tr('Student phone','Ponsel mahasiswa','Móvil estudiantil'),'B']);
+ if(life.active&&!life.sample)list.push(['Skateboard',tr('Buy in My ride (5). Forward to push, back to brake, Walk (1) to dismount.','Beli di Kendaraanku (5). Maju untuk meluncur, mundur untuk mengerem, Jalan (1) untuk turun.','Compra en Mi vehículo (5). Adelante para impulsarte, atrás para frenar y A pie (1) para bajar.')]);
  if(life.active&&!life.sample)list.push([tr('Rent a ride','Sewa kendaraan','Alquiler'),tr('Bike (3) or scooter (6). Choose Walk to park.','Pilih Sepeda (3) atau Skuter (6). Pilih Jalan untuk parkir.','Bici (3) o patinete (6). Elige A pie para aparcar.')]);
  if(life.active&&!life.sample)list.push(
   [tr('Speed control','Kontrol kecepatan','Control de velocidad'),tr('Press L or tap the speed display. Pause to see the safety log.','Tekan L atau ketuk indikator kecepatan. Buka Jeda untuk melihat catatan keselamatan.','Pulsa L o toca el velocímetro. Abre Pausa para ver el registro de seguridad.')],
@@ -542,9 +544,12 @@ function teleport(place,viaMap=false){
  vy=0;waypoint=viaMap||gate?null:place;near=null;lastHud=0;firstMove=false;paintUI();
 }
 const flight=createFlight({s,tr,life:{get active(){return life.active}},clear,refresh:paintUI,stop:()=>{transit.cancel();rental.finish();s.mode='walk';s.speed=0;vy=s.y=0}});
-const shop=createPocket({s,life:new Proxy({},{get:(_,key)=>life[key]}),lang:()=>lang,tr,show,close,notice,fx,clear,
+const shop=createPocket({s,beforeSkate:()=>{
+  transit.cancel();vy=0;crosswalk.reset();attention.reset();life.dismissGreeting();
+  if(waypoint?.rental)waypoint=waypoint.resume||null
+ },life:new Proxy({},{get:(_,key)=>life[key]}),lang:()=>lang,tr,show,close,notice,fx,clear,
  route:p=>{transit.cancel();waypoint=p},aim:key=>levels.aim(key),walk:()=>changeMode('walk'),repaint:paintUI});
-s.walletOpen=shop.open;
+s.walletOpen=shop.open;s.bookstoreShift=shop.bookstoreShift;
 const rental=createRentals({bank:shop,
  s,tr,lang:()=>lang,get,save,show,close,notice,fx,
  mount:kind=>changeMode(kind,true),dismount:()=>changeMode('walk',true),
@@ -583,7 +588,7 @@ function changeMode(m,paid=false){
  if(wheels&&!paid&&waypoint?.bus)transit.cancel();
  if(wheels&&!paid&&life.active&&!life.sample)return rental.open(m);
  if(shop.driving&&!shop.stop())return;
- if(s.mode==='cart'||s.mode==='scooter'){if(s.rentalKind&&m!=='scooter')rental.finish();s.mode='walk';s.speed=0;paintUI()}
+ if(s.mode==='cart'||s.mode==='scooter'||s.mode==='skate'){if(s.rentalKind&&m!=='scooter')rental.finish();s.mode='walk';s.speed=0;paintUI()}
  if(m==='bus')return transit.open()
  if(m===s.mode)return;
  if(s.mode==='bike')rental.finish();
@@ -609,7 +614,7 @@ window.addEventListener('keydown',e=>{
  if(modal.open){if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(['KeyP','KeyM','KeyH'].includes(k)&&!e.repeat)close();return}
  if(s.onBus){if(['Digit1','Digit2','Digit3','KeyM','KeyE','KeyC','Escape','KeyP'].includes(k)){e.preventDefault();if(!e.repeat)transit.key(k)}return}
  if(!e.repeat&&k==='KeyG'&&s.room?.id==='rec'){e.preventDefault();rec.open();return}
- if(!e.repeat&&k==='KeyL'&&['bike','scooter'].includes(s.mode)){e.preventDefault();safety.toggle();return}
+ if(!e.repeat&&k==='KeyL'&&['bike','scooter','skate'].includes(s.mode)){e.preventDefault();safety.toggle();return}
  if(!e.repeat&&crosswalk.key(k)){e.preventDefault();return}
  if(!e.repeat&&!s.room){
   if(!life.active&&!tour.isOn()&&(k==='KeyB'||k==='Digit5')){e.preventDefault();changeMode(k==='KeyB'?'busTour':'vandy');return}
@@ -706,7 +711,10 @@ function step(dt){
  if(s.onBus)return;
  tour.tick(dt);
  const freeStick=stick.held&&s.mode==='walk'&&!s.drone&&!flight.active;
- const fw=stick.held?stick.y:key('ArrowUp')-key('ArrowDown'),side=stick.held?(freeStick?0:stick.x):key('ArrowRight')-key('ArrowLeft');
+ const throttle=stick.held?stick.y:key('ArrowUp')-key('ArrowDown');
+ const skateboard=s.mode==='skate'?skateDrive(s,dt,throttle,key('ShiftLeft')||key('ShiftRight')):null;
+ if(skateboard)s.skatePush=skateboard.pushing;
+ const fw=skateboard?.throttle??throttle,side=stick.held?(freeStick?0:stick.x):key('ArrowRight')-key('ArrowLeft');
  const strafe=freeStick?stick.x:0;
  if(roomWalk.active){
   if(fw||side||strafe)roomWalk.cancel();
@@ -721,8 +729,8 @@ function step(dt){
  if(s.mode==='vandy'){steerCart(s,dt,fw,side,npcs);return}
  s.yaw+=side*dt*1.83;
  const len=hypot(fw,strafe),factor=(key('ShiftLeft')||key('ShiftRight'))?1.85:1;
- const rolling=s.mode==='bike'||s.mode==='scooter';
- const baseSpeed=rolling?(s.mode==='bike'?7.4*(s.familyPace??1):5.5)*(s.climate.weather==='rain'?.7:1):3.9*factor;
+ const rolling=s.mode==='bike'||s.mode==='scooter'||s.mode==='skate';
+ const baseSpeed=skateboard?skateboard.max:rolling?(s.mode==='bike'?7.4*(s.familyPace??1):5.5)*(s.climate.weather==='rain'?.7:1):3.9*factor;
  const v=safety.velocity(baseSpeed,dt,npcs,fw);
  const dx=(fw*sin(s.yaw)+strafe*cos(s.yaw))*v*dt,dz=(-fw*cos(s.yaw)+strafe*sin(s.yaw))*v*dt;
  const oldX=s.x,oldZ=s.z;
@@ -742,7 +750,7 @@ function step(dt){
    if(rolling){
     const ok=rollingStep(s,dx/parts,dz/parts,npcs,
      (x,z)=>!contact(x,z)&&moveAllowed(s,x,z,r),(x,z)=>shop.permit(x,z,npcs),
-     ()=>notice(tr('Wheels stay on pavement. Choose Walk (1) for grass or stairs.','Sepeda dan skuter harus di jalur keras. Pilih Jalan (1) untuk rumput atau tangga.','Usa el pavimento. Elige A pie (1) para el césped o escaleras.')),
+     ()=>notice(tr('Wheels stay on pavement. Choose Walk (1) for grass or stairs.','Gunakan kendaraan di jalur beraspal atau berpaving. Pilih Jalan (1) untuk rumput atau tangga.','Usa el pavimento. Elige A pie (1) para el césped o escaleras.')),
      person=>{safety.pedestrian(true);reaction({s,person,tr,show,btn,title,link,game:life.active,violationCount:life.active&&!life.sample?life.state().safetyCount:null,get,save,dismount:()=>changeMode('walk',true),audible:sound})},
      (x,z)=>safety.test(x,z,false));
     if(!ok)break;
@@ -1062,7 +1070,7 @@ const conversation={...dialogue,open(options){
  if(opened)greetings.record(options.person,t);
  return opened
 }};
-const life=createLife({s,get,save,directory,notice,clearWay:()=>{transit.cancel();waypoint=null},findWay:()=>waypoint?tr('Open your day and follow the path to your friend.','Buka agenda lalu pilih Ikuti jalur ke temanmu.','Abre tu agenda y sigue la ruta hasta tu amigo.'):hint(s,lang),show,close,settings:after=>closet.open(after),conversation,support,lang:()=>lang,tr,back:returnHome,fx,refresh:paintUI,
+const life=createLife({s,get,save,restoreRoom:room=>indoors.restore(room),directory,notice,clearWay:()=>{transit.cancel();waypoint=null},findWay:()=>waypoint?tr('Open your day and follow the path to your friend.','Buka agenda lalu pilih Ikuti jalur ke temanmu.','Abre tu agenda y sigue la ruta hasta tu amigo.'):hint(s,lang),show,close,settings:after=>closet.open(after),conversation,support,lang:()=>lang,tr,back:returnHome,fx,refresh:paintUI,
  start:async name=>{await start(name);return running}
 });
 const rec=createRecActivities({s,tr,show,close,fx,onFinish:({id,score,record})=>{
@@ -1214,6 +1222,7 @@ if(location.hash==='#my-card')pass.open();
 if(location.hash==='#vandyride')$('#busStart').click();
 if(location.hash==='#dorms')album('hank');
 if(location.hash==='#buildings')indoors.index();
+if(location.hash==='#international')life.arrival.open(welcome.game);
 if(location.hash==='#student-life')welcome.game();
 if(location.hash==='#avatar')closet.open();
 if(location.hash==='#tour')welcome.intro();

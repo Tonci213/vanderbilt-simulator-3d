@@ -8,7 +8,7 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
  let slow=false,overspeed=0,previous='',limit=0,hazard=false,lastCheck=-1,grace=-1,lastPush=-Infinity;
  let sequence=null;
  const real=()=>life.active&&!life.sample&&enabled();
- const riding=()=>real()&&['bike','scooter'].includes(s.mode);
+ const riding=()=>real()&&['bike','scooter','skate'].includes(s.mode);
  const label=k=>({
   speed:tr('Speeding','Mengebut','Exceso de velocidad'),
   person:tr('Hit a pedestrian','Menabrak pejalan kaki','Choque con un peatón'),

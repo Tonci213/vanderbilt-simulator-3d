@@ -7,6 +7,9 @@ import {classmateLook} from './looks.js';
 import {names} from './crowd.js';
 import {mountDorm} from './dorm.js';
 import {courses,playCourse} from './courses.js';
+import {workWeek,finishWork} from './workWeek.js';
+import {jobs as roles,dutyShift} from './campusJobs.js';
+import {sources,tracks} from './intlSteps.js';
 import {playShift} from './shifts.js';
 
 const $=k=>document.getElementById(k);
@@ -20,10 +23,10 @@ export function record(g,amount,title){
  g.ledger.length=Math.min(45,g.ledger.length)
 }
 export function connect(g,p,amount=1){g.bonds[p.name]=Math.min(5,(g.bonds[p.name]||0)+amount)}
-export function createPhone({s,state,tr,lang,show,close,fx,clock,refresh,agenda,go,afterShift,afterClass,missionName,settings,support,onGraduate,select}){
+export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh,agenda,go,afterShift,afterClass,missionName,settings,support,onGraduate,select}){
  const say=a=>a[lang()],choose=()=>state(),season=()=>Math.min(3,Math.floor(choose().step/4));
- const office=k=>k==='rec'?'Rec Center':'Central Library';
- const cost=k=>k==='rec'?15:12;
+ const office=k=>roles[k].office;
+ const cost=k=>roles[k].pay;
  const mood=()=>choose().comfort<35?tr('Needs a break','Butuh jeda','Necesita una pausa'):choose().comfort<65?tr('Settling in','Mulai nyaman','Adaptándose'):tr('Feeling good','Bersemangat','Con ánimo');
  const styles=[['agenda','#ffbd52'],['cap','#71d7db'],['portfolio','#f49474'],['friends','#c0a2f0'],['home','#f8ca8b'],['cup','#7dddb0'],['wallet','#a7c2f6'],['heart','#f8a6b0'],['shirt','#8dd4ee']];
  const titles=()=>[tr('My day','Agenda','Agenda'),tr('Classes','Kuliah','Clases'),tr('Jobs','Kerja','Trabajo'),tr('Friends','Teman','Amistad'),tr('My room','Kamar','Mi cuarto'),tr('Break','Jeda','Pausa'),tr('Wallet','Dompet','Cartera'),tr('Support','Bantuan','Apoyo'),tr('Avatar','Avatar','Avatar')];
@@ -49,16 +52,20 @@ export function createPhone({s,state,tr,lang,show,close,fx,clock,refresh,agenda,
  function open(){
   const g=choose(),i=season();
   const level=1+Math.floor((g.step+g.shifts.length+g.grades.filter(x=>x!=null).length)/4);
-  const task=missionName?.();
+  const task=missionName?.(),resume=arrival?.unfinished();
   const noteText=task||(g.job?office(g.job)+' · '+tr('Shift booked','Ada giliran kerja','Turno reservado'):g.clubMeet?getNames()[g.club]+' · '+tr('Meet your club','Temui teman klub','Encuentro del club'):g.values[0]<30?tr('Time for a break. Check your bag for a snack.','Waktunya jeda. Cek camilan di tasmu.','Hora de descansar. Revisa tu mochila.'):g.grades[i]==null?tr('A course project is ready.','Ada proyek kuliah yang bisa kamu kerjakan.','Ya puedes hacer el proyecto.'):tr('Class done. See who’s around.','Tugas beres. Coba temui temanmu.','Tarea lista. Saluda a tus amistades.'));
   shell(-1,'<div class="myCard">'+badge(s.avatar)+'<div><b>'+(s.avatar.name||tr('New student','Mahasiswa','Estudiante'))+'</b><small>'+tr('Level','Level','Nivel')+' '+level+' · '+mood()+'</small></div><span>'+icon('energy')+g.values[0]+'</span></div>'+
    '<button class="phoneInbox" id="phoneInbox">'+icon(g.job?'portfolio':g.clubMeet?'friends':g.values[0]<30?'cup':'book')+noteText+'</button>'+
+   (resume?row('resumeApp',tr('Continue application','Lanjutkan lamaran','Continuar solicitud'),office(resume),'›'):'')+
    '<div class="appTiles">'+titles().map((a,j)=>'<button data-app="'+j+'"><i style="--tile:'+styles[j][1]+'">'+icon(styles[j][0])+'</i>'+a+'</button>').join('')+'</div>'+
+   (arrival?row('intlPhone',arrival.needsCard()?tr('Your SSN card arrived','Kartu SSN tiba','Llegó tu tarjeta SSN'):tr('International student','Mahasiswa internasional','Estudiante internacional'),arrival.track()?tracks[arrival.track()]:'F-1 / J-1 · SEVIS · SSN','›'):'')+
    '<button class="coopSwitch" id="coopSwitch" aria-pressed="'+!!s.coop+'">'+icon('gamepad')+tr('Local co-op','Main berdua','Dos jugadores')+'<strong>'+(s.coop?tr('On','Aktif','Sí'):tr('Off','Nonaktif','No'))+'</strong></button>'+
    (s.coop?'<small class="phoneCaption">'+tr('Arrows for you. Your study partner uses W A S D to move and F to cheer you on nearby. Share one keyboard.','Kamu pakai panah. Temanmu pakai W A S D untuk bergerak dan F untuk menyemangati dari dekat. Gunakan satu papan ketik.','Usa las flechas. La otra persona usa W A S D y pulsa F para animarte de cerca. Compartan un teclado.')+'</small>':''));
   const apps=[agenda,classes,jobs,friends,room,rest,wallet,()=>support.open(null,open),()=>settings(open)];
   document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>apps[b.dataset.app]());
   $('phoneInbox').onclick=()=>task?agenda():apps[g.job?2:g.clubMeet?0:g.values[0]<30?5:g.grades[i]==null?1:3]();
+  if(resume)$('resumeApp').onclick=jobs;
+  if(arrival)$('intlPhone').onclick=()=>arrival.open(open);
   $('coopSwitch').onclick=()=>{s.coop=!s.coop;s.partner=null;open()}
  }
  function classes(){
@@ -88,27 +95,45 @@ export function createPhone({s,state,tr,lang,show,close,fx,clock,refresh,agenda,
  }
  function jobs(){
   const g=choose(),i=clock().dateKey;
-  shell(2,'<p>'+tr('Take one extra shift at each desk each day. A shift costs 10 energy. Earnings are game credits.','Ada satu giliran tambahan di setiap tempat per hari. Kerja memakai 10 energi. Upahnya uang dalam gim.','Hay un turno extra por lugar cada día. Cuesta 10 de energía y se paga con dinero del juego.')+'</p>'+
+  const pool=Object.keys(roles).filter(k=>k!=='bookstore'||s.bookstoreShift);
+  const retry=arrival?.unfinished();
+  if(retry&&pool.includes(retry))pool.unshift(...pool.splice(pool.indexOf(retry),1));
+  const intl=arrival?.track(),fws=arrival?.kind()==='fws',week=workWeek(g,i);
+  const limit=week.full?tr('Extra shifts are full for this week.','Giliran tambahan minggu ini penuh.','No quedan turnos extra esta semana.'):'';
+  const hours=intl?'<div class="weekMeter"><b>'+tr('Teaching week','Pekan kuliah','Semana lectiva')+' · '+week.count/2+' / 19 h</b><progress value="'+week.count+'" max="38"></progress><small>'+tr('30 min per shift. Reserved for story','30 menit tiap giliran. Cadangan cerita','30 min por turno. Reserva para la historia')+' · '+week.reserved/2+' h. '+limit+'</small></div>':'';
+  const id=k=>k==='bookstore'?'store-'+i:i+k;
+  const status=k=>arrival?.approved(k)?tr('Book','Ambil','Reservar'):arrival?.progress(k)?tr('Resume','Lanjut','Seguir'):tr('Apply','Lamar','Solicitar');
+  shell(2,'<p class="jobsIntro">'+tr('Practice listings and game credits only. Apply, interview, then follow the gold path to work. One extra shift per site per day.','Lowongan latihan dan upah dalam gim. Lamar, ikuti wawancara, lalu ikuti jalur emas. Satu giliran tambahan tiap lokasi per hari.','Vacantes y créditos ficticios. Solicita, haz la entrevista y sigue la ruta dorada. Un turno extra por lugar al día.')+'</p>'+
+   '<div class="jobTypes">'+(intl?'<b>'+tracks[intl]+' · IE</b>':g.job?'<b>'+arrival?.kind().toUpperCase()+'</b>':'<button id="useIE" aria-pressed="'+!fws+'">IE</button><button id="useFWS" aria-pressed="'+!!fws+'">FWS</button>')+
+   '<a href="'+sources.jobs+'" target="_blank" rel="noopener noreferrer">HireADore ↗</a></div>'+
+   '<small class="phoneCaption">'+(intl?tr('Institutional Employment only. Confirm eligibility and permission before each job.','Hanya Institutional Employment. Pastikan kelayakan serta izin untuk tiap pekerjaan.','Solo empleo institucional. Confirma elegibilidad y autorización antes de cada empleo.'):fws?tr('Practice with a Federal Work-Study award. Check the real posting and your award before applying.','Latihan dengan alokasi Federal Work-Study. Cek dana dan syarat posisi asli sebelum melamar.','Práctica con ayuda Federal Work-Study. Confirma fondos y vacante antes de solicitar.'):tr('Institutional Employment · no FWS award in this exercise.','Institutional Employment · latihan tanpa bantuan FWS.','Empleo institucional · práctica sin ayuda FWS.'))+'</small>'+
+   hours+(arrival?row('jobsIntl',arrival.needsCard()?tr('Your SSN card arrived','Kartu SSN tiba','Llegó tu tarjeta SSN'):tr('International student','Mahasiswa internasional','Estudiante internacional'),'F-1 / J-1 · ISSS','›'):'')+
    (g.job?'<div class="courseStat"><b>'+office(g.job)+'</b><strong>+$'+cost(g.job)+'</strong></div><button class="primary wide" id="toJob">'+icon('walk')+tr('Follow the path to work','Ikuti jalur ke tempat kerja','Seguir el camino al trabajo')+'</button><button id="unbook" class="littleLink">'+tr('Cancel shift','Batalkan giliran','Cancelar turno')+'</button>':
-   ['library','rec'].map((k,j)=>{const done=g.shifts.includes(i+k);return row('accept'+j,office(k),done?tr('Completed','Selesai','Completado'):j?tr('Pack team gear','Siapkan alat untuk tim','Preparar el equipo'):tr('Check out books','Layani peminjaman buku','Prestar libros'),done?icon('check'):'+$'+cost(k),done)}).join(''))+
-    '<small class="phoneCaption">'+tr('You’ll resume your story after work.','Setelah bekerja, kamu bisa lanjutkan cerita utama.','La historia continúa después del turno.')+'</small>');
-  if(s.walletOpen){
-   const n=$('toJob')||$('accept0');
-   n.insertAdjacentHTML('beforebegin','<p class="phoneCaption">'+tr('The game uses fictional shifts. Vanderbilt has both Federal Work-Study and other positions. Ask financial aid about eligibility. International students should check with ISSS before working.','Giliran kerja di gim bersifat fiktif. Vanderbilt memiliki pekerjaan Federal Work-Study dan non-FWS. Tanyakan kelayakanmu ke Financial Aid. Mahasiswa internasional perlu berkonsultasi dengan ISSS sebelum bekerja.','Los turnos son ficticios. Vanderbilt ofrece puestos de Federal Work-Study y de otros tipos. Consulta tu elegibilidad con Ayuda Financiera y, si eres estudiante internacional, con ISSS.')+' <a href="https://www.vanderbilt.edu/enrollmentbulletin/student-services/student-employment/" target="_blank" rel="noopener">Student Employment ↗</a></p>');
-  }
+   pool.map((k,j)=>{const done=g.shifts.includes(id(k));return row('accept'+j,office(k),say(roles[k].title)+' · '+(done?tr('Completed','Selesai','Completado'):status(k)),done?icon('check'):'+$'+cost(k),done||week.full)}).join(''))+
+   '<small class="phoneCaption"><a href="'+sources.work+'" target="_blank" rel="noopener noreferrer">Vanderbilt Student Employment ↗</a></small>');
+  if(arrival)$('jobsIntl').onclick=()=>arrival.open(jobs);
+  if(!intl&&!g.job)for(const [id,kind] of [['useFWS','fws'],['useIE','ie']])$(id).onclick=()=>{if(g.job||g.funding===kind)return;g.funding=kind;refresh();jobs()};
   if(g.job){
-   $('toJob').onclick=go;
-   $('unbook').onclick=()=>{g.job=null;refresh();open()}
-  }else ['library','rec'].forEach((k,j)=>$('accept'+j).onclick=()=>{if(!g.shifts.includes(i+k)){g.job=k;g.errand=null;refresh();jobs()}})
+   $('toJob').onclick=()=>arrival&&!arrival.ready(g.job)?arrival.apply(g.job,go,jobs):go();
+   $('unbook').onclick=()=>{g.job=null;refresh();jobs()}
+  }else pool.forEach((k,j)=>$('accept'+j).onclick=()=>{
+   const book=()=>{if(!g.job&&!g.shifts.includes(id(k))&&(!arrival||arrival.ready(k))){g.job=k;g.errand=null;refresh()}jobs()};
+   if(week.full||g.shifts.includes(id(k)))return jobs();
+   if(arrival)return arrival.apply(k,book,jobs);
+   book()
+  })
  }
  function shift(){
   const g=choose(),place=g.job,id=clock().dateKey+place;
-  if(!place||g.shifts.includes(id))return jobs();
+  if(!place||workWeek(g,clock().dateKey).full||g.shifts.includes(id))return jobs();
+  if(arrival&&!arrival.ready(place))return arrival.apply(place,shift,jobs);
+  if(place==='bookstore')return s.bookstoreShift();
   if(g.values[0]<10)return rest();
-  playShift({place,show,tr,back:jobs,done:()=>{
-   if(g.job!==place||g.shifts.includes(id))return;
-   g.shifts.push(id);g.job=null;applyEffect([-10,3,5,cost(place)],2,30,office(place));
-   afterShift(office(place),cost(place));
+  const play=place==='library'||place==='rec'?playShift:dutyShift;
+  play({place,show,tr,back:jobs,done:()=>{
+   if(g.job!==place||g.shifts.includes(id)||g.values[0]<10||arrival&&!arrival.ready(place))return;
+   finishWork(g,clock().dateKey);g.shifts.push(id);g.job=null;applyEffect([-10,3,5,cost(place)],2,30,office(place));
+   arrival?.worked();afterShift(office(place),cost(place));
   }});
  }
  function wallet(){
@@ -131,6 +156,7 @@ export function createPhone({s,state,tr,lang,show,close,fx,clock,refresh,agenda,
   shell(4,'<div id="room3D"></div>'+note(msg)+items.map(([key,price,title,desc])=>row(key,say(title),desc,g.upgrades.includes(key)?icon('check'):'$'+price,g.upgrades.includes(key)||g.values[3]<price)).join('')+'<button id="studyDesk" class="primary wide">'+tr('Study at my desk','Belajar di meja','Estudiar en el escritorio')+'</button><button class="littleLink" id="toWork">'+tr('Earn more with a shift','Tambah saldo dengan bekerja','Ganar dinero trabajando')+'</button>');
   mountDorm($('room3D'),g.upgrades,clock());
   for(const [key,price,title] of items)$(key).onclick=()=>{
+   refresh();
    if(g.upgrades.includes(key)||g.values[3]<price)return;
    g.upgrades.push(key);applyEffect([0,0,0,-price],3,0,title);room(say(title)+' · −$'+price)
   };

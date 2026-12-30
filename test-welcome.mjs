@@ -45,9 +45,9 @@ reaction({s,tr:(en,id)=>id,btn:noop,title:noop,link:noop,show:x=>shown=x,game:tr
 assert.equal(s.mode,'bike');assert.equal(s.speed,0);assert.match(shown,/Ouch! That hurts!/);assert.match(shown,/pejalan kaki/);assert.equal(+count,1);assert.equal(heard,'voices/ouch.mp3');
 park();assert.equal(s.mode,'walk');
 const story={step:2,log:[0,0],values:[80,40,50,40],position:[...byId.peabodylib.spawn,0],interior:{id:'peabodylib'}};
-const abort=()=>assert.fail('an old saved location displaced the gate');
-const life=createLife({s,get:()=>JSON.stringify(story),save:noop,show:noop,close:noop,start:async()=>true,tr:(en,id)=>id,lang:()=>1,restore:abort,restoreInterior:abort,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
+const abort=()=>assert.fail('a partial indoor save should keep the exterior position');
+const life=createLife({s,get:()=>JSON.stringify(story),save:noop,show:noop,close:noop,start:async()=>true,tr:(en,id)=>id,lang:()=>1,restoreRoom:abort,back:noop,fx:noop,refresh:noop,settings:noop,conversation:{},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop});
 life.welcome();await el('#playYear').onclick();
-assert.equal(life.state().step,2);assert.equal(s.x,x);assert.equal(s.z,z);
+assert.equal(life.state().step,2);assert.deepEqual([s.x,s.z,s.yaw],story.position);assert.equal(life.state().values[3],40);
 console.log('Regional guide text, gate approach, game progress, exterior details and pedestrian safety passed.');
 
