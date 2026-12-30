@@ -57,7 +57,7 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
  }
 
  let a=null,serial=0,current='',paused=false,control=null,nearKey='',arrival=0,read=false;
- let ui,boundKey='',boundLang=-1,automatic=false;
+ let finished='',ui,boundKey='',boundLang=-1,automatic=false;
  const source=id=>personalClip(id,lang())?'personal':recording(id)?'recording':'external';
  const isPlaying=key=>!!current&&!paused&&(!key||current===key);
  const panel=key=>key===boundKey&&boundLang===lang()?ui:null;
@@ -70,7 +70,9 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   paused=true;a?.pause();control?.setAttribute?.('aria-pressed','false');panel(key)?.status('paused')
  }
  function stop(mode='ready'){
-  const host=panel(current);serial++;current='';paused=automatic=false;
+  const host=panel(current);
+  finished=mode==='ended'?current:'';
+  serial++;current='';paused=automatic=false;
   control?.setAttribute?.('aria-pressed','false');control=null;
   if(a){a.onended=a.onerror=a.onloadedmetadata=a.ontimeupdate=null;a.pause()}
   host?.status(mode)
@@ -91,7 +93,9 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
     if(note)note.textContent='';
     play(key,lines?.join(' ')||'',{resume:true})
    },
-   seek(value){if(a&&current===key&&Number.isFinite(value)){a.currentTime=value;report(key)}}
+   seek(value){if(!a||!Number.isFinite(value)||!Number.isFinite(a.duration))return;
+    if(finished===key&&value<a.duration){current=key;paused=true;finished='';ui.status('paused')}
+    if(current===key){a.currentTime=Math.min(a.duration,Math.max(value,0));report(key)}}
   });
   ui.setSource(source(id));
   if(current===key){ui.status(paused?'paused':'speaking');report(key)}
@@ -111,7 +115,7 @@ export function createNarrator({lang,canPlay,guide,enabled=()=>true}){
   const id=guideId(key);
   // On a gallery deep link, IndexedDB may not have been opened by the lobby.
   if(auto&&!ready&&globalThis.indexedDB&&!personalClip(id,lang())){
-   const token=++serial,l=lang();
+   stop();const token=serial,l=lang();
    warmLibrary().then(()=>{if(token===serial&&l===lang()&&!document.hidden)play(key,line,{auto,button,onUnavailable,ready:true})});
    return true
   }

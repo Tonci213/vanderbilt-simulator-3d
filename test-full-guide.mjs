@@ -42,7 +42,9 @@ for(l=0;l<3;l++){
    el('[data-guide-seek]').value='4';el('[data-guide-seek]').oninput();
    play();assert.equal(audio.currentTime,4);assert(n.isPlaying(id));
    const stale=audio.onended;audio.onended();assert(!n.isPlaying());
-   play();stale();assert(n.isPlaying());assert.equal(audio.currentTime,0);n.stop()
+   play();stale();assert(n.isPlaying());assert.equal(audio.currentTime,0);
+   audio.onended();el('[data-guide-seek]').value='5';el('[data-guide-seek]').oninput();
+   play();assert.equal(audio.currentTime,5);n.stop()
   }else{
    assert.equal(links.length,0);assert(!n.isPlaying());assert.match(el('[data-full-read]').textContent,/YouVisit/);
    toggle();toggle();assert(!links.length);play();assert.equal(links.pop(),id)

@@ -201,7 +201,10 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
    if(!quest&&!waypoint){
     const d=doorNear(s,35);
     if(d){const pt=engine.project(d.x,2.12,d.z);
-     if(pt){entry.hidden=false;entry.style.left=pt.x+'px';entry.style.top=pt.y+'px';entry.textContent=(hypot(d.x-s.x,d.z-s.z)<6?tr('Walk to enter','Dekati pintu','Camina para entrar'):tr('Entrance','Pintu masuk','Entrada'))+' · '+round(hypot(d.x-s.x,d.z-s.z))+' m'}
+     if(pt){entry.hidden=false;
+      entry.style.left='clamp(min(103px, 46vw), '+pt.x+'px, max(54vw, 100% - 103px))';
+      entry.style.top=pt.y+'px';
+      entry.textContent=(hypot(d.x-s.x,d.z-s.z)<6?tr('Walk to enter','Dekati pintu','Camina para entrar'):tr('Entrance','Pintu masuk','Entrada'))+' · '+round(hypot(d.x-s.x,d.z-s.z))+' m'}
     }
    }
    return

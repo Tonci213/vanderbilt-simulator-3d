@@ -48,7 +48,7 @@
  #game #hud #insight{top:var(--stack);right:var(--r);left:auto;max-width:min(355px,100vw - var(--mapSize) - var(--l) - var(--r) - 12px);max-height:min(43dvh,100dvh - var(--stack) - var(--controlY) - var(--dial) - 8px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
  #game #hud #insight:not(.fold){width:min(345px,65vw);padding:12px}
  #game.living #hud #insight{display:none}
- #game #hud #freeTour{top:auto;bottom:calc(var(--controlY) + 72px);right:var(--r);left:auto;transform:none;max-width:calc(100vw - var(--dial) - var(--l) - var(--r) - 24px)}
+ #game #hud #freeTour{top:auto;bottom:calc(var(--controlY) + 82px);right:var(--r);left:auto;transform:none;max-width:calc(100vw - var(--dial) - var(--l) - var(--r) - 24px)}
  #game #hud #freeTour :is(button,a){min-height:39px;max-width:100%;font-size:.78rem}
  #game.living #hud #freeTour,#game #hud:has(#insight:not([hidden]):not(.fold)) #freePan,#game #hud:has(#views:not([hidden])) #freeTour{display:none}
  #game #hud :is(#savedNotice,#tip,#turn){position:absolute;top:auto;bottom:calc(var(--controlY) + var(--dial) + 10px);left:50%;right:auto;transform:translateX(-50%);max-width:min(90vw,430px);width:max-content;font-size:.8rem;white-space:normal;padding:8px 13px;line-height:1.35;z-index:5}
@@ -87,7 +87,7 @@
  #game #hud #modes,#game #hud #roomTools{max-width:calc(100vw - var(--l) - var(--r) - 2 * var(--dial) - 51px)}
  #game #hud #modes button{height:40px}
  #game #hud #insight{max-height:calc(100dvh - var(--stack) - 84px);max-width: min(43vw,313px)}
- #game #hud #freeTour{bottom:calc(var(--b) + 9px);right:calc(var(--r) + 72px);max-width:96px}
+ #game #hud #freeTour{bottom:calc(var(--b) + 9px);right:calc(var(--r) + 84px);max-width:84px}
  #game #hud #freeTour button{padding:7px;width:42px}
  #game #hud #freeTour button span{display:none}
  #game #hud #lifeHud{width:min(218px,34vw)}
@@ -162,3 +162,6 @@
  .albumNav{gap:4px}.albumNav button{min-width:0;padding:6px 7px}
  .albumNav svg{display:none}
 }
+
+#hud #doorPin{max-width:min(194px,88vw);white-space:normal;overflow-wrap:anywhere;width:max-content}
+@media(max-width:375px){#hud #doorPin{padding-inline:9px;font-size:.77rem}}
