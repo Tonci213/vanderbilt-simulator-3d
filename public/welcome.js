@@ -56,7 +56,7 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
     tab('pass21','studentid',tr('My card','Kartu saya','Mi tarjeta'),'Vanderbilt ID')+
    '</div>'+
    '<button class="under21" id="practice21">'+tr('Practice with Eli at Peabody Library','Latihan bersama Eli di Peabody Library','Practicar con Eli en Peabody Library')+'</button>','board21 game23');
-  life.bindHousing?.(game);$('begin21').onclick=()=>life.play(game);$('chooseStory21').onclick=life.welcome;$('practice21').onclick=()=>{life.rehearse()};
+  life.bindBoard?.(game);$('begin21').onclick=()=>life.play(game);$('chooseStory21').onclick=life.welcome;$('practice21').onclick=()=>{life.rehearse()};
   $('avatar21').onclick=()=>closet(game);$('pass21').onclick=()=>pass(game);
  }
  function plan(){

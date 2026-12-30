@@ -44,11 +44,15 @@ function legacyRole(p){
  if(p.level==='phd'||p.level==='undergrad')return p.level;
  return 'graduate'
 }
+export function backgroundOf(p){
+ if(!p)return null;
+ return Object.hasOwn(backgrounds,p.background)?p.background:
+  p.track==='local'?'local':internationalTracks.includes(p.track)?'international':null
+}
 export function profileParts(p,lang=0){
  const role=p&&(Object.hasOwn(roles,p.role)?p.role:legacyRole(p));
  if(!role)return [['Student','Mahasiswa','Estudiante'][lang],null];
- const background=Object.hasOwn(backgrounds,p.background)?p.background:
-  p.track==='local'?'local':internationalTracks.includes(p.track)?'international':null;
+ const background=backgroundOf(p);
  return [roles[role].label,background?backgrounds[background]:null]
 }
 export function profileLabel(p,lang=0){return profileParts(p,lang).filter(Boolean).join(' · ')}
@@ -96,7 +100,7 @@ export function chooseProfile({game,tr,show,back,done,saveDraft}){
   const roleGroup=group('role',tr('Student role','Peran mahasiswa','Perfil estudiantil'),Object.keys(roles),role,
    key=>icon(roles[key].icon)+roles[key].label);
   const backgroundGroup=group('background',tr('Student background','Latar mahasiswa','Procedencia'),Object.keys(backgrounds),background,
-   key=>backgrounds[key]);
+   key=>icon({international:'globe',local:'home',citizen:'studentid'}[key])+backgrounds[key]);
   const ready=Boolean(role&&background);
   show('<section id="enrollWrap" aria-labelledby="enrollTitle"><div class="enrollArt" aria-hidden="true"></div>'+
    '<div class="enrollFlow"><div id="enrollBody"><h3 id="enrollTitle" tabindex="-1">'+tr('Your student profile','Profil mahasiswa','Tu perfil estudiantil')+'</h3>'+

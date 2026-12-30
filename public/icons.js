@@ -2,6 +2,7 @@ const solar='<circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 
 const cloud='<path d="M6 15a4 4 0 0 1 0-8 6 6 0 0 1 11.6 1A3.5 3.5 0 1 1 18 15Z"/>';
 const horiz='<path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M3 10l1 1m17-1-1 1"/>';
 const paths={
+ lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
  skate:'<g transform="rotate(-20 12 12)"><path d="M2 8q.5 3 4 3h12q3.5 0 4-3M6 11v2m12-2v2"/><circle cx="6" cy="15" r="2"/><circle cx="18" cy="15" r="2"/></g>',
  heli:'<path d="M2 4h14M9 4v4M2 14a6 6 0 0 1 6-6h3l4 4 6-2 1-3m-1 3 1 3m-7-1q-1 5-7 5H5a3 3 0 0 1-3-3Zm2-2h5V8m-3 9v3m6-4v4M3 20h13"/>',
  air:'<path d="M2 5h6m8 0h6M5 5v5l4 2h6l4-2V5M5 17l3-5m11 5-3-5"/><circle cx="12" cy="16" r="3"/>',

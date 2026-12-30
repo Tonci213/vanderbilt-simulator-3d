@@ -58,3 +58,33 @@
 .boardProfile>div{border-left:3px solid #638a72;padding:4px 8px;background:#e9eee3;border-radius:3px}
 .boardProfile small,.boardProfile strong{display:block}.boardProfile small{font-size:.67rem;color:#506751}.boardProfile strong{font-size:.86rem}
 .homeGlyph{display:grid;place-items:center;height:72px;background:#e3ecdf;margin-bottom:8px}.homeGlyph svg{width:32px;height:32px}
+
+/* The current task is the only playable tile. Disabled tiles keep their titles legible. */
+#modal .missionBoard .missionTile{display:block;overflow:hidden;padding:0}
+#modal .missionAction{display:flex;align-items:flex-start;gap:9px;width:100%;height:100%;min-height:66px;padding:10px;border:0;border-radius:10px;text-align:left;background:transparent;color:#183d36}
+#modal .missionAction:disabled,#modal .pathCard:disabled{opacity:1;cursor:default;transform:none}
+.missionAction .missionInfo{min-width:0}
+.missionAction .missionOrdinal{display:grid;place-items:center;min-width:25px;height:25px;background:#e8ede4;border-radius:7px;font-size:.72rem}
+.missionTile.current .missionOrdinal{background:#1c694f;color:white}
+.missionTile .missionBadge{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:.67rem;line-height:1.2;color:#5d695f;font-weight:650}
+.missionTile.current .missionBadge{color:#195e42}.missionTile.done .missionBadge{color:#286247}
+.missionTile .missionAudience{font-weight:650;color:#32587b}
+#modal .pathSection{margin-top:16px;color:#183d36;text-align:left}
+#modal .pathSection h4{margin:0 0 8px;font-size:1rem;color:inherit}
+.pathGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pathGrid.singlePath{grid-template-columns:minmax(0,1fr)}
+#modal .pathCard{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;min-width:0;text-align:left;color:#193a31;background:#fffdf5;border:1px solid #73927c;border-radius:13px}
+#modal .pathCard:enabled:hover{box-shadow:0 3px 12px #143f3829;border-color:#256149}
+#modal .pathCard:focus-visible,#modal .missionAction:focus-visible{outline:3px solid #df921f;outline-offset:-3px}
+.pathPhoto{position:relative;display:flex;align-items:flex-end;min-height:62px;padding:8px 12px;background-position:center;background-size:cover;isolation:isolate}
+.pathPhoto:before{position:absolute;inset:0;content:"";background:linear-gradient(0deg,#102c34b0,transparent 85%);z-index:-1}
+.pathPhoto svg{height:21px;width:21px;color:white}
+.pathCard:disabled .pathPhoto{filter:saturate(.55)}
+.pathDetails{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px;flex:1;line-height:1.25}
+.pathDetails strong{font-size:clamp(.84rem,2.5vw,1.02rem);color:#193d33}
+.pathDetails small{font-size:.68rem;font-weight:650;color:#526457}
+.pathDetails>span{font-size:.78rem;color:#405548}.pathDetails b{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:5px;font-size:.72rem;color:#385347}
+.pathDetails b svg{height:13px;width:13px}.pathCard:enabled .pathDetails b{color:#15643e}
+#modal .singlePath .pathCard{flex-direction:row}.singlePath .pathPhoto{flex:0 0 23%;min-height:66px}
+.gradBody .pathSection,.lifeBody>.pathSection{padding:12px;border-radius:14px;background:#f4f5ea}
+@media(max-width:440px){#modal .missionAction{padding:8px;gap:6px}.missionAction .missionOrdinal{min-width:20px;height:20px}.pathDetails{padding:8px}.pathPhoto{min-height:52px}}
