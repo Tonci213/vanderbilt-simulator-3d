@@ -88,7 +88,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
  }
  function panel(id,fromIndex=false,browseOnly=false){
   const p=building(id),g=insideGuide[id],tour=stops[(tagged[id]||same[id]||1)-1],inRoom=s.room?.id===id;
-  const directory=id==='rec'&&inRoom;
+  const directory=id==='rec'&&inRoom&&levels;
   const header='<div class="eyebrow">'+(inRoom?label(s.room):nameOf(id))+'</div><h3>'+roomName(p)+'</h3>';
   const explain=tr('Interior layouts and scale are approximate.','Ukuran dan tata ruang gedung dalam gim merupakan perkiraan.','La escala y la distribución de los interiores son aproximadas.');
   const official=visitLink(g.url,tr('Campus guide','Panduan resmi','Guía oficial'))+

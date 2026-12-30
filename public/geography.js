@@ -325,8 +325,9 @@ for(const p of lots){
  const door=p.id==='stadium'?p.spawn:localToWorld(p,0,p.d/2+(p.id==='kirkland'?7.5:6));
  p.door=collides(...door,.9)?p.spawn:door;
 }
-export const admissionsDrive=[gateAt(0,23),gateAt(0,-21),[-22.4,-426.4]];
-export const admissionsCircle=Array.from({length:41},(_,i)=>[-22.4+8*cos(i*PI/20),-418.4+8*sin(i*PI/20)]);
+// Follow the paved ring around the island and join it on the gate side.
+export const admissionsCircle=Array.from({length:41},(_,i)=>[-21.75+9*cos(i*PI/20),-420+9*sin(i*PI/20)]);
+export const admissionsDrive=[gateAt(0,23),gateAt(0,-21),admissionsCircle[30]];
 export const recFields=[],crossings=[];
 const straight=walks.filter(a=>a.length===2&&hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])>31);
 export const routes=['kirkland','ingram','library','rand','wyatt','commons','stadium','zeppos','rec'].map(id=>{

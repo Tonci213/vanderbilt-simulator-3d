@@ -1,6 +1,6 @@
 // Cars follow right-hand offsets of mapped city streets. The timer and
 // speed choices apply to this game only, not live signal or traffic data.
-import {carContact,hazardAhead,streetActor} from './impact.js';
+import {carBodyGap,carContact,hazardAhead,streetActor} from './impact.js';
 import {avenues} from './trafficData.js';
 import {rows} from './trafficBays.js';
 import {bridgeUV} from './peabodyFrame.js';
@@ -120,10 +120,10 @@ function detect(c,state,walkers,vehicles,half=2.35){
  }
  return {reason,remaining}
 }
-const carHalf=2.36,carSide=.99;
 function occupied(c,x,z,r){
  const a=x-c.x,b=z-c.z;
- return abs(a)<r+2.7&&abs(b)<r+2.7&&abs(a*c.vx+b*c.vz)<r+carHalf&&abs(a*c.vz-b*c.vx)<r+carSide
+ if(abs(a)>=r+2.7||abs(b)>=r+2.7)return false;
+ return carBodyGap(a*c.vx+b*c.vz,a*c.vz-b*c.vx)<r
 }
 export const trafficBlocked=(x,z,r=.4)=>!!active?.blocked(x,z,r);
 // Check the proposed walking substep before trafficBlocked cancels it. Cars

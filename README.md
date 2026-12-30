@@ -22,7 +22,7 @@ Apply at Central Library during the story or explore the Rec Center and other ro
 
 New visits resume your last saved spot, including valid interiors. A bus ride resumes at its boarding stop. For reliable saves keep site storage enabled and use the same browser profile.
 
-[Student Life](https://tonci213.github.io/vanderbilt-simulator-3d/#student-life) starts a four-chapter story at Old Gym. Follow the gold trail, face your classmate and choose an action. Each of 16 decisions adds an entry to your campus guide. Open Mission to revisit the goal, choose an optional situation or read your guide.
+At Old Gym, follow the gold trail and face your classmate to start the conversation. Each of the 10 main missions adds an entry to your story. The completion screen shows what changed and where to go next. Open Mission to revisit your goal, choose a side activity or read your story.
 
 [Vanderbilt Tour](https://tonci213.github.io/vanderbilt-simulator-3d/#tour) includes a [58-stop itinerary with photographs](https://tonci213.github.io/vanderbilt-simulator-3d/#photos). Look for Housing in the itinerary to explore sample rooms, including the [three layouts at Hank Ingram House](https://tonci213.github.io/vanderbilt-simulator-3d/#photos/hank). Some photographs are loaded from the credited publisher. The Vandy Cart departs when everyone is seated, with a brief welcome on the way to the next stop. The walk, bus and photo itinerary retain the full Old Gym introduction.
 

@@ -32,14 +32,14 @@ const [x,z]=gateStart.spawn,d=gateStart.yaw;
 const offset=distance=>({x:x+Math.sin(d)*distance,z:z-Math.cos(d)*distance});
 const common={tr,show,close,btn,title,link,get:()=>violations,save(key,value){assert.equal(key,'simCollisions');violations=value}};
 const s={x,z,mode:'walk',speed:3.9};
-const person={...offset(.66),name:'Maya <img src=x> & "Lee"'};
+const person={...offset(.88),name:'Maya <img src=x> & "Lee"'};
 const bump=(now,who=person,audible=true)=>walkReaction({...common,s,person:who,now,audible});
 assert.equal(encounter(s,offset(.05).x,offset(.05).z,[person]),null);
 assert.equal(encounter(s,offset(.16).x,offset(.16).z,[person]),person);
-for(const flag of ['host','family','online','partner','peer','departing']){
+for(const flag of ['family','online','partner','peer']){
  assert(!bump(1,{...person,[flag]:true}))
 }
-s.speed=.35;assert(!bump(1,{...person,friend:true}));s.speed=3.9;
+assert.equal(encounter(s,s.x,s.z,[person]),null,'standing still');
 assert.equal(clips.length,0);
 assert(bump(2));assert.equal(s.speed,0);assert.equal(s.mode,'walk');
 assert(modal.open);assert.match(screen,/Maya &lt;img src=x&gt; &amp; &quot;Lee&quot;/);

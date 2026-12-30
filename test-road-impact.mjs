@@ -8,36 +8,43 @@ import {createCrosswalk} from './public/crosswalk.js';
 const car={x:0,z:0,vx:1,vz:0,speed:5};
 const walker={mode:'walk',x:2.83,z:0,y:0};
 const front=(s=walker,c=car)=>roadImpact(s,2.73,0,[c]);
-assert.equal(front(),car);
-assert.equal(roadImpact({...walker,x:0,z:1.5},0,1.34,[car]),car);
-assert.equal(roadImpact({...walker,x:0,z:-1.5},0,-1.34,[car]),car);
-assert.equal(roadImpact({...walker,x:0,z:2.83},0,2.73,[{...car,vx:0,vz:1}])?.speed,5);
-assert.equal(roadImpact(walker,2.8,0,[car]),null,'no physical contact');
-assert.equal(roadImpact({...walker,x:2.8,z:1.38},2.68,1.34,[car]),null,'clear of rounded corner');
-assert.equal(roadImpact({...walker,x:-2.81},-2.69,0,[car]),null,'rear bumper');
-assert.equal(roadImpact({...walker,x:2.62},2.71,0,[car]),null,'walking away');
-assert.equal(roadImpact({...walker,x:2.7},2.7,0,[car]),null,'no step');
-assert.equal(front({...walker,x:2.76}),null,'no repeats during contact');
-for(const patch of [{speed:0},{speed:.1},{parked:true},{lot:0},{bus:true},{kind:'bus'},{priority:true}]){
- assert.equal(front(walker,{...car,...patch}),null);
+assert.equal(front()?.car,car);
+assert.equal(roadImpact({...walker,x:0,z:1.5},0,1.34,[car])?.car,car);
+assert.equal(roadImpact({...walker,x:0,z:-1.5},0,-1.34,[car])?.car,car);
+assert.equal(roadImpact({...walker,x:0,z:2.83},0,2.73,[{...car,vx:0,vz:1}])?.car.speed,5);
+assert.equal(roadImpact(walker,2.8,0,[car]),undefined,'no physical contact');
+assert.equal(roadImpact({...walker,x:2.8,z:1.38},2.68,1.34,[car]),undefined,'clear of rounded corner');
+assert.equal(roadImpact({...walker,x:-2.81},-2.69,0,[car])?.car,car,'rear bumper');
+assert.equal(roadImpact({...walker,x:2.62},2.71,0,[car]),undefined,'walking away');
+assert.equal(roadImpact({...walker,x:2.7},2.7,0,[car]),undefined,'no step');
+assert.equal(front({...walker,x:2.76,incident:true}),undefined,'no repeats during contact');
+for(const patch of [{speed:0},{speed:.1},{parked:true},{lot:0}]){
+ assert.equal(front(walker,{...car,...patch})?.blocked,true,'ordinary walk into a stationary car');
 }
-for(const patch of [{mode:'cart'},{mode:'bike'},{mode:'scooter'},{room:{}},{onBus:{}},{entry:{}},
+for(const patch of [{bus:true},{kind:'bus'},{priority:true}]){
+ assert.equal(front(walker,{...car,...patch}),undefined);
+}
+for(const mode of ['bike','scooter','skate']){
+ const event=front({...walker,mode,speed:4});
+ assert.equal(event?.car,car);assert.equal(event.fault,true);
+}
+for(const patch of [{mode:'cart'},{room:{}},{onBus:{}},{entry:{}},
                     {liftRide:true},{meeting:{}},{drone:true},{y:2}]){
- assert.equal(front({...walker,...patch}),null);
+ assert.equal(front({...walker,...patch}),undefined);
 }
 reserveCrosswalk({x:-4,z:0,length:9,ux:1,uz:0});
-assert.equal(front(),null,'reserved crossing');
+assert.equal(front({...walker,speed:7})?.fault,false,'reserved crossing');
 reserveCrosswalk(null);
-assert.equal(front(),car);
+assert.equal(front({...walker,speed:7})?.fault,true,'crossing released');
 function at(x,z,belowBridge=false){
  const c={...car,x:x-2.73,z};
- return roadImpact({...walker,x:x+.1,z,belowBridge},x,z,[c]);
+ return roadImpact({...walker,speed:7,x:x+.1,z,belowBridge},x,z,[c]);
 }
 const [[ax,az],[bx,bz]]=stripes[42];
-assert.equal(at((ax+bx)/2,(az+bz)/2),null,'painted crossing');
+assert.equal(at((ax+bx)/2,(az+bz)/2)?.fault,false,'painted crossing');
 const [x,z]=bridgeXY(0,0);
 assert(floorOf({x,z})>1);
-assert.equal(at(x,z),null,'upper deck');
+assert.equal(at(x,z),undefined,'upper deck');
 assert(at(x,z,true),'street below the bridge');
 
 function scene(){
@@ -72,7 +79,7 @@ function scene(){
   assert(canAdvance({...s},x,z,.42));
   hit=roadImpact(s,x,z);
   if(hit){
-   assert(hit===c&&c.speed>.35);
+   assert(hit.car===c&&!hit.blocked&&c.speed>.35);
    assert(trafficBlocked(x,z,.42)&&!trafficBlocked(s.x,s.z,.42));
    assert(distanceFrom(x,z,stripes)>1.83);
    console.log('Walking contact on 25th Ave S at frame',i);

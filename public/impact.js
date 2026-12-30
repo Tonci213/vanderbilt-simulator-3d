@@ -2,12 +2,18 @@
 // Test both ends of a step in the car's frame, including the leading wheel.
 import {floorOf} from './bridge.js';
 const {abs,min,max,hypot,sin,cos}=Math;
+// Signed clearance from the car body in its local frame. A circular footprint
+// rounds the bumper corners for both movement blocking and incident reporting.
+export function carBodyGap(along,across){
+ const end=abs(along)-2.36,side=abs(across)-.99;
+ return end>0&&side>0?hypot(end,side):max(end,side)
+}
 export function streetActor(s){
  return s&&!s.room&&!s.entry&&!s.liftRide&&!s.onBus&&!s.drone&&!s.meeting&&!s.incident&&
   ['bike','scooter','skate','walk'].includes(s.mode)&&!(s.y>.95)&&floorOf(s)<.55
 }
 export function carContact(s,x,z,c,prev=c,protectedLane=false){
- if(!c||c.occupied===false||c.bus||c.priority||abs(x-c.x)>4.4||abs(z-c.z)>4.4)return;
+ if(!c||c.occupied===false||c.bus||c.kind==='bus'||c.priority||abs(x-c.x)>4.4||abs(z-c.z)>4.4)return;
  const dx=x-s.x,dz=z-s.z,d=hypot(dx,dz),cx=c.x-prev.x,cz=c.z-prev.z;
  const incoming=hypot(cx,cz);
  if(d+incoming<.000001||incoming>2.5)return;
@@ -19,10 +25,10 @@ export function carContact(s,x,z,c,prev=c,protectedLane=false){
  for(const offset of wheel?[1,0]:[0]){
   const px=x+wx*offset-c.x,pz=z+wz*offset-c.z;
   const a=px*vx+pz*vz,b=pz*vx-px*vz;
-  if(abs(a)>=2.78||abs(b)>=1.41)continue;
+  const gap=carBodyGap(a,b);
+  if(gap>=.42)continue;
   const pa=a+(cx-dx)*vx+(cz-dz)*vz,pb=b+(cz-dz)*vx-(cx-dx)*vz;
-  const gap=(u,v)=>max(abs(u)-2.36,abs(v)-.99);
-  if(gap(a,b)>=gap(pa,pb)-.000001)continue;
+  if(gap>=carBodyGap(pa,pb)-.000001)continue;
   // An approaching vehicle can hit a stationary player. A vehicle driving
   // away or alongside cannot be counted as hitting them.
   const incomingHit=incoming>0&&speed>.35;

@@ -1,7 +1,7 @@
 // Test mapping in Node without a browser. The real map code stores pointer
 // hit targets independently of the drawing API, so check each pin at two zooms.
 import assert from 'node:assert/strict';
-import {places,bounds,collides,canAdvance,byId} from './public/geography.js';
+import {places,bounds,collides,canAdvance,byId,paved} from './public/geography.js';
 import {visitPoints,nearbyPoint} from './public/visitPoints.js';
 import {viewFor,stops} from './public/tourRoute.js';
 import {tourText,tourSheet} from './public/tourDetails.js';
@@ -10,7 +10,10 @@ import {drawMap,pickMap} from './public/map.js';
 assert.equal(places.length,34);
 assert.equal(visitPoints.length,44);
 assert.equal(new Set(visitPoints.map(p=>p.id)).size,44);
-assert.deepEqual(stops[2].point,[19,-280]);assert.deepEqual(stops[14].point,[-413,387]);
+assert.deepEqual(stops[2].point,[19,-280]);
+const recStop=stops[14].point;
+assert(paved(...recStop,'ride'),'Rec Center stop must be on pavement');
+assert(Math.hypot(recStop[0]-byId.rec.door[0],recStop[1]-byId.rec.door[1])<30,'Rec Center doorway within walking distance');
 assert(!nearbyPoint(...stops[14].point));
 assert(!nearbyPoint(...byId.magnolia.door));
 assert(!nearbyPoint(...byId.alumni.door));

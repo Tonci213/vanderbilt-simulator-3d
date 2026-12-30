@@ -11,7 +11,7 @@ const videos={1:'a00iyguyZPs',4:'YL6FoMbvQz4',5:'X0MHxdxB5zU',10:'2lAAFaHrg9o',1
 // Separate each mapped destination from its camera on the approach.
 const targets=['statue','admissions','alumni','ingram','kirkland','kissam','furman','benson','library','magnolia','wyatt','hank','commons','blair','rec','science','feather','stadium','memorial','zeppos','bookstore','studio','slc','westrow','rand'];
 const lawns={3:[9,-332],7:[225,-339],10:[499,148],12:[573,418],24:[-210,-177]};
-const stands={3:[19,-280],4:[26,-370],6:[196,-485],7:[202,-326],10:[486,170],12:[597,416],13:[607,370],15:[-413,387],16:[-157,106],18:[-447,73],19:[-356,51],20:[-303,-202],24:[-166,-153],25:[3,-291]};
+const stands={3:[19,-280],4:[26,-370],6:[196,-485],7:[202,-326],10:[486,170],12:[597,416],13:[607,370],15:[-413,398],16:[-157,106],18:[-447,73],19:[-356,51],20:[-303,-202],24:[-166,-153],25:[3,-291]};
 const aims={3:[4,-370],6:[201,-530],7:[238,-381],10:[413,145],12:[652,422],18:[-440,-12],24:[-186,-186]};
 export const stops=tourNotes.map((note,i)=>{
  const p=features[targets[i]]||byId[targets[i]],point=stands[i+1]||p.spawn,aim=aims[i+1]||p.front;

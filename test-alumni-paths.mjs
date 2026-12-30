@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {byId,localToWorld,canAdvance,collides} from './public/geography.js';
-import {stairHeight} from './public/terrain.js';
+import {alumniApproach,alumniTurns,stairHeight} from './public/terrain.js';
 import {alumniHall} from './public/alumni.js';
 import {alumniLite} from './public/alumniLite.js';
 
@@ -21,23 +21,26 @@ function trace(from,to,limit){
  assert(Math.abs(prev-1.024)<.001,'Reached terrace height');
  return risers;
 }
-for(const u of [-12.55,0,12.55]){
- for(const offset of [-.48,0,.48])assert.equal(trace([u+offset,16],[u+offset,7.8],.19),6);
- if(!u)continue;
- // Step around the tables to reach the central door.
- const corner=Math.sign(u)*3.6;
- trace([u,7.8],[u,5.7],.001);
- trace([u,5.7],[corner,5.7],.001);
- trace([corner,5.7],[corner,6.45],.001);
- trace([corner,6.45],[0,6.45],.001);
- assert(collides(...point(u-Math.sign(u)*1.25,10.7),.42));
+const {edge,x:wing,land,rampWidth,run}=alumniApproach;
+for(const offset of [-.48,0,.48])assert.equal(trace([offset,16],[offset,7.8],.19),6);
+for(const {s,outside,mid,end} of alumniTurns){
+ for(const offset of [-.32,0,.32])assert.equal(trace([outside+s*(run+1),mid+offset],[s*wing,mid+offset],.19),6);
+ trace([s*wing,mid],[s*wing,5.7],.02);
+ trace([s*wing,5.7],[s*3.6,5.7],.001);
+ trace([s*3.6,5.7],[s*3.6,6.45],.001);
+ trace([s*3.6,6.45],[0,6.45],.001);
+ assert(collides(...point(s*wing,end),.42));
 }
-for(const v of [11.72,12.18,12.64])assert.equal(trace([27.45,v],[12.55,v],.004),0);
-for(const v of [11.15,13.21])assert(collides(...point(20,v),.42));
+const rampEnd=edge+land;
+for(const offset of [-.46,0,.46]){
+ const v=rampEnd-rampWidth/2+offset;
+ assert.equal(trace([27.45,v],[wing,v],.004),0);
+}
+for(const v of [rampEnd-rampWidth,rampEnd])assert(collides(...point(20,v),.42));
 const scene=[];
 alumniLite(site,scene,()=>{});
-for(const u of [-12.55,12.55]){
- const [x,z]=point(u,11.22);
+for(const {s,end} of alumniTurns){
+ const [x,z]=point(s*wing,(edge+end)/2);
  assert(scene.some(o=>Math.hypot(o.x-x,o.z-z)<.01&&o.H===1.024));
 }
 // Collect the same geometry commands that Three.js receives, without a GPU.
@@ -47,14 +50,19 @@ let frame=[];
 alumniHall({
  side(x,z,yaw,draw){const parent=frame;frame=[x,z,yaw];draw();frame=parent},
  box:dummy,wall:dummy,surface:dummy,col:dummy,arch:dummy,globe:dummy,plate:dummy,put:dummy,
- stairs(w,h,z,run,count,rails){if(frame[2]===0)mesh.push([...frame,w,h,z,run,count,rails])},
+ stairs(w,h,z,run,count,rails){
+  const central=frame[0]===0&&frame[1]===edge;
+  const lateral=alumniTurns.some(t=>frame[0]===t.outside&&frame[1]===t.mid);
+  if(central||lateral)mesh.push([...frame,w,h,z,run,count,rails])
+ },
  faceShape(shape,m,x,y,z,d){if(!frame.length)wedges.push({shape,x,y,z,d});return dummy()}
 });
 assert.equal(mesh.length,3);
-for(const [u,v,,w,h,z,run,count,rails] of mesh){
+for(const [u,v,yaw,w,h,z,run,count,rails] of mesh){
  assert(rails&&count===6);
  for(let j=0;j<count;j++){
-  const floor=stairHeight(...point(u+w/4,v+z+run*(j+.5)/count));
+  const along=z+run*(j+.5)/count;
+  const floor=stairHeight(...point(u+w/4*Math.cos(yaw)+along*Math.sin(yaw),v-w/4*Math.sin(yaw)+along*Math.cos(yaw)));
   assert(Math.abs(floor-h*(1-j/count)-.015)<1e-5,'Shoe height matches limestone tread');
  }
 }
