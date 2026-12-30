@@ -1,9 +1,12 @@
 import {displayName,skinColors,hairColors,outfitColors,normalizeLook,majors,resolveWear,outfitFor} from './looks.js';
 import {seasons,label} from './climate.js';
-import {createWardrobe} from './wardrobe.js';
+import {campusStyles,tryStyle} from './campusStyles.js';
+import {createWardrobe,paletteLabels} from './wardrobe.js';
 import {icon} from './icons.js';
 
 const symbols={
+ shades:'<path fill="currentColor" d="M2 9h8v4a4 4 0 0 1-8 0zm12 0h8v4a4 4 0 0 1-8 0z"/><path d="M2 9l3-4m17 4-3-4M10 11h4"/>',
+ hoops:'<ellipse cx="6" cy="13" rx="4" ry="6"/><ellipse cx="18" cy="13" rx="4" ry="6"/><path d="M6 5v4m12-4v4"/>',
  glasses:'<path d="m2 13 2-7h3m15 7-2-7h-3M10 13q2-2 4 0"/><circle cx="6" cy="14" r="4"/><circle cx="18" cy="14" r="4"/>',
  bag:'<rect x="5" y="5" width="14" height="17" rx="5"/><path d="M9 5a3 3 0 1 1 6 0M5 11C1 11 2 19 5 19m14-8c4 0 3 8 0 8m-10-5h6v4H9zm1-5h4"/>',
  dice:'<rect x="4" y="4" width="16" height="16" rx="4" transform="rotate(12 12 12)"/><path stroke-width="3" d="M9.3 7.8h0M12 12h0m2.7 4.2h0"/>',
@@ -12,42 +15,8 @@ const symbols={
 };
 const glyph=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+symbols[name]+'</svg>';
 
-// The hair palette and lightweight preview use the same small character illustration.
-export function portrait(p,hair=p.hair,small=false){
- const h=hairColors[p.hairColor],s=skinColors[p.skin],c=outfitColors[p.outfit];
- const woman=p.gender==='female';
- const top=[
-  '<path d="M10 27C2 13 16 7 24 8Q33 9 36 5Q46 13 38 28L35 19Q26 24 21 20Q25 20 27 17Q16 19 12 24Z"/>',
-  '<circle cx="25" cy="9" r="8"/><path d="M10 28Q5 10 23 11Q42 9 38 28Q35 19 26 17Q22 22 13 23Z"/>',
-  '<circle cx="11" cy="18" r="6"/><circle cx="15" cy="13" r="6"/><circle cx="22" cy="12" r="7"/><circle cx="30" cy="12" r="6"/><circle cx="36" cy="16" r="6"/><circle cx="37" cy="21" r="5"/><circle cx="11" cy="23" r="5"/><circle cx="19" cy="17" r="5"/><circle cx="27" cy="16" r="6"/>',
-  '<path d="M10 33Q1 10 24 9Q47 9 38 35Q36 38 38 43Q30 41 35 26Q28 24 23 15Q19 21 12 22Q17 38 10 43Z"/>',
-  '<path d="M9 29Q5 12 23 12Q43 12 38 31L35 25Q33 22 11 23Z"/><path fill="'+c+'" d="M8 19Q8 6 23 6Q38 6 38 20Z"/><path fill="#272934" d="M7 20Q26 16 42 21Q33 24 7 23Z"/>'
- ][hair];
- return '<g>'+(hair===3?'<path d="M5 42C12 32 0 9 23 9Q40 6 41 31Q40 36 43 43Q36 49 26 43Q12 48 5 42" fill="'+h+'"/>':woman&&hair===4?'<path fill="'+h+'" d="M31 22Q43 19 42 34Q41 40 45 42Q32 44 31 32Z"/>':'')+
- '<g fill="'+s+'"><circle cx="11" cy="28" r="3.8"/><circle cx="37" cy="28" r="3.8"/>'+(woman?'<path d="M10.5 25Q10 11 24 11T37.5 25Q37.5 36 27 41Q24 42.5 21 41Q10.5 36 10.5 25Z"/>':'<rect x="10.5" y="11" width="27" height="30" rx="11.5"/>')+'</g>'+
- (woman?'<g fill="#ffd286"><circle cx="10.5" cy="31.5" r="1.35"/><circle cx="37.5" cy="31.5" r="1.35"/></g>':'')+
- [17.8,30.2].map((x,i)=>'<g transform="translate('+x+' 27)"><path stroke="'+h+'" stroke-linecap="round" stroke-width="'+(woman?1.15:1.65)+'" d="M-2.9 -5Q0 -6.2 2.9 -5" fill="none"/><ellipse rx="3.15" ry="3.65" fill="#fff9ef"/><ellipse rx="2.25" ry="2.9" fill="#2b1c1a"/><circle cx=".7" cy="-1.1" r=".87" fill="white"/>'+(woman?'<path transform="scale('+(i?1:-1)+' 1)" d="M-2.7 -1Q0 -4.9 3 -1.3L4.7 -2.8" stroke="#352222" stroke-width="1.05" stroke-linecap="round" fill="none"/>':'')+'</g>').join('')+
- '<path d="M20 34Q24 37.5 28 34" stroke="#652e28" stroke-width="1.1" fill="none" stroke-linecap="round"/><g fill="'+h+'">'+top+'</g>'+
- (p.glasses&&!small?'<g fill="none" stroke="#231e25" stroke-width="1.15"><circle cx="17.5" cy="27" r="5.5"/><circle cx="30.5" cy="27" r="5.5"/><path d="M11 26h1m11 0h2m11 0h1"/></g>':'')+'</g>';
-}
-function illustration(p,season){
- const skin=skinColors[p.skin],{top,bottom,color:c,bottomColor:b,winter}=resolveWear(p,{season});
- const short=top==='summer',skirt=bottom==='skirt';
- const lower=skirt?'<path d="M9 73H39L46 94Q24 100 2 94Z" fill="'+b+'"/><path fill="#0c1833" opacity=".28" d="M13 75 8 95H13L16 75M23 76 20 97H24V76M31 75 34 96H39L34 75Z"/><path d="M3 92Q24 98 45 92" stroke="#f9edd2" stroke-width="1.5"/>':bottom==='shorts'?'<path d="M9 72H39L40 91H26L24 81L22 91H8Z" fill="'+b+'"/><path d="M9 88H22M26 88H40" stroke="#ffefd3" stroke-width="1.1"/>':'';
- const cut=p.gender==='female'?'M18 43H30Q39 44 39 54L37 66L41 77H7L11 66L9 54Q9 44 18 43Z':'M18 43H30Q40 44 41 54L40 77H8L7 54Q8 44 18 43Z';
- return '<svg viewBox="-16 -1 80 125" fill="none" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+
- '<ellipse cx="24" cy="114" rx="32" ry="6" fill="#281e2c" opacity=".24"/><path d="M16 74L15 109M32 74L34 109" stroke="'+(bottom==='pants'?b:skirt&&winter?'#272839':skin)+'" stroke-width="12"/>'+
- lower+
- '<path d="M21 114H2Q1 105 14 104H21ZM28 114H47Q47 105 34 104H28Z" fill="#f8ecdd" stroke="#293446" stroke-width="1.5"/>'+
- '<path d="M3 66L1 77M45 66L47 77" stroke="'+skin+'" stroke-width="8" stroke-linecap="round"/><path d="M16 49Q3 47 2 '+(short?'59':'71')+'M32 49Q45 47 46 '+(short?'59':'71')+'" stroke="'+(top==='fall'?'#fff1d8':c)+'" stroke-width="10" stroke-linecap="round"/>'+
- '<path d="'+cut+'" fill="'+c+'"/><path d="M13 47Q15 77 40 72V77H8L10 52Z" fill="#29162c" opacity=".15"/>'+
- '<path d="M19 38H29V44Q24 53 19 44Z" fill="'+skin+'"/>'+
- (!short?'<path stroke="#ffedd2" stroke-width="1.4" d="M24 46V76M9 75H40"/>':'')+
- (p.bag?'<path d="M9 46L12 62M39 46L36 62" stroke="#2a3042" stroke-width="5" stroke-linecap="round"/>':'')+
- (top==='winter'?'<path d="M12 43Q24 50 36 43M18 47L14 63" stroke="#ffdb97" stroke-width="8" stroke-linecap="round"/>':top==='spring'?'<path d="M11 43L17 47M36 43L30 47" stroke="ivory" stroke-width="5"/>':'')+
- (short?'<path d="M19 56L24 63 29 56" stroke="#f6e9cf" stroke-width="2.3"/>':top==='spring'?'<path d="M19 62H29L34 70H14Z" fill="#0002"/>':'')+
- portrait({...p,outfit:outfitFor(p,season).color})+'</svg>';
-}
+import {portrait,illustration} from './avatarArt.js';
+export {portrait};
 
 // Keep the editor GPU context separate from the running campus. The preview
 // owns its geometry, but the rig factory also uses shared game materials.
@@ -133,7 +102,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
  let value,previous;
  try{value=normalizeLook(JSON.parse(get(key,'null')))}catch{value=normalizeLook()}
  const profile=()=>normalizeLook(value);
- function open(after=null,tab="wardrobe"){
+ function open(after=null,tab="characters"){
   previous?.abort();
   const controller=new AbortController(),{signal}=controller;
   previous=controller;
@@ -145,14 +114,28 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   const cuts={female:3,male:0,[draft.gender]:draft.hair};
   const names={
    skin:tr('Skin tone','Warna kulit','Tono de piel'),hair:tr('Hairstyle','Gaya rambut','Peinado'),hairColor:tr('Hair color','Warna rambut','Color de pelo'),
+   capColor:tr('Cap color','Warna topi','Color de gorra'),shades:tr('Sunglasses','Kaca hitam','Gafas de sol'),hoops:tr('Hoops','Anting','Aros'),
    glasses:tr('Glasses','Kacamata','Gafas'),bag:tr('Backpack','Ransel','Mochila')
   };
-  const hairStyles=[tr('Swept','Belah samping','De lado'),tr('High bun','Cepol','Moño alto'),tr('Curls','Keriting','Rizos'),tr('Waves','Bergelombang','Ondas'),tr('Cap','Topi','Gorra')];
+  const hairStyles=[tr('Swept','Belah samping','De lado'),tr('High bun','Cepol','Moño alto'),tr('Curls','Keriting','Rizos'),tr('Waves','Bergelombang','Ondas'),tr('Cap','Topi','Gorra'),
+   tr('Loose waves','Ombak sebahu','Ondas sueltas'),tr('Backward cap','Topi terbalik','Gorra al revés'),
+   tr('Brushed up','Sisir ke atas','Hacia arriba'),tr('Center part','Belah tengah','Raya al medio'),
+   tr('Bob & fringe','Bob berponi','Bob con flequillo'),tr('Short curls','Ikal pendek','Rizos cortos'),
+   tr('Braids','Kepang','Trenzas'),tr('Long fringe','Panjang berponi','Flequillo largo'),
+   tr('Side fringe','Poni samping','Flequillo lateral'),tr('Buzz cut','Cepak','Rapado'),
+   tr('Low ponytail','Kuncir rendah','Coleta baja'),tr('Long waves','Ombak panjang','Ondas largas')];
   const colors={
+   capColor:paletteLabels(tr),
    skin:skinColors.map((v,i)=>names.skin+' '+(i+1)),
    hairColor:[tr('Black','Hitam','Negro'),tr('Brown','Cokelat','Castaño'),tr('Auburn','Merah kecokelatan','Cobrizo'),tr('Blond','Pirang','Rubio'),tr('Violet','Ungu','Violeta'),tr('Gray','Abu-abu','Gris'),tr('Silver','Perak','Plateado'),tr('Salt and pepper','Hitam beruban','Entrecano')],
   };
   const swatches=(field,palette)=>'<div class="avSwatch"><span>'+names[field]+'</span><div role="group" aria-label="'+names[field]+'">'+palette.map((color,i)=>'<button type="button" data-look="'+field+'" data-id="'+i+'" aria-label="'+colors[field][i]+'" title="'+colors[field][i]+'" style="--av-chip:'+color+'"></button>').join('')+'</div></div>';
+  const featureRow=(field,title,values)=>'<div class="avFeatures"><span>'+title+'</span><div role="group" aria-label="'+title+'">'+values.map((label,i)=>'<button type="button" data-look="'+field+'" data-id="'+i+'">'+label+'</button>').join('')+'</div></div>';
+  const gallery=campusStyles.map(({titles,appearance},i)=>{
+   const title=titles[lang()]||titles[0];
+   return '<button type="button" data-preset="'+i+'" aria-pressed="false"><svg viewBox="-2 -2 52 56" aria-hidden="true">'+
+    '<path fill="'+outfitColors[appearance.wardrobe[state.season].color]+'" stroke="#fff6" d="M0 56Q0 38 24 38T48 56Z"/>'+portrait(appearance)+'</svg><span>'+title+'</span><b>'+icon('check')+'</b></button>';
+  }).join('');
   const spin=tr('Turn avatar','Putar avatar','Girar avatar');
   const left=tr('Drag to turn','Geser untuk memutar','Arrastra para girar');
   const title=tr('My avatar','Avatar saya','Mi avatar');
@@ -175,7 +158,11 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
    '</section>'+
    '<form class="avForm">'+
     '<div class="avHeading"><div class="eyebrow">Vanderbilt</div><h3>'+title+'</h3></div>'+
-    '<div class="avTabs" role="group" aria-label="'+title+'"><button type="button" data-tab="person">'+icon('studentid')+tr('Profile','Profil','Perfil')+'</button><button type="button" data-tab="wardrobe">'+icon('shirt')+tr('Wardrobe','Pakaian','Ropa')+'</button></div>'+
+    '<div class="avTabs" role="group" aria-label="'+title+'"><button type="button" data-tab="characters">'+icon('spark')+tr('Looks','Gaya','Estilos')+'</button><button type="button" data-tab="wardrobe">'+icon('shirt')+tr('Wardrobe','Pakaian','Ropa')+'</button><button type="button" data-tab="person">'+icon('studentid')+tr('Profile','Profil','Perfil')+'</button></div>'+
+    '<div class="avOptions avGallery" hidden>'+
+     '<div class="avGalleryHead"><strong>'+tr('Campus looks','Gaya kampus','Estilos del campus')+' · '+campusStyles.length+'</strong><button type="button" data-revert>'+tr('My saved look','Gaya tersimpan','Mi estilo guardado')+'</button></div>'+
+     '<label class="avBundle"><input type="checkbox" checked>'+tr('Include all four seasonal outfits','Sertakan pakaian untuk keempat musim','Incluir conjuntos para las cuatro estaciones')+'</label>'+
+     '<div class="avCards">'+gallery+'</div></div>'+
     wardrobe.html+
     '<div class="avOptions identity23" hidden>'+
      '<div class="avGender" role="group" aria-label="'+tr('Gender','Jenis kelamin','Género')+'">'+genders.map(([id,name])=>'<button type="button" data-look="gender" data-id="'+id+'"><svg viewBox="0 0 48 46" aria-hidden="true"></svg><span>'+name+'</span>'+icon('check')+'</button>').join('')+'</div>'+
@@ -186,8 +173,10 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
      '<small id="avIdentityHelp">'+tr('One word, letters only. Leave unchecked to appear as Guest. Your major and card stay private.','Gunakan satu kata, huruf saja. Kosongkan centang untuk tampil sebagai Tamu. Jurusan dan kartumu tetap pribadi.','Una palabra, solo letras. Sin marcar aparecerás como Visitante. Tu carrera y tarjeta son privadas.')+'</small></div>'+
      '<div class="avHairLabel"><span>'+names.hair+'</span><strong></strong></div>'+
      '<div class="avHair" role="group" aria-label="'+names.hair+'">'+hairStyles.map((name,i)=>'<button type="button" data-look="hair" data-id="'+i+'" title="'+name+'" aria-label="'+name+'"></button>').join('')+'</div>'+
-     swatches('hairColor',hairColors)+swatches('skin',skinColors)+
-     '<div class="avAccessories">'+['glasses','bag'].map(k=>'<button type="button" data-look="'+k+'">'+glyph(k)+'<span>'+names[k]+'</span><b>'+icon('check')+'</b></button>').join('')+'</div>'+
+     swatches('hairColor',hairColors)+'<div class="avCap" hidden>'+swatches('capColor',outfitColors)+'</div>'+swatches('skin',skinColors)+
+     featureRow('faceShape',tr('Face','Wajah','Rostro'),[tr('Oval','Oval','Ovalado'),tr('Round','Bulat','Redondo'),tr('Slim','Tirus','Fino'),tr('Square','Persegi','Cuadrado')])+
+     featureRow('beard',tr('Beard','Janggut','Barba'),[tr('None','Tanpa','Sin barba'),tr('Stubble','Tipis','Corta'),tr('Full','Lebat','Tupida')])+
+     '<div class="avAccessories">'+['glasses','shades','hoops','bag'].map(k=>'<button type="button" data-look="'+k+'">'+glyph(k)+'<span>'+names[k]+'</span><b>'+icon('check')+'</b></button>').join('')+'</div>'+
 
     '</div>'+
     '<div class="avFooter"><button type="button" class="avDice neutral">'+glyph('dice')+tr('Shuffle','Acak','Al azar')+'</button>'+
@@ -203,12 +192,25 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   const major=$('.avMajor select');major.value=value.major;
   nickname.setAttribute('aria-describedby','avIdentityHelp');
   let selectedTab;
+  const matchPose=appearance=>Object.keys(appearance).every(k=>k==='wardrobe'||k==='outfit'||draft[k]===appearance[k]);
+  function pickStyle(i){
+   if(i===-1)Object.assign(draft,profile());
+   else tryStyle(draft,i,$('.avBundle input').checked);
+   cuts[draft.gender]=draft.hair;
+   state.zoom=false;front();state.revision++;render();
+  }
+  $('.avCards').onclick=event=>{
+   const item=event.target.closest('[data-preset]');
+   if(item)pickStyle(Number(item.dataset.preset));
+  };
+  $('[data-revert]').onclick=()=>pickStyle(-1);
   function setTab(key){
    selectedTab=key;nickname.setCustomValidity('');
+   $('.avGallery').hidden=key!=='characters';
    $('.identity23').hidden=key!=='person';
    $('.wardrobe23').hidden=key!=='wardrobe';
    for(const button of root.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(button.dataset.tab===key));
-   $('.avDice').title=key==='person'?tr('Randomize features','Acak penampilan','Cambiar rasgos'):tr('Randomize this outfit','Acak pakaian musim ini','Cambiar este conjunto');
+   $('.avDice').title=key==='characters'?tr('Random look','Acak gaya','Estilo al azar'):key==='person'?tr('Randomize features','Acak penampilan','Cambiar rasgos'):tr('Randomize this outfit','Acak pakaian musim ini','Cambiar este conjunto');
   }
   setTab(tab);
   for(const button of root.querySelectorAll('[data-tab]'))button.onclick=()=>{setTab(button.dataset.tab);state.zoom=false;front();render()};
@@ -218,6 +220,12 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   function render(message){
    wardrobe.paint($('.wardrobe23'),message);
    const preview={...draft,outfit:outfitFor(draft,state.season).color};
+   $('.avCap').hidden=![4,6].includes(draft.hair);
+   for(const el of root.querySelectorAll('[data-preset]')){
+    const {appearance}=campusStyles[el.dataset.preset];
+    el.setAttribute('aria-pressed',String(matchPose(appearance)));
+    el.querySelector('svg>path').setAttribute('fill',outfitColors[appearance.wardrobe[state.season].color]);
+   }
    $('.avStage').dataset.season=state.season;
    $('.avHairLabel strong').textContent=hairStyles[draft.hair];
    for(const button of root.querySelectorAll('[data-look]')){
@@ -245,10 +253,12 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
     front();state.zoom=false;state.revision++;
    }else{
     draft[look]=id===undefined?!draft[look]:Number(id);
+    if(look==='shades'&&draft.shades)draft.glasses=false;
+    if(look==='glasses'&&draft.glasses)draft.shades=false;
     if(look==='hair')cuts[draft.gender]=draft.hair;
     if(look==='bag'){state.angle=draft.bag?Math.PI:0;state.zoom=false}
     else if(look==='outfit'){state.zoom=false;front()}
-    else if(look==='hair'||look==='glasses'||look==='hairColor'||look==='skin')front();
+    else front();
     state.revision++;
    }
    render();
@@ -258,9 +268,13 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
    if(button)setOption(button);
   },{signal});
   $('.avDice').onclick=()=>{
+   if(selectedTab==='characters'){
+    const i=Math.floor(Math.random()*campusStyles.length);
+    pickStyle(i);$('[data-preset="'+i+'"]').scrollIntoView({block:'nearest'});return;
+   }
    if(selectedTab==='wardrobe'){wardrobe.shuffle();state.angle=0;state.zoom=false;state.revision++;render();return}
    const pick=n=>Math.floor(Math.random()*n);
-   Object.assign(draft,{skin:pick(skinColors.length),hair:pick(hairStyles.length),hairColor:pick(hairColors.length),bag:!!pick(2),glasses:!!pick(2)});
+   Object.assign(draft,{skin:pick(skinColors.length),hair:pick(hairStyles.length),hairColor:pick(hairColors.length),bag:!!pick(2),glasses:!!pick(2),shades:false,hoops:!!pick(2),faceShape:pick(4),beard:0,capColor:pick(outfitColors.length)});
    cuts[draft.gender]=draft.hair;
    state.angle=0;state.zoom=false;state.revision++;render();
   };

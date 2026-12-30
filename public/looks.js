@@ -1,16 +1,18 @@
 // All indices are stable save keys. Keep source data independent of the rendering engine.
 export const skinColors=['#f5c7a2','#e9a774','#c68153','#a75f40','#784331','#512e28'];
 export const hairColors=['#211b23','#513127','#93432d','#d8a45e','#554771','#9b9898','#e0dfdb','#585458'];
-export const outfitColors=['#e8a328','#147775','#37579e','#bd4a43','#815398','#548043','#f2ebd9','#242f45'];
-export const bottomColors=['#283349','#506e94','#c3a277','#ebe4d2','#90404c','#375449','#765673','#282633'];
+export const outfitColors=['#e8a328','#147775','#37579e','#bd4a43','#815398','#548043','#f2ebd9','#242f45','#772b40','#ef87a8','#9bcdf0','#483833','#81804a','#191b24','#cdd1d6','#fffdf6'];
+export const bottomColors=['#283349','#506e94','#c3a277','#ebe4d2','#90404c','#375449','#765673','#282633','#96b6d4','#fffdf6','#171922','#a6a8af'];
 export const tops=['summer','spring','fall','winter'];
-export const bottoms=['pants','shorts','skirt'];
+export const garments=[...tops,'polo','cardigan','bomber','striped','shirt','trench','sweater','denim','jersey','blazer','fleece','gown'];
+export const bottoms=['pants','shorts','skirt','cargo','joggers','wide'];
+export const hairCount=17;
 const validIndex=(i,list)=>Number.isInteger(i)&&i>=0&&i<list.length;
 export function outfitFor(look,season){
  const key=tops.includes(season)?season:'fall';
  const e=look?.wardrobe?.[key];
  return {
-  top:tops.includes(e?.top)?e.top:key,
+  top:garments.includes(e?.top)?e.top:key,
   bottom:bottoms.includes(e?.bottom)?e.bottom:key==='summer'?'shorts':'pants',
   color:validIndex(e?.color,outfitColors)?e.color:validIndex(look?.outfit,outfitColors)?look.outfit:0,
   bottomColor:validIndex(e?.bottomColor,bottomColors)?e.bottomColor:key==='summer'?2:0
@@ -57,17 +59,19 @@ export function displayName(input){
  const v=typeof input==='string'?input.normalize('NFC').trim():'';
  return [...v].length<=20&&/^\p{L}[\p{L}\p{M}]*(?:-\p{L}[\p{L}\p{M}]*)*$/u.test(v)?v:''
 }
-export const defaultLook=Object.freeze({name:'',publicName:'',major:'undecided',gender:'male',skin:2,hair:0,hairColor:0,outfit:0,glasses:false,bag:true});
+export const defaultLook=Object.freeze({name:'',publicName:'',major:'undecided',gender:'male',skin:2,hair:0,hairColor:0,outfit:0,glasses:false,bag:true,shades:false,hoops:false,faceShape:0,beard:0,capColor:12});
 export function normalizeLook(raw){
   const o={...defaultLook,wardrobe:{}};
   if(!raw||typeof raw!=='object')return o;
   if(typeof raw.major==='string'&&Object.hasOwn(majors,raw.major))o.major=raw.major;
   if(typeof raw.name==='string')o.name=[...raw.name.replace(/[<>&"'\x00-\x1F\x7F\u202A-\u202E\u2066-\u2069]/gu,'').trim()].slice(0,20).join('');
   o.publicName=displayName(raw.publicName);
-  for(const [k,len] of [['skin',6],['hair',5],['hairColor',hairColors.length],['outfit',outfitColors.length]]){
+  for(const [k,len] of [['skin',skinColors.length],['hair',hairCount],['faceShape',4],['beard',3],['capColor',outfitColors.length],['hairColor',hairColors.length],['outfit',outfitColors.length]]){
     if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<len)o[k]=raw[k];
   }
-  for(const k of ['glasses','bag'])if(typeof raw[k]==='boolean')o[k]=raw[k];
+  for(const k of ['glasses','bag','shades','hoops'])if(typeof raw[k]==='boolean')o[k]=raw[k];
+  if(o.hair===4&&!validIndex(raw.capColor,outfitColors))o.capColor=o.outfit;
+  if(o.shades)o.glasses=false;
   // Retain the previous style on older devices. Once chosen, the avatar
   // type is independent of hair, colors and accessories.
   o.gender=raw.gender==='female'||raw.gender==='male'?raw.gender:

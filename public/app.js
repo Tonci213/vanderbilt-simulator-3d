@@ -1215,6 +1215,7 @@ if(location.hash==='#vandyride')$('#busStart').click();
 if(location.hash==='#dorms')album('hank');
 if(location.hash==='#buildings')indoors.index();
 if(location.hash==='#student-life')welcome.game();
+if(location.hash==='#avatar')closet.open();
 if(location.hash==='#tour')welcome.intro();
 // The two landmark links only change free exploration.
 if(location.hash==='#peabody-bridge')$('#bridgeStart').click();

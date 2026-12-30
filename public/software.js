@@ -1,3 +1,4 @@
+import {paintLite,shortSleeve} from './avatarArt.js';
 import {liteVerge} from './walkFinish.js';
 import {hankBays} from "./hankFrame.js";
 import {liteTraffic,drawTraffic} from './trafficLite.js';
@@ -1268,11 +1269,10 @@ export function software(canvas,quality=1) {
    const bike=o.mode==='bike', cart=o.mode==='cart', board=o.mode==='scooter',walk=!bike&&!cart&&!board;
    const swing=sin(now*8+o.i)*min(1,abs(o.speed||0)*.9);
    const look=o.player?o.avatar||defaultLook:o.familyLook||classmateLook(o.variant);
-   const female=look.gender==='female';
    const raincoat=(bike||board)&&climate.wet;
    const clothes=resolveWear(look,climate);
    const coat=raincoat?'#ffbf32':clothes.color,skin=skinColors[look.skin],hair=hairColors[look.hairColor];
-   const summer=clothes.top==='summer',winter=clothes.top==='winter',sleeve=clothes.top==='fall'?'#fff1d8':coat;
+   const summer=shortSleeve(clothes.top),winter=clothes.top==='winter',sleeve=clothes.top==='fall'?'#fff1d8':coat;
    const skirt=clothes.bottom==='skirt',bare=clothes.bottom==='shorts'||skirt&&!clothes.winter;
    const heading=o.player?o.face:o.yaw;
    const face=!!o.chat||(s*sin(heading)+co*cos(heading))<0;
@@ -1304,7 +1304,16 @@ export function software(canvas,quality=1) {
    for(const k of [-1,1]){
      const dx=board?k*4:k*7+(walk?0:k*2),dy=board?-1:k*swing*(walk?5:10)-(bike?10:0);
      const fabric=skirt&&clothes.winter?'#302f41':clothes.bottomColor;
-     block(dx-5,-43,10,bare?18:39+dy,fabric);
+     const leg=clothes.bottom==='wide'?7:clothes.bottom==='cargo'?6:5;
+     block(dx-leg,-43,leg*2,bare?18:39+dy,fabric);
+     if(clothes.bottom==='cargo'){
+       block(dx+(k===1?0:-8),-32,8,10,fabric);
+       block(dx+(k===1?0:-8),-31,8,2,'#17203b66')
+     }
+     if(clothes.bottom==='joggers'){
+       block(dx+k*3-1,-42,2,30+dy,'#fff4df');
+       block(dx-5,-11+dy,10,4,'#17203b55')
+     }
      if(bare){block(dx-4,-25,8,19+dy,skin);block(dx-4,-13+dy,8,7,'#ffefd4')}
      if(clothes.bottom==='shorts')block(dx-5,-28,10,1.5,'#e6d4b6');
      block(dx-6,-7+dy,12,6,'#eee5d8');
@@ -1330,28 +1339,7 @@ export function software(canvas,quality=1) {
      g.strokeStyle='#f5e6ca';g.lineWidth=1.15;g.beginPath();g.moveTo(-flare+shift+1,hem-2);
      g.quadraticCurveTo(shift,hem+2,flare+shift-1,hem-2);g.stroke();g.restore()
    }
-   block(female?-11:-13,-74,female?22:26,34,coat);ellipse(0,-72,female?12:14,6,coat);
-   if(female)ellipse(0,-46,13,7,coat);
-   block(-5,-83,10,8,skin);
-   if(clothes.top==='fall'){block(-12,-43,24,2,'#ffe9ba');if(face)block(-1,-71,2,29,'#203142')}
-   if(clothes.top==='spring'){ellipse(0,-70,10,6,'#1830464d');if(face){block(-4,-72,1,10,'#fff1d5');block(3,-72,1,10,'#fff1d5')}}
-   if(winter){block(-14,-76,28,5,'#fff2bf');block(5,-74,6,17,'#fff2bf')}
-   if(look.hair===3)ellipse(0,-82,14,21,hair);
-   if(female&&look.hair===4)ellipse(9,-78,5,13,hair);
-   ellipse(0,-90,female?11.5:12.5,12,face?skin:hair);
-   ellipse(0,-99,12,6,hair);
-   if(look.hair===1)ellipse(-4,-106,6,6,hair);
-   if(look.hair===2)for(let j=-2;j<=2;j++)ellipse(j*5,-102+j*j,5.1,5.6,hair);
-   if(look.hair===4){ellipse(0,-101,14,7,coat);block(-14,-98,28,3,'#2a3a48')}
-   if(face){
-     for(const sign of [-1,1]){
-      ellipse(sign*5,-90,2.5,3.2,'#fff');ellipse(sign*5,-90,1.6,2.6,'#241c21');
-      if(female){ellipse(sign*11,-85,1.3,1.6,'#fdd677');block(sign*6-2,-93,4,1,'#291c21')}
-      else block(sign*5-2.5,-95,5,1.55,hair);
-      if(look.glasses){g.lineWidth=1;g.strokeStyle='#292233';g.beginPath();g.arc(sign*5,-90,4.4,0,tau);g.stroke()}
-     }
-     g.strokeStyle='#873932';g.lineWidth=1.15;g.beginPath();g.arc(0,-86,o.talking?3.1:2.3,.2,2.94);g.stroke();
-   }
+   paintLite(g,look,clothes,face,bike||board,o.talking);
    if(look.bag&&!face){
      block(-11,-71,22,24,'#263543');block(-8,-57,16,7,'#485f64');
      block(-5,-69,10,4,'#efcd8a');
