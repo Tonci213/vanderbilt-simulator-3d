@@ -1,6 +1,6 @@
 import {missionCount,contextFor,esc,enroll} from './academicPath.js';
 import {missionsFor,savedStage,startStage,academicStage,levelNumber,stageNames,nextStages,advanceLevel,housingOptions} from './studentLevels.js';
-import {boardMarkup,housingMarkup,pathCards} from './missionBoard.js';
+import {boardMarkup,housingMarkup,pathCards,levelPoster} from './missionBoard.js';
 import {profileLabel} from './enrollment.js';
 import {createVitals} from './vitals.js';
 import {drainTime,workCost,afterWork,recover} from './energy.js';
@@ -384,7 +384,9 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   }
  }
  function showLevel(play){
-  present('<div class="lifeBody"><button class="primary wide" id="startLevel">'+icon('walk')+tr('Play current mission','Mainkan misi aktif','Jugar la misión actual')+'</button>'+board()+'</div>');
+  present(levelPoster({game,tr,pitch:profileLabel(game.profile,lang())+' · '+mission(),
+   caption:tr('Play current mission','Mainkan misi aktif','Jugar la misión actual'),buttonId:'startLevel'})+
+   '<div class="lifeBody">'+board()+'</div>');
   $('#startLevel').onclick=play;bindBoard(()=>showLevel(play))
  }
  function entry(){

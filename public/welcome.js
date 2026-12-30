@@ -1,3 +1,4 @@
+import {levelPoster} from './missionBoard.js';
 import {icon} from './icons.js';
 export function defaultLanguage(locale='',zone=''){
  const code=locale.toLowerCase().split('-')[0];
@@ -50,7 +51,7 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
  }
  function game(){
   const {pitch,content,caption}=life.entry();
-  show('<div class="mast21 story21">'+summerSky()+'<h3>Student Life</h3><div class="ribbon23">'+icon('gamepad')+tr('10 missions per level','10 misi per level','10 misiones por nivel')+'</div></div><p class="yearPitch">'+pitch+'</p>'+primary(caption)+(life.board?.()||'')+content+
+  show(levelPoster({game:life.state?.(),tr,pitch,caption,buttonId:'begin21'})+(life.board?.()||'')+content+
    '<button class="under21 yearList" id="chooseStory21">'+icon('book')+tr('Chapters, guide & side stories','Bab, panduan, dan cerita sampingan','Capítulos, guía e historias opcionales')+'</button><div class="tileGrid21">'+
     tab('avatar21','shirt',tr('My avatar','Avatar saya','Mi avatar'),tr('Outfits & profile','Pakaian dan profil','Ropa y perfil'))+
     tab('pass21','studentid',tr('My card','Kartu saya','Mi tarjeta'),'Vanderbilt ID')+
