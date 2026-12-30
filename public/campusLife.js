@@ -778,7 +778,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   const closeDiploma=fn=>()=>{game.sawDiploma=true;saveGame();return fn()};
   present(backdrop('visits/03.jpg','Alumni Lawn · '+total()+' / '+total(),tr('Congratulations, graduate!','Selamat wisuda!','¡Felicidades por graduarte!'),'gradHero')+
    '<div class="lifeBody gradBody">'+progressRibbon()+
-   '<section class="gradCard"><small>Student Life · '+tr('Class memories','Kenangan kuliah','Recuerdos de clase')+'</small><strong>'+esc(s.avatar?.name||tr('Graduate','Wisudawan','Graduado'))+'</strong><b>'+esc(g.role&&!g.program?g.degree:profileLabel(g,lang()))+'</b><p>'+esc(g.school)+'</p></section>'+
+   '<section class="gradCard"><small>Student Life · '+tr('Class memories','Kenangan kuliah','Recuerdos de clase')+'</small><strong>'+esc(s.avatar?.name||tr('Graduate','Wisudawan','Graduado'))+'</strong><b>'+esc(g.program?g.degree+' · '+g.program:g.degree)+'</b><p>'+esc(g.school)+'</p></section>'+
    (!game.sawDiploma&&game.lastBonus?receipt(game.lastBonus):'')+
    (game.carried<10||!game.carried?'<div class="outcome"><b>'+choose(curriculum()[9].choices[game.log[9]][0])+'</b></div>':'')+
    '<p>'+tr('Your friends, jobs and daily activities are still here.','Teman, pekerjaan, dan kegiatan harianmu tetap tersedia.','Tus amigos, empleos y actividades diarias siguen aquí.')+'</p>'+journal()+

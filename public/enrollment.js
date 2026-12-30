@@ -45,11 +45,11 @@ function legacyRole(p){
  return 'graduate'
 }
 export function profileLabel(p,lang=0){
- if(p&&Object.hasOwn(roles,p.role)&&Object.hasOwn(backgrounds,p.background))
-  return roles[p.role].label+' · '+backgrounds[p.background];
- if(!p||!Object.hasOwn(programs,p.level))return ['Student','Mahasiswa','Estudiante'][lang];
- const [degree,program]=programs[p.level].find(([,name])=>name===p.program)||programs[p.level][0];
- return degree+' · '+(program==='Human and Organizational Development'?'HOD':program)
+ const role=p&&(Object.hasOwn(roles,p.role)?p.role:legacyRole(p));
+ if(!role)return ['Student','Mahasiswa','Estudiante'][lang];
+ const background=Object.hasOwn(backgrounds,p.background)?p.background:
+  p.track==='local'?'local':internationalTracks.includes(p.track)?'international':null;
+ return background?roles[role].label+' · '+backgrounds[background]:roles[role].label
 }
 export function chooseProfile({game,tr,show,back,done,saveDraft}){
  const get=id=>document.getElementById('enroll'+id);
