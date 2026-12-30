@@ -71,3 +71,30 @@
 .dormAudio #dormSound[aria-pressed=true],.dormAudio #dormSound:hover{color:#173533;background:#a7f8db}
 #dormSound svg{width:17px;height:17px}
 #dormVoiceNote{font-size:.78rem;color:#e1edef;line-height:1.3}
+
+/* Residence stops share the existing tour panel, including on small screens. */
+.residenceGuide{min-width:0;margin:9px 0 14px;padding:10px 0;border-block:1px solid #ffffff25;line-height:1.39;font-size:.87rem;color:#e5eff2;overflow-wrap:anywhere;container-type:inline-size}
+.residenceGuide>strong{display:flex;align-items:center;gap:6px;color:var(--gold);font-size:.92rem;font-weight:650}
+.residenceGuide>strong svg{width:17px;height:17px;flex:none}
+.residenceInfo{margin:5px 0 9px}
+.residenceRooms{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
+.residenceGuide .residenceRoom{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:3px 3px 6px;background:#ffffff0d;border:1px solid #ffffff24;border-radius:10px;font-size:.78rem;font-weight:550;text-align:center;color:#d2f9ec;text-decoration:none;line-height:1.27}
+.residenceRoom>span:last-child{display:none}
+.residencePreview{display:block;position:relative;overflow:hidden;aspect-ratio:1.56;max-height:96px;border-radius:7px}
+.residenceGuide .residencePreview img,.residencePreview>span{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center;border-radius:0}
+.residencePreview b{position:absolute;right:3px;bottom:3px;padding:2px 5px;color:#fff;background:#081b27de;border-radius:6px;font-size:.71rem}
+.residenceGuide .residenceRoom:is(:hover,:focus-visible){border-color:var(--gold);background:#ffe3ae1a;color:#ffe3ae}
+.residenceHouses{margin-top:5px}
+.residenceHouses summary{cursor:pointer;color:#ffdda5;font-weight:600;padding:10px 0;min-height:40px}
+.residenceHouses>div{border-top:1px solid #fff2;padding:8px 0;display:flex;gap:5px;flex-wrap:wrap}
+.residenceHouses b{width:100%}
+.residenceHouses a,.residenceCredit a{color:#aeebdc;text-underline-offset:3px}
+.residenceHouses a{display:inline-flex;align-items:center;border-radius:9px;background:#fff1;min-height:40px;gap:5px;padding:5px 8px;font-size:.8rem;text-decoration:none}
+.residenceHouses a:is(:hover,:focus-visible),.residenceCredit a:is(:hover,:focus-visible){color:#ffe3ae}
+.residenceHouses .residencePhoto{gap:12px;width:100%;margin-bottom:5px}
+.residenceGuide .residencePhoto img{width:72px;max-height:96px;border-radius:6px}
+.residenceCredit{margin-top:6px;color:#bfd1d8;font-size:.76rem}
+@container (max-width:305px){
+ .residenceRooms:has(a:nth-child(4)){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .residenceRooms:has(a:nth-child(4)) .residencePreview{aspect-ratio:2.25}
+}

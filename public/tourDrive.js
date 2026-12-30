@@ -206,8 +206,10 @@ export function createTourDrive(s,kind='vandy',pickup=null){
   const remaining=route.length-pos,goal=stops[index];
   const turn=diff(s.face,route.angle(pos,1.9));
   const curve=Math.abs(diff(route.angle(pos,1.3),route.angle(pos+5.7,1.3)));
-  const straight=bus?14:12;
-  const limit=min(straight/(1+curve*1.7),Math.sqrt(2*5.25*remaining),Math.abs(turn)>.68?1.6:straight);
+  // The visitor cart leaves the pickup at a gentle pace while the Old
+  // Gym welcome plays. The rest of the circuit uses normal travel speed.
+  const straight=bus?14:12,launch=!bus&&pickup&&index===1?3.6:straight;
+  const limit=min(launch,straight/(1+curve*1.7),Math.sqrt(2*5.25*remaining),Math.abs(turn)>.68?1.6:straight);
   const safe=speedFor(s,s.outdoorCrowd,s.speed,limit,route,pos);
   s.speed=clamp(safe,max(0,s.speed-dt*6.7),s.speed+dt*4.35);
   s.steer=clamp(turn*1.6,-1,1);

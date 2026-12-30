@@ -42,7 +42,8 @@ for(const kind of ['vandy','busTour','manual'])for(const n of [0,1,2,3,4]){
   assert(steps.filter(t=>t>=0&&t<1).length<=1);
   assert(board.seated>=settled&&board.seated<=settled+1);
   assert.equal(board.seated,steps.filter(t=>t>=1).length);
-  if(board.seated===n+1&&settled<n+1)assert(v.boarding.open>.9);
+  if(kind==='vandy')assert(board.seated<board.total,'no idle frame after the final cart rider sits');
+  else if(board.seated===n+1&&settled<n+1)assert(v.boarding.open>.9);
   settled=board.seated;
   assert.equal(board.people.length+Number(!s.boardSeated)+steps.filter(t=>t>=0).length,n+1);
   const now=[s.boardSeated?null:s,...guestVariants.slice(0,n).map(id=>board.people.find(p=>p.variant===id))];
@@ -92,12 +93,18 @@ for(const kind of ['vandy','busTour','manual'])for(const n of [0,1,2,3,4]){
  const drive=createTourDrive(s,kind,v);
  assert.equal(distance(v,s),0);assert.equal(v.face,s.face);
  drive.advance();
+ let seconds=0;
  while(drive.moving){
   const before={...s};
   drive.tick(.033);
+  seconds+=.033;
+  assert(seconds<20);
+  if(seconds===.033)assert(s.speed>0&&distance(s,v)>0);
   assert(distance(s,before)<.463);
   assert(tourLane(s.x,s.z));assert(!collides(s.x,s.z,2.245))
  }
+ if(kind==='vandy')assert(seconds>9.29&&seconds<13,'the Old Gym welcome fits the first leg');
+ else assert(seconds<8,'normal bus speed');
  assert.equal(drive.current.id,'vu2');
  drive.dispose()
 }

@@ -1,6 +1,7 @@
 import {photoAt} from './photoAtlas.js';
 import {renderStory,storyFor} from './placeStory.js';
 import {tourText,showTourSheet} from './tourDetails.js';
+import {residenceGuide,residenceKeywords} from './dormTours.js';
 import {stops,viewFor,same} from './tourRoute.js';
 import {icon} from './icons.js';
 import {photos} from './credits.js';
@@ -208,7 +209,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
  }
  function renderDescription(host,p,heading=''){
   // Put playback before the long, independently sourced story and links.
-  host.innerHTML=heading+'<div class="stopAudio"></div>'+renderStory(p,lang());
+  host.innerHTML=heading+'<div class="stopAudio"></div>'+residenceGuide(p.id,lang())+renderStory(p,lang());
   const completed=host===$('#tourCaption')?()=>{
    if(!isOn()||modal.open||flight||compare||voiceKey(current())!==voiceKey(p))return;
    if(atGate)go(0);
@@ -314,7 +315,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
   let p=initial||stops[index]||stops[high]||stops[0],zoom=1;
   show('<div class="routeHeader"><div class="eyebrow">Vanderbilt University</div><h3>'+L('tour')+'</h3></div>'+
    '<div class="routeBody"><section class="chooseRoute"><input type="search" aria-label="'+L('search')+'" placeholder="'+L('search')+'" id="tourFind" autocomplete="off"><div id="tourGrid">'+
-   stops.map(q=>'<button data-stop="'+q.i+'"><div>'+photo(q)+'<span>'+two(q.i+1)+'</span></div><strong>'+escape(q.name)+'</strong></button>').join('')+
+   stops.map(q=>'<button data-stop="'+q.i+'"><div>'+photo(q)+'<span>'+two(q.i+1)+(residenceKeywords(q.id)?' · '+tr('Rooms','Asrama','Residencia'):'')+'</span></div><strong>'+escape(q.name)+'</strong></button>').join('')+
    '<span id="noStops" hidden>'+tr('No matches','Lokasi tidak ditemukan','Sin resultados')+'</span></div></section>'+
    '<section class="routeSelection"><div class="plan"><canvas width="1500" height="1250" id="tourMap" aria-label="Vanderbilt University"></canvas><div class="zoom"><button id="zoomUp" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="zoomDown" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
    '<div id="pickedStop" aria-live="polite"></div><div class="routeActions"><button class="primary" id="visit">'+icon('play')+L('begin')+'</button></div></section></div>'+
@@ -351,7 +352,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
   search.oninput=()=>{
    const words=search.value.trim().toLowerCase().split(/\s+/);
    items.forEach((el,i)=>{
-    const k=stops[i],str=[i+1,two(i+1),k.name,k.i===1?'Old Gym West End Avenue 23rd gerbang admissions':'',k.anchor?.name,k.anchor?.record?.name].join(' ').toLowerCase();
+    const k=stops[i],str=[i+1,two(i+1),k.name,k.i===1?'Old Gym West End Avenue 23rd gerbang admissions':'',k.anchor?.name,k.anchor?.record?.name,residenceKeywords(k.id)].join(' ').toLowerCase();
     el.hidden=!words.every(w=>str.includes(w))
    });
    const first=items.find(b=>!b.hidden);$('#noStops').hidden=!!first;

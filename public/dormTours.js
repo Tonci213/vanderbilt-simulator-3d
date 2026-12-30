@@ -42,6 +42,49 @@ export const dormFloors=Object.fromEntries(Object.keys(halls).map(id=>{
 }));
 const roomByKey=Object.fromEntries(Object.values(dormFloors).flat().map(r=>[r.key,r]));
 const link=(url,text,extra='')=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'" class="'+extra+'">'+text+' <span aria-hidden="true">↗</span></a>';
+// The short walking route groups several residences under a single stop.
+// The longer shuttle route and the building sheets also visit individual halls.
+const residenceIds={vu4:'ingram',vu6:'kissam',vu12:'commonsHouses',vu20:'westEnd'};
+const residenceNames={
+ ...Object.fromEntries(Object.entries(halls).map(([id,[name]])=>[id,name])),
+ kissam:'Warren College · Moore College',
+ commonsHouses:commons.map(([name])=>name+' House').join(' '),
+ westEnd:[halls.zeppos[0],halls.rothschild[0],halls.carmichael[0]].join(' · ')
+};
+export function residenceKeywords(id){
+ const key=residenceIds[id]||id;
+ if(!Object.hasOwn(residenceNames,key))return '';
+ return residenceNames[key]+' dorm dormitory housing residence rooms asrama kamar residencia habitaciones 360°';
+}
+
+// Housing reuses the same example scans for rooms of a given type at
+// different colleges. Do not imply that a scan shows a particular assignment.
+export function residenceGuide(id,lang=1){
+ if(!residenceKeywords(id))return '';
+ const key=residenceIds[id]||id,t=(...values)=>values[lang];
+ const group=key==='commonsHouses',fresh=group||key==='hank';
+ const heading=fresh?t('First-year rooms','Asrama tahun pertama','Residencias de primer año'):
+  t('Upper-division rooms','Asrama tahun lanjutan','Residencias de cursos superiores');
+ const info=group?t('First-year students live in ten houses. Compare three room layouts at Hank Ingram House.','Mahasiswa baru tinggal di sepuluh asrama. Coba bandingkan tiga tata kamar di Hank Ingram House.','Los estudiantes de primer año viven en diez casas. Compara tres distribuciones de Hank Ingram House.'):
+  fresh?t('Two or three students share a room. Where would you put your desk in the L-shaped double?','Satu kamar dihuni dua atau tiga orang. Di kamar berbentuk L, di mana kamu ingin menaruh meja belajar?','Dos o tres estudiantes comparten habitación. ¿Dónde pondrías tu escritorio en la doble en L?'):
+  key==='kissam'?t('Warren and Moore also have suites for four, five or six students.','Warren dan Moore juga menyediakan suite untuk empat, lima, atau enam mahasiswa.','Warren y Moore también tienen suites para cuatro, cinco o seis estudiantes.'):
+  key==='westEnd'?t('Zeppos, Rothschild and Carmichael offer singles, doubles and four-person suites.','Di Zeppos, Rothschild, dan Carmichael tersedia kamar sendiri, kamar berdua, dan suite berempat.','Zeppos, Rothschild y Carmichael ofrecen habitaciones individuales, dobles y suites para cuatro.'):
+  t('Compare a single or a double with a suite shared by four students.','Bandingkan kamar sendiri dan kamar berdua dengan suite yang dihuni empat mahasiswa.','Compara una habitación individual o doble con una suite para cuatro estudiantes.');
+ const model=fresh?'hank':key==='westEnd'?'zeppos':key==='kissam'?'ingram':key;
+ // The small game illustration remains visible when the external preview
+ // cannot load. The photo link always opens the full Housing scan.
+ const rooms=Object.entries(fresh?firstCodes:upperCodes).map(([style,code])=>{
+  const type=style==='long'||style==='square'?'suite':style;
+  const preview='https://my.matterport.com/api/v2/player/models/'+code+'/thumb';
+  return link(pano(code),'<span class="residencePreview" aria-hidden="true"><img alt="" loading="lazy" src="dorm-'+model+'-'+type+'.webp"><span style="background-image:url('+preview+')"></span><b>360°</b></span><span>'+label[style][lang]+'</span>','residenceRoom');
+ }).join('');
+ const others=group?'<details class="residenceHouses"><summary>'+t('Rooms in all 10 houses','Kamar di 10 asrama','Habitaciones de las 10 casas')+'</summary>'+
+  commons.map(([name,dirs])=>'<div><b>'+name+' House</b>'+Object.entries(dirs).map(([style,code])=>link(pano(code),label[style][lang]+' · 360°')).join('')+'</div>').join('')+
+  '<a class="residencePhoto" href="https://admissions.vanderbilt.edu/insidedores/2019/11/vanderbilt-dorms-and-housing-options/" target="_blank" rel="noopener noreferrer"><img alt="Sutherland House" loading="lazy" referrerpolicy="no-referrer" src="https://cdn.vanderbilt.edu/vu-web/insidedores-wpcontent/20191107153616/IMG_6399-225x300.jpg"><span>Sutherland House · 2017<br>Lauren Ruby · Inside ’Dores ↗</span></a></details>':'';
+ return '<section class="residenceGuide" aria-label="'+heading+'"><strong>'+icon('home')+heading+'</strong><div class="residenceInfo">'+info+'</div>'+
+  '<div class="residenceRooms">'+rooms+'</div>'+others+
+  '<div class="residenceCredit">'+t('Sample rooms','Contoh kamar','Ejemplos de habitaciones')+' · '+link(fresh?first:upper,'Vanderbilt Housing')+'</div></section>';
+}
 const $=id=>document.getElementById(id);
 const descriptions={
  double:['Two students share this room. The desks by the window give both roommates daylight for studying, with separate lamps for reading at night.','Kamar ini dihuni dua mahasiswa. Kedua meja dekat jendela mendapat cahaya alami saat siang. Saat malam, penghuni bisa memakai lampu meja masing-masing.','Dos estudiantes comparten esta habitación. Los escritorios junto a la ventana reciben luz natural y cada estudiante puede utilizar su propia lámpara de noche.'],

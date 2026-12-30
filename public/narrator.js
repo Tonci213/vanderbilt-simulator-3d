@@ -98,7 +98,7 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
     if(finished===key&&value<a.duration){current=key;paused=true;finished='';ui.status('paused')}
     if(current===key){a.currentTime=Math.min(a.duration,Math.max(value,0));report(key)}}
   });
-  ui.setSource(source(id),id);
+  ui.setSource(source(id));
   if(!enabled())ui.status('muted');
   if(current===key){ui.status(paused?'paused':'speaking');report(key)}
  }
@@ -124,7 +124,7 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
   const mine=personalClip(id,lang()),src=mine||recording(id);
   const keep=resume&&current===key&&paused&&a;
   if(!keep)stop();
-  host?.setSource(source(id),id);
+  host?.setSource(source(id));
   if(!src){
    if(auto)return false;
    if(!guide){onUnavailable?.();return false}

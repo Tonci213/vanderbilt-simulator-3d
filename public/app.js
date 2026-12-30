@@ -28,7 +28,7 @@ import {tourText} from './tourDetails.js';
 import {insideGuide} from './insideGuide.js';
 import {createFlight} from './flight.js';
 import {createPocket} from './pocket.js';
-import {createDormTours} from './dormTours.js';
+import {createDormTours,residenceKeywords} from './dormTours.js';
 import {createLevels} from './levels.js';
 import {createPass} from './pass.js';
 import {createTransport} from './transport.js';
@@ -153,7 +153,6 @@ function paintUI(){
  $('#modes').innerHTML=modeList.map((m,i)=>'<button data-mode="'+m+'" aria-label="'+vehicleNames[m]+'" aria-pressed="'+(activeMode===m)+'"><small>'+(life.active?(i<3?i+1:5):({walk:1,cartTour:2,busTour:'B',bike:3,vandy:5,heli:'V',air:'D'})[m])+'</small>'+icon(m==='busTour'?'bus':m==='cartTour'||m==='vandy'?'cart':m)+'<span>'+vehicleNames[m]+'</span></button>').join('')+
  '<button id="idGame" aria-label="'+cardTitle+'"><small>4</small>'+icon('studentid')+'<span>'+cardTitle+'</span></button>';
  $('#idGame').hidden=!life.active;$('#idGame').onclick=()=>{if(life.active)pass.open()};
- $('#dormStart').innerHTML=icon('home')+tr('Undergrad housing','Asrama S1','Residencias de grado');
  $('#tourMobility').innerHTML=icon('heli')+'<span>'+tr('Explore','Jelajah','Explorar')+'</span>';
  $('#idStart').innerHTML=icon('studentid')+cardTitle;
  $('#busStart').innerHTML=icon('bus')+'VandyRide';
@@ -387,7 +386,7 @@ function nearby(){
  activePlace=!atGate&&!crossing&&!special&&!sight&&!extraDoor&&s.y<12&&place&&d<=(place===activePlace?33:28)?place:null;
  if(waypoint){
   const target=building(roomKey(waypoint)),goal=target?portal(target).spot:waypoint.spawn;
-  if(!care.pending&&!waypoint.bus&&!waypoint.rental&&hypot(s.x-goal[0],s.z-goal[1])<(target?2.35:3))waypoint=waypoint.resume||null;
+  if(!care.pending&&!waypoint.ride&&!waypoint.bus&&!waypoint.rental&&hypot(s.x-goal[0],s.z-goal[1])<(target?2.35:3))waypoint=waypoint.resume||null;
  }
  if(life.active){
   guideCard(null);
@@ -456,7 +455,7 @@ function openMap(initial){
  function filter(){
   const words=clean(searchBox.value).split(' ');
   for(const el of items){
-   const p=visitPoints[+el.dataset.place],tokens=clean([p.name,p.record.name,p.record.address,p.num,p.terms||'',...districts[p.zone],p.id==='wyatt'?'Peabody College':p.id==='magnolia'?'Kennedy Center':''].join(' '));
+   const p=visitPoints[+el.dataset.place],tokens=clean([p.name,p.record.name,p.record.address,p.num,p.terms||'',residenceKeywords(p.id),...districts[p.zone],p.id==='wyatt'?'Peabody College':p.id==='magnolia'?'Kennedy Center':''].join(' '));
    el.hidden=!words.every(w=>tokens.includes(w))
   }
   const first=items.find(b=>!b.hidden);$('.empty').hidden=!!first;$('.mapfoot').hidden=!first;
@@ -530,6 +529,7 @@ const rental=createRentals({bank:shop,
 });
 function changeMode(m,paid=false){
  if(care.pending&&m!=='walk')return care.info();
+ if(waypoint?.ride&&m==='walk')waypoint=null;
  narrator.stop();attention.reset();if(life.active)life.dismissGreeting();
  if(s.room||s.onBus||tour.isOn()||s.entry||s.liftRide)return;
  if(!life.active&&['cartTour','busTour','bus'].includes(m))return rideCampus(m==='busTour'?'busTour':'vandy');
@@ -806,6 +806,11 @@ function hud(){
 function advance(){
  if(!running||modal.open||document.hidden)return;
  if(!tour.isOn()&&care.update())return;
+ // The original selection is valid until the visitor chooses another destination.
+ if(waypoint?.ride&&!life.active&&!tour.isOn()&&!s.room&&!s.entry&&!s.liftRide&&!s.drone&&
+    !s.onBus&&!autoTour.active&&s.y<=.05&&['walk','bike'].includes(s.mode)&&isPickupArea(s)){
+  rideCampus(waypoint.ride);return
+ }
  const now=performance.now(),dt=min(.85,max(0,(now-last)/1000));last=now;
  if(!dt)return;
  if(autoTour.active){
@@ -1055,14 +1060,12 @@ const indoors=indoorUI({s,life,narrator,levels,clear,fx,tr,show,close,lang:()=>l
 roomWalk=roomWalker({s,tr,notice,clear,actors:()=>npcs,open:levels.open,approach:()=>indoors.approach(1,false)});
 $('#roomWalk24').onclick=()=>{vy=0;roomWalk.start()};
 $('#roomsStart').onclick=()=>indoors.index();
-$('#dormStart').onclick=dorms.open;
 $('#tourMobility').onclick=()=>{
- const choices=['walk','cartTour','busTour','vandy','bike','heli','air','home'];
- const labels=[L('walk'),'Vandy Cart','Bus Tour',tr('Drive cart','Setir cart','Conducir'),tr('Bike','Sepeda','Bici'),tr('Helicopter','Helikopter','Helicóptero'),'Drone',tr('Undergraduate housing','Asrama S1','Residencias de grado')];
+ const choices=['walk','cartTour','busTour','vandy','bike','heli','air'];
+ const labels=[L('walk'),'Vandy Cart','Bus Tour',tr('Drive cart','Setir cart','Conducir'),tr('Bike','Sepeda','Bici'),tr('Helicopter','Helikopter','Helicóptero'),'Drone'];
  show('<div class="eyebrow">Vanderbilt · '+tr('Tour','Tur','Visita')+'</div><h3>'+tr('Explore the campus','Jelajahi kampus','Explora el campus')+'</h3><div class="transportGrid">'+choices.map((a,i)=>'<button data-tour-mode="'+a+'">'+icon(a==='busTour'?'bus':a==='vandy'||a==='cartTour'?'cart':a)+labels[i]+'</button>').join('')+'</div><p class="roomFine">'+tr('Return to your stop with the tour button.','Kembali ke lokasi tur dengan tombol tur.','Vuelve a la parada con el botón de la visita.')+'</p>','roomPanel');
  for(const b of all('[data-tour-mode]'))b.onclick=()=>{
   const mode=b.dataset.tourMode;close();
-  if(mode==='home')return dorms.open();
   if(mode==='air'){if(!s.drone)$('#droneTour').click();return}
   tour.exit();changeMode(mode)
  }
@@ -1099,8 +1102,8 @@ function rideCampus(kind){
  flight.land();
  if(kind!=='manual'&&!isPickupArea(s)){
   const [x,z]=gateStart.spawn;
-  waypoint={id:'pickup',name:gateStart.names[lang],door:[x,z],x,z,spawn:[x,z]};
-  notice(tr('Follow the gold route to Old Gym. Select your ride again when you reach the gate.','Ikuti jalur emas ke Old Gym. Pilih kendaraan lagi setelah sampai di gerbang.','Sigue la ruta dorada hasta Old Gym y elige el vehículo en la entrada.'));
+  waypoint={id:'pickup',ride:kind,name:gateStart.names[lang],door:[x,z],x,z,spawn:[x,z]};
+  notice(tr('Follow the gold trail to Old Gym. You’ll board automatically at the gate.','Ikuti jalur emas ke Old Gym. Kamu akan langsung naik saat tiba di gerbang.','Sigue la ruta dorada hasta Old Gym. Al llegar, subirás automáticamente.'));
   return
  }
  narrator.reset();cartStop.update(false);waypoint=chosenBuilding=null;
@@ -1117,10 +1120,9 @@ function rideCampus(kind){
 const family=createFamily({s,get,save,tr});
 document.addEventListener('error',photoFallback,true);
 const album=(id='gate')=>openAlbum({show,lang:()=>lang,tr,narrator,initial:typeof id==='string'?id:'gate'});
-$('#buildingGuides')?.addEventListener('click',album);
 const welcome=createWelcome({family,album,rideCampus,s,tr,show,close,life,get,save,running:()=>running,begin:()=>start(),
  visit:id=>{const p=visitPoints.find(q=>q.id===id);if(p)profile(p,false,true)},route:()=>tour.go(1,true),map:()=>openMap(),
- rooms:()=>indoors.index(),dorm:()=>dorms.open(),closet:back=>closet.open(back),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
+ rooms:()=>indoors.index(),closet:back=>closet.open(back),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
  guide:()=>{narrator.stop();openStudio({id:s.room?.id||activeStop?.id||activePlace?.id||(atBridge()?'bridge':'gate'),lang,done:()=>{insightKey=''}})},bridge:()=>lookout('west')});
 $('#start').onclick=()=>welcome.intro();
 window.addEventListener('resize',()=>engine?.resize());paintUI();
@@ -1134,7 +1136,7 @@ if(location.hash==='#peabody-library')life.rehearse();
 if(location.hash==='#old-gym')welcome.intro();
 if(location.hash==='#my-card')pass.open();
 if(location.hash==='#vandyride')$('#busStart').click();
-if(location.hash==='#dorms')dorms.open();
+if(location.hash==='#dorms')album('hank');
 if(location.hash==='#buildings')indoors.index();
 if(location.hash==='#student-life')welcome.game();
 if(location.hash==='#tour')welcome.intro();

@@ -1,4 +1,4 @@
-import {chapterFor,chapterLinks,guideId} from './campusChapters.js';
+import {placeNotes,chapterFor,chapterLinks,guideId} from './campusChapters.js';
 import {gateStart} from './geography.js';
 import {bridgeWest} from './bridge.js';
 import {building} from './doors.js';
@@ -95,6 +95,6 @@ export function renderStory(p,lang,showLinks=true){
  const panorama=d.exact?'YouVisit 360°':['Nearby 360°','Sekitar 360°','Cerca 360°'][lang]+' · '+d.entry.name;
  const interior=['Inside','Interior','Interior'][lang];
  const actions=out(d.google,'Google Maps','pin')+(d.exact&&!p.arrival?out(d.entry.link,panorama,'sphere'):'')+(d.interior&&p.record?out(d.interior,interior,'home'):'');
- return '<div class="storyCopy23" tabindex="0">'+d.paragraphs.map(t=>'<p>'+escapeText(t)+'</p>').join('')+chapterLinks(p,lang)+'</div>'+(showLinks?'<div class="storyLinks23">'+actions+'</div>':'')+compareCard(p,lang)
+ return '<div class="storyCopy23" tabindex="0">'+placeNotes(d.paragraphs,lang)+chapterLinks(p,lang)+'</div>'+(showLinks?'<div class="storyLinks23">'+actions+'</div>':'')+compareCard(p,lang)
 }
 

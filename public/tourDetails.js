@@ -1,4 +1,5 @@
-import {chapterFor,chapterLinks} from './campusChapters.js';
+import {chapterFor,chapterHtml} from './campusChapters.js';
+import {residenceGuide} from './dormTours.js';
 import {compareCard,photoAt} from './photoAtlas.js';
 import {insideGuide} from './insideGuide.js';
 import {byId,gateStart} from './geography.js';
@@ -103,7 +104,8 @@ export function showTourSheet({p,lang,show,narrator,startImage=0,auto=true,back,
   '<div class="visitCopy"><div class="eyebrow">'+title+'</div><h3>'+esc(name)+'</h3>'+
   (d.address?'<div class="visitStreet">'+icon('pin')+esc((d.entrance?t('Entrance near ','Pintu masuk dekat ','Entrada cerca de '):'')+d.address)+'</div>':'')+
   '<div class="visitAudio"><button id="visitVoice" aria-pressed="false">'+icon('sound')+'<span>'+t('Listen to the guide','Dengarkan pemandu','Escuchar la guía')+'</span><b>'+t('Stop','Hentikan','Detener')+'</b></button><span id="visitStatus" role="status"></span></div>'+
-  (chapter?'<div class="campusChapter">'+chapter.paragraphs.map((line,i)=>'<p'+(i?'':' id="visitDescription"')+'>'+esc(line)+'</p>').join('')+chapterLinks(p,lang)+'</div>':
+  residenceGuide(p.id,lang)+
+  (chapter?chapterHtml(p,lang):
   '<p id="visitDescription">'+esc(phrase)+'</p>'+
   (aside?'<p class="visitAside">'+esc(aside)+'</p>':'')+
   (facts?'<h4>'+esc(topic)+'</h4><p>'+esc(facts)+'</p>':'')+
@@ -130,8 +132,6 @@ export function showTourSheet({p,lang,show,narrator,startImage=0,auto=true,back,
  const button=$('visitVoice'),status=$('visitStatus');
  button.closest?.('dialog')?.classList.toggle('manualGuide',!auto);
  narrator?.bindFull?.(d.key,button.parentElement,status,[phrase,aside,facts,detail].filter(Boolean));
- const transcript=button.parentElement?.querySelector('[data-guide-script]');
- if(!chapter&&transcript&&!transcript.hidden&&transcript.textContent.trim()===phrase.trim())$('visitDescription').hidden=true;
  const unavailable=()=>{status.textContent=t('Audio unavailable. Read the guide below.','Audio tidak tersedia. Silakan baca panduan di bawah.','Audio no disponible. Lee la guía abajo.')};
  const listen=automatic=>{
   status.textContent='';

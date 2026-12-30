@@ -3,6 +3,28 @@ import assert from 'node:assert/strict';
 import {stops} from './public/tourRoute.js';
 import {byId,gateStart} from './public/geography.js';
 import {tourText,showTourSheet,tourSheet} from './public/tourDetails.js';
+import {residenceGuide,residenceKeywords} from './public/dormTours.js';
+import {createTourDrive} from './public/tourDrive.js';
+const walkingResidences=['vu4','vu6','vu12','vu20'];
+const residenceIds=[...walkingResidences,'ingram','kissam','hank','zeppos','rothschild','carmichael'];
+assert.deepEqual(stops.filter(p=>residenceKeywords(p.id)).map(p=>p.id),walkingResidences);
+assert.deepEqual(createTourDrive({}).stops.filter(p=>residenceKeywords(p.id)).map(p=>p.id),
+ ['vu4','vu6','vu12','hank','vu20','rothschild','carmichael']);
+for(const name of ['Sutherland','North','Gillette','East','Stambaugh','Hank Ingram'])assert(residenceKeywords('vu12').includes(name));
+for(const name of ['Carmichael','Rothschild','Zeppos'])assert(residenceKeywords('vu20').includes(name));
+for(const lang of [0,1,2]){
+ for(const id of residenceIds){
+  const content=residenceGuide(id,lang);
+  assert.match(content,/class="residenceGuide"/);
+  assert.match(content,/Vanderbilt Housing/);
+  assert.doesNotMatch(content,/data-guide-script|undefined|private tour|tur privat|visita privada/i);
+  const scans=[...content.matchAll(/href="https:\/\/my\.matterport\.com\/show\/\?m=([a-zA-Z0-9]{11})"/g)].map(m=>m[1]);
+  assert.equal(new Set(scans).size,id==='vu12'?12:id==='hank'?3:4,id);
+  for(const match of content.matchAll(/src="(dorm-.*?\.webp)"/g))assert(existsSync('public/'+match[1]));
+ }
+ assert.equal(residenceGuide('gate',lang),'');
+ assert.equal(residenceGuide('commons',lang),'');
+}
 const elements=new Map();
 function $(id){
  if(!elements.has(id))elements.set(id,{dataset:{},setAttribute(){},textContent:'',innerHTML:''});
@@ -33,6 +55,7 @@ for(const lang of [0,1,2]){
   const n=speech.length;
   const start={p,lang,show,narrator,back(){},backLabel:'OK'};
   showTourSheet(start);
+  assert.equal(screen.at(-1).includes('class="residenceGuide"'),residenceIds.includes(p.id),p.id);
   assert.equal(screen.at(-1).includes('class="visit360"'),!!(d.exact&&!p.arrival));
   assert.equal(speech.length,n+1);
   assert.equal(speech.at(-1).k,d.key);
@@ -70,6 +93,7 @@ for(const p of stops){
  await tour.go(p.i);assert.equal(speech.at(-1).k,'tour:'+p.i);
  assert(speech.at(-1).options.auto);
  const story=elem('#tourCaption').innerHTML;
+ assert.equal(story.includes('class="residenceGuide"'),walkingResidences.includes(p.id),p.id);
  assert(story.includes(p.link)&&story.includes('Google Maps')&&story.match(/<p>/g).length>=2,p.name);
 }
 tour.exit();

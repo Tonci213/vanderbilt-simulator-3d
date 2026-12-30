@@ -214,7 +214,9 @@ export function beginBoard(s,kind,companions=[]){
   top:kind==='busTour'?2.36:2.08,familySize:count,familyRoles:s.familyRoles,
   avatar:s.avatar,climate:s.climate,passengers:people,boarding:{side,poses,open:0}});
  const original={x:s.x,z:s.z,y:s.y,face:s.face,yaw:s.yaw,pitch:s.pitch,mode:s.mode,first:s.first,zoom:s.zoom};
- const duration=plans.at(-1).end+.61,{view,close}=frame(vehicle,side,walkers);
+ // On the automatic cart the rail closes as the last rider settles onto
+ // the bench. Handoff to the driver happens on that same seated frame.
+ const duration=plans.at(-1).end+(kind==='vandy'?0:.61),{view,close}=frame(vehicle,side,walkers);
  // Only tighten the crop as the last person actually approaches. A relative
  // still waiting several metres away must remain visible to the player.
  const shrinkAt=max(...plans.map(p=>p.begin));

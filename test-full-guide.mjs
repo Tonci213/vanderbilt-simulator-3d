@@ -1,9 +1,9 @@
 // Regression: even a returning browser equipped with every device voice must
 // never use speech synthesis for a campus description.
 import assert from 'node:assert/strict';
-import {guideId,catalogue,personalClip,warmLibrary} from './public/audioStudio.js';
+import {guideId,catalogue,copyFor,personalClip,warmLibrary} from './public/audioStudio.js';
 import {createNarrator} from './public/narrator.js';
-import {translations} from './public/guideTranslations.js';
+import {chapterFor} from './public/campusChapters.js';
 import {scripts,recording} from './public/stopVoice.js';
 const store=new Map([['vandy.fullGuide.auto.v1','1']]);
 globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
@@ -22,7 +22,7 @@ globalThis.Audio=class{
 globalThis.document={hidden:false};
 const nodes=new Map();
 function el(k){
- if(!nodes.has(k))nodes.set(k,{data:{},textContent:'',setAttribute(k,v){this.data[k]=v},insertAdjacentHTML(){},querySelector:el});
+ if(!nodes.has(k))nodes.set(k,{data:{},textContent:'',setAttribute(k,v){this.data[k]=v},insertAdjacentHTML(_,html){this.html=html},querySelector:el});
  return nodes.get(k)
 }
 const play=()=>el('[data-full-read]').onclick(),toggle=()=>el('[data-full-auto]').onclick();
@@ -36,11 +36,16 @@ for(l=0;l<3;l++){
   n.play(id,'descriptions',{auto:true});
   const clip=recording(id);
   assert(clip);
-  const line=el('[data-guide-script]');
-  assert.equal(line.textContent,l?translations[id][l-1]:scripts[id]);
-  assert(line.textContent.length>35&&!line.hidden);
-  assert.equal(el('[data-guide-original]').hidden,l===0);
-  if(l)assert.equal(el('div').textContent,scripts[id]);
+  const controls=el('host').html;
+  assert.match(controls,/data-full-read/);
+  assert.match(controls,/data-full-auto/);
+  assert.match(controls,/data-guide-seek/);
+  assert.doesNotMatch(controls,/<details|spokenCopy|data-guide-(script|original)|data-script-label|transcri|transkri/i);
+  assert(scripts[id].length>35&&!controls.includes(scripts[id]));
+  const story=copyFor(stop,l);
+  assert.equal(story.length,3);
+  assert.deepEqual(story,chapterFor(stop,l).paragraphs);
+  assert(story.every(line=>line.trim().length>0));
   if(clip){
    assert.equal(audio.src,clip);assert(!audio.paused&&n.isPlaying(id));
    audio.currentTime=2;audio.ontimeupdate();
@@ -89,8 +94,8 @@ globalThis.indexedDB={open(){
  queueMicrotask(()=>request.onsuccess());return request
 }};
 n.bindFull('gate',el('host'));n.play('gate','',{auto:true});await warmLibrary();await Promise.resolve();
-assert(el('[data-guide-script]').hidden);assert.equal(audio.src,personalClip('gate',1));assert(audio.src.startsWith('blob:'));n.stop();
+assert(!nodes.has('[data-guide-script]')&&!nodes.has('[data-guide-original]'));assert.equal(audio.src,personalClip('gate',1));assert(audio.src.startsWith('blob:'));n.stop();
 n.play('place:alumni','',{auto:true});n.stop();await Promise.resolve();assert(audio.paused);
 assert.equal(speechCalls,0);
 URL.revokeObjectURL(personalClip('gate',1));
-console.log('174 guide views, original voice in all languages, saved recordings, autoplay, pause, seek, replay, blocked audio, dorm aliases and no device narration verified.');
+console.log('174 three-paragraph stories, transcript-free controls, original recordings in all languages, saved recordings, autoplay, pause, seek, replay, blocked audio, dorm aliases and no device narration verified.');

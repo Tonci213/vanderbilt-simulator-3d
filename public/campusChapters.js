@@ -49,7 +49,12 @@ export function chapterLinks(p,l){
  return '<details class="storySources"><summary>'+['Sources','Sumber cerita','Fuentes'][l]+'</summary>'+
   sources.map(([label,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>').join('')+'</details>'
 }
+// The recording leads the tour. Written history and translations are opt-in.
+export function placeNotes(lines,l){
+ return '<details class="placeNotes"><summary>'+['About this stop','Tentang lokasi ini','Sobre esta parada'][l]+'</summary>'+
+  lines.map(t=>'<p>'+esc(t)+'</p>').join('')+'</details>'
+}
 export function chapterHtml(p,l){
  const chapter=chapterFor(p,l);
- return chapter?'<div class="campusChapter">'+chapter.paragraphs.map(t=>'<p>'+esc(t)+'</p>').join('')+chapterLinks(p,l)+'</div>':''
+ return chapter?'<div class="campusChapter">'+placeNotes(chapter.paragraphs,l)+chapterLinks(p,l)+'</div>':''
 }

@@ -1,6 +1,6 @@
 import {chapterFor,guideId} from './campusChapters.js';
 import {createTourDrive} from './tourDrive.js';
-import {recording,tourAudio,scripts} from './stopVoice.js';
+import {recording,tourAudio} from './stopVoice.js';
 import {storyFor,escapeText as esc} from './placeStory.js';
 import {insideGuide} from './insideGuide.js';
 export {guideId};
@@ -99,8 +99,7 @@ export function openStudio({id='gate',lang=0,lock=false,done=()=>{}}={}){
  function render(){
   const q=cur(),guide=storyFor(q.p,lang),url=tourAudio(q,guide).url;
   choice();
-  const transcript=preview||local()?'':'<b>'+tr('Full transcript','Transkrip lengkap · Inggris','Transcripción completa · Inglés')+'</b><p lang="en">'+esc(scripts[q.id])+'</p>';
-  $('#studioScript').innerHTML=transcript+copyFor(q,lang).map(v=>'<p>'+esc(v)+'</p>').join('');
+  $('#studioScript').innerHTML=copyFor(q,lang).map(v=>'<p>'+esc(v)+'</p>').join('');
   $('#studioScript').scrollTop=0;
   $('#studioExternal').innerHTML=url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">YouVisit 360° · '+tr('Student guide','Pemandu mahasiswa','Guía estudiantil')+' ↗</a>':'';
   const src=preview||local()||recording(q.id);

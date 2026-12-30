@@ -1,13 +1,14 @@
 import {gateStart} from './public/geography.js';
 import {existsSync} from 'node:fs';
-import {translations} from './public/guideTranslations.js';
-import {tourAudio,scripts} from './public/stopVoice.js';
+import {tourAudio} from './public/stopVoice.js';
+import {copyFor} from './public/audioStudio.js';
+import {residenceGuide} from './public/dormTours.js';
 import {tourFamily} from './public/party.js';
 import assert from 'node:assert/strict';
 import {createAutoTour} from './public/autoTour.js';
 import {createTourDrive} from './public/tourDrive.js';
 import {stopShot} from './public/visitFraming.js';
-import {storyFor} from './public/placeStory.js';
+import {storyFor,escapeText} from './public/placeStory.js';
 const nodes=new Map();
 let root=null,blocked=false,popup=null,attempts=0;
 function el(name){
@@ -27,6 +28,19 @@ globalThis.window={open(url){
  return popup
 }};
 const stops=createTourDrive({}).stops;
+function checkStory(stop,l){
+ assert.doesNotMatch(root.innerHTML,/data-guide-script|spokenCopy|ridePages/);
+ const label=['About this stop','Tentang lokasi ini','Sobre esta parada'][l];
+ assert(root.innerHTML.includes('<details class="placeNotes"><summary>'+label+'</summary><div id="rideText"></div></details>'));
+ assert(!el('.placeNotes').hidden&&!el('.placeNotes').open);
+ assert(el('#rideMotion').hidden);
+ assert.doesNotMatch(el('#rideText').innerHTML,/aria-current/);
+ for(const paragraph of copyFor(stop,l)){
+  assert(el('#rideText').innerHTML.includes(escapeText(paragraph)),stop.id+' story');
+ }
+ assert.equal(el('#rideResidence').innerHTML,residenceGuide(stop.id,l));
+ if(['vu4','hank'].includes(stop.id))assert.match(el('#rideResidence').innerHTML,/class="residenceGuide"/);
+}
 for(let l=0;l<3;l++){
  const spawn=()=>({mode:'walk',x:gateStart.spawn[0],z:gateStart.spawn[1],y:0,yaw:gateStart.yaw,face:gateStart.yaw,speed:0});
  const s={...spawn(),familyRoles:['mother','grandfather','sister','wife'],familySize:4},stamps=[],sounds=[];
@@ -49,13 +63,29 @@ for(let l=0;l<3;l++){
  assert.doesNotMatch(root.innerHTML,/undefined|iframe/);
  assert.match(el('#rideName').textContent,/Old Gym/);
  assert.doesNotMatch(el('#rideText').innerHTML,/↑/);
+ checkStory(stops[0],l);
+ const first=kind==='vandy'?1:0;
+ if(first){
+  assert(s.speed>0&&!s.tourShot&&root.flags.moving&&root.flags.departing);
+  const x=s.x,z=s.z;
+  tour.tick(1);
+  assert(Math.hypot(s.x-x,s.z-z)>1);
+  tour.tick(180);
+  assert.equal(stamps[1],stops[1].id);
+ }
  const caption=el('#rideText').innerHTML;
- const shot=stopShot(stops[0]);
+ const shot=stopShot(stops[first]);
  const [minutes,seconds]=el('#rideTime').textContent.split(':').map(Number);
+ el('.placeNotes').open=true;
+ el('#rideGuide').scrollTop=42;
  tour.tick((minutes*60+seconds)*.9);
- assert.notEqual(el('#rideText').innerHTML,caption);
+ assert.equal(el('#rideText').innerHTML,caption);
+ assert.equal(el('#rideGuide').scrollTop,42);
+ assert(el('.placeNotes').open);
  el('#rideReplay').onclick();
  assert.equal(el('#rideText').innerHTML,caption);
+ assert(el('.placeNotes').open);
+ el('.placeNotes').open=false;
  assert.deepEqual(s.tourShot,shot);
  assert(tour.key('Space'));
  tour.tick(99);
@@ -66,7 +96,7 @@ for(let l=0;l<3;l++){
  el('#rideListen').onclick();
  assert(!el('#rideGuide').hidden);
  if(l===0)el('#rideSpeed').onclick();
- for(let i=0;i<stops.length;i++){
+ for(let i=first;i<stops.length;i++){
   const stop=stops[i];
   assert.equal(stamps.length,i+1);
   assert.deepEqual(s.tourShot,stopShot(stop));
@@ -80,14 +110,17 @@ for(let l=0;l<3;l++){
   assert.equal(attempts,count);
   assert.equal(audio.src,'guide26/'+stop.id+'.mp3');
   assert(existsSync('public/'+audio.src));
-  assert.equal(el('[data-guide-script]').textContent,l?translations[stop.id][l-1]:scripts[stop.id]);
+  checkStory(stop,l);
   assert.equal(el('#rideName').textContent,stop.p.names?.[l]||stop.name);
   assert.doesNotMatch(el('#ridePhoto').innerHTML,/undefined/);
   assert.doesNotMatch(el('#rideText').innerHTML,/undefined/);
+  el('.placeNotes').open=true;
   tour.tick(4);
   if(!stop.p.arrival)assert.notDeepEqual(s.tourShot,stopShot(stop));
   tour.tick(180);
-
+  assert.equal(el('#rideResidence').innerHTML,'');
+  assert.equal(el('#rideText').innerHTML,'');
+  assert(!el('#rideMotion').hidden&&el('.placeNotes').hidden&&!el('.placeNotes').open);
   assert.equal(s.tourShot,null);
   tour.tick(180)
  }
@@ -127,7 +160,7 @@ console.log('All languages, 58 timed stops, official guide targets, family exits
 // original, unmodified English recording in every caption language.
 globalThis.speechSynthesis={getVoices:()=>[{lang:'en-US'},{lang:'es-ES'},{lang:'id-ID'}],speak(){assert.fail('Device voice invoked on a tour')}};
 globalThis.SpeechSynthesisUtterance=class{constructor(){assert.fail('Tour created a device utterance')}};
-let clip,denied=false;
+let clip,denied=false,stuck=false;
 const heard=[];
 globalThis.Audio=class{
  constructor(){clip=this;this.paused=true;this.duration=11}
@@ -136,7 +169,10 @@ globalThis.Audio=class{
  load(){}
  removeAttribute(k){if(k==='src')this.src=''}
  play(){
+  if(stuck&&!this.muted)return new Promise(()=>{});
+  if(denied==='throw')throw new Error('Audio unavailable');
   if(denied&&!this.muted)return Promise.reject(new Error('Playback needs a tap'));
+  if(!this.muted)assert(this.paused,'Never start narration over the previous clip');
   this.paused=false;
   if(!this.muted)heard.push([this.src,this.currentTime]);
   this.onloadedmetadata?.();this.onplay?.();
@@ -146,28 +182,32 @@ globalThis.Audio=class{
  end(){this.currentTime=this.duration;this.ended=this.paused=true;this.onended?.()}
 };
 let sound=true;
-function begin(language){
+function begin(language,kind=language===1?'vandy':'busTour'){
  const s={mode:'walk',x:gateStart.spawn[0],z:gateStart.spawn[1],y:0,yaw:gateStart.yaw,face:gateStart.yaw,speed:0};
  const noop=()=>{};
  const ride=createAutoTour({s,lang:()=>language,tr:(...a)=>a[language],sound:()=>sound,fx:noop,refresh:noop,finish:noop,stamp:noop});
- assert(ride.start(language===1?'vandy':'busTour'));ride.tick(25);
+ assert(ride.start(kind));ride.tick(25);
+ if(kind==='vandy')assert(s.speed>0&&root.flags.departing&&!s.tourShot);
+ else assert(s.speed===0&&!root.flags.moving&&s.tourShot);
  return ride
 }
 const read=()=>el('[data-full-read]').onclick(),toggle=()=>el('[data-full-auto]').onclick();
 const seek=t=>{el('[data-guide-seek]').value=t;el('[data-guide-seek]').oninput()};
 const prior=attempts;
+const welcome='guide26/cart-welcome.mp3';
+assert(existsSync('public/'+welcome));
 for(const l of [0,1,2]){
  const ride=begin(l);
  let previousEnd;
  for(const stop of stops){
-  const src=tourAudio(stop,storyFor(stop.p,l)).src;
+  const src=l===1&&stop.id==='gate'?welcome:tourAudio(stop,storyFor(stop.p,l)).src;
   if(src){
    previousEnd?.();
    assert(!el('#rideNext').disabled,'A late ended event skipped the next stop');
    assert.deepEqual(heard.shift(),[src,0]);assert(ride.speaking);
-   assert(el('#rideNote').hidden);assert(!el('[data-guide-script]').hidden);
+   assert(el('#rideNote').hidden);checkStory(stop,l);
    assert(!el('[data-audio-position]').hidden);
-   assert.equal(el('#rideTime').textContent,'00:11');
+   assert.equal(el('#rideTime').textContent,l===1&&stop.id==='gate'?'0%':'00:11');
    previousEnd=clip.onended;
    clip.end();assert(!ride.speaking);
    assert(el('#rideNext').disabled,'Depart immediately, without ticking the reading timer')
@@ -181,9 +221,10 @@ for(const l of [0,1,2]){
  }
  ride.stop()
 }
-const player=begin(1);
+const player=begin(1,'busTour');
 const gate='guide26/gate.mp3';
 assert.deepEqual(heard.shift(),[gate,0]);seek(4.25);
+assert(!el('.placeNotes').open);
 assert.equal(clip.currentTime,4.25);assert.match(el('[data-guide-time]').textContent,/0:04/);
 assert.equal(el('#rideTime').textContent,'00:07');
 assert.equal(el('.rideTimer i').style.transform,'scaleX(0.3864)');
@@ -209,7 +250,7 @@ read();assert(!player.speaking);assert.equal(attempts,prior);
 assert(el('#rideLinks').innerHTML.includes(storyFor(stops[1].p,1).entry.link));
 toggle();player.stop();
 const manual=begin(1);assert(!manual.speaking);assert.equal(heard.length,0);
-read();assert.deepEqual(heard.shift(),[gate,0]);sound=false;manual.tick(.1);assert(!manual.speaking);
+read();assert.deepEqual(heard.shift(),[welcome,0]);sound=false;manual.tick(.1);assert(!manual.speaking);
 read();assert.equal(heard.length,0);manual.stop();sound=true;
 const restore=begin(0);toggle();assert.deepEqual(heard.shift(),[gate,0]);restore.stop();
 denied=true;
@@ -221,6 +262,61 @@ const beforeError=clip.onended;
 clip.onerror();beforeError();retry.tick(180);assert(!el('#rideNext').disabled);
 read();assert.deepEqual(heard.shift(),[gate,0]);
 clip.end();assert(el('#rideNext').disabled);retry.stop();assert(clip.paused);
+
+// A normal cart departure needs no button press, even with no autoplay.
+// Later blocked clips use the silent reading timer, still allowing retry.
+for(const rejection of [true,'throw']){
+ denied=rejection;
+ const silent=begin(1);
+ await Promise.resolve();
+ assert(!silent.speaking&&root.flags.moving);
+ silent.tick(14);
+ await Promise.resolve();
+ assert(!root.flags.moving&&!silent.speaking);
+ checkStory(stops[1],1);
+ silent.tick(180);assert(root.flags.moving);
+ denied=false;silent.tick(180);
+ checkStory(stops[2],1);
+ assert.deepEqual(heard.shift(),['guide26/'+stops[2].id+'.mp3',0]);
+ silent.stop()
+}
+
+// Let the welcome run beyond the end of a fast trip. Preserve its last
+// word, then play Admissions exactly once without skipping a building.
+const late=begin(1);
+assert.deepEqual(heard.shift(),[welcome,0]);
+seek(2);late.key('Space');assert(clip.paused);
+late.tick(60);assert(root.flags.departing);late.key('Space');
+assert.deepEqual(heard.shift(),[welcome,2]);
+const introEnded=clip.onended;
+el('#rideSpeed').onclick();late.tick(15);
+assert(heard.length===0&&late.speaking);
+clip.end();assert.deepEqual(heard.shift(),[second,0]);
+introEnded();assert(!root.flags.moving&&late.speaking);
+checkStory(stops[1],1);
+clip.duration=43;seek(42);late.tick(1);
+assert(!root.flags.moving&&late.speaking);
+clip.end();assert(root.flags.moving);
+late.tick(180);checkStory(stops[2],1);
+assert.deepEqual(heard.shift(),['guide26/'+stops[2].id+'.mp3',0]);
+late.stop();
+
+// The network can hang before play() resolves or while a clip is
+// streaming. Neither case may strand the visitor at a destination.
+const clock=globalThis.performance;let now=0;
+globalThis.performance={now:()=>now};
+stuck=true;
+const stalled=begin(1),staleIntro=clip.onended;
+now+=13000;stuck=false;stalled.tick(14);
+assert.deepEqual(heard.shift(),[second,0]);
+staleIntro();assert(!root.flags.moving);
+seek(3);stalled.tick(.1);
+now+=13000;stalled.tick(.1);
+assert(!stalled.speaking&&clip.paused);
+stalled.tick(180);assert(root.flags.moving);
+stalled.stop();
+globalThis.performance=clock;
+console.log('Cart departure, denied and stalled media, long clips and single handoff at Admissions passed.');
 
 // Open the recording dialog while an old clip still has a pending event.
 const recordingTour=begin(0);

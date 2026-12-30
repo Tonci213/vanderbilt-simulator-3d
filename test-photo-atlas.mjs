@@ -40,6 +40,9 @@ for(const l of [0,1,2]){
  for(let i=0;i<list.length;i++){
   assert(html.includes('id="albumImage"')&&!html.includes('undefined'),list[i].id);
   assert.equal(calls.at(-1),list[i].id);
+  assert.match(html,/<details class="placeNotes"><summary>/);
+  assert.doesNotMatch(html,/transcript|transkrip|transcripción/i);
+  assert.equal(html.includes('class="residenceGuide"'),html.includes(' · '+['Housing','Asrama','Residencia'][l]+'</option>')&&/selected[^>]*>[^<]* · (Housing|Asrama|Residencia)<\/option>/.test(html),list[i].id);
   assert(html.includes('basemap=satellite'));
   assert.equal((html.match(/<option /g)||[]).length,58);
   elements.albumNext.onclick()

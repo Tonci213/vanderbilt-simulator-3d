@@ -7,7 +7,7 @@ export function defaultLanguage(locale='',zone=''){
  if(/^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/.test(zone)||/-ES$/i.test(locale))return 2;
  return 0
 }
-export function createWelcome({family,album,rideCampus,tr,show,close,s,running,life,get,save,begin,visit,route,map,rooms,dorm,closet,pass,cart,guide,bridge}){
+export function createWelcome({family,album,rideCampus,tr,show,close,s,running,life,get,save,begin,visit,route,map,rooms,closet,pass,cart,guide,bridge}){
  const $=id=>document.getElementById(id);
  let role=Math.max(0,Math.min(2,parseInt(get('visitor',0))||0));
  const tab=(id,mark,title,note)=>'<button class="tile21" id="'+id+'"><i>'+icon(mark)+'</i><span><strong>'+title+'</strong><small>'+note+'</small></span><b>›</b></button>';
@@ -16,10 +16,9 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
  const labels=[['The Commons Center','Hank Ingram House','E. Bronson Ingram College'],['Alumni Hall','Peabody Library','Central Library'],['Alumni Lawn','Kirkland Hall','Rand Hall']];
  const official=()=>tr('English student guides · English text','Pemandu berbahasa Inggris · Teks Indonesia','Guías en inglés · Texto en español');
  const gate=()=>tr('Start at Old Gym Gate','Mulai di Gerbang Old Gym','Empezar en la entrada de Old Gym');
- const purpose=game=>game?tr('Follow the gold path to meet your first friend. Study, work and make time for yourself.','Ikuti jalur emas untuk bertemu teman pertamamu. Atur waktu untuk belajar, bekerja, dan beristirahat.','Sigue la ruta dorada para conocer a tu primer amigo. Estudia, trabaja y reserva tiempo para ti.'):tr('Explore campus at your own pace. Pause by a building to discover its story and open the official panorama.','Jelajahi kampus sesukamu. Berhenti di dekat gedung untuk membaca kisahnya dan membuka panorama resmi.','Recorre el campus a tu ritmo. Detente junto a un edificio para leer su historia y abrir la panorámica oficial.');
+ const purpose=game=>game?tr('Follow the gold path to meet your first friend. Study, work and make time for yourself.','Ikuti jalur emas untuk bertemu teman pertamamu. Atur waktu untuk belajar, bekerja, dan beristirahat.','Sigue la ruta dorada para conocer a tu primer amigo. Estudia, trabaja y reserva tiempo para ti.'):tr('Start at Old Gym. Follow the stories across campus and look inside residence halls along the route.','Mulai dari Old Gym. Dengarkan kisah tiap gedung dan lihat kamar asrama di sepanjang rute tur.','Empieza en Old Gym. Escucha las historias del campus y descubre las habitaciones de las residencias durante la visita.');
  const summerSky=()=>'<span class="sky23" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><svg viewBox="0 0 48 38"><path fill="#ffbc52" d="M9 17 13 32 42 3Z"/><path fill="#fff9e3" d="M1 9 42 3 10 18zM13 24 42 3 27 34Z"/><path fill="#d98849" d="m13 24 6 5-6 3Z"/></svg></span>';
  function paint(){
-  $('buildingGuides').innerHTML=icon('sound')+'<span>'+tr('Building guides','Panduan gedung','Guías de edificios')+'</span>';
   const card=(id,mark,name,phrase)=>{$(id).innerHTML='<span class="medal21">'+icon(mark)+'</span><span class="cardBody"><strong>'+name+'</strong><span>'+phrase+'</span></span><i aria-hidden="true">→</i>'};
   card('enterTour','route','Vanderbilt Tour',tr('Walk the campus in 3D','Jelajahi kampus dalam 3D','Recorre el campus en 3D'));
   card('enterGame','gamepad','Student Life',tr('Your first year in 16 missions','Tahun pertamamu dalam 16 misi','Tu primer año en 16 misiones'));
@@ -34,18 +33,15 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
  const primary=(name)=>'<button id="begin21" class="primary">'+name+'<b>→</b></button>';
  function intro(){
   show(head('mount21',official(),'Vanderbilt Tour')+'<p>'+purpose(false)+'</p><div class="roles21">'+roleNames().map((v,i)=>'<button aria-pressed="'+(role===i)+'" id="role'+i+'">'+v+'</button>').join('')+'</div><div id="picks21"></div>'+
-   '<button class="dormEntry" id="dormPreview">'+icon('home')+tr('Visit first-year housing · 360°','Tur asrama mahasiswa baru · 360°','Visita de las residencias de primer año · 360°')+'</button>'+
    family.html('tour')+
-   '<button class="under21" id="albumIntro">'+tr('Campus photos & satellite views','Foto kampus dan tampilan satelit','Fotos del campus y vista satelital')+' · 58</button>'+
+   '<button class="under21" id="albumIntro">'+tr('Tour itinerary & photos','Jadwal tur dan foto','Itinerario y fotos')+' · 58</button>'+
    primary(running()?tr('Update my tour','Perbarui tur','Actualizar mi visita'):gate()),'board21');
   function update(){
-   $('dormPreview').hidden=role!==0;
    $('picks21').textContent=labels[role].join('  ›  ');
    for(let j=0;j<3;j++)$('role'+j).setAttribute('aria-pressed',role===j);
   }
   for(let i=0;i<3;i++)$('role'+i).onclick=()=>{role=i;update()};
   $('albumIntro').onclick=album;
-  $('dormPreview').onclick=()=>{save('visitor',0);close();dorm()};
   family.bind('tour');update();
   $('begin21').onclick=()=>{
    save('visitor',role);family.commit('tour');close();
@@ -69,10 +65,9 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
    (rideCampus&&!s.room?tab('autoCart21','cart',tr('Vandy Cart tour','Tur Vandy Cart','Tour en Vandy Cart'),tr('Old Gym · 58 stops','Old Gym · 58 lokasi','Old Gym · 58 paradas'))+
     tab('autoBus21','bus',tr('Bus Tour','Bus Tour','Tour en autobús'),tr('Old Gym · 58 stops','Old Gym · 58 lokasi','Old Gym · 58 paradas')):'')+
    tab('all21','map',tr('Campus map','Peta kampus','Mapa del campus'),tr('Buildings & fields','Gedung & lapangan','Edificios y campos'))+
-   tab('route21','route',tr('Guided route','Rute tur','Ruta guiada'),tr('25 stops','25 lokasi','25 paradas'))+
+   tab('route21','route',tr('Guided route','Rute tur','Ruta guiada'),tr('25 stops including housing','25 lokasi termasuk asrama','25 paradas con residencias'))+
    tab('cart21','cart',tr('Drive Vandy Cart','Setir Vandy Cart','Conduce Vandy Cart'),'Manual')+
-   tab('dorm21','home',tr('Student housing','Asrama S1','Residencias'),tr('Room tours','Tur kamar','Ver habitaciones'))+
-   tab('album21','camera',tr('Campus photos','Foto kampus','Fotos del campus'),tr('58 stops · Satellite','58 lokasi · Satelit','58 paradas · Satélite'))+
+   tab('album21','camera',tr('Tour itinerary','Jadwal tur','Itinerario'),tr('58 stops including housing','58 lokasi termasuk asrama','58 paradas con residencias'))+
    tab('door21','walk',tr('Visit a building','Masuk gedung','Entrar en un edificio'),tr('Doors & elevators','Pintu & lift','Puertas y ascensores'))+
    tab('bridge21','pin','Peabody Bridge','21st Ave S')+
    tab('official21','sound',tr('Audio studio','Studio suara','Estudio de audio'),tr('58 stops · Record a guide','58 lokasi · Rekam panduan','58 paradas · Graba tu guía'))+tab('family21','shirt',tr('My group','Rombongan','Mi grupo'),tr('Edit visitors','Atur pengunjung','Editar visitantes'))+'</div>','board21');
@@ -81,7 +76,7 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
    $('autoBus21').onclick=()=>{close();rideCampus('busTour')}
   }
   for(let i=0;i<3;i++)$('pick21'+i).onclick=()=>visit(plans[role][i]);
-  for(const [id,action] of Object.entries({all:map,route,cart,dorm,album,door:rooms,bridge,official:guide,family:intro}))$(id+'21').onclick=()=>{close();action()}
+  for(const [id,action] of Object.entries({all:map,route,cart,album,door:rooms,bridge,official:guide,family:intro}))$(id+'21').onclick=()=>{close();action()}
  }
  $('enterGame').onclick=game;$('enterTour').onclick=intro;$('visitPlan').onclick=plan;
  return {intro,game,plan,paint}
