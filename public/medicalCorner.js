@@ -72,10 +72,10 @@ export function medicalCorner(g,T,{box,post,group,node,canvas}){
  bays(south,-32.12,-22,11.3,19.7,4,3);
  // Open at terrace height. Preserve the street-level glazing below the
  // passage and the full mass over it, with a clear route for the camera.
- box(south,shade,-27.08,2.79,.056,10.16,5.58,.21);
- strip(south,-31.94,-22.24,.25,5.42,1,1.15,.21);
- for(const [a,b] of [[-31.94,-29.75],[-24.95,-22.24]])strip(south,a,b,5.5,10.9,1,1.15,.21);
- for(const xx of [-31.78,-29.75,-24.95,-22.38]){
+ box(south,shade,-28.98,2.79,.056,6.36,5.58,.21);
+ strip(south,-31.94,-25.80,.25,5.42,1,1.15,.21);
+ strip(south,-31.94,-29.75,5.5,10.9,1,1.15,.21);
+ for(const xx of [-31.78,-29.75,-22.38]){
   box(south,limestone,xx,5.53,.66,.71,11.06,1.28);
   box(south,edge,xx,.38,.677,.79,.76,1.32);
  }
@@ -93,10 +93,11 @@ export function medicalCorner(g,T,{box,post,group,node,canvas}){
  // The sidewalk-level glazing stops below the pedestrian deck. At eye
  // height the public gallery looks east between the limestone piers.
  strip(east,0,27.05,.24,5.52,1,1.24,.19);
- for(let j=0;j<7;j++){
-  const xx=.4+j*4.375;
-  box(east,pale,xx,5.27,.53,.82,10.54,1.16);
-  box(east,line,xx,.325,.56,.9,.65,1.21);
+ // The open colonnade and its sconces above these bases are shared by both renderers.
+ for(let j=0;j<5;j++){
+  const xx=.45+j*6.55;
+  box(east,pale,xx,2.86,-.71,1.51,5.72,1.52);
+  box(east,line,xx,.325,-.71,1.54,.65,1.55);
  }
  box(east,pale,13.55,10.58,.45,27.19,.77,1.46);
  box(east,edge,13.55,10.99,.59,27.24,.13,1.55);

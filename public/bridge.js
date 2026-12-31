@@ -20,7 +20,7 @@ export {bridgeXY,bridgeUV};
 // https://structbio.vanderbilt.edu/sanders/Directions_to_Sanders_Lab.pdf
 // The eastern steel approach meets the upper apron at u=58.2.
 const W=1.60,left=-27.35,ramp=-36.3,right=58.2,span=15.9,level=deckLevel;
-const west=-97.5,north=-116,plaza=-71.5,stairStart=left+W;
+const west=-97.5,north=-116,plaza=-71.5;
 // Street View, March 2026. Successive walking panoramas fix the centre of
 // the gallery relative to FIS 293. The panorama position is the eye point.
 export const stevensonCamera={lat:36.1443102,lon:-86.8001139,heading:306.0481525,pitch:-18.25816,pano:'SoMPYzyRqFPtSmwabSMjcw'};
@@ -33,10 +33,10 @@ const anchors=[
 ].map(([lat,lon])=>bridgeUV(...toMap(lat,lon)));
 const stations=[[left,plaza+W],...anchors,[left,-W]];
 function shiftAt(u,v){
- if(abs(u-left)>4||v<=stations[0][1]||v>=-W)return 0;
+ if(abs(u-left)>7||v<=stations[0][1]||v>=-W)return 0;
  const i=stations.findIndex(a=>a[1]>=v);
  const [x,z]=stations[i-1],[a,b]=stations[i];
- return x+(a-x)*(v-z)/(b-z)-left;
+ return (x+(a-x)*(v-z)/(b-z)-left)*min(1,(7-abs(u-left))/3);
 }
 function deckLocal(x,z){
  const [u,v]=bridgeUV(x,z);
@@ -48,19 +48,28 @@ const pier=2.115,pierWidth=1.32;
 // https://filetransfer.nashville.gov/mc/resolutions/term_1999_2003/rs2001_863.htm
 const clearHalf=8*.3048/2,handrail=clearHalf+.105;
 const innerEdge=u=>clearHalf+min(1,max(0,(abs(u)-span)/2.4))*(W-.245-clearHalf);
-// Two 17-riser flights and an intermediate landing descend toward the
-// sidewalk on 21st. Heights, grades and tread lengths are game estimates.
+// March 2026 walking views 0wpFzZFqYf8nbxz-YnRDKw and qV3UIghCQPDMCqm9Hnhd4w:
+// the head opens off the east side of the gallery. The flight descends south,
+// parallel to the avenue. Riser heights fit the simulated street datum.
+const inner=left+W,outer=inner+2.18,stairAxis=(inner+outer)/2;
+const stairHead=-49,landingHead=-62.9,stairExit=-32.3;
+const galleryPoint=(u,v)=>bridgeXY(u+shiftAt(u,v),v);
 const treads=[];
-let stairEnd=stairStart;
-for(let j=0;j<34;j++){
- const run=j===17?1.84:.341;
- treads.push({a:stairEnd,b:stairEnd+run,y:level*(34-j)/34});
- stairEnd+=run;
+let stairFoot=stairHead;
+for(let i=0;i<34;i++){
+ const run=i===17?1.72:.34;
+ treads.push({a:stairFoot,b:stairFoot+run,y:level*(34-i)/34});
+ stairFoot+=run;
 }
-export const terraceStairs=[bridgeXY(left,plaza),bridgeXY(stairEnd,plaza)];
+const landingV=stairHead-1.45;
+export const terraceEntry=galleryPoint(left,landingV);
+export const terraceStairs=[galleryPoint(stairAxis,landingV),galleryPoint(stairAxis,stairExit)];
+export const terraceSidewalk=bridgeXY(-16.8,stairExit);
+function stairBay(u,v){
+ return u>inner&&u<=outer&&v>=landingHead&&v<=stairExit+.001;
+}
 export function onTerraceStairs(x,z){
- const [u,v]=bridgeUV(x,z);
- return u>left+.001&&u<=stairEnd+.01&&abs(v-plaza)<W;
+ return stairBay(...deckLocal(x,z));
 }
 const junctions=[[west,north],[west,plaza],[left,plaza],[left,0],[-span,0],[0,0],[span,0],[right,0]].map(a=>bridgeXY(...a));
 export const bridgeTrail=[...[[36.1451246,-86.8007922],[36.145034,-86.80080]].map(([lat,lon])=>toMap(lat,lon)),
@@ -70,7 +79,7 @@ export const nearBridge=(x,z,r=10)=>{
  if(x<279-r||x>435+r||z< -73-r||z>70+r)return false;
  const [u,v]=deckLocal(x,z),w=r+W;
  return (abs(v)<w&&u>left-w&&u<right+r)||(abs(u-left)<w&&v>plaza-w&&v<w)
-    ||(abs(v-plaza)<w&&u>west-w&&u<stairEnd+r)||(abs(u-west)<w&&v>north-r&&v<plaza+w);
+    ||(abs(v-plaza)<w&&u>west-w&&u<inner+r)||(u>inner-r&&u<outer+r&&v>landingHead-r&&v<stairExit+r)||(abs(u-west)<w&&v>north-r&&v<plaza+w);
 };
 function entry(east){
  const spawn=bridgeXY(east?21:-24),front=bridgeXY(east?10:-10);
@@ -83,7 +92,7 @@ function entry(east){
 export const bridgeEast=entry(true),bridgeWest=entry(false);
 function surface(u,v=0){
  if(v<-W){
-  if(u>stairStart&&abs(v-plaza)<=W+.2)return treads.find(t=>u<t.b+1e-6)?.y||0;
+  if(stairBay(u,v))return treads.find(t=>v<t.b)?.y||0;
   return level;
  }
  // The eastern steel approach is nearly level above the bank. The
@@ -95,7 +104,7 @@ export function bridgeHeight(x,z){
  if(x<279||x>435||z< -73||z>70)return 0;
  const [u,v]=deckLocal(x,z);
  if(abs(v)<=W&&u>=left-W&&u<=right||abs(u-left)<=W&&v>=plaza-W&&v<=W||
-    abs(v-plaza)<=W&&u>=west-W&&u<=stairEnd+1e-6)return surface(u,v);
+    abs(v-plaza)<=W&&u>=west-W&&u<=inner+1e-6||stairBay(u,v))return surface(u,v);
  return 0;
 }
 export function floorOf(actor){
@@ -104,28 +113,32 @@ export function floorOf(actor){
 // Use separate lower and upper navigation surfaces at the actual overpass.
 // Never let a student leave the deck through a guardrail, even at a corner.
 const terraceEdges=[
- [-68,plaza-W,stairEnd,plaza-W],[-68,plaza+W,left-W,plaza+W],
- [left+W,plaza+W,stairEnd,plaza+W],
- [left-W,plaza+W,left-W,W],[left+W,plaza+W,left+W,-W]
+ [-68,plaza-W,inner,plaza-W],[-68,plaza+W,left-W,plaza+W],
+ [inner,plaza-W,inner,landingHead],[inner,stairHead,inner,-W],
+ [left-W,plaza+W,left-W,W],
+ [inner,landingHead,outer,landingHead],[outer,landingHead,outer,stairFoot]
 ];
-const edges=[...terraceEdges,[left+W,-W,right,-W],[left-W,W,right,W]];
-// Keep the road under the span open, including the sidewalks on both sides.
-export const bridgeWalls=[
- ...terraceEdges.filter(([a,b,e,f])=>a!==e||f<=plaza+W).map(([a,b,e,f])=>[(a+e)/2,(b+f)/2,e-a||.17,f-b||.17]),
- [((left+W)-span)/2,-W,-span-(left+W),.17],[((left-W)-span)/2,W,-span-(left-W),.17],
- ...[-W,W].map(v=>[(span+right)/2,v,right-span,.17]),
- [right-.36,-W-1.015,.11,2.26],
- ...[-span,span].flatMap(u=>[-pier,pier].map(v=>[u,v,pierWidth,pierWidth]))
-].map(([u,v,w,d])=>[...bridgeXY(u,v),w,d,-angle,Math.max(.1,surface(u,v))+.5]);
-// Each guard follows the same measured lateral drift as the rendered deck.
-for(const side of [-1,1]){
- const rail=[...stations,[left,side<0?W:-W]];
- for(let i=1;i<rail.length;i++){
-  const [u,v]=rail[i-1],[x,z]=rail[i];
-  if(z<=v)continue;
-  bridgeWalls.push([...bridgeXY((x+u)/2+side*W,(v+z)/2),.17,hypot(x-u,z-v),atan2(x-u,z-v)-angle,level+.5]);
- }
+const edges=[...terraceEdges,[inner,-W,right,-W],[left-W,W,right,W]];
+// Split at the survey stations. The solids, visible pickets and height
+// surface use the same open side entrance from the level promenade.
+function edgeWall(a,b,e,f){
+ const start=galleryPoint(a,b),end=galleryPoint(e,f);
+ const dx=end[0]-start[0],dz=end[1]-start[1];
+ return [(start[0]+end[0])/2,(start[1]+end[1])/2,.13,hypot(dx,dz),atan2(dx,dz),level+.5];
 }
+export const bridgeWalls=[
+ ...terraceEdges.flatMap(([a,b,e,f])=>{
+  if(b===f)return [edgeWall(a,b,e,f)];
+  const cuts=[b,...stations.map(p=>p[1]).filter(v=>v>b&&v<f),f];
+  return cuts.slice(1).map((v,i)=>edgeWall(a,cuts[i],e,v));
+ }),
+ ...[
+  [(inner-span)/2,-W,-span-inner,.17],[((left-W)-span)/2,W,-span-(left-W),.17],
+  ...[-W,W].map(v=>[(span+right)/2,v,right-span,.17]),
+  [right-.36,-W-1.015,.11,2.26],
+  ...[-span,span].flatMap(u=>[-pier,pier].map(v=>[u,v,pierWidth,pierWidth]))
+ ].map(([u,v,w,d])=>[...bridgeXY(u,v),w,d,-angle,Math.max(.1,surface(u,v))+.5])
+];
 function railing(u,v,r){
  for(const [a,b,e,f] of edges){
   if(hypot(u-min(e,max(a,u)),v-min(f,max(b,v)))<r+.09)return true;
@@ -162,6 +175,7 @@ export function bridgeStep(actor,x,z,r=.42){
 // Street-facing beam, exposed soffit and traffic signal brackets:
 // https://travelbug-susan.blogspot.com/2019/04/nashville-music-row-belmont-mansion.html
 const steel='#64717e',rim='#909ba6',steelDark='#384550',iron='#25262a';
+const galleryStone='#b9b6ac';
 const brick='#7c453d',stone='#e1d6be',slab='#ddcebd',gold='#f0c996',bronze='#282326';
 // Side elevation from 21st. The clear height of the central bay is
 // just over its width to either side. The medallion sits below its crest.
@@ -255,16 +269,20 @@ export function bridgeParts(draw,sign,lite=false){
   }
  }
  // The lawn-level walk behind Godchaux meets the second-floor gallery.
- // The MRB III stair spur descends separately to 21st Avenue.
+ // The MRB III stair descends inside the gallery and exits at its south end.
  function terrace(){
 
   const guards=(p,q,h1,h2)=>{
-   const point=(u,v,h)=>[u,h,v];
    for(const h of [.15,1.09]){
-    piece(iron,point(p[0],h1+h,p[1]),point(q[0],h2+h,q[1]),.055,.067);
+    piece(iron,[p[0],h1+h,p[1]],[q[0],h2+h,q[1]],.055,.067);
    }
    box(steelDark,p[0],h1+.528,p[1],.096,1.14,.096);
-   if(!lite){
+   if(p[0]===inner&&q[0]===inner&&p[1]>=stairHead&&q[1]>p[1]){
+    piece('#bcb4a4',[inner,h1+.073,p[1]],[inner,h2+.073,q[1]],.146,.19);
+    piece(iron,[inner,h1+.87,p[1]],[inner,h2+.87,q[1]],.041,.044);
+    const bays=Math.ceil((q[1]-p[1])/(lite?.22:.14));
+    for(let i=1;i<bays;i++)box(iron,inner,h1+.61,p[1]+(q[1]-p[1])*i/bays,.034,.94,.034);
+   }else if(!lite){
     piece('#535854',[p[0],h1+1.133,p[1]],[q[0],h2+1.133,q[1]],.045,.077);
     for(let i=1;i<6;i++)box(steelDark,p[0]+(q[0]-p[0])*i/6,h1+.61+(h2-h1)*i/6,p[1]+(q[1]-p[1])*i/6,.023,.91,.023);
    }
@@ -287,53 +305,84 @@ export function bridgeParts(draw,sign,lite=false){
   // The west corner has an open inside return for walkers heading east.
   for(let i=0;i<16;i++){
    const v=plaza+W+(ramp-plaza-W)*i/16,w=plaza+W+(ramp-plaza-W)*(i+1)/16;
-   box(slab,left,level-.13,(v+w)/2,2*W+.08,.26,w-v);
-   if(!lite)box('#958b79',left,level+.005,v,W*2,.009,.021);
-   for(const k of (v>=-64?[1]:[-1,1]))guards([left+k*W,v],[left+k*W,w],level,level);
+   piece(galleryStone,[left,level-.13,v],[left,level-.13,w],.26,2*W+.08);
+   box('#969287',left,level+.003,v,W*2,.006,.016);
+   piece('#969287',[left+.25,level+.003,v],[left+.25,level+.003,w],.006,.014);
+   if(v< -64)guards([left-W,v],[left-W,min(w,-64)],level,level);
+   for(const [a,b] of [[v,min(w,landingHead)],[max(v,stairHead),w]]){
+    if(b>a)guards([inner,a],[inner,b],level,level);
+   }
   }
   // March 2026, facing north from SoMPYzyRqFPtSmwabSMjcw. The public
   // passage has a continuous pale ceiling, screened bays on the west and
   // open views toward the avenue between the piers on the east.
   const bayLength=4.50,screen=left-W-.14;
+  function galleryLamp(u,v){
+   box(iron,u,level+3.65,v,.14,.54,.16);
+   box('#e3d9bb',u+.032,level+3.65,v,.14,.40,.122);
+   for(const h of [3.40,3.90])box(iron,u+.023,level+h,v,.17,.065,.18);
+  }
   for(let i=0;i<6;i++){
    const v=-38.55-i*bayLength,w=screen;
    box('#cfc7b8',w,level+2.46,v,.28,4.92,bayLength);
    for(const h of [1.05,3.88])box('#9e978b',w+.148,level+h,v,.018,.027,bayLength);
    box('#a29c91',w+.15,level+2.45,v+2.23,.02,4.89,.025);
-   box('#374444',w+.152,level+2.60,v,.045,2.35,3.38);
-   const rows=lite?6:13,cols=lite?8:16;
-   for(let j=0;j<=rows;j++)box('#687671',w+.19,level+1.45+j*2.30/rows,v,.042,.044,3.33);
-   for(let j=0;j<=cols;j++)box('#65726e',w+.19,level+2.60,v-1.65+j*3.30/cols,.042,2.34,.035);
-   box('#cfc7b9',left+.85,10.64,v,5.46,.22,bayLength+.025);
-   if(i%2===0)box('#495052',w+.22,level+3.70,v+1.93,.17,.38,.22);
+   if(i===0||i===3||i===4){
+    box('#374444',w+.152,level+2.60,v,.045,2.35,3.38);
+    const rows=lite?6:13,cols=lite?8:16;
+    for(let j=0;j<=rows;j++)box('#687671',w+.19,level+1.45+j*2.30/rows,v,.042,.044,3.33);
+    for(let j=0;j<=cols;j++)box('#65726e',w+.19,level+2.60,v-1.65+j*3.30/cols,.042,2.34,.035);
+   }else if(i===1){
+    box('#8a8982',w+.15,level+1.09,v,.05,2.18,.97);
+    box('#b5b2a7',w+.18,level+1.06,v,.042,2.10,.87);
+   }
+   box('#cfc7b9',left+1.65,10.64,v,7.1,.22,bayLength+.025);
+   if(i%2===0)galleryLamp(w+.22,v+1.93);
   }
-  // Stone risers, intermediate landing and two continuous handrails.
+  // The upper landing is flush with the level walk. Seen looking north,
+  // the divider stays horizontal on the left of the stair opening.
+  const width=outer-inner;
+  // Follow the same surveyed bends as the adjoining aisle. One long
+  // rectangular slab would leave a gap at the entrance to the landing.
+  const cuts=[landingHead,...stations.map(p=>p[1]).filter(v=>v>landingHead&&v<stairHead),stairHead];
+  for(let i=1;i<cuts.length;i++){
+   const a=cuts[i-1],b=cuts[i];
+   piece(galleryStone,[stairAxis,level-.105,a],[stairAxis,level-.105,b],.208,width+.045);
+   piece('#c4bdae',[outer,level+.46,a],[outer,level+.46,b],.92,.28);
+   piece('#d2cbbb',[outer,level+.93,a],[outer,level+.93,b],.055,.32);
+  }
+  for(let v=landingHead+1.9;v<stairHead;v+=2)box('#a9a294',stairAxis,level+.002,v,width,.005,.014);
+  box('#c9c3b7',stairAxis,level+2.38,landingHead,width,4.76,.34);
+  for(const h of [1.18,1.31,2.63,3.56])
+   box('#a59c8e',stairAxis,level+h,landingHead+.171,width,.019,.012);
+  // Four open bays on the avenue elevation, with the centre pier beside
+  // the first riser. The inner faces carry dark sconces and two shadow joints.
+  for(let i=0;i<5;i++){
+   const v=-36.65-i*6.55,u=outer+.75;
+   box('#cfc7b9',u,level+2.40,v,1.52,4.80,1.51);
+   box('#c6beae',u,level+.18,v,1.55,.36,1.54);
+   for(const h of [.37,1.18,1.31,3.56])
+    box('#aaa295',u,level+h,v,1.525,.022,1.52);
+   galleryLamp(u-.79,v);
+  }
+  // The outside cheek follows the slope. A separate dark handrail is
+  // fixed to its inside face, clear of the foot and head of the stairs.
   for(const [i,{a,b,y}] of treads.entries()){
-   box('#ada392',(a+b)/2,(y-.051)/2,plaza,b-a-.008,y-.051,2*W);
-   box(slab,(a+b)/2,y-.032,plaza,b-a-.008,.064,2*W+.039);
-   const y1=i===17?y:i===18?y+level/34:y+level/68;
-   const y2=i===17?y:i===16?y-level/34:y-level/68;
-   if(!lite){
-    // Warm nosings and a dark shadow line make the two flights readable
-    // when descending in the direction of 21st Ave.
-    box('#8b7f6a',b-.034,y+.004,plaza,.043,.008,W*2-.056);
-    box('#766957',b-.001,y-.074,plaza,.012,.022,W*2-.026);
+   const v=(a+b)/2,run=b-a;
+   box('#aea797',stairAxis,y/2,v,width,y,run+.003);
+   box('#c9c3b7',stairAxis,y-.036,v,width+.012,.072,run);
+   if(!lite)box('#aaa394',stairAxis,y+.002,b-.022,width-.035,.006,.036);
+   const next=treads[i+1]?.y||0;
+   piece('#c8c0b0',[outer,y+.47,a],[outer,next+.47,b],.99,.28);
+   piece('#323437',[outer-.25,y+.86,a],[outer-.25,next+.86,b],.055,.060);
+   if(i%4===0){
+    box(iron,outer-.19,y+.77,a,.15,.06,.065);
+    box(iron,outer-.25,y+.81,a,.046,.12,.054);
    }
-   for(const k of [-1,1]){
-    const v=plaza+k*W;
-    piece(iron,[a,y1+1,v],[b,y2+1,v],.078,.073);
-    if(!lite){
-     piece('#917b5b',[a,y1+1.046,v],[b,y2+1.046,v],.026,.079);
-     piece(steelDark,[a,y1+.199,v],[b,y2+.199,v],.045,.056);
-     const n=i===17?6:1;
-     for(let j=0;j<n;j++){
-      const f=(j+.5)/n;
-      box(iron,a+(b-a)*f,y1+(y2-y1)*f+.576,v,.026,.791,.026);
-     }
-    }
-    if(i%2===0||i===17||i===33)box(steelDark,a,y1+.474,v,.058,1.052,.06);
-   }
+   box('#c3bcaf',inner,(level+y)/2,v,.19,max(.10,level-y),run+.004);
   }
+  piece('#323437',[outer-.25,level+.86,stairHead-.65],[outer-.25,level+.86,stairHead],.055,.060);
+  box('#bdb6a7',stairAxis,-.043,(stairFoot+stairExit)/2,width,.09,stairExit-stairFoot);
   for(const x of [-58,-41,left]){
    for(const k of [-1,1]){
     if(x===west&&k===-1||x===left&&k===1)continue;
@@ -694,6 +743,7 @@ export function buildBridge(g,T,{box,node,canvas,group}){
   }
  });
  const paving=new T.MeshLambertMaterial({map:concrete});
+ const galleryPaving=new T.MeshLambertMaterial({map:concrete,color:'#d6e1e8'});
  // Collect the narrow pickets as open metal channels. Their end caps
  // are buried in the rail. One geometry is much cheaper than over two
  // thousand individual boxes when the district is batched.
@@ -725,11 +775,11 @@ export function buildBridge(g,T,{box,node,canvas,group}){
    if(depth<.04&&height>.5&&dx<.04&&dy===0&&dz===0)return picket((x+u)/2,y,v,dx,height,depth);
   }
   let mesh;
-  if(material===slab){
+  if(material===slab||material===galleryStone){
    const geo=new T.BoxGeometry(),uv=geo.attributes.uv;
    const start=(abs(dx)>abs(dz)?u:v)/3.22;
    for(let i=0;i<uv.count;i++)uv.setXY(i,start+uv.getX(i)*length/3.22,uv.getY(i));
-   mesh=node(root,geo,paving,(x+u)/2,(y+h)/2,(v+z)/2,length+.008,height,depth);
+   mesh=node(root,geo,material===galleryStone?galleryPaving:paving,(x+u)/2,(y+h)/2,(v+z)/2,length+.008,height,depth);
   }else mesh=box(root,material,(x+u)/2,(y+h)/2,(v+z)/2,length+.008,height,depth);
   mesh.rotation.set(0,-atan2(dz,dx),atan2(dy,hypot(dx,dz)),'YXZ');
  },(...args)=>labels.push(args));

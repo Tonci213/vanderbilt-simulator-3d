@@ -3,7 +3,7 @@
 // Short segments are checked against actual contours before leaving the grid.
 import {bounds,edges,obstacles,inside,walks,streets,admissionsDrive,admissionsCircle} from './geography.js';
 import {stripes as crosswalks} from './pavements.js';
-import {bridgeTrail,bridgeRail,nearBridge,bridgeHeight,bridgeStep,bridgeXY,terraceStairs,onTerraceStairs} from './bridge.js';
+import {bridgeTrail,bridgeRail,nearBridge,bridgeHeight,bridgeStep,bridgeXY,terraceEntry,terraceSidewalk,terraceStairs,onTerraceStairs} from './bridge.js';
 const {abs,min,max,round,ceil,floor,sqrt,hypot}=Math;
 const [L,R,T,B]=bounds,H=2,W=floor((R-L)/H)+3,Z=floor((B-T)/H)+3,N=W*Z;
 const X=i=>L+(i%W-1)*H,Y=i=>T+(floor(i/W)-1)*H;
@@ -233,7 +233,7 @@ const west=extension(bridgeTrail[0],bridgeTrail[1]),east=extension(bridgeTrail.a
 const deck=[west,...bridgeTrail,east];
 const [bridgeX,bridgeZ]=bridgeXY(0);
 const eastSide=([x,z])=>x+(2.3/19.4)*(z-bridgeZ)>bridgeX;
-const sideWalk=extension(terraceStairs[1],terraceStairs[0]);
+const sideWalk=terraceSidewalk;
 function snap(p){
  let best=Infinity,point,order;
  for(let i=0;i<deck.length-1;i++){
@@ -245,15 +245,15 @@ function snap(p){
  return {point,order};
 }
 function onDeck(p){
- return nearBridge(...p,1)&& (bridgeHeight(...p)>.000001||distance(p,bridgeTrail[0])<.1||distance(p,bridgeTrail.at(-1))<.1)
+ return nearBridge(...p,1)&& (onTerraceStairs(...p)||bridgeHeight(...p)>.000001||distance(p,bridgeTrail[0])<.1||distance(p,bridgeTrail.at(-1))<.1)
 }
 function span(a,b){
  // Join the short stair spur at the MRB terrace, never diagonally across
  // the handrails at its southern corner.
  const sa=onTerraceStairs(...a),sb=onTerraceStairs(...b);
  if(sa&&sb)return [a,b];
- if(sa)return join([a],span(terraceStairs[0],b));
- if(sb)return join(span(a,terraceStairs[0]),[b]);
+ if(sa)return join([a,terraceStairs[0]],span(terraceEntry,b));
+ if(sb)return join(span(a,terraceEntry),[terraceStairs[0],b]);
  const A=snap(a),B=snap(b);
  if(B.order<A.order)return span(b,a).reverse();
  return [a,A.point,...deck.filter((_,i)=>i>A.order&&i<B.order),B.point,b];
@@ -293,6 +293,10 @@ export function routeTo(s,dest){
  const start=eastSide(a)?east:west,end=eastSide(b)?east:west;
  if(onA&&onTerraceStairs(...a)&&!eastSide(b)&&distance(b,sideWalk)<distance(b,west)){
   const path=join([a,terraceStairs[1],sideWalk],ground(sideWalk,b));
+  if(path.length)return path;
+ }
+ if(onB&&onTerraceStairs(...b)&&!eastSide(a)&&distance(a,sideWalk)<distance(a,west)){
+  const path=join(ground(a,sideWalk),[sideWalk,terraceStairs[1],b]);
   if(path.length)return path;
  }
  if(onA)return join(span(a,end),ground(end,b));

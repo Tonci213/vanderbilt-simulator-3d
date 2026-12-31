@@ -5,7 +5,7 @@ import {terraceWings} from './public/arcades.js';
 // endpoints and collision hulls along the entire bridge and both school walks.
 import assert from 'node:assert/strict';
 import * as T from './public/three.module.min.js';
-import {stevensonSpawn,bridgeTrail,bridgeXY,bridgeUV,bridgeFaces,buildBridge,bridgeHeight,floorOf,terraceStairs} from './public/bridge.js';
+import {stevensonSpawn,bridgeTrail,bridgeXY,bridgeUV,bridgeFaces,bridgeParts,buildBridge,bridgeHeight,floorOf,terraceStairs,terraceEntry,terraceSidewalk} from './public/bridge.js';
 import {schoolVisits,nearbySchool} from './public/peabodyVisits.js';
 import {schoolFaces} from './public/schoolFacades.js';
 import {medicalCorner} from './public/medicalCorner.js';
@@ -93,6 +93,37 @@ for(const sign of [-1,1]){
   Object.assign(actor,{x,z});
   assert(Math.abs(floorOf(actor)-h)<.2);
  }
+}
+// At the March 2026 camera the promenade stays level west of the divider.
+const stairCamera=directoryPlaces.find(p=>p.id==='mrb-gallery-stairs');
+assert.equal(new URL(imagery(stairCamera).street).searchParams.get('pano'),'qV3UIghCQPDMCqm9Hnhd4w');
+const [head,foot]=terraceStairs;
+const [hu,hv]=bridgeUV(...head),[fu,fv]=bridgeUV(...foot);
+assert(fv-hv>12&&Math.abs(fu-hu)<.7);
+assert(!canAdvance(at(stairCamera.spawn),...bridgeXY((hu+fu)/2,bridgeUV(...stairCamera.spawn)[1])));
+for(let v=hv;v<fv;v+=.4)assert(Math.abs(bridgeHeight(...bridgeXY(-27.35,v))-5.78)<.001);
+assert.equal(bridgeHeight(...bridgeXY(-19,-71.5)),0,'obsolete road-facing stair');
+// Looking along the gallery from the panorama, the stair is to the right
+// and comes down toward the viewer. Its divider stays at promenade height.
+const rightOfView=[Math.cos(stairCamera.yaw),Math.sin(stairCamera.yaw)];
+assert((head[0]-terraceEntry[0])*rightOfView[0]+(head[1]-terraceEntry[1])*rightOfView[1]>1);
+assert(bridgeHeight(...head)>5&&bridgeHeight(...foot)===0);
+assert((foot[0]-head[0])*Math.sin(stairCamera.yaw)-(foot[1]-head[1])*Math.cos(stairCamera.yaw)<0);
+const [cameraU,cameraV]=bridgeUV(...stairCamera.spawn);
+for(const lite of [false,true]){
+ let hasTopRail=false;
+ bridgeParts((color,[u,y,v],[x,h,z],height,depth)=>{
+  if(v<=cameraV&&z>=cameraV&&u>cameraU&&x<fu&&Math.abs(y-bridgeHeight(...head)-1.09)<.01
+     &&Math.abs(y-h)<.001&&height<.08&&depth<.08)hasTopRail=true;
+ },()=>{},lite);
+ assert(hasTopRail,'missing level guard between the stair and the camera');
+}
+const path=[terraceEntry,head,foot,terraceSidewalk];
+walk(path);walk(path.toReversed());
+const halfway=head.map((x,i)=>(x+foot[i])/2);
+for(const p of [stairCamera.spawn,terraceSidewalk]){
+ walk(routeTo(at(halfway),p));
+ walk(routeTo(at(p),halfway));
 }
 const [sgs,usn]=schoolVisits;
 for(const school of schoolVisits){

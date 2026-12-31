@@ -1,3 +1,4 @@
+import {bridgeXY} from './peabodyFrame.js';
 // FIS blocks 23C and 22 include upper floors over the public walks.
 // These are the lower walls clipped to a 4.8 m arcade over paths 29837,
 // 30087 and 28464. Retain the original survey rings above the openings.
@@ -7,7 +8,8 @@ const ground={
   '22':[[[[315.3,-63.6],[314.4,-63.7],[312.7,-47.3],[318.6,-46.6],[315.973,-23.617],[328.696,-22.109],[330.8,-39.4],[334.8,-39.0],[335.5,-45.1],[331.5,-45.6],[333.5,-65.5],[315.7,-67.6]]]],
 };
 // Keep street-level walls below the open March 2026 colonnade.
-const plinths=[[[[280.367,-29.971],[276.096,-30.472],[275.812,-28.076],[281.01,-27.46]]],[[[355.587,-8.292],[352.392,18.66],[355.3,19.0],[358.5,-7.9]]],[[[310.0,-26.5],[287.418,-29.145],[287.358,-28.642],[295.344,-26.906],[305.003,-25.114],[308.285,-24.529],[311.716,-24.122],[311.7,-24.4],[309.7,-24.6]]]];
+const foundation=(u,v,x,z)=>[[[u,v],[x,v],[x,z],[u,z]].map(p=>bridgeXY(...p))];
+const plinths=[[[[280.367,-29.971],[276.096,-30.472],[275.812,-28.076],[281.01,-27.46]]],foundation(-22.70,-63.35,-22.02,-36.25),[[[310.0,-26.5],[287.418,-29.145],[287.358,-28.642],[295.344,-26.906],[305.003,-25.114],[308.285,-24.529],[311.716,-24.122],[311.7,-24.4],[309.7,-24.6]]]];
 export function terraceWings(b){
  // The FIS outline of the Nursing Annex is the basement beneath the lawn.
  if(b.num==='131')return [];

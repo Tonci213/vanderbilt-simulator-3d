@@ -6,7 +6,7 @@ import {sarrattCore} from './sarratt.js';
 import {fieldProps,recEntrance} from './grounds21.js';
 import {bridgeStep} from './bridge.js';
 import {walkingTerrain,terrainWalls,recess} from './terrain.js';
-import {bridgeXY,bridgeHeight,bridgeTrail,bridgeWalls} from './bridge.js';
+import {bridgeXY,bridgeHeight,bridgeTrail,bridgeWalls,terraceEntry,terraceStairs,terraceSidewalk} from './bridge.js';
 import {corridorWings,piers} from './hyphens.js';
 // Vanderbilt's Campus Viewer, in metres. East +x and south +z.
 import {paths,roads,cores,background,pave,buildings} from './campusData.js';
@@ -289,7 +289,7 @@ export const walks=paths.filter(line=>!line.some(p=>bridgeHeight(...p)>0)&&
  !(line[0][0]===350.4&&line[0][1]===39.7&&line[1][0]===357.4));
 walks.push([nursingTop,nursingBottom],[nursingTop,bridgeXY(-98.8,-136.8),...bridgeTrail,bridgeXY(61.2,.4),bridgeXY(61.2,5.9)],
  [[354.5,130.6],[363.3,60.4]],[[383,62.7],[376.7,104.4],[367.3,182]],
- [bridgeXY(-27.35,-71.5),bridgeXY(-9.4,-71.5)]);
+ [terraceEntry,...terraceStairs,terraceSidewalk]);
 const lookup=new WeakMap();
 // Distance checks use at most a 12 m threshold. Index nearby line segments once.
 function index(lines){
