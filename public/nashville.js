@@ -1,8 +1,9 @@
+import {setSurveyHeights} from './nashvilleMeasured.js';
 import {streetObstacles} from './nashvilleStreet.js';
 // Metro Nashville geography in the campus metre grid. Ring coordinates are stored
 // as half-metre delta pairs to keep the mobile download small.
 import {background} from './campusData.js';
-import {observedFronts} from './nashvilleElevations.js';
+import {observedFronts,streetStops} from './nashvilleElevations.js';
 import survey from './nashvilleSurvey.json' with {type:'json'};
 export const cityBounds=survey.bounds;
 export const cellSize=survey.size;
@@ -18,7 +19,7 @@ const streetArrivals={
  'ryman':[2251.3,-1850.7],'old-gym-west-end':[1.5,-497.4]
 };
 const streetTargets={'old-gym-west-end':[-18.45,-519.8]};
-export const cityStops=survey.stops.map(([id,name,address,target,original,pitch])=>{
+export const cityStops=[...survey.stops,...streetStops].map(([id,name,address,target,original,pitch])=>{
  const [x,z]=streetTargets[id]||target,spawn=streetArrivals[id]||original;
  return {
  id,name,address,x,z,spawn,door:spawn,pitch,yaw:Math.atan2(x-spawn[0],spawn[1]-z),
@@ -68,6 +69,7 @@ for(const b of background){
  const i=floor(o[0]/cellSize),j=floor(o[1]/cellSize),tile=cityTiles.get(key(i,j));
  if(tile){tile.houses.push(o);obstacle(o);replace.add(id)}
 }
+for(const tile of cityTiles.values())setSurveyHeights(tile);
 for(const rings of streetObstacles())obstacle(fromRings(rings));
 for(const rings of survey.water)if(rings.length)obstacle(polygon(rings));
 for(const [index,kind,code] of survey.lines){

@@ -1,4 +1,5 @@
-import {frontageModel,observedShape} from './nashvilleElevations.js';
+import {requestMeasuredRoofs} from './nashvilleMeasured.js';
+import {frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
 import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
@@ -15,29 +16,44 @@ export function cityLite(){
   for(const f of streetDetails(tile)){
    if(f.ground)ground.push({pts:f.pts,color:f.color});else pitches.push(face(f.pts,f.color))
   }
+  const measured=[];
   for(const b of tile.houses){
    if(b.style===6)continue;
    const model=roofModel(b),h=model?.eave??observedShape(b)?.eave??b.h,style=b.style,fronts=frontageModel(b,h);
-   if(model)for(const f of model.faces)pitches.push(face(f.pts,f.color));
-   const rr=b.rings.map(r=>raised(r,h));roofs.push({x:b[0],z:b[1],pts:rr[0],holes:rr.slice(1),h});
+   if(model?.skirts){
+    const obj={b,model};measured.push(obj);
+    for(const f of model.skirts){
+     pitches.push(face(f.pts,f.color));
+     if(f.upperStyle==null)continue;
+     const [a,end,top]=f.pts,w=Math.hypot(end[0]-a[0],end[2]-a[2]),floors=Math.floor((top[1]-a[1])/3.7),columns=Math.max(1,Math.round(w/3.9));
+     if(w<1.1)continue;
+     const pt=(u,y)=>[a[0]+(end[0]-a[0])*u,y,a[2]+(end[2]-a[2])*u];
+     for(let j=0;j<floors;j++)for(let i=0;i<columns;i++){
+      const u=(i+.16)/columns,v=(i+.84)/columns,y=a[1]+(j+.21)*3.7;
+      pitches.push({...face([pt(u,y),pt(v,y),pt(v,y+2.13),pt(u,y+2.13)],'#637581'),pane:true})
+     }
+    }
+   }else if(model)for(const f of model.faces)pitches.push(face(f.pts,f.color));
+   const rr=b.rings.map(r=>raised(r,h));roofs.push({x:b[0],z:b[1],pts:rr[0],holes:rr.slice(1),h,radius:b.radius,measured:!!model?.skirts});
    b.rings.forEach((ring,k)=>{
     const sign=(k?-1:1)*Math.sign(ring.reduce((sum,[x,z],i)=>{const [a,b]=ring.at(i-1);return sum+a*z-b*x},0));
     for(let i=0;i<ring.length;i++){
      const [x,z]=ring[i],[a,endZ]=ring[(i+1)%ring.length],len=Math.hypot(a-x,endZ-z);
      if(!len)continue;
      walls.push({x:(a+x)/2,z:(endZ+z)/2,nx:sign*(endZ-z)/len,nz:sign*(x-a)/len,len,H:h,base:0,anchor:0,
-      type:Math.min(4,style),storeys:Math.max(1,Math.round(h/3.65)),column:0,bay:style===5?4.9:3.7,wallColor:b.profile?.wall||wallColors[style],
+      type:Math.min(4,style),storeys:Math.max(1,Math.round(h/3.65)),column:0,bay:style===5?4.9:3.7,finish:b.profile?faceFinish(b):style<2?'brick':style===2?'stone':null,wallColor:b.profile?.wall||wallColors[style],
       surveyed:fronts&&!k?fronts[i]:null,plain:!!fronts,
       wall:[[x,0,z],[a,0,endZ],[a,h,endZ],[x,h,z]]});
     }
    })
-  }return {ground,walls,roofs,pitches}
+  }return {ground,walls,roofs,pitches,measured,revision:tile.roofRevision||0}
  }
  return function draw(x,y,z,polygon,queue,enqueue){
   const near=new Set(tilesAround(x,z,380));
   for(const t of cache.keys())if(!near.has(t))cache.delete(t);
   for(const tile of near){
-   let batch=cache.get(tile);if(!batch){batch=make(tile);cache.set(tile,batch)}
+   requestMeasuredRoofs(tile);
+   let batch=cache.get(tile);if(!batch||batch.revision!==(tile.roofRevision||0)){batch=make(tile);cache.set(tile,batch)}
    for(const f of batch.ground)polygon(f.pts,f.color,f.holes);
    for(const o of batch.walls){
     const u=x-o.x,v=z-o.z,normal=u*o.nx+v*o.nz;
@@ -45,9 +61,15 @@ export function cityLite(){
     const dist=Math.hypot(normal,Math.max(0,Math.abs(u*o.nz-v*o.nx)-o.len*.5));
     if(dist<380)queue.push({o,dist,sort:dist})
    }
-   for(const o of batch.pitches){const d=Math.hypot(o.x-x,o.z-z);if(d<350)queue.push({o,dist:d,sort:d-.05})}
+   for(const o of batch.pitches){const d=Math.hypot(o.x-x,o.z-z);if(d<350)queue.push({o,dist:d,sort:d-(o.pane?.13:.05)})}
+   for(const group of batch.measured){
+    const {b,model}=group,d=Math.hypot(b[0]-x,b[1]-z);
+    if((y<model.eave-1.5&&d>165)||d>300)continue;
+    if(!group.faces)group.faces=model.faces.filter(f=>f.finish==='orthoRoof').map(f=>Object.assign(face(f.pts,f.color),{photoRoof:true}));
+    for(const o of group.faces){const dist=Math.hypot(o.x-x,o.z-z);queue.push({o,dist,sort:dist-.06})}
+   }
    for(const o of batch.roofs)if(y>o.h){const dist=Math.hypot(o.x-x,o.z-z);queue.push({o:{cityRoof:o},dist,sort:dist-.01})}
-   for(const [a,b,size] of [...tile.trees,...(streetTile(tile.i,tile.j)?.trees||[])])enqueue({x:a,z:b,size,tree:true,index:Math.abs(a+b)%3});
+   for(const [a,b,size] of [...tile.trees,...(streetTile(tile.i,tile.j)?.trees||[])])enqueue({x:a,z:b,size,tree:true,index:Math.abs(Math.round(a+b))%3});
   }
   if(Math.abs(x-temple[0].x)<360&&Math.abs(z-temple[0].z)<360)for(const o of temple){
    const d=Math.hypot(o.x-x,o.z-z);if(d<(o.text?65:285))queue.push({o,dist:d,sort:d-(o.text?1:0)})

@@ -221,3 +221,7 @@ Nashville free-roam map. Building outlines and heights (feet converted to metres
 https://data.nashville.gov/
 https://maps.nashville.gov/arcgis/rest/services/Transportation/StreetCenterlines/MapServer/0
 https://www.nashville.gov/departments/parks/parks/centennial-park
+
+Citywide survey revision. The aerial map and city roof colors use USDA NAIP / USGS National Map imagery. Detailed roof meshes and heights, where matched to the public footprints, use classified building and ground returns from USGS 3DEP, TN_DavidsonCo_1_2022. Street trees outside the campus inventory are estimated within Metro's 2021 mapped canopy. Street View capture dates vary by block. Recent work and features hidden from the available cameras may differ from the current street.
+https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer
+https://usgs-lidar-public.s3.us-west-2.amazonaws.com/TN_DavidsonCo_1_2022/ept.json

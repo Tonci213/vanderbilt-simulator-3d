@@ -1,3 +1,5 @@
+import {cityAtlas} from './campusOrtho.js';
+import {requestMeasuredRoofs} from './nashvilleMeasured.js';
 import {frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
 import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {cellSize,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
@@ -5,9 +7,13 @@ import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js
 
 export function addNashville(T,scene){
  const cityMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ const photoReady={value:0},photo=new T.TextureLoader().load(cityAtlas,()=>{photoReady.value=1});
+ photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=4;
+ cityMaterial.addEventListener('dispose',()=>photo.dispose());
  cityMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.cityPhoto={value:photo};shader.uniforms.cityPhotoReady=photoReady;
   shader.vertexShader='varying vec3 cityFacade; attribute vec3 facade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncityFacade=facade;');
-  shader.fragmentShader='varying vec3 cityFacade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='uniform sampler2D cityPhoto; uniform float cityPhotoReady; varying vec3 cityFacade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    if(cityFacade.z < -1.5){
     float kind=-cityFacade.z;
@@ -28,6 +34,17 @@ export function addNashville(T,scene){
       vec2 p=abs(fract(uv/2.5)-.5),a=max(fwidth(uv/2.5),vec2(.002));
       diffuseColor.rgb*=1.-.23*max(smoothstep(.495-a.x,.499+a.x,p.x),smoothstep(.495-a.y,.499+a.y,p.y))*(1.-smoothstep(.16,.7,max(a.x,a.y)));
      }
+    }else if(kind>10.5){
+     vec2 pane=clamp(uv,0.,1.);
+     float sky=smoothstep(.25,.95,pane.y);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.43,.49),.28*sky);
+     float refl=smoothstep(.47,.51,pane.y+.10*pane.x)*(1.-smoothstep(.56,.61,pane.y+.10*pane.x));
+     diffuseColor.rgb*=.78+.2*sky+.15*refl;
+    }else if(kind>7.5){
+     vec2 aerialUV=vec2((uv.x+1984.)/5120.,1.-(uv.y+2752.)/3840.);
+     vec3 aerial=texture2D(cityPhoto,aerialUV).rgb;
+     float mixAmount=kind<8.5?.92:kind<9.5?.80:.36;
+     diffuseColor.rgb=mix(diffuseColor.rgb,aerial,mixAmount*cityPhotoReady);
     }else{
      float rows=uv.y*5.15,aa=max(fwidth(rows),.003);
      float seam=1.-smoothstep(.014,.046+aa,fract(rows));
@@ -51,7 +68,7 @@ export function addNashville(T,scene){
    }`);
  };
  const cache=new Map();
- const finishCode={brick:-2,ashlar:-3,stone:-4,asphalt:-5,slab:-6,siding:-7};
+ const finishCode={brick:-2,ashlar:-3,stone:-4,asphalt:-5,slab:-6,siding:-7,orthoRoof:-8,lawn:-9,parking:-10,glass:-11};
  function signMesh(f){
   const c=document.createElement('canvas');c.width=512;c.height=Math.round(Math.min(512,Math.max(32,512*f.h/f.w)));
   const g=c.getContext('2d');g.fillStyle=f.color;g.fillRect(0,0,c.width,c.height);g.fillStyle=f.ink;
@@ -74,10 +91,17 @@ export function addNashville(T,scene){
   }
   function detail(f){
    if(f.text){group.add(signMesh(f));return}
+   if(f.upperStyle!=null){
+    const [a,b]=f.pts,d=Math.hypot(a[0]-b[0],a[2]-b[2])||1,dx=(b[0]-a[0])/d,dz=(b[2]-a[2])/d;
+    face(f.pts,f.color,f.pts.map(([x,y,z])=>[(x*dx+z*dz)/3.75,y/3.7,f.upperStyle]));return
+   }
    const code=finishCode[f.finish],p0=f.pts[0],p1=f.pts[1];
+   if(code===-11&&f.pts.length===4){
+    face(f.pts,f.color,[[0,0,code],[1,0,code],[1,1,code],[0,1,code]]);return
+   }
    const dx=p1[0]-p0[0],dz=p1[2]-p0[2],l=Math.hypot(dx,dz)||1;
    const flat=f.pts.every(p=>p[1]===p0[1]);
-   face(f.pts,f.color,code?f.pts.map(([x,y,z])=>flat?[x,z,code]:[(x-p0[0])*dx/l+(z-p0[2])*dz/l,y,code]):undefined)
+   face(f.pts,f.color,code?f.pts.map(([x,y,z])=>flat||code===-8?[x,z,code]:[(x-p0[0])*dx/l+(z-p0[2])*dz/l,y,code]):undefined)
   }
   function cap(rings,y,c,finish){
    const rr=rings.map(r=>r.map(([x,z])=>new T.Vector2(x,z)));
@@ -86,7 +110,7 @@ export function addNashville(T,scene){
    const off=vertices(pts,c,code?pts.map(([x,,z])=>[x,z,code]):undefined);
    for(const [a,b,d] of tri)index.push(off+a,off+d,off+b)
   }
-  for(const o of tile.ground)cap(o.rings,surfaceHeight[o.kind],surfaceColors[o.kind],['', 'asphalt','asphalt','asphalt','slab','slab',''][o.kind]);
+  for(const o of tile.ground)cap(o.rings,surfaceHeight[o.kind],surfaceColors[o.kind],['lawn','parking','parking','asphalt','slab','slab',''][o.kind]);
   for(const f of streetDetails(tile))detail(f);
   for(const line of tile.lanes)for(const pts of lanePaint(line))face(pts,'#d2b369');
   for(const crossing of tile.markings)for(const pts of crossingPaint(crossing))face(pts,'#d9d5c5');
@@ -94,8 +118,8 @@ export function addNashville(T,scene){
    if(o.style===6){for(const f of templeFaces)face(f.pts,f.color);continue}
    const roof=roofModel(o),h=roof?.eave??observedShape(o)?.eave??o.h,k=o.style;
    const fronts=detailed&&frontageModel(o,h),finish=faceFinish(o);
-   if(roof)for(const f of roof.faces)face(f.pts,f.color);
-   cap(o.rings,h,k===4?'#778181':'#8e8882');
+   if(roof)for(const f of roof.faces)detail(f);
+   cap(o.rings,h,k===4?'#778181':'#8e8882','orthoRoof');
    for(const ring of o.rings)for(let i=0;i<ring.length;i++){
     const [x,z]=ring[i],[a,b]=ring[(i+1)%ring.length],w=Math.max(1,Math.round(Math.hypot(x-a,z-b)/(k===5?4.9:3.65))),floors=Math.max(1,Math.round(h/(k===5?3.52:3.7)));
     const pts=[[x,0,z],[a,0,b],[a,h,b],[x,h,z]];
@@ -106,17 +130,28 @@ export function addNashville(T,scene){
    }
   }
   for(const [x,z,h] of [...tile.trees,...(streetTile(tile.i,tile.j)?.trees||[])]){
-   for(let j=0;j<7;j++){
-    const a=j*Math.PI*2/7,b=(j+1)*Math.PI*2/7;
-    const point=(angle,y,r)=>[x+Math.cos(angle)*r,y,z+Math.sin(angle)*r];
-    face([point(a,0,.22),point(b,0,.22),point(b,h*.65,.13),point(a,h*.65,.13)],'#705847');
-    const r=h*.35;face([point(a,h*.34,r*.46),point(b,h*.34,r*.46),point(b,h*.68,r),point(a,h*.68,r)],'#536f4a');
-    face([point(a,h*.68,r),point(b,h*.68,r),[x,h,z]],j%3?'#638252':'#6d8857')
+   const seed=Math.abs(Math.sin(x*12.47+z*7.16)),n=6,rot=seed*5;
+   const point=(angle,y,r,ox=0,oz=0)=>[x+ox+Math.cos(angle)*r,y,z+oz+Math.sin(angle)*r];
+   for(let j=0;j<n;j++){
+    const a=rot+j*Math.PI*2/n,b=rot+(j+1)*Math.PI*2/n;
+    face([point(a,0,.19),point(b,0,.19),point(b,h*.59,.12),point(a,h*.59,.12)],'#685d4e')
+   }
+   // A flattened lower crown, rounded shoulders and offset apex distinguish broadleaf trees.
+   const rings=[[.33,.11],[.46,.31],[.70,.38],[.89,.26],[.985,.085]];
+   const leaf=seed>.66?['#465f45','#597748','#6c8656','#738e5a']:seed>.33?['#475a40','#687847','#7a8950','#87965f']:['#455f47','#547553','#668563','#74946b'];
+   const crown=(j,band)=>{
+    const [y,r]=rings[band],a=rot+j*2*Math.PI/n+.16*Math.sin(band*1.9);
+    const spread=1+.12*Math.sin(j*4.6+rot+band);
+    return point(a,h*(y+.023*Math.sin(2*a)),h*r*spread,(y-.3)*h*.1*Math.cos(rot),(y-.3)*h*.1*Math.sin(rot))
+   };
+   for(let j=0;j<n;j++){
+    for(let k=0;k<4;k++)face([crown(j,k),crown(j,k+1),crown((j+1)%n,k+1),crown((j+1)%n,k)],leaf[k]);
+    face([crown(j,4),[x+h*.06*Math.cos(rot),h,z+h*.06*Math.sin(rot)],crown((j+1)%n,4)],leaf[3])
    }
   }
   const geo=new T.BufferGeometry();for(const [name,data] of [['position',pos],['color',color],['facade',facade]])geo.setAttribute(name,new T.Float32BufferAttribute(data,3));
   geo.setIndex(index);geo.computeVertexNormals();geo.computeBoundingSphere();
-  const mesh=new T.Mesh(geo,cityMaterial);mesh.receiveShadow=true;group.add(mesh);group.userData.streetDetail=detailed;scene.add(group);return group
+  const mesh=new T.Mesh(geo,cityMaterial);mesh.receiveShadow=true;group.add(mesh);group.userData.streetDetail=detailed;group.userData.roofRevision=tile.roofRevision||0;scene.add(group);return group
  }
  function remove(tile,group){
   scene.remove(group);
@@ -126,10 +161,12 @@ export function addNashville(T,scene){
   });
   cache.delete(tile)
  }
- let lastI,lastJ;
+ let lastI,lastJ,lastUpdate=0;
  return p=>{
   const i=Math.floor(p.x/cellSize),j=Math.floor(p.z/cellSize);
-  if(i===lastI&&j===lastJ)return;
+  const now=performance.now();
+  if(i===lastI&&j===lastJ&&now-lastUpdate<650)return;
+  lastUpdate=now;
   lastI=i;lastJ=j;
   const distance=tile=>Math.max(Math.abs(tile.i-i),Math.abs(tile.j-j));
   for(const [tile,mesh] of cache){
@@ -138,7 +175,8 @@ export function addNashville(T,scene){
   }
   for(const tile of tilesAround(p.x,p.z,4*cellSize)){
    const mesh=cache.get(tile),detailed=distance(tile)<=1&&tile.houses.some(b=>b.profile);
-   if(mesh&&(!detailed||mesh.userData.streetDetail))continue;
+   if(distance(tile)<=2)requestMeasuredRoofs(tile);
+   if(mesh&&mesh.userData.roofRevision===(tile.roofRevision||0)&&(!detailed||mesh.userData.streetDetail))continue;
    if(mesh)remove(tile,mesh);
    cache.set(tile,build(tile,detailed))
   }

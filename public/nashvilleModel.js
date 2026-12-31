@@ -1,3 +1,4 @@
+import {measuredRoof} from './nashvilleMeasured.js';
 import {observedShape} from './nashvilleElevations.js';
 import {temple} from './nashville.js';
 // The peristyle sits on the measured Parthenon footprint. Shared faces keep the
@@ -86,9 +87,22 @@ for(const s of [-1,1]){
 
 // Orient roof ridges and the downtown tower crown to each surveyed outline.
 export function roofModel(o){
+ if(o.roofSamples)return measuredRoof(o);
  const shape=observedShape(o),form=o.profile?.form;
  if(form==='spire')return arenaTower(o);
- if(form==='pizzeria')return null;
+ if(form==='continental'){
+  const eave=o.h,faces=[],ox=-1416.6,oz=728.1,dx=.637,dz=-.771;
+  const pt=(u,y,v)=>[ox+u*dx-dz*v,y,oz+u*dz+dx*v];
+  function equipment(cx,cz,w,d,h){
+   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>[cx+x*w/2,cz+z*d/2]);
+   const top=corners.map(([u,v])=>pt(u,eave+h,v));
+   for(let j=0;j<4;j++){const a=corners[j],b=corners[(j+1)%4];faces.push({color:'#797c78',pts:[pt(a[0],eave,a[1]),pt(b[0],eave,b[1]),top[(j+1)%4],top[j]]})}
+   faces.push({color:'#828883',pts:top})
+  }
+  equipment(3.8,-.8,8.0,4.65,1.85);equipment(-18,1.0,2.75,2.1,.85);
+  return {eave,faces}
+ }
+ if(form==='pizzeria'||form==='honkytonk')return null;
  const bespoke=['ryman','porch'].includes(form);
  if(!o.roofType&&!bespoke)return null;
  const ring=o.rings[0];let longest=0,ax=1,az=0;

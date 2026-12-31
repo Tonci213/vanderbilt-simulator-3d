@@ -3,6 +3,7 @@
 // viewer's right, and positive depth projects out from the surveyed footprint.
 import references from './nashvilleFronts.json' with {type:'json'};
 export const observedFronts=references.fronts;
+export const streetStops=references.streetStops;
 function panorama(entry){
  const [key,heading]=entry,[pano,year,month,lat,lon]=references.views[key];
  return {year,month,street:'https://www.google.com/maps/@?api=1&map_action=pano&pano='+encodeURIComponent(pano)+'&viewpoint='+lat+','+lon+'&heading='+heading+'&pitch=5'}
@@ -30,13 +31,14 @@ export function faceFinish(o){
  const form=o.profile?.form;
  if(form==='church')return 'ashlar';
  if(form==='pizzeria'||form==='porch')return 'siding';
- if(form==='soda'||masonry.has(form))return 'brick';
+ if(form==='honkytonk'||form==='soda'||masonry.has(form))return 'brick';
  if(['stone','pavilion','deck'].includes(form))return 'stone';
  return 'plain'
 }
 export function observedShape(o){
  const p=o.profile;
  if(!p)return;
+ if(p.form==='honkytonk')return {eave:p.levels===2?8.75:11.45,top:p.levels===2?8.75:11.45};
  if(p.form==='ryman')return {eave:15.8,top:26.6};
  if(p.form==='porch')return {eave:p.height-2.35,top:p.height};
  return {eave:p.height||o.h,top:p.height||o.h}
@@ -60,13 +62,23 @@ function surface(frame,list){
  }
  function window(u,y,w,h,{trim='#b8b3a7',glass='#536771',depth=.075,split=true,sill=true}={}){
   panel(u,y,w,h,depth,trim);
-  const rim=Math.min(.14,w*.06,h*.06);panel(u+rim,y+rim,w-2*rim,h-2*rim,depth+.012,glass);
+  const rim=Math.min(.14,w*.06,h*.06);panel(u+rim,y+rim,w-2*rim,h-2*rim,depth+.012,glass,'glass');
   if(split){panel(u+w*.5-.025,y+rim,.05,h-rim*2,depth+.024,trim);panel(u+rim,y+h*.58,w-2*rim,.045,depth+.025,trim)}
   if(sill)box(u-.075,y-.105,w+.15,.10,depth,depth+.14,trim)
  }
  function label(text,u,y,w,h,d,color,ink='#f6eddc'){
   const pts=[[u-w/2,y-h/2,d],[u+w/2,y-h/2,d],[u+w/2,y+h/2,d],[u-w/2,y+h/2,d]].map(([a,b,c])=>at(a,b,c));
   list.push({pts,color,ink,text,nx:frame.nx,nz:frame.nz,w,h})
+ }
+ function blade(u,y,w,h,d,color,ink,text){
+  const thickness=.16,near=.34,far=near+w;
+  for(const v of [y+h*.2,y+h*.84])box(u-.06,v,.12,.09,.06,near+.14,'#393f40');
+  box(u-thickness/2,y,thickness,h,near,far,color);
+  for(const dir of [-1,1]){
+   const x=u+dir*(thickness/2+.005),d1=dir>0?far:near,d2=dir>0?near:far;
+   const pts=[[x,y,d1],[x,y,d2],[x,y+h,d2],[x,y+h,d1]].map(([a,b,c])=>at(a,b,c));
+   list.push({pts,color,ink,text,nx:dir*frame.nz,nz:-dir*frame.nx,w,h})
+  }
  }
  function awning(u,y,w,d,top,stripe){
   const n=stripe?Math.max(2,Math.round(w/.52)):1;
@@ -86,7 +98,7 @@ function surface(frame,list){
   const outer=outline(w/2,y,y+h-rise,rise);poly(outer,trim);
   const inner=outline(w/2-.15,y+.12,y+h-rise-.06,rise-.13);poly(inner.map(([a,b,c])=>[a,b,c+.026]),fill)
  }
- return {poly,panel,box,window,label,awning,arch}
+ return {poly,panel,box,window,label,awning,arch,blade}
 }
 function shopWindows(f,s,width,ground,trim,glass){
  const count=Math.max(1,Math.round(width/2.3)),step=width/count,u=-width/2;
@@ -216,6 +228,55 @@ function club(f,s,w){
  s.box(u+w*.5,2.75,w*.48,.14,0,.37,'#a5a5a0');
  for(const a of [.10,.31,.54,.77])s.box(u+w*a,3.48,.12,.16,0,.25,'#212527')
 }
+function broadwayFront(f,s,h,p,front){
+ const w=f.length,u=-w/2;
+ if(!front||w<3){if(w>3)s.box(u,h-.23,w,.16,.025,.14,p.trim);return}
+ const orchid=p.variant==='orchid',two=p.levels===2,mid=two?h*.46:h*.32;
+ const trim=p.trim,glass=orchid?'#4b495c':'#4b565c',n=orchid?4:two?3:4,bay=(w-.54)/n;
+ // Full-height display fronts sit inside two deep masonry piers and a transom.
+ shopWindows(f,s,w-.55,mid-.38,trim,glass);
+ for(const x of [u+.06,-u-.29])s.box(x,.06,.24,mid-.08,.05,.24,p.wall,'brick');
+ s.box(u+.12,mid-.58,w-.24,.17,.08,.31,trim);
+ const rows=two?1:2,dy=(h-mid-.64)/rows;
+ for(let j=0;j<rows;j++){
+  for(let k=0;k<n;k++){
+   const x=u+.27+(k+.5)*bay,y=mid+j*dy+.27,ww=bay*(orchid?.77:.81);
+   if(orchid){
+    s.arch(x,y,ww,dy*.80,ww*.57,'#c69dcb',glass);
+    s.box(x-ww*.58,y-.12,ww*1.16,.13,.04,.30,'#ba88bd');
+    s.panel(x-.03,y+.03,.06,dy*.59,.14,'#8a7488')
+   }else s.window(x-ww/2,y,ww,dy*.76,{trim,glass,depth:.1,sill:true,split:!two})
+  }
+  if(j===1)s.box(u+.18,mid+j*dy+.09,w-.36,.1,.07,.23,trim)
+ }
+ for(const [y,hgt,projection] of [[h-.69,.13,.24],[h-.40,.19,.34],[h-.13,.14,.43]])
+  s.box(u,y,w,hgt,.015,projection,trim);
+ if(orchid){
+  const left=u+.18,wide=w*.73;
+  s.box(left,mid-.86,wide,.83,.12,.40,'#4e3852');
+  s.label(p.label,left+wide*.5,mid-.46,wide-.10,.49,.41,'#513754','#eecee5');
+  s.arch(u+w*.856,.06,w*.24,mid-.31,.49,trim,'#59455a',false,.19);
+  s.box(u,h+.03,w,.13,.02,.21,'#63585e');
+  // Set the rooftop rail behind the coping, above the old storefront.
+  for(let j=0;j<8;j++)s.box(u+.19+j*(w-.45)/7,h+.10,.045,.87,-.47,-.43,'#494c48');
+  s.box(u+.12,h+.93,w-.24,.05,-.47,-.43,'#494c48')
+ }else if(p.variant==='fiddle'){
+  s.awning(u+.10,mid-.83,w-.20,1.19,'#393b35');
+  s.label(p.label,0,mid-.97,w*.8,.28,1.20,'#3a3d37','#f0e7ce')
+ }else if(p.label){
+  const color=p.variant==='layla'?'#94bcb7':'#394761',ink=p.variant==='layla'?'#922f40':'#f1e5ce';
+  s.box(u+.24,mid-1.07,w-.48,.94,.08,.42,color);
+  s.label(p.label,0,mid-.62,w-.54,.69,.43,color,ink);
+  s.blade(w*.30,mid-.22,1.13,1.38,.12,color,ink,p.variant==='layla'?'LAYLA’S':'ROBERT’S');
+  if(p.variant==='robert'){
+   // Red western boot silhouette above the hanging sign.
+   const pts=[[.36,1.45],[.87,1.45],[.86,2.42],[.77,2.96],[.36,2.92],[.45,2.02],[.23,1.89],[-.10,1.81],[-.14,1.60]];
+   s.poly(pts.map(([d,y])=>[w*.30,mid+y-.22,d+.53]),'#ae4b40')
+  }
+ }else if(p.variant==='pizza'||p.variant==='white'){
+  s.blade(-w*.24,mid+.25,1.04,1.70,.10,p.variant==='white'?'#6c514a':'#a06047','#ebe0c9',p.variant==='pizza'?'PIZZA':'BAR')
+ }
+}
 function observedRow(f,s,h,p,front){
  const w=f.length,u=-w/2;if(w<2.6)return;
  const form=p.form,shop=['shop','strip','awning','historic','factory','pavilion','apartments','tower','curtain','fins','ribbon','warehouse','garage','stone'].includes(form);
@@ -231,6 +292,7 @@ function observedRow(f,s,h,p,front){
   }return
  }
  if(form==='deck'){
+  if(front&&p.label)s.label(p.label,0,3.02,Math.min(w*.7,8),.58,.38,'#385383');
   for(let y=3.3;y<h-.8;y+=3.25){s.panel(u+.22,y-1.6,w-.44,1.75,.06,'#454441');s.box(u,y,w,.31,.02,.32,'#c5c1b3')}
   return
  }
@@ -274,6 +336,7 @@ function observedRow(f,s,h,p,front){
   if(form==='apartments'&&j%2===0)for(let i=0;i<count;i+=3)s.box(u+i*du,y,du*.89,.17,.02,.84,trim)
  }
  if(front&&shop){
+  if(p.marquee)s.box(u+.16,base-.06,w-.32,.47,.15,1.4,'#3c4141');
   shopWindows(f,s,w*.96,base,trim,metal?'#536c77':'#485a5e');
   if(['awning','strip','shop'].includes(form))s.awning(u+.16,base-.44,w-.32,.95,p.awning||'#484b46');
   if(p.label)s.label(p.label,0,Math.min(h-.45,base+.25),Math.min(w*.88,15.5),.62,.35,p.wall,p.ink||'#ede3d3')
@@ -297,13 +360,32 @@ export function frontageModel(o,h){
   const x=vx-f.cx,z=vz-f.cz,d=Math.hypot(x,z)||1;
   return ((f.nx*x+f.nz*z)/d)*2.8+Math.min(f.length,18)*.042-Math.min(200,d)*.012
  };
- const addressFace={ryman:[2269.25,-1853],soda:[61.5,-820.75],pizzeria:[-178.25,-425.25]}[p.form]||(p.view==='old-gym-west-end-alt1'?[-18.45,-519.8]:null);
+ const addressFace=p.address||{ryman:[2269.25,-1853],soda:[61.5,-820.75],pizzeria:[-178.25,-425.25]}[p.form]||(p.view==='old-gym-west-end-alt1'?[-18.45,-519.8]:null);
  const atAddress=addressFace&&frames.find(f=>Math.hypot(f.cx-addressFace[0],f.cz-addressFace[1])<1);
  const main=atAddress||frames.reduce((best,f)=>score(f)>score(best)?f:best);
  return frames.map(f=>{
   const list=[],s=surface(f,list),w=f.length,front=f===main;
   if(w<1.3)return list;
+  if(p.apron&&front){
+   const d=p.apron,segments=Math.ceil(w/1.75);
+   s.poly([[-w/2,.089,0],[w/2,.089,0],[w/2,.089,d],[-w/2,.089,d]],'#b8b1a5','slab');
+   for(let j=0;j<segments;j++){
+    const u=-w/2+j*w/segments;
+    s.poly([[u,.093,0],[u+.018,.093,0],[u+.018,.093,d],[u,.093,d]],'#8f8a82')
+   }
+   for(let k=1;k<d/1.7;k++){
+    const v=k*1.7;s.poly([[-w/2,.093,v],[w/2,.093,v],[w/2,.093,v+.019],[-w/2,.093,v+.019]],'#948e84')
+   }
+   for(let j=0;j<Math.floor(w/1.95);j++){
+    const u=-w/2+.85+j*1.95,r=.105,v=d-.55;
+    for(let k=0;k<8;k++){
+     const at=(j,y)=>[u+r*Math.cos(j*Math.PI/4),y,v+r*Math.sin(j*Math.PI/4)];
+     s.poly([at(k,.095),at(k+1,.095),at(k+1,1.04),at(k,1.04)],['#a2a49e','#c3c4bd','#a7a8a0','#858981'][k%4])
+    }
+   }
+  }
   switch(p.form){
+   case 'honkytonk':broadwayFront(f,s,h,p,front);break;
    case 'continental':residential(f,s,h);break;
    case 'ryman':ryman(f,s,h,front);break;
    case 'music':if(front)club(f,s,w);break;

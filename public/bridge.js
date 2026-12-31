@@ -115,7 +115,7 @@ export function floorOf(actor){
 // March 2026 panorama nU6mZO6pze1JdSIJ8LvymA, facing north.
 // Stone panels replace the last stretch of metal railing and return
 // along the exposed east side to the end wall of the covered gallery.
-const parapetStart=inner-9.7,parapetThickness=.30,parapetHeight=1.04;
+const parapetStart=inner-13.8,parapetThickness=.36,parapetHeight=1.04;
 const parapetEdges=[
  [parapetStart,plaza-W,inner,plaza-W],[inner,plaza-W,inner,landingHead]
 ];
@@ -333,9 +333,9 @@ export function bridgeParts(draw,sign,lite=false){
    for(let i=0;i<panels;i++){
     const lo=start+(end-start)*i/panels,hi=start+(end-start)*(i+1)/panels;
     piece('#89857e',point(lo,.38),point(hi,.38),1.10,parapetThickness-.018);
-    piece(['#a6a299','#aaa59b','#a39f96'][i%3],point(lo+.009,.39),point(hi-.009,.39),1.02,parapetThickness);
+    piece(['#b9b1a2','#bdb5a7','#b7afa2'][i%3],point(lo+.009,.39),point(hi-.009,.39),1.02,parapetThickness);
     piece('#777570',point(lo,.955),point(hi,.955),.148,parapetThickness+.014);
-    piece('#a39f96',point(lo+.008,.974),point(hi-.008,.974),2*(parapetHeight-.974),parapetThickness+.03);
+    piece('#c8bfb0',point(lo+.008,.974),point(hi-.008,.974),2*(parapetHeight-.974),parapetThickness+.075);
    }
   }
   // March 2026, facing north from SoMPYzyRqFPtSmwabSMjcw. The public
@@ -374,7 +374,8 @@ export function bridgeParts(draw,sign,lite=false){
    const a=cuts[i-1],b=cuts[i];
    piece(galleryStone,[stairAxis,level-.105,a],[stairAxis,level-.105,b],.208,width+.045);
    piece('#c4bdae',[outer,level+.46,a],[outer,level+.46,b],.92,.28);
-   piece('#d2cbbb',[outer,level+.93,a],[outer,level+.93,b],.055,.32);
+   piece('#91897d',[outer,level+.91,a],[outer,level+.91,b],.05,.30);
+   piece('#d2cbbb',[outer,level+.955,a],[outer,level+.955,b],.075,.37);
   }
   for(let v=landingHead+1.9;v<stairHead;v+=2)box('#a9a294',stairAxis,level+.002,v,width,.005,.014);
   box('#c9c3b7',stairAxis,level+2.38,landingHead,width,4.76,.34);
@@ -398,7 +399,8 @@ export function bridgeParts(draw,sign,lite=false){
    box('#c9c3b7',stairAxis,y-.036,v,width+.012,.072,run);
    if(!lite)box('#aaa394',stairAxis,y+.002,b-.022,width-.035,.006,.036);
    const next=treads[i+1]?.y||0;
-   piece('#c8c0b0',[outer,y+.47,a],[outer,next+.47,b],.99,.28);
+   piece('#c8c0b0',[outer,y+.47,a],[outer,next+.47,b],.99,.32);
+   piece('#d3cabb',[outer,y+.99,a],[outer,next+.99,b],.075,.38);
    piece('#323437',[outer-.25,y+.86,a],[outer-.25,next+.86,b],.055,.060);
    if(i%4===0){
     box(iron,outer-.19,y+.77,a,.15,.06,.065);

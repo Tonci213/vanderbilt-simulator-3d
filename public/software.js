@@ -9,7 +9,7 @@ import {nursingBanks,lawnBaseFaces,nursingGrade,onCourtyardPath} from './nursing
 import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
 import {facade} from './exteriorMaterials.js';
 import {arboretum} from './arboretum.js';
-import {aerialImage} from './campusOrtho.js';
+import {aerialImage,cityAerialImage,cityImageBounds} from './campusOrtho.js';
 import {measuredWings} from './surveyRoofs.js';
 import {surveyGround} from './surveyGround.js';
 import {ambulanceFaces} from './ambulanceModel.js';
@@ -1052,10 +1052,34 @@ export function software(canvas,quality=1) {
    }
    return details;
  }
+ const brickPatterns=new Map();
+ function masonryFinish(o,dist){
+  if(!['brick','stone','ashlar'].includes(o.finish)||dist>54||o.len<1||o.H<.5)return;
+  const base=o.wall[0],end=o.wall[1],u=(end[0]-base[0])/o.len,v=(end[2]-base[2])/o.len;
+  const cx=o.x,cz=o.z,mid=Math.min(o.H/2,3.0),a=project(cx,mid,cz),b=project(cx+u,mid,cz+v),c=project(cx,mid+1,cz);
+  if(!a||!b||!c||Math.hypot(b.x-a.x,b.y-a.y)<4||!trace(o.wall))return;
+  let pattern=brickPatterns.get(o.finish);
+  if(!pattern){
+   const brick=o.finish==='brick',tile=document.createElement('canvas');tile.width=128;tile.height=128;
+   const ctx=tile.getContext('2d'),rows=brick?16:5,cols=brick?6:3;
+   for(let j=0;j<rows;j++)for(let k=-1;k<cols;k++){
+    const x=(k+(j%2)*.5)*128/cols,y=j*128/rows,val=(17*j+47*k+123)%19;
+    ctx.fillStyle=val%2?'rgba(52,40,31,'+(.03+val/165)+')':'rgba(245,237,214,'+(.02+val/200)+')';
+    ctx.fillRect(x+.5,y+.5,128/cols-.5,128/rows-.65);
+    ctx.fillStyle=brick?'rgba(235,219,188,.34)':'rgba(75,67,53,.32)';
+    ctx.fillRect(x,y,128/cols,brick?.85:.62);ctx.fillRect(x,y,brick?.66:.53,128/rows)
+   }
+   pattern=g.createPattern(tile,'repeat');brickPatterns.set(o.finish,pattern)
+  }
+  const k=o.finish==='brick'?.012:.040;
+  g.save();g.clip();g.transform((b.x-a.x)*k,(b.y-a.y)*k,(a.x-c.x)*k,(a.y-c.y)*k,a.x,a.y);
+  g.fillStyle=pattern;g.fillRect(-o.len/k,-(o.H+3)/k,2*o.len/k,(2*o.H+10)/k);g.restore()
+ }
  function drawWall(o,dist) {
    const haze=min(13,max(0,Math.floor((dist-34)/17)));
    const light=haze||((o.nx*.65+o.nz)<0?-1:0);
    if(!polygon(o.wall,tint(o.wallColor||elevationColors[o.type],light)))return false;
+   if(o.finish)masonryFinish(o,dist);
    if(dist>120||o.plain)return true;
    // Batch all matching panes on this face into a single Canvas paint.
    for(const [color,panes,limit=120] of o.details??(o.details=detailWall(o))){
@@ -1568,8 +1592,9 @@ export function software(canvas,quality=1) {
  }
  // Draw an aerial roof patch only when all of its perimeter is in front
  // of the camera. The solid roof remains available at grazing angles.
- function roofPhoto(o){
-  const image=aerialImage();if(!image.complete||!image.naturalWidth)return;
+ function roofPhoto(o,city=false){
+  const [ox,oz,width,height]=city?cityImageBounds:[-1000,-1000,2000,2000];
+  const image=city?cityAerialImage():aerialImage();if(!image.complete||!image.naturalWidth)return;
   if(!Number.isFinite(o.radius)||!Number.isFinite(o.H))return;
   const points=[o.roof,...(o.holes||[])].map(r=>r.map(p=>project(...p)));
   if(points.some(r=>r.some(p=>!p)))return;
@@ -1578,10 +1603,21 @@ export function software(canvas,quality=1) {
   g.save();g.beginPath();
   for(const r of points){g.moveTo(r[0].x,r[0].y);for(const p of r.slice(1))g.lineTo(p.x,p.y);g.closePath()}
   g.clip('evenodd');g.transform(b.x-a.x,b.y-a.y,c.x-a.x,c.y-a.y,a.x,a.y);
-  const radius=o.radius+1,left=Math.max(-1000,cx-radius),top=Math.max(-1000,cz-radius);
-  const w=Math.min(1000,cx+radius)-left,h=Math.min(1000,cz+radius)-top,k=image.naturalWidth/2000;
-  if(w>0&&h>0)g.drawImage(image,(left+1000)*k,(top+1000)*k,w*k,h*k,left-cx,top-cz,w,h);
+  const radius=o.radius+1,left=Math.max(ox,cx-radius),top=Math.max(oz,cz-radius);
+  const w=Math.min(ox+width,cx+radius)-left,h=Math.min(oz+height,cz+radius)-top,k=image.naturalWidth/width;
+  if(w>0&&h>0)g.drawImage(image,(left-ox)*k,(top-oz)*k,w*k,h*k,left-cx,top-cz,w,h);
   g.restore()
+ }
+ let cityRoofPalette;
+ function roofTone(o){
+  if(!cityRoofPalette){
+   const image=cityAerialImage();if(!image.complete||!image.naturalWidth)return o.bridge;
+   const c=document.createElement('canvas');c.width=1024;c.height=768;
+   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,c.width,c.height);
+   cityRoofPalette=ctx.getImageData(0,0,c.width,c.height).data
+  }
+  const i=4*(1024*Math.max(0,Math.min(767,Math.floor((o.z+2752)/5)))+Math.max(0,Math.min(1023,Math.floor((o.x+1984)/5))));
+  return o.tone||=(('#'+[0,1,2].map(c=>cityRoofPalette[i+c].toString(16).padStart(2,'0')).join('')))
  }
  function indoor(state,npcs,chat,follow,back,dynamic=null){
    if(interior?.room!==state.room)interior=bakeRoom(state.room);
@@ -1804,7 +1840,7 @@ export function software(canvas,quality=1) {
      g.globalAlpha=max(.23,1-max(0,dist-56)*.003);
      if(o.bridge){
        g.globalAlpha=1;
-       if(!o.text)polygon(o.pts,tint(o.bridge,min(9,Math.floor(dist/23))));
+       if(!o.text)polygon(o.pts,tint(o.photoRoof?roofTone(o):o.bridge,min(9,Math.floor(dist/23))));
        else{
         const [a,b,d]=o.pts.map(p=>project(...p));
         if(!a||!b||!d||b.x-a.x<6)continue;
@@ -1814,11 +1850,19 @@ export function software(canvas,quality=1) {
         g.textAlign='center';g.textBaseline='middle';g.font='bold '+h*.86+'px Georgia';g.fillText(o.text,0,0,w*.95);g.restore();
        }
      }
-     else if(o.cityRoof){g.globalAlpha=1;polygon(o.cityRoof.pts,'#898780',o.cityRoof.holes)}
+     else if(o.cityRoof){g.globalAlpha=1;polygon(o.cityRoof.pts,'#898780',o.cityRoof.holes);if(dist<265)roofPhoto({...o.cityRoof,roof:o.cityRoof.pts,H:o.cityRoof.h},true)}
      else if(o.wall){
        g.globalAlpha=1;const visible=drawWall(o,dist);
        if(visible&&o.surveyed&&dist<205)for(const f of o.surveyed){
-        if(!f.text){polygon(f.pts,tint(f.color,min(9,Math.floor(dist/25))));continue}
+        if(!f.text){
+         if(!polygon(f.pts,tint(f.color,min(9,Math.floor(dist/25))))||f.finish!=='glass'||dist>57)continue;
+         const low=project(...f.pts[0]),high=project(...f.pts[3]);
+         if(!low||!high||low.y-high.y<4)continue;
+         const reflection=g.createLinearGradient(high.x,high.y,low.x,low.y);
+         reflection.addColorStop(0,'rgba(177,205,218,.39)');reflection.addColorStop(.42,'rgba(146,170,180,.21)');
+         reflection.addColorStop(.46,'rgba(62,71,73,.24)');reflection.addColorStop(1,'rgba(28,31,32,.29)');
+         g.fillStyle=reflection;g.fill();continue
+        }
         polygon(f.pts,f.color);const [a,b,,top]=f.pts.map(q=>project(...q));
         if(!a||!b||!top||b.x<a.x+4)continue;
         const height=Math.max(1,hypot(a.x-top.x,a.y-top.y)),width=hypot(b.x-a.x,b.y-a.y);

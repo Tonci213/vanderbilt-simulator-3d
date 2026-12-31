@@ -30,7 +30,7 @@ try{
     .map(f=>relative(source,join(f.parentPath,f.name)))
     .filter(path=>!path.split(sep).some(part=>part.startsWith('.')))
     .sort();
-  const media=files.filter(path=>/\.(?:mp3|woff2|webp|jpg|jpeg|png)$/i.test(path));
+  const media=files.filter(path=>/^nashville-roofs-[a-f0-9]+\.bin$/.test(path)||/\.(?:mp3|woff2|webp|jpg|jpeg|png)$/i.test(path));
   await copy(join(root,'game.html'),join(stage,'game.html'));
   for(const path of files){
     if(/\.(?:js|mjs|css|json)$/.test(path)&&!/^campus-(?:play|style)-/.test(path))
