@@ -175,10 +175,27 @@ async function run() {
   assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(), []);
 }
 
+async function checkPrivateRecords(){
+ const key=crypto.randomUUID(),other=crypto.randomUUID(),path='visitor-record';
+ const profile={nickname:'Rina',major:'vu-example',appearance:{hair:3,gender:'female'},study:{role:'graduate',year:1,program:'Example program',country:'discard'}};
+ await request(path,{op:'visit',key},204);
+ await request(path,{op:'visit',key},204);
+ await request(path,{op:'profile',key:other,version:2,profile},204,{origin:server});
+ await request(path,{op:'profile',key:other,version:1,profile:{...profile,nickname:'Old'}},204);
+ await request(path,{op:'profile',key:other,version:2,profile},204);
+ const totals=sql.prepare('SELECT unique_browsers,saved_profiles FROM private_game_totals').get();
+ assert.deepEqual({...totals},{unique_browsers:2,saved_profiles:1});
+ const saved=sql.prepare('SELECT nickname,study,browser_id FROM private_game_profiles').get();
+ assert.equal(saved.nickname,'Rina');assert(!('country' in JSON.parse(saved.study)));assert.notEqual(saved.browser_id,other);
+ await request(path,{op:'list',key},400);await request(path,{op:'totals',key},400);
+ await request(path,undefined,403,{method:'GET'});await request(path,{op:'visit',key},403,{origin:'https://other.example'});
+ assert.equal(count('visitors'),0);
+}
 const actualNow = Date.now;
 try {
   Date.now = () => clock;
   await run();
+  await checkPrivateRecords();
   console.log('Passed multiplayer dispatcher, Pages CORS, movement, greeting, consent, two-way chat, third-party isolation, private spaces, leave and expiry.');
 } finally {
   Date.now = actualNow;

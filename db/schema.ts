@@ -32,3 +32,22 @@ export const whisperLimits=sqliteTable("whisper_limits",{
   invited:integer("invited").notNull().default(0),
   blocked:integer("blocked").notNull().default(0),
 },t=>[index("whisper_actor").on(t.actor),index("whisper_other").on(t.other)]);
+
+export const privateGameVisitors=sqliteTable("private_game_visitors",{
+  browserId:text("browser_id").primaryKey(),
+  firstSeen:integer("first_seen").notNull(),
+});
+export const privateGameProfiles=sqliteTable("private_game_profiles",{
+  browserId:text("browser_id").primaryKey().references(()=>privateGameVisitors.browserId),
+  version:integer("version").notNull(),
+  nickname:text("nickname").notNull(),
+  major:text("major").notNull(),
+  appearance:text("appearance").notNull(),
+  study:text("study").notNull(),
+  updatedAt:integer("updated_at").notNull(),
+});
+export const privateGameTotals=sqliteTable("private_game_totals",{
+  id:integer("id").primaryKey(),
+  uniqueBrowsers:integer("unique_browsers").notNull(),
+  savedProfiles:integer("saved_profiles").notNull(),
+});

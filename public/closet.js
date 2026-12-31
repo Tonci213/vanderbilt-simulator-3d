@@ -1,3 +1,4 @@
+import {savePrivateProfile} from './privateVisits.js';
 import {bindStudyPicker,studyProgram} from './studyPrograms.js';
 import {displayName,skinColors,hairColors,outfitColors,normalizeLook,majors,resolveWear,outfitFor,gearFor} from './looks.js';
 import {seasons,label} from './climate.js';
@@ -196,6 +197,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
      '<div class="avAccessories">'+['glasses','shades','hoops'].map(k=>'<button type="button" data-look="'+k+'">'+glyph(k)+'<span>'+names[k]+'</span><b>'+icon('check')+'</b></button>').join('')+'</div>'+
 
     '</div>'+
+    '<small class="privateSaveNote">'+tr('Saving keeps your avatar and study choices in a private record for the game owner.','Saat disimpan, avatar dan pilihan studi masuk ke catatan privat pemilik game.','Al guardar, tu avatar y tus estudios se conservan en un registro privado para el propietario del juego.')+'</small>'+
     '<div class="avFooter"><button type="button" class="avDice neutral">'+glyph('dice')+tr('Shuffle','Acak','Al azar')+'</button>'+
     '<button type="submit" class="primary">'+icon('check')+(setup?tr('Save & join online','Simpan & gabung online','Guardar y unirme en línea'):tr('Save avatar','Simpan avatar','Guardar avatar'))+'</button></div>'+
    '</form></div>', 'avatarDialog');
@@ -344,6 +346,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
    }
    value=normalizeLook({...draft,publicName,name:nickname.value,major:studyKey});
    save(key,JSON.stringify(value));
+   savePrivateProfile(value,studentState?.()?.profile);
    controller.abort();close();change?.(profile());
    if(setup){joinOnline?.();after()}else if(onSaved)onSaved(after);else if(typeof after==='function')after();
   };

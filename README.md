@@ -54,6 +54,12 @@ The [Vanderbilt campus map](https://www.vanderbilt.edu/map/) and the [Facilities
 
 The searchable map has 52 destinations, including all 42 entrances and ten outdoor viewpoints. Search by name, street or campus building number (try 121 for Sarratt or 23B for Zerfoss). Numbered pins identify simulator destinations. A shared footprint can have multiple destinations, and a single destination can span several buildings. The walking marker points to the in-game reader or outdoor viewing spot. The tour passport counts stamps from 34 campus locations. Student Life displays completed missions out of 10.
 
+## Private visitor records
+
+Opening the simulator registers one random ID per browser storage area. Saving the avatar updates that browser's private profile. Returning with the same browser restores the local avatar and game progress. Multiple devices and cleared browser storage can produce additional counts. Collection starts with this release.
+
+The owner can inspect the Site's authenticated D1 binding `DB`. The single row in `private_game_totals` has `unique_browsers` and `saved_profiles`. Before the first visit both totals are zero. The `private_game_profiles` table contains the latest explicitly saved avatar and academic selections. The game exposes a write-only endpoint. The public Online list continues to use temporary presence sessions and optional online nicknames.
+
 ## Publishing
 
 The source is on `main`. GitHub Pages serves the root of `gh-pages`, which includes the compiled game, media, fonts and credits. Publish changes by updating that branch. Run `node scripts/build-pages.mjs` after installing dependencies to generate the static client in an empty `out-pages/` folder. GitHub Pages hosts the game. The existing Cloudflare Worker and D1 handle multiplayer separately. The Worker accepts the specific GitHub Pages origin for this project. Other deployments must configure their own endpoint and allowed origin in `public/peers.js` and `worker/multiplayer.ts`.

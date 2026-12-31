@@ -13,7 +13,7 @@ const html = assets ? template
 const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const path = new URL(request.url).pathname;
-    if (path === '/api/presence' || path === '/api/whisper') return multiplayer(request,env.DB);
+    if (path === '/api/presence' || path === '/api/whisper' || path === '/api/visitor-record') return multiplayer(request,env.DB);
     if (path === '/' || path === '/index.html') return new Response(request.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'}});
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
