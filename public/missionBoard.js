@@ -62,9 +62,9 @@ export function boardMarkup({game,missions,lang,place,preview=false}){
   const live=state==='current';
   const badge=preview?'':live?t('Play mission','Mainkan misi','Jugar misión'):i<step?t('Completed','Selesai','Completada'):t('After mission ','Setelah misi ','Tras la misión ')+i;
   return '<li class="missionTile '+state+'"'+(live?' aria-current="step"':'')+'><button type="button" class="missionAction posterCard"'+(live?' id="playBoardMission"':' disabled')+'>'+
-   '<span class="posterTop">'+photo(missionPhoto(a))+'<span class="posterChip">'+t('Mission','Misi','Misión')+' '+(i+1)+' / '+missionCount+'</span>'+
+   '<span class="posterTop">'+photo(missionPhoto(a))+'<span class="posterChip"><span class="missionChipWord">'+t('Mission','Misi','Misión')+'</span> '+(i+1)+'/'+missionCount+'</span>'+
    '<strong class="posterTitle">'+esc(a.title[lang])+'</strong></span><span class="posterBody"><span class="posterPlace">'+icon('pin')+esc(place(a))+'</span>'+
-   (a.background&&status?'<small class="posterStatus">'+esc(status)+'</small>':'')+(badge?'<span class="posterAction">'+badge+icon(live?'right':i<step?'check':'lock')+'</span>':'')+'</span></button></li>'
+   (a.background&&status?'<small class="posterStatus">'+esc(status)+'</small>':'')+(badge?'<span class="posterAction"><span class="missionActionLabel">'+badge+'</span>'+icon(live?'right':i<step?'check':'lock')+'</span>':'')+'</span></button></li>'
  }).join('');
  return '<section class="missionBoard"><header><span>'+t('Level','Level','Nivel')+' '+n+(preview?' · '+t('Preview','Pratinjau','Vista previa'):' · '+step+'/'+missionCount)+'</span><h3>'+esc(stageLabel(game,lang))+'</h3></header>'+profile+(step===missionCount?pathCards(game,lang,preview):'')+'<ol>'+cards+'</ol>'+
   (preview?'':'<button class="homeTile" id="chooseResidence">'+icon('home')+'<span><strong>'+t('My housing','Tempat tinggalku','Mi alojamiento')+'</strong><small>'+(home?esc(home.name[lang]):t('Choose housing','Pilih tempat tinggal','Elegir alojamiento'))+'</small></span>'+icon('right')+'</button>')+

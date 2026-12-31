@@ -1,5 +1,4 @@
 #modal.avatarDialog{width:min(920px,96vw)}
-@media(min-width:681px){.avStudio{height:min(756px,94dvh)}}
 .avTabs,.fitHead,.fitActions,.fitColors,.fitGroup>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:7px}
 .avTabs{margin:0 28px 6px;background:#0c1e28;padding:4px;box-shadow:inset 0 2px 3px #0004;border-radius:14px}
 .avTabs button,.fitActions button{font-size:.9rem;padding:6px 9px;min-height:36px;border-radius:10px;font-weight:670;flex:1;gap:6px;color:#d0e0e7;line-height:1.22}
@@ -32,8 +31,8 @@
 @media(max-width:365px){.avOptions .fitTile{font-size:.7rem}.fitActions svg{display:none}.avTabs{margin-inline:9px}.avOptions .fitChip{width:21px}}
 
 
-/* Keep the preview and action buttons fixed while browsing larger collections. */
-.avForm .avOptions{justify-content:flex-start;overflow-x:hidden;scrollbar-gutter:stable}
+/* The dialog scrolls the complete editor, including the academic and wardrobe sections. */
+.avForm .avOptions{justify-content:flex-start;overflow:visible}
 .avStudio [hidden]{display:none!important}
 .avForm .avTabs{gap:3px;flex:none}
 .avForm .avTabs button{min-width:0;padding-inline:3px}

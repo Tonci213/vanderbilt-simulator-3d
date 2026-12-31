@@ -87,7 +87,9 @@
 .boardProfile>div{padding:7px 12px;border:1px solid #4d7681;border-radius:10px;background:#173745}
 .boardProfile small,.boardProfile strong{display:block}.boardProfile small{font-size:.7rem;color:#b5dbd8}
 .boardProfile strong{font-size:.9rem;color:var(--card-cream)}
-.missionBoard ol,.pathGrid,.homeOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.4vw,16px);margin:0;padding:0;list-style:none}
+.missionBoard ol,.pathGrid,.homeOptions{display:grid;gap:clamp(8px,1.4vw,16px);margin:0;padding:0;list-style:none}
+.pathGrid,.homeOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.missionBoard ol{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1vw,12px)}
 .missionTile{min-width:0;display:flex}
 #modal .posterCard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;isolation:isolate;
  padding:0;overflow:hidden;text-align:left;width:100%;height:100%;min-width:0;
@@ -131,9 +133,12 @@
 .homeOptions img,.homeGlyph{display:block;width:100%;height:clamp(78px,15vh,155px);object-fit:cover;margin-bottom:9px}
 .homeGlyph{display:grid;place-items:center;background:linear-gradient(145deg,#295565,#214334)}.homeGlyph svg{width:32px;height:32px;color:#a3eedb}
 #modal .homeOptions strong{padding:0 9px;font-size:.92rem}
+.missionTile .posterTop{min-height:95px;gap:14px;padding:9px}
+#modal .missionTile .posterTitle{font-size:clamp(.86rem,1.3vw,1.05rem);line-height:1.18}
+.missionTile .posterBody{gap:5px;padding:5px 9px 8px}
+.missionTile .posterPlace{font-size:.75rem;overflow-wrap:anywhere}
+.missionTile .posterAction{padding:5px 8px;font-size:.73rem}
 @media(min-width:840px){
- .missionBoard ol{grid-template-columns:repeat(3,minmax(0,1fr))}
- .missionTile.current{grid-column:span 2}.missionTile.current .posterTop{min-height:185px}
  .pathGrid.singlePath .pathCard{display:grid!important;grid-template-columns:44% 1fr}
  .singlePath .posterBody{padding-top:12px}
 }
@@ -143,10 +148,25 @@
  .levelStage{font-size:clamp(1.18rem,5.2vw,1.58rem)}
  .levelTitleRow{gap:5px 10px}.levelRibbon{font-size:.62rem;gap:4px;padding:5px 6px}.levelRibbon svg{width:13px;height:13px}
  .levelFoot{padding:12px 16px 19px}#modal .levelPoster .levelPlay{min-height:46px}
- .missionBoard{padding:10px}.missionTile.current{grid-column:1/-1}.missionTile.current .posterTop{min-height:138px}
+ .missionBoard{padding:8px}
  .posterTop{min-height:104px;gap:20px;padding:9px}.pathSection .posterTop{min-height:115px}
  #modal .posterTitle{font-size:1.02rem}.posterBody{padding:5px 8px 10px;gap:7px}
  .posterPlace,.posterSummary{font-size:.78rem}.posterAction{font-size:.73rem;padding:7px}
+}
+@media(max-width:600px){
+ .missionBoard ol{gap:7px 4px}
+ #modal .missionTile .posterCard{position:relative;border-radius:9px}
+ .missionTile .posterTop{display:block;min-height:0;padding:44px 5px 0;background:none}
+ .missionTile .posterTop:after{display:none}
+ .missionTile .posterPhoto{height:39px;z-index:-1}
+ .missionTile .posterChip{position:absolute;top:3px;left:3px;padding:2px 3px;font-size:.62rem;line-height:1.2;gap:0;box-shadow:none}
+ #modal .missionTile .posterTitle{display:block;font-size:clamp(.71rem,2.9vw,.86rem);line-height:1.19;letter-spacing:-.018em;text-shadow:none}
+ .missionTile .posterBody{flex:0 1 auto;padding:4px 5px 7px}
+ .missionTile .posterPlace,.missionTile .posterStatus{font-size:.65rem;line-height:1.2}
+ .missionTile .posterPlace svg{display:none}
+ #modal .missionTile .posterAction{position:absolute;top:3px;right:3px;display:grid;place-items:center;width:17px;height:17px;margin:0;padding:0;border-radius:5px;box-shadow:none}
+ .missionTile .posterAction svg{width:12px;height:12px}
+ .missionTile .missionActionLabel,.missionTile .missionChipWord{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media(max-height:490px) and (orientation:landscape){
  .levelArt{min-height:136px;padding-block:10px;background-position:center,center 22%}

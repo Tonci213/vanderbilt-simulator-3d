@@ -6,7 +6,7 @@
 #enrollWrap{display:grid;grid-template-columns:29% minmax(0,1fr);max-height:94dvh}
 .enrollArt{background:linear-gradient(0deg,#112d3b69,transparent),url(campus-friends.webp) 40% center/cover}
 .enrollFlow{display:flex;flex-direction:column;min-height:0;max-height:94dvh;text-align:left}
-#enrollBody{overflow:auto;overscroll-behavior:contain;padding:28px 22px 22px}
+.enrollFlow>#enrollBody{overflow:auto;overscroll-behavior:contain;padding:28px 22px 22px}
 #enrollTitle{font:650 clamp(25px,4vw,32px)/1.12 var(--serif);margin:0 35px 24px 0;color:#fff5df;outline:none}
 #enrollBody fieldset{border:0;padding:0;margin:0;min-width:0}
 #enrollBody fieldset+fieldset{margin-top:22px}
