@@ -3,7 +3,8 @@
 // https://www.usn.org/about/directions-parking-weather
 // https://mzarch.com/project/usn/
 // https://vumc-reporter.s3.amazonaws.com/uploads/One_Magnolia_Circle_Kennedy_Center.jpg
-import {bridgeXY,schoolFront,magnoliaFront,columnCenters,usnSteps,magnoliaSteps} from './peabodyFrame.js';
+import {bridgeXY,schoolFront,columnCenters,usnSteps} from './peabodyFrame.js';
+import {magnoliaExterior} from './magnoliaExterior.js';
 import {finanGarden} from './finanGarden.js';
 const {cos,sin,PI}=Math,stone='#d7c8af',cream='#f9f0dd',sill='#b49d7c',brick='#8a4639',metal='#3d3936';
 const panes=['#283c46','#3a545d','#304357','#355565'];
@@ -113,43 +114,7 @@ function architecture(frame,lite){
   }
   label('University School of Nashville  ·  Gym',0,14.35,.68,12.9,.688,'dark');
  }
- {
-  const {b,label}=frame(...magnoliaFront);
-  steps(b,magnoliaSteps);
-  // One Magnolia's eight square piers are shared with medicalCorner.
-  // Keep the glazing behind them, and the handrails outside the central bay.
-  b('#3c302a',0,8.51,.12,24.57,14.77,.19);
-  for(let j=0;j<4;j++)for(let i=0;i<14;i++){
-   if(j===0&&Math.abs(i-6.5)<1)continue;
-   const x=(i-6.5)*1.616,y=3.25+j*3.55;
-   b(panes[(j+i)%4],x,y,.269,1.495,3.31,.111);
-   b('#8a7e6b',x,y+.64,.347,1.51,.097,.118);
-  }
-  for(const k of [-1,1]){
-   b('#40332e',k*.659,2.927,.505,1.304,3.154,.169);
-   b('#243d49',k*.659,3.057,.599,1.101,2.63,.085);
-   b('#c6a671',k*.134,2.46,.697,.068,.577,.074);
-   b('#b48f61',k*.659,1.49,.608,1.22,.23,.052);
-   b('#bda788',k*9.69,12.23,1.664,2.17,.089,.163);
-   b('#8f3f39',k*9.69,9.767,1.674,1.725,4.83,.081);
-   label('V',k*9.69,10.67,1.72,1.34,1.5,'banner');
-   // Three posts anchor each of the sloping handrails.
-   for(const i of [0,4,8])b(metal,k*4.85,1.814-i*.15,2.335+i*.31,.058,.936,.058);
-   if(!lite)b(metal,k*4.85,1.666,3.575,.075,.078,3.09,false,Math.atan2(1.35,2.79));
-  }
-  b('#49352e',0,4.756,.397,3.34,.525,.36);
-  label('One Magnolia Circle',0,4.757,.59,3.19,.423,'dark');
-  if(lite){
-   for(let j=0;j<8;j++)b(stone,(j-3.5)*3.2314,7.868,1.582,1.1,15.736,.32);
-   for(const y of [12.98,15.72])b(stone,0,y,1.55,23.95,.49,.65);
-   for(const k of [-1,1]){
-    b(brick,k*18.64,7.99,.036,12.41,15.98,.21);
-    for(const x of [14,21.81])b('#3a545d',k*x,8.09,.212,1.63,14.77,.15);
-   }
-   label('Susan Gray School',17.78,4.19,.26,5.2,.82,'dark');
-   label('One Magnolia Circle',-17.78,4.66,.26,5.2,.82,'dark');
-  }
- }
+ magnoliaExterior(frame,steps);
  // Facing the bridge from the north wing of FIS 161.
  if(lite){
   const {label}=frame(36.04,47.02,PI);

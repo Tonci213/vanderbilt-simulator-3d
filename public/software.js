@@ -1,3 +1,5 @@
+import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
+import {facade} from './exteriorMaterials.js';
 import {arboretum} from './arboretum.js';
 import {aerialImage} from './campusOrtho.js';
 import {measuredWings} from './surveyRoofs.js';
@@ -37,8 +39,7 @@ import {meetingLens,followDistance} from './meeting.js';
 // and collisions as the main world. Only leaves and moving people are sprites.
 import {oldGymGate,places,lots,obstacles,edges,collides,bounds,localToWorld,toLocal,distanceToBuilding} from './geography.js';
 import {stripes as crosswalks,intersection,lanePaint,gardenBeds} from './pavements.js';
-import {plantBeds,newTrees} from './campusGardens.js';
-import {plantGardens,plannedGarden,approachLamps} from './streetscape.js';
+import {plantGardens,priorityGrove,approachLamps} from './streetscape.js';
 import {buildings,background,pave,roads} from './campusData.js';
 import {skyConditions,drawPrecipitation} from './atmosphere.js';
 import {clearView} from './tourRoute.js';
@@ -295,7 +296,7 @@ export function software(canvas,quality=1) {
  for(const p of fields)if(p.id==='stadium')football(p);else baseball(p);
  const onField=(x,z)=>keepOpen(x,z)||paved(x,z)||fields.some(p=>distanceToBuilding(p,x,z)<4);
  function plant(x,z,height,index) {
-   if(plannedGarden(x,z)||clearView(x,z)||nearBridge(x,z,5.6)||tourLane(x,z,3.23))return;
+   if(priorityGrove(x,z)||clearView(x,z)||nearBridge(x,z,5.6)||tourLane(x,z,3.23))return;
    objects.push({x,z,size:height,tree:true,index});
    shade(x-height*.17,z-height*.08,height*.42);
  }
@@ -304,7 +305,7 @@ export function software(canvas,quality=1) {
    if(planted.size>=820)break;
    if(x<xmin||x>xmax||z<zmin||z>zmax||edges(x,z)||collides(x,z,1.2)||onField(x,z))continue;
    const tile=Math.floor(x/7)+','+Math.floor(z/7);
-   if(planted.has(tile)||plannedGarden(x,z)||clearView(x,z)||nearBridge(x,z,5.6)||tourLane(x,z,3.23))continue;
+   if(planted.has(tile)||priorityGrove(x,z)||clearView(x,z)||nearBridge(x,z,5.6)||tourLane(x,z,3.23))continue;
    planted.add(tile);plant(x,z,height,Math.floor(r()*6));
  }
  for(let i=0;i<26;i++)clouds.push({a:r()*tau,v:.07+r()*.47,w:.06+r()*.15});
@@ -955,10 +956,10 @@ export function software(canvas,quality=1) {
  const elevationColors=['#9f5240','#ad7751','#bdb7a9','#656970','#989389'];
  const roofColors=['#686666','#776f67','#868885','#666e73','#99938b'];
  const bayWidths=[3.62,3.55,3.35,3.14,5.65];
- for(const b of corridorWings(background.length?background:buildings.filter(b=>!b.key)).flatMap(measuredWings)){
+ for(const b of corridorWings(magnoliaWings(background.length?background:buildings.filter(b=>!b.key))).flatMap(b=>b.magnoliaShell?[b]:measuredWings(b))){
    if(b.key==='alumni')continue;
    if(b.works){worksLite(b,objects,flat);continue}
-   const entrance=b.roofTier?null:streetDoor(b);
+   const entrance=b.roofTier||b.magnoliaShell?null:streetDoor(b);
    if(entrance){
      const {x,z,nx,nz,height,name,width}=entrance;
      const P=(u,y)=>[x+nz*u*width/2.8+nx*.114,y,z-nx*u*width/2.8+nz*.114];
@@ -983,7 +984,7 @@ export function software(canvas,quality=1) {
    const outer=b.rings[0];
    if(!outer||outer.length<3)continue;
    const H=b.h>0?cornerHeights(b).h:12;
-   const type=/\b(?:garage|parking (?:structure|deck))\b/i.test(b.name)?4:b.t>=0&&b.t<=3?b.t:0;
+   const {type,wall:wallColor}=facade(b);
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
    const walls=[];
    for(const [index,ring] of b.rings.entries()){
@@ -996,7 +997,7 @@ export function software(canvas,quality=1) {
      const sign=(index?-1:1)*Math.sign(area);
      for(let i=0,j=ring.length-1;i<ring.length;j=i++){
        const [x,z]=ring[j],[a,d]=ring[i],len=hypot(a-x,d-z);
-       if(len<.05)continue;
+       if(len<.05||b.magnoliaShell&&hasMagnoliaFacing(x,z,a,d))continue;
        // Split long walls on bay boundaries so their nearer end does not
        // hide foreground objects farther along the street, such as gate posts.
        const count=max(1,Math.round(len/bayWidths[type])),step=max(1,Math.round(8/bayWidths[type]));
@@ -1004,7 +1005,7 @@ export function software(canvas,quality=1) {
        for(let j=0;j<count;j+=step){
          const end=min(j+step,count),u=x+(a-x)*j/count,v=z+(d-z)*j/count;
          const c=x+(a-x)*end/count,f=z+(d-z)*end/count;
-         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type,nx,nz,column:j,
+         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type,wallColor,plain:b.magnoliaShell,nx,nz,column:j,
            base:b.base||0,wall:[[u,b.base||0,v],[c,b.base||0,f],[c,H,f],[u,H,v]]});
        }
      }
@@ -1040,7 +1041,7 @@ export function software(canvas,quality=1) {
  function drawWall(o,dist) {
    const haze=min(13,max(0,Math.floor((dist-34)/17)));
    const light=haze||((o.nx*.65+o.nz)<0?-1:0);
-   if(!polygon(o.wall,tint(elevationColors[o.type],light))||dist>120)return;
+   if(!polygon(o.wall,tint(o.wallColor||elevationColors[o.type],light))||dist>120||o.plain)return;
    // Batch all matching panes on this face into a single Canvas paint.
    for(const [color,panes,limit=120] of o.details??(o.details=detailWall(o))){
      if(dist>limit)continue;
@@ -1051,7 +1052,7 @@ export function software(canvas,quality=1) {
      g.fill();
    }
  }
- for(const lot of lots)if(!isField(lot))building(lot);
+ for(const lot of lots)if(!isField(lot)&&lot.id!=='magnolia')building(lot);
  // Draw the same treads that support the student in 3D. Split surfaces
  // into small spans so a near riser never paints over the whole student.
  function surfaceFace(pts,color){
@@ -1059,12 +1060,6 @@ export function software(canvas,quality=1) {
   objects.push({bridge:color,pts,x,z,size:3});
  }
  groundsFaces(surfaceFace);
- // Sort the beds by location. Within each bed keep leaves above their soil.
- let patch;
- plantBeds((pts,color)=>patch.push([pts,color]),(x,z)=>{
-  patch=[];objects.push({x,z,size:3,patch})
- });
-
  const library=places.find(p=>p.id==='library');
  for(const e of libraryEntries){
   const xyz=([u,y,v])=>{const [x,z]=localToWorld(library,u,v);return [x,y,z]};
@@ -1125,19 +1120,9 @@ export function software(canvas,quality=1) {
    }
  }
  const skyline=Array.from({length:83},(_,i)=>({a:.23+i*.016,v:.025+r()*.18,b:.01+r()*.015}));
- for(const p of places) {
-   if(isField(p))continue;
-   for(const k of [-1,1])for(let u=5.2;u<p.w/2;u+=1.55) {
-     const [x,z]=localToWorld(p,k*u,p.d/2+1.08);
-     if(collides(x,z,.2)||onField(x,z)||p.id==='rand'&&stairHeight(x,z))continue;
-     objects.push({x,z,lot:p,size:1.15+r()*.55,shrub:images[r()>.75?3:5]});
-     shade(x,z,1.14);
-   }
- }
  let n=0;
  plantGardens((x,z,h)=>{objects.push({x,z,size:h,tree:true,index:(n++)%3});shade(x,z,h*.36)},
  (x,z,h)=>objects.push({x,z,size:h,shrub:images[5]}));
- for(const [x,z,h] of newTrees){objects.push({x,z,size:h,tree:true,index:(n++)%3});shade(x,z,h*.36)}
  setTourTrees(objects.filter(o=>o.tree));
  grid=null;mask.width=mask.height=0;
  function skyBackground(yaw) {

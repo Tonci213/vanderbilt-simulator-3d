@@ -211,3 +211,8 @@ Roof orthophotography: USDA National Agriculture Imagery Program (NAIP), public-
 Measured roof sections: U.S. Geological Survey 3D Elevation Program, TN_DavidsonCo_1_2022. Building and ground returns from the 2022 flight. Newer campus construction and modeled landmark facades use separate sources.
 
 Arboretum tree positions: Vanderbilt Facilities GIS, 2023 tree inventory with subsequent status updates (PlanIT Geo). Active tree locations are sampled across the scene, with canopy heights estimated for the simulator. https://fis-gls.app.vanderbilt.edu/arcgis/rest/services/Data/Trees/FeatureServer/0
+
+Exterior references: Vanderbilt Facilities campus building photographs (linked individually on the campus map), Vanderbilt Arboretum tree and shrub inventories, and public Google Street View. Architectural models are original reconstructions. The western gallery of the 21st Avenue pedestrian bridge follows the March 2026 walking panorama at 36.1443102, -86.8001139. One Magnolia Circle uses the Magnolia Circle and 21st Avenue exterior views; screened playground equipment is illustrative.
+https://www.google.com/maps/@?api=1&map_action=pano&pano=SoMPYzyRqFPtSmwabSMjcw&heading=306.05&pitch=-18.26
+https://fis-gls.app.vanderbilt.edu/arcgis/rest/services/WebMaps/Layers/MapServer/0
+https://peabody.vanderbilt.edu/susan-gray-school/about/

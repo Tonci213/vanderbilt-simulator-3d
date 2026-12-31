@@ -18,6 +18,27 @@ export {bridgeXY,bridgeUV};
 // clear on both sides. It remains possible to walk beneath the actual span.
 const W=1.60,left=-27.35,ramp=-36.3,right=58.2,span=15.9,level=5.78;
 const west=-97.5,north=-116,plaza=-71.5,stairStart=left+W;
+// Street View, March 2026. Successive walking panoramas fix the centre of
+// the gallery relative to FIS 293. The panorama position is the eye point.
+export const stevensonCamera={lat:36.1443102,lon:-86.8001139,heading:306.0481525,pitch:-18.25816,pano:'SoMPYzyRqFPtSmwabSMjcw'};
+const toMap=(lat,lon)=>[(lon+86.804)*111320*cos(36.1445*PI/180),(36.1445-lat)*111320];
+export const stevensonSpawn=toMap(stevensonCamera.lat,stevensonCamera.lon);
+const anchors=[
+ [36.1445259,-86.8000695],[36.1444935,-86.8000788],[36.1444015,-86.8000984],
+ [stevensonCamera.lat,stevensonCamera.lon],[36.1442194,-86.8001280],
+ [36.1441299,-86.8001401],[36.1440424,-86.8001511]
+].map(([lat,lon])=>bridgeUV(...toMap(lat,lon)));
+const stations=[[left,plaza+W],...anchors,[left,-W]];
+function shiftAt(u,v){
+ if(abs(u-left)>4||v<=stations[0][1]||v>=-W)return 0;
+ const i=stations.findIndex(a=>a[1]>=v);
+ const [x,z]=stations[i-1],[a,b]=stations[i];
+ return x+(a-x)*(v-z)/(b-z)-left;
+}
+function deckLocal(x,z){
+ const [u,v]=bridgeUV(x,z);
+ return [u-shiftAt(u,v),v];
+}
 const pier=2.115,pierWidth=1.32;
 // The city approved an 8 ft path. W measures to the outside steel, not
 // to the hand grips. Keep the upper route and the underpass independent.
@@ -38,10 +59,11 @@ export function onTerraceStairs(x,z){
  const [u,v]=bridgeUV(x,z);
  return u>left+.001&&u<=stairEnd+.01&&abs(v-plaza)<W;
 }
-export const bridgeTrail=[[west,north],[west,plaza],[left,plaza],[left,0],[-span,0],[0,0],[span,0],[right,0]].map(a=>bridgeXY(...a));
+const junctions=[[west,north],[west,plaza],[left,plaza],[left,0],[-span,0],[0,0],[span,0],[right,0]].map(a=>bridgeXY(...a));
+export const bridgeTrail=[...junctions.slice(0,3),...anchors.map(p=>bridgeXY(...p)),...junctions.slice(3)];
 export const nearBridge=(x,z,r=10)=>{
  if(x<279-r||x>435+r||z< -73-r||z>70+r)return false;
- const [u,v]=bridgeUV(x,z),w=r+W;
+ const [u,v]=deckLocal(x,z),w=r+W;
  return (abs(v)<w&&u>left-w&&u<right+r)||(abs(u-left)<w&&v>plaza-w&&v<w)
     ||(abs(v-plaza)<w&&u>west-w&&u<stairEnd+r)||(abs(u-west)<w&&v>north-r&&v<plaza+w);
 };
@@ -72,7 +94,7 @@ function surface(u,v=0){
 }
 export function bridgeHeight(x,z){
  if(x<279||x>435||z< -73||z>70)return 0;
- const [u,v]=bridgeUV(x,z);
+ const [u,v]=deckLocal(x,z);
  if(abs(v)<=W&&u>=left-W&&u<=right||abs(u-left)<=W&&v>=plaza-W&&v<=W||
     abs(v-plaza)<=W&&u>=west-W&&u<=stairEnd+1e-6||abs(u-west)<=W&&v>=north&&v<=plaza+W)return surface(u,v);
  return 0;
@@ -91,12 +113,21 @@ const terraceEdges=[
 const edges=[...terraceEdges,[left+W,-W,right,-W],[left-W,W,right,W]];
 // Keep the road under the span open, including the sidewalks on both sides.
 export const bridgeWalls=[
- ...terraceEdges.map(([a,b,e,f])=>[(a+e)/2,(b+f)/2,e-a||.17,f-b||.17]),
+ ...terraceEdges.filter(([a,b,e,f])=>a!==e||f<=plaza+W).map(([a,b,e,f])=>[(a+e)/2,(b+f)/2,e-a||.17,f-b||.17]),
  [((left+W)-span)/2,-W,-span-(left+W),.17],[((left-W)-span)/2,W,-span-(left-W),.17],
  ...[-W,W].map(v=>[(span+right)/2,v,right-span,.17]),
  [right-.36,-W-1.015,.11,2.26],
  ...[-span,span].flatMap(u=>[-pier,pier].map(v=>[u,v,pierWidth,pierWidth]))
 ].map(([u,v,w,d])=>[...bridgeXY(u,v),w,d,-angle,Math.max(.1,surface(u,v))+.5]);
+// Each guard follows the same measured lateral drift as the rendered deck.
+for(const side of [-1,1]){
+ const rail=[...stations,[left,side<0?W:-W]];
+ for(let i=1;i<rail.length;i++){
+  const [u,v]=rail[i-1],[x,z]=rail[i];
+  if(z<=v)continue;
+  bridgeWalls.push([...bridgeXY((x+u)/2+side*W,(v+z)/2),.17,hypot(x-u,z-v),atan2(x-u,z-v)-angle,level+.5]);
+ }
+}
 function railing(u,v,r){
  for(const [a,b,e,f] of edges){
   if(hypot(u-min(e,max(a,u)),v-min(f,max(b,v)))<r+.09)return true;
@@ -107,11 +138,11 @@ function railing(u,v,r){
 }
 export function bridgeRail(x,z,r=.42){
  if(!nearBridge(x,z,r+1))return false;
- return railing(...bridgeUV(x,z),r)
+ return railing(...deckLocal(x,z),r)
 }
 export function bridgeStep(actor,x,z,r=.42){
  if(!nearBridge(x,z,r+1)){actor.belowBridge=false;return true}
- const [u,v]=bridgeUV(x,z);
+ const [u,v]=deckLocal(x,z);
  if(abs(u)<span-.84-r){
   if(actor.belowBridge||!floorOf(actor)){
    actor.belowBridge=abs(v)<W+1+r;
@@ -143,7 +174,9 @@ const center=.86,bay=(span-center)/5,archW=W+.09;
 const divisions=Array.from({length:6},(_,i)=>center+bay*i);
 const chord=[...divisions.map(x=>-x).reverse(),...divisions];
 const crestEnd=divisions[2];
-export function bridgeParts(piece,sign,lite=false){
+export function bridgeParts(draw,sign,lite=false){
+ const align=([u,y,v])=>[u+shiftAt(u,v),y,v];
+ const piece=(color,a,b,h,d)=>draw(color,align(a),align(b),h,d);
  const box=(col,u,y,v,w,h,d)=>piece(col,[u-w/2,y,v],[u+w/2,y,v],h,d);
  function column(u,v,foot,top,w){
   box(brick,u,(top+foot)*.5,v,w,top-foot,w);
@@ -274,6 +307,16 @@ export function bridgeParts(piece,sign,lite=false){
     box('#fce9ba',left,10.49,v,1.13,.083,.38);
    }
   }
+  // In the covered portion the open east arcade faces a panelled west
+  // wall. Its grilles sit above the handrail. The camera remains on the deck.
+  for(let i=0;i<5;i++){
+   const v=-38-i*3.65,w=left-W-.33;
+   box('#cabba6',w,level+2.53,v,.36,5.06,3.64);
+   box('#9d9587',w+.19,level+.76,v,.035,.035,3.59);
+   box('#535f63',w+.20,level+2.57,v,.06,2.12,2.65);
+   for(let j=0;j<(lite?6:13);j++)box('#839292',w+.25,level+1.6+j*(1.94/(lite?5:12)),v,.05,.046,2.63);
+   box('#b5a791',left,level+5.12,v,2*W+.7,.26,3.66);
+  }
   // Stone risers, intermediate landing and two continuous handrails.
   for(const [i,{a,b,y}] of treads.entries()){
    box('#ada392',(a+b)/2,(y-.051)/2,plaza,b-a-.008,y-.051,2*W);
@@ -324,8 +367,8 @@ export function bridgeParts(piece,sign,lite=false){
   for(const k of [-1,1]){
    if(open){
     piece(steelDark,point(a,-.24,k*W),point(b,-.24,k*W),.266,.147);
-    piece(steelDark,point(a,1.184,k*W),point(b,1.184,k*W),.086,.108);
-    for(const up of [0,1])piece(steelDark,point(a,up*1.21-.06,k*W),point(b,(1-up)*1.21-.06,k*W),.072,.087);
+    piece(north?steel:steelDark,point(a,1.184,k*W),point(b,1.184,k*W),.086,.108);
+    for(const up of [0,1])piece(north?steel:steelDark,point(a,up*1.21-.06,k*W),point(b,(1-up)*1.21-.06,k*W),.072,.087);
     const [u,y,v]=point(a,.55,k*W);
     box(steelDark,u,y,v,.095,1.33,.095);
     if(!lite){
@@ -340,7 +383,7 @@ export function bridgeParts(piece,sign,lite=false){
    }
    const rail=t=>k*(north?W-.14:innerEdge(t)+.105);
    for(const y of [.115,1.086])piece(iron,point(a,y,rail(a)),point(b,y,rail(b)),.051,.056);
-   const num=lite?1:Math.ceil((b-a)/.147);
+   const num=Math.ceil((b-a)/(lite?.31:.147));
    for(let j=0;j<num;j++){
     const f=a+j*(b-a)/num;
     const [u,y,v]=point(f,.554,rail(f)),t=j?.022:.052;
@@ -413,7 +456,7 @@ export function bridgeParts(piece,sign,lite=false){
  // Lower granite and brick posts along the two retaining walls.
  for(const k of [-1,1]){
   for(const u of [36.3,44.4,52.3,right-.36])column(u,k*1.704,0,surface(u)+1.22,.504);
-  for(const v of [-31.3,-23.5,-16.8])column(left+k*1.704,v,0,surface(left,v)+1.22,.504);
+
  }
  // A shallow camber to the concrete walk. The steel ribs follow a higher
  // bow, with five Pratt bays per side of the distinctive narrow central V.

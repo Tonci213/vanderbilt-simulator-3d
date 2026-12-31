@@ -2,7 +2,9 @@
 // the footprint, preserving courtyards and the separate Student Life targets.
 import {buildings,paths} from './campusData.js';
 import {bounds,collides} from './geography.js';
-import {mapPlaces,footprintPlace} from './campusIndex.js';
+import {exteriorViews} from './exteriorViews.js';
+import {mapPlaces,buildingNumbers,footprintPlace} from './campusIndex.js';
+import {stevensonCamera,stevensonSpawn} from './bridge.js';
 import {bridgeXY} from './peabodyFrame.js';
 const [west,east,north,south]=bounds;
 const inside=([x,z])=>x>=west+1&&x<=east-1&&z>=north+1&&z<=south-1;
@@ -29,17 +31,28 @@ const exterior=(id,name,num,ring)=>{
  }
 };
 const others=[...byNumber].map(([num,b])=>exterior('fis-'+num,b.name,num,b.rings[0])).sort((a,b)=>a.name.localeCompare(b.name));
-const [px,pz]=bridgeXY(20,82),view=bridgeXY(12.25,99);
+const [px,pz]=bridgeXY(20,82),view=bridgeXY(8.5,86.8);
 const garden={id:'finan-playground',name:'Finan Family Playground · Susan Gray School',num:'161',x:px,z:pz,spawn:view,door:view,
- yaw:Math.atan2(px-view[0],view[1]-pz),pitch:.02,zone:1,survey:true,outside:true};
-const extra=[garden,...others];
+ yaw:Math.atan2(px-view[0],view[1]-pz),pitch:.17,panorama:'rn3w1NxpQGnek8SY26dP2g',heading:85,zone:1,survey:true,outside:true};
+const walkway={id:'stevenson-walkway',name:'Stevenson walkway · Peabody Bridge',num:'293',
+ x:stevensonSpawn[0],z:stevensonSpawn[1],spawn:stevensonSpawn,door:stevensonSpawn,
+ yaw:stevensonCamera.heading*Math.PI/180,pitch:stevensonCamera.pitch*Math.PI/180,
+ panorama:stevensonCamera.pano,heading:stevensonCamera.heading,zone:0,survey:true,outside:true};
+const extra=[garden,walkway,...others];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));
 export const publicExterior=b=>indexed.get(b.num);
 export const geoPoint=(x,z)=>[(36.1445-z/111320).toFixed(6),(-86.804+x/(111320*Math.cos(36.1445*Math.PI/180))).toFixed(6)];
 export function imagery(p){
- const view=p.spawn||[p.x,p.z],target=geoPoint(p.x,p.z),yaw=Math.atan2(p.x-view[0],view[1]-p.z)*180/Math.PI;
- return {aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
-  street:'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+geoPoint(...view)+'&heading='+yaw.toFixed(1)}
+ const ref=exteriorViews[p.num]||exteriorViews[buildingNumbers(p)[0]];
+ const target=geoPoint(p.x,p.z),spawn=p.spawn||[p.x,p.z];
+ const yaw=Math.atan2(p.x-spawn[0],spawn[1]-p.z)*180/Math.PI;
+ const view=p===walkway?[stevensonCamera.lat,stevensonCamera.lon,stevensonCamera.heading]:
+  p===garden?[36.1431682,-86.79995,85]:ref?.[0]||[...geoPoint(...spawn),yaw];
+ const pano=p.panorama||ref?.[2];
+ const street='https://www.google.com/maps/@?api=1&map_action=pano'+(pano?'&pano='+pano:'')+
+  (p===walkway?'&pitch='+stevensonCamera.pitch:'')+'&viewpoint='+view[0]+','+view[1]+'&heading='+Number(view[2]).toFixed(2);
+ return {street,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
+  photo:ref?.[1]&&p!==garden&&p!==walkway?'https://vanderbilt.maps.arcgis.com/sharing/rest/content/items/'+ref[1]+'/data':null};
 }

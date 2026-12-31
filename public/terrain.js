@@ -1,3 +1,4 @@
+import {magnoliaPiers,magnoliaRails,magnoliaRamp} from './magnoliaExterior.js';
 import {recGrade} from './recGrade.js';
 import {kirklandBounds,kirklandFloor} from './kirklandSteps.js';
 import {libraryEntries,libraryFrame} from './libraryFrame.js';
@@ -46,7 +47,12 @@ function layout(id,width,depth,rotation=0,p=cores[id]){
  const {flight,wall}=layout('magnolia');
  const {landing,width,run,count,height}=magnoliaSteps;
  flight(0,cores.magnolia.d/2+landing,width,run,count,height,{landing});
- for(const x of [-4.85,4.85])wall(x,cores.magnolia.d/2+landing+run/2,.064,run,2.3);
+ const face=cores.magnolia.d/2;
+ for(const x of magnoliaPiers)wall(x,face+1.52,.87,.89,12.6);
+ for(const x of magnoliaRails)wall(x,face+landing+run/2,.064,run,2.3);
+ const {start,length,width:rampWidth,offset}=magnoliaRamp;
+ flight(start,face+offset,rampWidth,length,0,height,{side:1});
+ for(const side of [-1,1])wall(start+length/2,face+offset+side*(rampWidth/2+.025),length,.055,2.35);
 }
 // The Old Gym has a separate short-axis reference frame in entrance.js.
 {

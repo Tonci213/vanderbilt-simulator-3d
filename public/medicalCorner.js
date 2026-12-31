@@ -3,7 +3,7 @@
 // MRB III reference elevations, William Wilson Associated Architects:
 // https://www.alucobondusa.com/blog/vanderbilt-university/
 // https://news.vumc.org/reporter-archive/photo-light-and-shadows/
-import {bridgeXY,magnoliaFront} from './peabodyFrame.js';
+import {bridgeXY} from './peabodyFrame.js';
 import {buildSchools} from './schoolFacades.js';
 // Heights are visual estimates in metres, from floor counts and the adjoining
 // MRB III in the university's east-facing-campus aerial. Keep FIS plan geometry.
@@ -321,27 +321,6 @@ export function medicalCorner(g,T,{box,post,group,node,canvas}){
  }
  fin(sgs,limestone,0,.334,16.52,.68,.37,.15);
  fin(sgs,limestone,0,13.82,16.77,.4,.64,.18);
- const entry=group(frame,...magnoliaFront);
- // Brick flanks with a tall, recessed central portico.
- for(const k of [-1,1]){
-  fin(entry,'#864432',k*18.64,7.99,12.41,15.98,.21,.02);
-  for(const q of [14,21.81]){
-   const xx=k*q;
-   fin(entry,'#322c28',xx,8.09,1.63,14.77,.17,.141);
-   for(let j=0;j<4;j++){
-    fin(entry,panes[j+1],xx,2.81+3.55*j,1.38,3.36,.14,.228);
-    fin(entry,iron,xx,3.68+3.55*j,1.45,.09,.1,.29);
-   }
-  }
- }
- for(let i=0;i<8;i++){
-  const x=22.62*(i/7-.5);
-  fin(entry,'#c3a17a',x,7.86,1.10,15.74,.32,1.582);
-  fin(entry,limestone,x,12.59,1.24,.78,.48,1.551);
-  fin(entry,'#906d50',x+.516,7.86,.11,15.74,.36,1.592);
- }
- fin(entry,'#c3a17a',0,12.98,23.88,.54,.67,1.55);
- fin(entry,limestone,0,15.72,24.12,.49,.75,1.6);
  // Bronze school marker set diagonally between the public sidewalks.
  const gate=group(frame,19.58,-26.46,-PI/4);
  fin(gate,limestone,0,1.34,5.5,2.68,.72,0);
@@ -385,6 +364,4 @@ export function medicalCorner(g,T,{box,post,group,node,canvas}){
  sign(south,-27.13,3.06,3.079,2.04,.38,365,508);
  sign(south,-27.35,10.85,1.502,3.5,.59,365,508);
  sign(sgs,0,5.11,.445,5.17,1.72,515,765);
- sign(entry,-17.78,4.66,.23,4.08,1.36,770,1022);
- sign(entry,17.78,4.19,.23,5.2,1.73,515,765);
 }

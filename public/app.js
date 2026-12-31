@@ -514,7 +514,7 @@ function openMap(initial){
   const photos=imagery(selected);
   $('.picked').innerHTML='<strong>'+esc(selected.name)+' · '+meters+' m</strong>'+
    (selected.survey?'':'<button id="mapGuide">'+icon('sound')+tr('Read & listen','Baca dan dengar','Leer y escuchar')+'</button>')+
-   '<small>'+esc(address)+'</small><div class="mapImages">'+link(photos.street,'Street View')+link(photos.aerial,tr('Satellite','Satelit','Satélite'))+'</div>'+(selected.survey?'':renderStory(selected,lang));
+   '<small>'+esc(address)+'</small><div class="mapImages">'+link(photos.street,'Street View')+link(photos.aerial,tr('Satellite','Satelit','Satélite'))+(photos.photo?link(photos.photo,tr('Vanderbilt photo','Foto Vanderbilt','Foto Vanderbilt')):'')+'</div>'+(selected.survey?'':renderStory(selected,lang));
   if($('#mapGuide'))$('#mapGuide').onclick=()=>selected.mapOnly?album(guideId(selected)):profile(selected,false,true);
   $('.picked').scrollTop=0;
   $('#way').disabled=care.pending&&selected!==clinicStop;
@@ -1337,14 +1337,14 @@ if(location.hash==='#tour')welcome.intro();
 if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
- if(!['#finan-playground','#21st-avenue'].includes(key)||life.active||s.room||s.onBus)return;
+ if(!['#finan-playground','#stevenson-walkway','#one-magnolia','#21st-avenue'].includes(key)||life.active||s.room||s.onBus)return;
  if(running&&modal.open)close();
  if(!running)await start();
  if(!running||key!==location.hash)return;
  if(key==='#21st-avenue')lookout('street');
  else {
-  const garden=directoryPlaces.find(p=>p.id==='finan-playground');
-  teleport(garden,true);tip(garden.name,4)
+  const place=key==='#one-magnolia'?byId.magnolia:directoryPlaces.find(p=>p.id===key.slice(1));
+  teleport(place,true);tip(place.name,4)
  }
 }
 window.addEventListener('hashchange',openCampusLandmark);

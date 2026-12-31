@@ -1,3 +1,5 @@
+import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
+import {facade} from './exteriorMaterials.js';
 import {roofAtlas,roofUV} from './campusOrtho.js';
 import {measuredWings} from './surveyRoofs.js';
 import {workSite} from './worksModel.js';
@@ -16,7 +18,7 @@ const palettes = [
 
 // Three bays and two floors per tile. Use one shared material for each family,
 // and a reserved strip of solid masonry on short wall returns.
-function elevation(type) {
+function elevation(type,color) {
   const gothic=type===5;
   if(gothic)type=0;
   const [wall,trim,shadow]=palettes[type];
@@ -28,7 +30,7 @@ function elevation(type) {
   function fill(color,x,y,w,h){
     c.fillStyle=color;c.fillRect(x,y,w,h);
   }
-  fill(gothic?'#954a37':wall,0,0,768,512);
+  fill(gothic?'#954a37':color||wall,0,0,768,512);
   const bw=[16,16,64,64,128][type],bh=[6,6,32,32,64][type];
   for(let y=0;y<512;y+=bh){
     for(let x=-(y/bh%2)*bw/2;x<768;x+=bw){
@@ -210,7 +212,7 @@ function orient(ring,outer){
 // The scene's flatten() pass accepts indexed meshes, then bakes them in world
 // coordinates. Build batches directly, not a scene node for each wall segment.
 export function addSurroundings(g,records,box,post,node) {
-  records=corridorWings(records).flatMap(measuredWings);
+  records=corridorWings(magnoliaWings(records)).flatMap(record=>record.magnoliaShell?[record]:measuredWings(record));
    const surface=document.createElement('canvas');surface.width=surface.height=2;
   const context=surface.getContext('2d');context.fillStyle='#99958a';context.fillRect(0,0,2,2);
   const atlas=new T.CanvasTexture(surface);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4;
@@ -264,10 +266,9 @@ export function addSurroundings(g,records,box,post,node) {
     const outline=orient(record.rings[0],true);
     if(!outline)continue;
     const holes=record.rings.slice(1).map(r=>orient(r,false)).filter(Boolean);
-    const type=/\b(?:garage|parking (?:structure|deck))\b/i.test(record.name||'')?4:
-      Number.isInteger(record.t)&&record.t>=0&&record.t<=3?record.t:0;
+    const {type,wall}=facade(record);
     const gothic=['296','295A','295B','295C','304','305','306'].includes(record.num);
-    const walls=batch('wall'+(gothic?5:type));
+    const walls=batch(record.magnoliaShell?0x934e42:'wall'+(gothic?5:type)+(wall&&!gothic?wall:''));
     let hash=0;
     for(const ch of String(record.num||record.name||Math.round(outline[0].x)))hash=(hash*31+ch.charCodeAt(0))>>>0;
     const area=Math.abs(T.ShapeUtils.area(outline));
@@ -318,7 +319,7 @@ export function addSurroundings(g,records,box,post,node) {
         const blank=edge<bay*.60||height<2.6;
         const u=(seed++%3)/3,v=(seed%2)/2;
         side(base,a,p,n,low-.07,sill);
-        side(walls,a,p,n,sill,height-cap,blank ? .001 : u,blank ? .007 : u+Math.max(1,Math.round(edge/bay))/3,v,v+floors/2);
+        if(!record.magnoliaShell||!hasMagnoliaFacing(a.x,a.y,p.x,p.y))side(walls,a,p,n,sill,height-cap,blank ? .001 : u,blank ? .007 : u+Math.max(1,Math.round(edge/bay))/3,v,v+floors/2);
         side(coping,a,p,n,height-cap,height);
         if(gothic&&edge>4){
           const angle=Math.atan2(a.y-p.y,p.x-a.x),mx=(a.x+p.x)/2,mz=(a.y+p.y)/2;
@@ -335,7 +336,7 @@ export function addSurroundings(g,records,box,post,node) {
         }
         // Use the actual Campus Viewer edges, including recessed elevations.
         // Project only the cap/sill, keeping walkable space at street level.
-        if(record.num&&!gothic&&!low&&height>=6&&edge>(record.commonsHouse?3:11)){
+        if(record.num&&!record.magnoliaShell&&!gothic&&!low&&height>=6&&edge>(record.commonsHouse?3:11)){
           const yaw=Math.atan2(a.y-p.y,p.x-a.x),x=(a.x+p.x)/2,z=(a.y+p.y)/2;
           const cream=modern?0xced1cb:0xf0dfc5;
           const band=(y,dy,depth,color=cream)=>{
@@ -393,7 +394,7 @@ export function addSurroundings(g,records,box,post,node) {
         }
         b.ids.push(start,start+1,start+2);
       }
-    }else if(!record.measured&&!record.undercroft&&material!=='slate'&&type!==4&&height>4&&area>170){
+    }else if(!record.magnoliaShell&&!record.measured&&!record.undercroft&&material!=='slate'&&type!==4&&height>4&&area>170){
       const positions=roofSites(outline.concat(...holes),triangles,Math.min(4,1+Math.floor(area/900)));
       positions.forEach((site,i)=>{
         const glazed=i>0&&(i+hash)%3===0;
@@ -416,7 +417,7 @@ export function addSurroundings(g,records,box,post,node) {
     geo.setAttribute('normal',new T.Float32BufferAttribute(b.norm,3));
     if(b.uv.length)geo.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));
     geo.setIndex(b.ids);
-    const paint=key==='orthophoto'?photographed:typeof key==='number'?key:key.startsWith('wall')?elevation(Number(key.slice(4))):roofTexture(key);
+    const paint=key==='orthophoto'?photographed:typeof key==='number'?key:key.startsWith('wall')?elevation(Number(key[4]),key.slice(5)):roofTexture(key);
     node(g,geo,paint,0,0,0,1,1,1);
   }
 }

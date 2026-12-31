@@ -1,6 +1,5 @@
 import {arboretum} from './arboretum.js';
 import {surveyGround} from './surveyGround.js';
-import {plantBeds,newTrees} from './campusGardens.js';
 import {jointShader,installVerge} from './walkFinish.js';
 import {ambulanceMesh} from './ambulanceModel.js';
 import {createTraffic} from './traffic.js';
@@ -17,7 +16,7 @@ import {meetingLens,followDistance} from './meeting.js';
 import {createFleet,fleet,syncFleet} from './rentals.js';
 import {mouth} from './speaker.js';
 import {medicalCorner,cornerHeights} from './medicalCorner.js';
-import {plantGardens,plannedGarden,streetFurniture} from './streetscape.js';
+import {plantGardens,priorityGrove,streetFurniture} from './streetscape.js';
 import {stripes as crosswalks,tiles,districtSurface} from './pavements.js';
 import {pave,background} from './campusData.js';
 import {addSurroundings} from './surroundings.js';
@@ -248,7 +247,7 @@ function neighborhood(scene,glass){
  medicalCorner(g,T,{box,post,group,node,canvas});
  for(const lot of lots.slice(10)){
   const p={...lot,w:lot.modelW,d:lot.modelD};
-  if(p.feature==='statue'||p.feature==='admissions')continue;
+  if(p.feature==='statue'||p.feature==='admissions'||p.id==='magnolia')continue;
   let {x,z,w,h,d,t,a}=p;let b=group(g,x,z,a);b.scale.set(lot.w/p.w,1,lot.d/p.d);
   if(p.id==='hawkins'){decorate(b,p,box,post,node);continue}
   if(p.id&&customHall(b,p,box,post,node))continue;
@@ -299,24 +298,10 @@ function grounds(scene,quality,glass){
  let localSeed=745;
  const localPlant=list=>(x,z,h)=>list.push({x,z,h,seed:(localSeed=48271*localSeed%2147483647)/2147483647});
  plantGardens(localPlant(trees),localPlant(bushes));
- for(const tree of newTrees)localPlant(trees)(...tree);
- const positions=[],colors=[];
- const tint=new T.Color();
- plantBeds((ring,color)=>{
-  tint.set(color);
-  for(let j=1;j<ring.length-1;j++)for(const index of [0,j,j+1]){
-   positions.push(...ring[index]);colors.push(tint.r,tint.g,tint.b)
-  }
- });
- const planting=new T.BufferGeometry();
- planting.setAttribute('position',new T.Float32BufferAttribute(positions,3));
- planting.setAttribute('color',new T.Float32BufferAttribute(colors,3));planting.computeVertexNormals();
- const beds=new T.Mesh(planting,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));beds.name='Campus gardens';scene.add(beds);
-
  for(const {x,y,z,w,h,d,a,color} of fieldProps)box(g,color,x,y,z,w,h,d).rotation.y=a;
  function tree(x,z,h){
   if(fleet.some(p=>Math.hypot(x-p.x,z-p.z)<4.4))return;
-  if(keepOpen(x,z)||plannedGarden(x,z))return;
+  if(keepOpen(x,z)||priorityGrove(x,z))return;
   if(clearView(x,z)||paved(x,z)||nearBridge(x,z,5.8)||tourLane(x,z,3.23))return;
   if(collides(x,z,2)||distanceFrom(x,z,walks)<2.35||distanceFrom(x,z,streets)<7||trees.some(t=>Math.hypot(t.x-x,t.z-z)<7))return;
   if(places.some(p=>Math.hypot(p.spawn[0]-x,p.spawn[1]-z)<6||Math.hypot(p.door[0]-x,p.door[1]-z)<6))return;
@@ -332,14 +317,6 @@ function grounds(scene,quality,glass){
  for(const [x,z,h] of arboretum){
   if(trees.length>=treeLimit)break;
   tree(x,z,h)
- }
- for(let p of places){
-  if(['hawkins','stadium','wyatt','alumni','peabodylib'].includes(p.id))continue;
-  for(let s of [-1,1])for(let k=4.8;k<p.w/2;k+=1.6){
-    let x=p.x+sin(p.a)*(p.d/2+1.3)+s*k*cos(p.a),z=p.z+cos(p.a)*(p.d/2+1.3)-s*k*sin(p.a);
-    if(keepOpen(x,z)||paved(x,z)||collides(x,z,.29)||stairHeight(x,z)>.02)continue;
-    bushes.push({x,z,h:1.05+rand()*.82,seed:rand()})
-  }
  }
  for(let t of trees)obstacles.push([t.x,t.z,.64,.64]);
  setTourTrees(trees);
@@ -390,7 +367,7 @@ function grounds(scene,quality,glass){
    let [x,z]=line[j-1],[u,v]=line[j],d=Math.hypot(u-x,v-z),a=Math.atan2(u-x,v-z);
    for(let l=9;l<d-3;l+=24){
     const X=x+sin(a)*l+s*cos(a)*2.87,Z=z+cos(a)*l-s*sin(a)*2.87;
-    if(tourLane(X,Z)||keepOpen(X,Z)||plannedGarden(X,Z)||nearBridge(X,Z,4.4)||clearView(X,Z)||paved(X,Z)||collides(X,Z,1)||distanceFrom(X,Z,walks)<2.4||distanceFrom(X,Z,streets)<8)continue;
+    if(tourLane(X,Z)||keepOpen(X,Z)||priorityGrove(X,Z)||nearBridge(X,Z,4.4)||clearView(X,Z)||paved(X,Z)||collides(X,Z,1)||distanceFrom(X,Z,walks)<2.4||distanceFrom(X,Z,streets)<8)continue;
     if(!clearLamp(X,Z,lamps)||trees.some(t=>hypot(t.x-X,t.z-Z)<3.2))continue;
     lamp(X,Z);
     if(rand()<.36){

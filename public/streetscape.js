@@ -1,9 +1,11 @@
 // Study area of the Edgehill intersection and the Alumni forecourt.
 // Place props in the same coordinate systems as the walkway and the building.
 import {bridgeXY} from './bridge.js';
-import {lawnTrees,recPlanting} from './grounds21.js';
+import {stairHeight} from './terrain.js';
+import {arboretum} from './arboretum.js';
+import {surveyedShrubs} from './campusGardens.js';
 import {axis,curbs} from './pavements.js';
-import {byId,localToWorld,toLocal} from './geography.js';
+import {byId,localToWorld,toLocal,paved,collides} from './geography.js';
 const {abs,PI,atan2,hypot}=Math;
 // Both renderers reserve the verges before distributing other lights.
 // The first three bridge lamps follow a single line parallel to the deck.
@@ -18,34 +20,21 @@ export function plannedGarden(x,z){
  if(x<4||x>114||z< -431||z> -330)return false;
  const [u,v]=toLocal(byId.alumni,x,z);return abs(u)<32&&v>=-22&&v<40;
 }
-const grove=[
- [-13.45,12,14],[-14.77,26.7,17],[-14.31,44.8,12],[-13.49,55,15],[-19.6,-6.2,12],
- [19.6,7.85,15.2],[23.6,17.1,16.5],[18.4,30,13.1],[15.9,39,16.6],[32.9,9,15.6],[44.8,6.1,13.4],[62,2,14.3],
- [15.6,-33.8,8],[15.3,-38,9],[26.6,-22.2,7.6],[29.7,-22.2,6.5],[33.5,-22.1,7.7],[43,-23.15,12],[55,-23,9],[64,-23.3,13]
-];
-const lawn=[[.1,-19,7.2],[-13.65,16.54,7.46],[13.55,17.02,7.21],[-25,24,17.6],[21.8,21.6,17.8],[16.7,32.44,12.46],[-13.6,31,14.5],[-22.3,-19.4,12.8],[25.9,-15.7,10]];
+// Draw priority trees from the same arboretum survey as the rest of campus.
+export function priorityGrove(x,z){
+ return plannedGarden(x,z)||(x>360&&x<425&&z>103&&z<200);
+}
 export function plantGardens(tree,bush){
- const A=(x,z)=>localToWorld(byId.alumni,x,z);
- for(const [u,v,h] of grove)tree(...bridgeXY(u,v),h);
- // Flanking shade trees and two short clipped hedges sit clear of USN's
- // historic stair; frame the portico from the opposite Edgehill sidewalk.
- for(const k of [-1,1]){
-  tree(...bridgeXY(122.57+k*15.68,-26.5),13.5+k*1.43);
-  for(let j=0;j<7;j++)bush(...bridgeXY(122.57+k*(5.7+j*.91),-30.44),.67+.09*Math.sin(j*2.2));
-  for(let j=0;j<5;j++)bush(...bridgeXY(62.27,83.73+k*(15.9+j*1.1)),.82+.13*Math.cos(j));
- }
- for(const pt of lawnTrees)tree(...pt);
- recPlanting(tree,bush);
- for(const [x,z,h] of lawn)tree(...A(x,z),h);
- // The landing is wider than the stone retaining wall. Keep shrubs
- // beyond the return steps, inside the two grass islands off the sidewalk.
- for(const s of [-1,1]){
-  for(let j=0;j<8;j++)bush(...A(s*(8.84+.89*j),16.45+.09*Math.sin(j)),.92+.15*Math.cos(j*2.4));
-  for(let j=0;j<5;j++)bush(...A(s*(10.22+1.06*j),17.29),.65);
- }
- for(const [u,v,n,step] of [[11.6,5,20,1.34],[-11.5,5.2,18,1.21],[60,8.8,13,1.2]]){
-  for(let k=0;k<n;k++)bush(...bridgeXY(u+.26*Math.cos(k*1.6),v+step*k),1.54+.42*Math.sin(k*2.35));
- }
+ const clear=(x,z,r)=>{
+  if(collides(x,z,r)||paved(x,z)||approachLamps.some(([a,b])=>hypot(x-a,z-b)<r+1.4))return false;
+  for(let i=0;i<8;i++){
+   const u=x+.4*Math.cos(i*PI/4),v=z+.4*Math.sin(i*PI/4);
+   if(paved(u,v)||stairHeight(u,v)>.001||collides(u,v,.22))return false;
+  }
+  return true;
+ };
+ for(const [x,z,h] of arboretum)if(priorityGrove(x,z)&&clear(x,z,2.1))tree(x,z,h);
+ for(const [x,z] of surveyedShrubs)if(clear(x,z,.6))bush(x,z,.85);
 }
 export function streetFurniture(parent,T,{box,post,node,group,canvas,lamp,bench}){
  const g=group(parent,...bridgeXY(0),axis);

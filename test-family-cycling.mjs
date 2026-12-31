@@ -19,7 +19,7 @@ for(const [i,role] of familyRoles.entries()){
 const paths=[
  [gateStart.spawn,admissionsDrive[1],admissionsDrive[2],...admissionsCircle.slice(31),...admissionsCircle.slice(1,31)],
  [bridgeWest.spawn,bridgeEast.spawn],
- [bridgeXY(-97.5,-106),...bridgeTrail.slice(1,7),bridgeXY(50,0)],
+ [bridgeXY(-97.5,-106),...bridgeTrail.slice(1,-1),bridgeXY(50,0)],
  [gateStart.spawn,admissionsDrive[1],gateStart.spawn]
 ];
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);

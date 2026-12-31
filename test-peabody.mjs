@@ -2,12 +2,15 @@
 // endpoints and collision hulls along the entire bridge and both school walks.
 import assert from 'node:assert/strict';
 import * as T from './public/three.module.min.js';
-import {bridgeTrail,bridgeXY,bridgeUV,bridgeFaces,buildBridge,bridgeHeight,floorOf,terraceStairs} from './public/bridge.js';
+import {stevensonSpawn,bridgeTrail,bridgeXY,bridgeUV,bridgeFaces,buildBridge,bridgeHeight,floorOf,terraceStairs} from './public/bridge.js';
 import {schoolVisits,nearbySchool} from './public/peabodyVisits.js';
 import {schoolFaces} from './public/schoolFacades.js';
 import {medicalCorner} from './public/medicalCorner.js';
 import {schoolFront,columnCenters} from './public/peabodyFrame.js';
-import {canAdvance,byId,collides} from './public/geography.js';
+import {stairHeight} from './public/terrain.js';
+import {magnoliaRamp} from './public/magnoliaExterior.js';
+import {directoryPlaces,imagery} from './public/campusExteriors.js';
+import {canAdvance,byId,collides,localToWorld} from './public/geography.js';
 import {portal,doorNear} from './public/doors.js';
 import {routeTo} from './public/walking.js';
 const at=([x,z],mode='walk')=>({x,z,y:0,mode});
@@ -24,6 +27,19 @@ function walk(route,mode='walk'){
 for(const mode of ['walk','cart']){
  walk(bridgeTrail,mode);walk(bridgeTrail.slice().reverse(),mode);
 }
+const gallery=directoryPlaces.find(p=>p.id==='stevenson-walkway');
+assert.deepEqual(gallery.spawn,stevensonSpawn);
+assert(bridgeTrail.some(p=>Math.hypot(p[0]-gallery.x,p[1]-gallery.z)<.01));
+assert(bridgeHeight(gallery.x,gallery.z)>5);
+assert(!collides(gallery.x,gallery.z,.89));
+const panorama=new URL(imagery(gallery).street).searchParams;
+assert.equal(panorama.get('pano'),'SoMPYzyRqFPtSmwabSMjcw');
+assert.equal(panorama.get('viewpoint'),'36.1443102,-86.8001139');
+const ramp=magnoliaRamp,school=byId.magnolia;
+const slopedPath=Array.from({length:101},(_,i)=>localToWorld(school,
+ ramp.start+ramp.length*(1-i/100),school.d/2+ramp.offset));
+for(const path of [slopedPath,slopedPath.slice().reverse()])walk(path);
+assert(Math.abs(stairHeight(...slopedPath.at(-1))-stairHeight(...slopedPath[0])-1.35)<.001);
 const under=walk([bridgeXY(0,-16),bridgeXY(0,0)]);
 assert(under.belowBridge&&floorOf(under)===0);
 assert(bridgeHeight(...bridgeXY(0))>6);
