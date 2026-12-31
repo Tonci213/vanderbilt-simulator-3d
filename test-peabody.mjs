@@ -61,6 +61,12 @@ const slopedPath=Array.from({length:101},(_,i)=>localToWorld(school,
  ramp.start+ramp.length*(1-i/100),school.d/2+ramp.offset));
 for(const path of [slopedPath,slopedPath.slice().reverse()])walk(path);
 assert(Math.abs(stairHeight(...slopedPath.at(-1))-stairHeight(...slopedPath[0])-1.35)<.001);
+// Magnolia's landing meets the same floor from the deck and the side path.
+for(const u of [20,31,44,54,58.18,58.24,60,61.2]){
+ assert(Math.abs(height(bridgeXY(u))-5.78)<.015,'eastern landing '+u);
+}
+assert(height(bridgeXY(23,2.1))<height(bridgeXY(48,2.1)));
+walk([bridgeXY(55),bridgeXY(61.2),bridgeXY(61.2,14)]);
 const under=walk([bridgeXY(0,-16),bridgeXY(0,0)]);
 assert(under.belowBridge&&floorOf(under)===0);
 assert(bridgeHeight(...bridgeXY(0))>6);

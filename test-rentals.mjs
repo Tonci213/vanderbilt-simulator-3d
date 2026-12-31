@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {bankHeight} from './public/terrain.js';
 import {fleet,createRentals,syncFleet,createFleet,vehicleFaces,nearestVehicle} from './public/rentals.js';
 import {paved,collides,gateStart,byId,obstacles,localToWorld} from './public/geography.js';
 import {routeTo} from './public/walking.js';
@@ -41,7 +42,9 @@ const rent=createRentals({s,tr:e=>e,lang:()=>0,show,close:no,get:(_,v)=>v,save:n
  mount:k=>s.mode=k,dismount:()=>s.mode='walk',guideTo:p=>guide=p,clearRoute:p=>{if(!p||guide?.id===p.id)guide=null}
 });
 for(const [i,p] of fleet.entries()){
- const box=new T.Box3().setFromObject(scene.children[i]);assert(Math.abs(box.min.y)<.006);assert(box.max.y<1.4);
+ refresh({...s,x:p.x,z:p.z}); // Check the visible model at its actual parking location.
+ const ground=bankHeight(p.x,p.z),box=new T.Box3().setFromObject(scene.children[i]);
+ assert(Math.abs(box.min.y-ground)<.006);assert(box.max.y-ground<1.4);
  assert(vehicleFaces(p).length>12);
  assert(distanceFrom(p.x,p.z,lanes)>4.1);
  assert(!collides(...p.spawn,.49));assert(collides(p.x,p.z,.1));

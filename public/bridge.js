@@ -1,3 +1,4 @@
+import {deckLevel} from './magnoliaBank.js';
 import {nursingDetails} from './nursingWalk.js';
 import {walkingTerrain} from './terrain.js';
 // Crossing just south of Edgehill. Vanderbilt FIS routing nodes [363.7,56.5]
@@ -14,10 +15,8 @@ export {bridgeXY,bridgeUV};
 // Campus Viewer sidewalk IDs 31799, 29837, 30087, 28464, 28518 and 30154.
 // https://news.vanderbilt.edu/2002/11/25/vanderbilt-university-dedicates-21st-avenue-pedestrian-bridge-dec-6-60149/
 // https://structbio.vanderbilt.edu/sanders/Directions_to_Sanders_Lab.pdf
-// The old east end stopped short of the pedestrian turn. Taper the grade
-// onto the mapped apron at u=58.2, leaving the north–south path at 61.2
-// clear on both sides. It remains possible to walk beneath the actual span.
-const W=1.60,left=-27.35,ramp=-36.3,right=58.2,span=15.9,level=5.78;
+// The eastern steel approach meets the upper apron at u=58.2.
+const W=1.60,left=-27.35,ramp=-36.3,right=58.2,span=15.9,level=deckLevel;
 const west=-97.5,north=-116,plaza=-71.5,stairStart=left+W;
 // Street View, March 2026. Successive walking panoramas fix the centre of
 // the gallery relative to FIS 293. The panorama position is the eye point.
@@ -79,11 +78,6 @@ function entry(east){
   url:'https://news.vanderbilt.edu/2002/11/25/vanderbilt-university-dedicates-21st-avenue-pedestrian-bridge-dec-6-60149/'};
 }
 export const bridgeEast=entry(true),bridgeWest=entry(false);
-function grade(j,start,end){
- // Short eased transitions at the ends of the ramps.
- const t=min(1,max(0,(j-start)/(end-start)));
- return (t<.1?5*t*t:t>.9 ? .9-5*(1-t)**2:t-.05)/.9;
-}
 function surface(u,v=0){
  if(v<-W){
   if(u>stairStart&&abs(v-plaza)<=W+.2)return treads.find(t=>u<t.b+1e-6)?.y||0;
@@ -91,7 +85,7 @@ function surface(u,v=0){
  }
  // The eastern steel approach is nearly level above the bank. The
  // ground catches up on the Peabody side beyond the open truss bays.
- if(u>span)return level*grade(u,right,33.7);
+ if(u>span)return level;
  return level+.57*max(0,1-(u/span)**2);
 }
 export function bridgeHeight(x,z){
@@ -387,8 +381,8 @@ export function bridgeParts(draw,sign,lite=false){
   for(const k of [-1,1]){
    if(open){
     piece(steelDark,point(a,-.24,k*W),point(b,-.24,k*W),.266,.147);
-    piece(north?steel:steelDark,point(a,1.184,k*W),point(b,1.184,k*W),.086,.108);
-    for(const up of [0,1])piece(north?steel:steelDark,point(a,up*1.21-.06,k*W),point(b,(1-up)*1.21-.06,k*W),.072,.087);
+    piece(steel,point(a,1.184,k*W),point(b,1.184,k*W),.086,.108);
+    for(const up of [0,1])piece(steel,point(a,up*1.21-.06,k*W),point(b,(1-up)*1.21-.06,k*W),.072,.087);
     const [u,y,v]=point(a,.55,k*W);
     box(steelDark,u,y,v,.095,1.33,.095);
     if(!lite){
@@ -473,11 +467,8 @@ export function bridgeParts(draw,sign,lite=false){
   for(const k of [-1,1])column(left+k*1.167,v,0,surface(left,v)-.56,.766);
   box(steelDark,left,surface(left,v)-.354,v,3.425,.27,.812);
  }
- // Lower granite and brick posts along the two retaining walls.
- for(const k of [-1,1]){
-  for(const u of [36.3,44.4,52.3,right-.36])column(u,k*1.704,0,surface(u)+1.22,.504);
-
- }
+ // Steel bays continue from the east tower to the paved Magnolia landing.
+ // Only the approach's underside disappears progressively into the bank.
  // A shallow camber to the concrete walk. The steel ribs follow a higher
  // bow, with five Pratt bays per side of the distinctive narrow central V.
  const n=32;

@@ -1,3 +1,4 @@
+import {bankHeight} from './terrain.js';
 // The vehicles, parking spots and rental charges are fictional game objects.
 // The price model is inspired by https://nashville.bcycle.com/pass-options/.
 // Keep all debits in integer cents and only advance the meter on gameplay ticks.
@@ -38,7 +39,7 @@ const paths=[...walks,admissionsCircle,admissionsDrive];
 const lanes=[vandyLine,vumcLine].map(line=>[...line,line[0]]);
 const names=['bike','scooter'];
 const distance=(s,p)=>hypot(s.x-p.x,s.z-p.z);
-const flat=(x,z,r)=>!collides(x,z,r)&&floorOf({x,z})<.01;
+const flat=(x,z,r)=>!collides(x,z,r)&&Math.abs(floorOf({x,z})-bankHeight(x,z))<.01;
 export const fleet=[];
 
 const grounded=(x,z,a)=>[-.57,0,.57].every(u=>paved(x+u*cos(a),z-u*sin(a),'park'));
@@ -134,7 +135,7 @@ export function syncFleet(active){
  for(const p of fleet)if(enabled&&!p.taken)register(p);else remove(p)
 }
 function park(p,s){
- if(!s.room&&!s.entry&&!s.onBus&&!s.belowBridge&&floorOf(s)<.01&&ridingSurface(s,s.x,s.z)){
+ if(!s.room&&!s.entry&&!s.onBus&&!s.belowBridge&&Math.abs(floorOf(s)-bankHeight(s.x,s.z))<.01&&ridingSurface(s,s.x,s.z)){
   let candidate=null,best=Infinity;
   for(const gap of [1.7,2.15,1.5])for(const side of [-1,1])for(const shift of [0,1,-1]){
    const a=-(s.face??s.yaw??0);
@@ -152,7 +153,7 @@ function park(p,s){
  p.taken=false;if(enabled)register(p)
 }
 function inRange(s,p){
- if(!p||p.taken||s.mode!=='walk'||s.room||s.entry||s.onBus||s.drone||s.belowBridge||s.liftRide||s.y>.18||floorOf(s)>.26)return false;
+ if(!p||p.taken||s.mode!=='walk'||s.room||s.entry||s.onBus||s.drone||s.belowBridge||s.liftRide||s.y>.18||Math.abs(floorOf(s)-bankHeight(s.x,s.z))>.26)return false;
  const d=distance(s,p);
  if(d>2.5||!ridingSurface(s,s.x,s.z))return false;
  for(let j=.17;j<d-.18;j+=.17){
@@ -408,20 +409,20 @@ export function createFleet(scene,T,{box,node,flatten}){
    m.visible=s.incident?.mode===names[i];
    if(!m.visible)continue;
    const k=s.incident.fall,a=s.face;
-   m.position.set(s.x+cos(a)*(.42+.37*k)-sin(a)*.5,.18*k,s.z+sin(a)*(.42+.37*k)+cos(a)*.5);
+   m.position.set(s.x+cos(a)*(.42+.37*k)-sin(a)*.5,floorOf(s)+.18*k,s.z+sin(a)*(.42+.37*k)+cos(a)*.5);
    m.rotation.set(-k*1.44,Math.PI/2-a,0,'YXZ')
   }
   for(const [i,p] of fleet.entries()){
    const m=parked[i];m.visible=enabled&&!p.taken&&distance(p,s)<102;
    if(!m.visible)continue;
-   m.position.set(p.x,0,p.z);m.rotation.y=p.a
+   m.position.set(p.x,bankHeight(p.x,p.z),p.z);m.rotation.y=p.a
   }
  }
 }
 export function vehicleFaces(p){
  if(p.parts)return p.parts;
- const parts=[];
- const point=(x,y,z=0)=>[p.x+x*cos(p.a)+z*sin(p.a),y,p.z-x*sin(p.a)+z*cos(p.a)];
+ const parts=[],ground=bankHeight(p.x,p.z);
+ const point=(x,y,z=0)=>[p.x+x*cos(p.a)+z*sin(p.a),y+ground,p.z-x*sin(p.a)+z*cos(p.a)];
  const add=(color,points,holes=null)=>parts.push({color,points,holes});
  frame(p.kind,{
   wheel(x,y,r,t){

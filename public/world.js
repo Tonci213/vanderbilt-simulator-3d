@@ -1,3 +1,4 @@
+import {magnoliaBankHeight} from './magnoliaBank.js';
 import {courtyardPaths,nursingGrade} from './nursingWalk.js';
 import {arboretum} from './arboretum.js';
 import {surveyGround} from './surveyGround.js';
@@ -343,13 +344,13 @@ function grounds(scene,quality,glass){
  for(const side of [-1,1])for(const v of [-11.5,-24.5])lamps.push(localToWorld(oldGymGate,side*4.97,v));
  function lamp(x,z){
   lamps.push([x,z]);
-  const base=nursingGrade(x,z);
+  const base=nursingGrade(x,z)||magnoliaBankHeight(x,z);
   post(g,iron,x,base+1.95,z,.068,3.9);post(g,iron,x,base+.36,z,.14,.72);post(g,iron,x,base+.11,z,.22,.21);
   post(g,iron,x,base+3.69,z,.28,.16);post(g,'#ffefbe',x,base+4.04,z,.24,.63);post(g,iron,x,base+4.38,z,.34,.11);
   node(g,new T.ConeGeometry(.35,.34,8),iron,x,base+4.58,z,1,1,1)
  }
  function bench(x,z,a){
-  let b=group(g,x,z,a);b.position.y=nursingGrade(x,z);
+  let b=group(g,x,z,a);b.position.y=nursingGrade(x,z)||magnoliaBankHeight(x,z);
   for(let j=0;j<4;j++)box(b,wood,0,.53,.15*j-.21,2.44,.09,.13);
   for(let j=0;j<3;j++)box(b,wood,0,.76+.14*j,-.28,2.44,.12,.065);
   for(let s of [-1,1]){

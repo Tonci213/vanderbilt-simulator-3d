@@ -1394,7 +1394,7 @@ if(location.hash==='#tour')welcome.intro();
 if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
- if(!['#finan-playground','#stevenson-walkway','#library-nursing-steps','#nursing-courtyard','#one-magnolia','#21st-avenue'].includes(key)||life.active||s.room||s.onBus)return;
+ if(!['#finan-playground','#stevenson-walkway','#library-nursing-steps','#magnolia-bridge','#nursing-courtyard','#one-magnolia','#21st-avenue'].includes(key)||life.active||s.room||s.onBus)return;
  if(running&&modal.open)close();
  if(!running)await start();
  if(!running||key!==location.hash)return;

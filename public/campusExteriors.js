@@ -45,7 +45,9 @@ function walkingView(id,name,num,lat,lon,panorama,heading,pitch){
 }
 const court=walkingView('nursing-courtyard','Godchaux courtyard · MRB III', '131',36.1451246,-86.8007922,'agxv3hOg5aiMG4Xq5Am5pQ',173,1);
 const stairs=walkingView('library-nursing-steps','Central Library · Nursing steps','239',36.1453965,-86.8007552,'bPtFQcWsxiIFlxtZ35eiVg',97,-5);
-const extra=[garden,walkway,court,stairs,...others];
+const eastWalk=walkingView('magnolia-bridge','Magnolia Circle · Peabody Bridge','293',36.1439274,-86.7992779,'ApG6oFz01e268gQ0PTrCaQ',276,0);
+eastWalk.zone=1;
+const extra=[garden,walkway,court,stairs,eastWalk,...others];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));

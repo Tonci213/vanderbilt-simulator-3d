@@ -1,3 +1,4 @@
+import {magnoliaBankFaces} from './magnoliaBank.js';
 import {nursingBanks} from './nursingWalk.js';
 // North of the Rec, the playing surface sits below the arrival walk.
 // Campus Viewer positions and building 261 supply the plan. Depth, seat
@@ -49,7 +50,7 @@ export function recLandscape(T){
   const j=(i+1)%4;
   quad([world[i],world[j],lip[j],lip[i]])
  }
- fieldBanks(quad);quad(turf);nursingBanks(quad);
+ fieldBanks(quad);quad(turf);nursingBanks(quad);magnoliaBankFaces(quad);
  const mesh=new T.BufferGeometry();
  mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
