@@ -1,3 +1,4 @@
+import entries from './nashvilleDoors.json' with {type:'json'};
 import {setSurveyHeights} from './nashvilleMeasured.js';
 import {streetObstacles} from './nashvilleStreet.js';
 // Metro Nashville geography in the campus metre grid. Ring coordinates are stored
@@ -69,7 +70,10 @@ for(const b of background){
  const i=floor(o[0]/cellSize),j=floor(o[1]/cellSize),tile=cityTiles.get(key(i,j));
  if(tile){tile.houses.push(o);obstacle(o);replace.add(id)}
 }
-for(const tile of cityTiles.values())setSurveyHeights(tile);
+for(const tile of cityTiles.values()){
+ setSurveyHeights(tile);
+ tile.houses.forEach((house,i)=>{house.entries=entries[tile.i+'/'+tile.j+'/'+i]})
+}
 for(const rings of streetObstacles())obstacle(fromRings(rings));
 for(const rings of survey.water)if(rings.length)obstacle(polygon(rings));
 for(const [index,kind,code] of survey.lines){

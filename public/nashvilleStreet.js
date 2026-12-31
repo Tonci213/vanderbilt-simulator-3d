@@ -1,3 +1,5 @@
+import {approaches} from './roadControls.js';
+import {fixtureFootings} from './roadFurniture.js';
 // Public sidewalk / road boundaries and crosswalk clearances from Metro's
 // pavement survey. The front parking court and small patios follow the views.
 import rows from './nashvilleStreetEdges.json' with {type:'json'};
@@ -37,6 +39,7 @@ export function streetObstacles(){
   const ring=[[l,27.75],[r,27.75],[r,28.21],[l,28.21]].map(([u,d])=>{const [x,,z]=local(a,u,0,d);return [x,z]});
   out.push([ring])
  }
+ for(const [x,z,r] of fixtureFootings())out.push([[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]]]);
  for(const data of tiles.values()){
   const items=[...data.trees.map(([x,z])=>[x,z,.20]),...data.fixtures.filter(f=>!['fence','bollards'].includes(f[0])).map(f=>[f[1],f[2],.11])];
   for(const [x,z,r] of items)out.push([[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]]])
@@ -128,7 +131,10 @@ export function streetDetails(tile){
    strip(out,x-nx*.24,z-nz*.24,a-nx*.24,b-nz*.24,.069,.27,'#96958c');
   }
   for(const [x,z,a,b] of data.lanes)strip(out,x,z,a,b,.083,.125,'#e6e3d5');
-  for(const q of data.fixtures)fixtures(out,q)
+  for(const q of data.fixtures){
+   if(q[0]==='signal'&&approaches.some(l=>l.kind===1&&Math.hypot(l.site.x-q[1],l.site.z-q[2])<45))continue;
+   fixtures(out,q)
+  }
  }
  for(const a of forecourts)if(Math.floor(a[0]/192)===tile.i&&Math.floor(a[1]/192)===tile.j)forecourt(out,a);
  return out

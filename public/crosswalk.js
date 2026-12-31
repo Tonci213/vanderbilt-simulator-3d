@@ -1,3 +1,4 @@
+import {cityCrossings,roadPhase} from './roadControls.js';
 // A learning exercise on the simulator's painted crossings. The two signal
 // phases near 21st / Edgehill follow the car simulation, never live road data.
 // https://www.tn.gov/safety/news/2019/10/8/tennessee-highway-patrol-encourages-traffic-safety-this-halloween.html
@@ -25,6 +26,14 @@ for(const line of stripes)for(let i=1;i<line.length;i++){
   }
  }
 }
+for(const city of cityCrossings){
+ for(const reverse of [false,true]){
+  const {x,z,a,b,ux,uz,length,control}=city,zone={x:reverse?a:x,z:reverse?b:z,ux:reverse?-ux:ux,uz:reverse?-uz:uz,length,control,signal:control?'city':null};
+  for(let i=Math.floor((zone.x-4)/12);i<=Math.floor((zone.x+4)/12);i++)for(let j=Math.floor((zone.z-4)/12);j<=Math.floor((zone.z+4)/12);j++){
+   const k=i*1000+j;if(!entries.has(k))entries.set(k,new Set());entries.get(k).add(zone)
+  }
+ }
+}
 const along=(q,x,z)=>(x-q.x)*q.ux+(z-q.z)*q.uz;
 const lateral=(q,x,z)=>(z-q.z)*q.ux-(x-q.x)*q.uz;
 function closest(s,dx,dz){
@@ -33,7 +42,7 @@ function closest(s,dx,dz){
   const a=along(q,s.x,s.z),b=abs(lateral(q,s.x,s.z));
   const facing=dx*q.ux+dz*q.uz;
   if(a< -3.3||a>.4||b>1.83||facing<.45)continue;
-  const cost=b+abs(a)*.22+(1-facing)*3;
+  const cost=b+abs(a)*.22+(1-facing)*3-(q.control?.kind===1?.35:0);
   if(cost<score){score=cost;best=q}
  }
  return best
@@ -41,6 +50,7 @@ function closest(s,dx,dz){
 // Reserve time for the visual checks and a normal walking pace. Entering
 // during the clearance interval is disabled, finishing a crossing is not.
 export function crossingWindow(zone,t){
+ if(zone.control){const phase=roadPhase(zone.control,t);return {walk:phase.walk,wait:phase.untilWalk}}
  if(!zone.signal)return {walk:true,wait:0};
  const phase=signalClock(t,zone.signal==='edgehill');
  return {walk:phase.walk,wait:phase.walk?0:phase.seconds}
@@ -199,7 +209,8 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,student=()=>fal
  function nearbySignal(){
   if(!student()||!canWalk()){if(signalPanel)signalPanel.hidden=true;return}
   const p=crossingPoles.reduce((best,p)=>Math.hypot(s.x-p.x,s.z-p.z)<Math.hypot(s.x-best.x,s.z-best.z)?p:best);
-  if(Math.hypot(s.x-p.x,s.z-p.z)>34){if(signalPanel)signalPanel.hidden=true;return}
+  const city=zone?.control;
+  if(!city&&Math.hypot(s.x-p.x,s.z-p.z)>34){if(signalPanel)signalPanel.hidden=true;return}
   const hud=globalThis.document?.getElementById?.('hud');if(!hud)return;
   if(!signalPanel){
    signalPanel=document.createElement('aside');signalPanel.id='junctionSignal';
@@ -209,10 +220,10 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,student=()=>fal
   if(host&&signalPanel.parentNode!==host){
    if(host.prepend)host.prepend(signalPanel);else host.append(signalPanel)
   }
-  const phase=signalClock(now(),zone?.signal?zone.signal==='edgehill':p.side&&!p.west);
+  const phase=city?roadPhase(city,now()):signalClock(now(),zone?.signal?zone.signal==='edgehill':p.side&&!p.west);
   signalPanel.hidden=false;signalPanel.dataset.lamp=phase.vehicle;signalPanel.dataset.walk=String(phase.walk);
-  signalPanel.querySelector('strong').textContent=(phase.walk?tr('WALK','Boleh jalan','Cruza'):tr('STOP','Berhenti','Alto'))+' · '+phase.seconds+' s';
-  signalPanel.querySelector('small').textContent=p.west?'West End · Old Gym':'21st · Edgehill'
+  signalPanel.querySelector('strong').textContent=(phase.walk?tr('WALK','Boleh jalan','Cruza'):tr('STOP','Berhenti','Alto'))+' · '+(city&&!phase.walk?phase.untilWalk:phase.seconds)+' s';
+  signalPanel.querySelector('small').textContent=city?[city.road,city.cross].filter(Boolean).join(' · '):p.west?'West End · Old Gym':'21st · Edgehill'
  }
  function view(){
   if(scanAt===null||!zone||!canWalk())return s;

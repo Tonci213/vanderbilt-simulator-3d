@@ -1,3 +1,5 @@
+import {regionalCircuits} from './cityCircuits.js';
+import {roadBraking,roadAt,inCityCrossing,approachingLine,roadPhase} from './roadControls.js';
 // Cars follow right-hand offsets of mapped city streets. The timer and
 // speed choices apply to this game only, not live signal or traffic data.
 import {carBodyGap,carContact,hazardAhead,streetActor} from './impact.js';
@@ -6,7 +8,7 @@ import {avenues} from './trafficData.js';
 import {rows} from './trafficBays.js';
 import {bridgeUV} from './peabodyFrame.js';
 import {floorOf} from './bridge.js';
-import {distanceFrom} from './geography.js';
+import {distanceFrom,collides} from './geography.js';
 import {stripes} from './pavements.js';
 import {vehicleMeshes} from './trafficModels.js';
 import {roads} from './campusData.js';
@@ -28,14 +30,18 @@ function closestStreet(x,z){
    if(dist<radius){radius=dist;road=r.name}
   }
  }
- return {road,limit:/21st|West End|Broadway/.test(road)?25:20}
+ const mapped=roadAt(x,z);
+ return {road:road||mapped?.name||'',limit:mapped?.mph||(/21st|West End|Broadway/.test(road)?25:20)}
 }
 export function phaseAt(t,side=false){
  return signalClock(t,side).vehicle
 }
 function light(x,z,t){
  if(abs(x+50)<38&&abs(z+480)<30)return phaseAt(t);
- if(abs(x-375)>69||abs(z-44)>68)return null;
+ if(abs(x-375)>69||abs(z-44)>68){
+  const r=roadAt(x,z);if(!r)return null;
+  const hit=approachingLine(x,z,r.dx,r.dz)||approachingLine(x,z,-r.dx,-r.dz);return hit?.l.kind===1?roadPhase(hit.l,t).vehicle:null
+ }
  const [u,v]=bridgeUV(x,z);
  return abs(u)<10?phaseAt(t):u>10&&v>-21&&v< -5?phaseAt(t,true):null
 }
@@ -112,6 +118,8 @@ function detect(c,state,walkers,vehicles,half=2.35){
  const {x,z,vx,vz,speed}=c;
  let remaining=lineStop(x,z,vx,vz,state.time,half+.34,speed);
  let reason=Number.isFinite(remaining)?'red':null;
+ const mapped=roadBraking(c,state.time,vehicles,walkers,half+.27);
+ if(mapped&&mapped.remaining<remaining){remaining=mapped.remaining;reason=mapped.reason}
  function limit(d,kind){
    if(d<remaining){remaining=max(0,d);reason=kind}
  }
@@ -169,7 +177,7 @@ function protectedStep(x,z){
   const a=x-reserved.x,b=z-reserved.z,u=a*reserved.ux+b*reserved.uz;
   if(u>=-.46&&u<=reserved.length+1&&abs(b*reserved.ux-a*reserved.uz)<=2.9)return true
  }
- return distanceFrom(x,z,stripes)<=1.83
+ return inCityCrossing(x,z)||distanceFrom(x,z,stripes)<=1.83
 }
 export function roadImpact(s,x,z,cars,protectedLane=false){
  if(!streetActor(s))return;
@@ -202,25 +210,33 @@ export function trafficAt(x,z){
  return {...closestStreet(x,z),distance:sqrt(distance),signal,horn:active.time<active.beepUntil,
    speed:nearest?.speed||0,stop:signal==='red',reason:nearest?.reason||null}
 }
+export const currentTraffic=()=>active?[...active.cars,...active.buses]:[];
+const guidedCar={};
 export function trafficRule(x,z,yaw,people,speed=0){
  const o=closestStreet(x,z);
  if(!active)return {...o,remaining:Infinity,reason:null};
- return {...o,...detect({x,z,vx:sin(yaw),vz:-cos(yaw),speed},active,people||active.people,
+ return {...o,...detect(Object.assign(guidedCar,{x,z,vx:sin(yaw),vz:-cos(yaw),speed}),active,people||active.people,
   [...active.cars,...active.buses],1.85)}
 }
+const shuttleDrivers=new WeakMap();
 export function shuttleRoom(bus,player){
  if(!active)return Infinity;
  const u=active.people;
  const people=player&&!player.room&&!player.onBus&&!player.drone&&player.mode!=='cart'?[...u,player]:u;
  const vehicles=player?.mode==='cart'?[...active.cars,player]:active.cars;
- return detect({...bus,vx:sin(bus.yaw),vz:-cos(bus.yaw)},active,people,vehicles,4).remaining
+ let driver=shuttleDrivers.get(bus);
+ if(!driver){driver={};shuttleDrivers.set(bus,driver)}
+ Object.assign(driver,bus,{vx:sin(bus.yaw),vz:-cos(bus.yaw)});
+ return detect(driver,active,people,vehicles,4).remaining
 }
 export function parkingSpots(){
  const result=[];
  for(const [lot,x,z,yaw,...status] of rows){
    for(let i=0;i<status.length;i++){
     const a=-yaw+(i%4===1?PI:0);
-    result.push({x:x+cos(yaw)*i*2.95,z:z-sin(yaw)*i*2.95,lot,yaw:a,vx:sin(a),vz:-cos(a),
+    const px=x+cos(yaw)*i*2.95,pz=z-sin(yaw)*i*2.95;
+     if(collides(px,pz,2.65))continue;
+     result.push({x:px,z:pz,lot,yaw:a,vx:sin(a),vz:-cos(a),
      color:(status[i]-1)%13,kind:Math.floor((status[i]-1)/13),occupied:status[i]>0})
    }
  }
@@ -229,12 +245,14 @@ export function parkingSpots(){
 export function simulateTraffic(register=false){
  let serial=0;
  const cars=[],parked=parkingSpots();
- for(const route of paths){
-   const gap=route.mph===25?71:95,n=ceil(route.total/gap);
+ for(const route of [...paths,...regionalCircuits]){
+   const gap=route.regional?245:route.mph===25?71:95,n=route.regional?Math.min(5,ceil(route.total/gap)):ceil(route.total/gap);
    const bias=(serial*.283+.27)%1;
    for(let i=0;i<n;i++){
      const car={id:serial,route,d:(i+bias)/n*route.total,color:(7*serial)%13,kind:serial%3,speed:6,cruise:route.mph*.445*(.8+.034*(serial%6))};
-     route.place(car);cars.push(car);serial++
+     route.place(car);
+     if(route.regional&&cars.some(c=>Math.hypot(car.x-c.x,car.z-c.z)<12))continue;
+     cars.push(car);serial++
    }
  }
  const grids=new Map(),key=(x,z)=>Math.floor(x/18)*1e4+Math.floor(z/18);
@@ -278,7 +296,9 @@ export function simulateTraffic(register=false){
    const rule=local?detect(c,ctx,walkers,vehicles):null;
    const d=rule?.remaining??Infinity;
    c.reason=rule?.reason;
-   const desired=min(c.cruise*(wet?.7:1),sqrt(9*d));
+   const posted=local&&c.route.regional?roadAt(c.x,c.z,c.vx,c.vz)?.mph:0;
+   const desired=min(c.cruise*(wet?.7:1),posted?posted*.44704:Infinity,sqrt(9*d));
+   c.roomAhead=d;
    c.brake=c.speed>desired+.15||d<1.2;
    // When the player steps immediately in front of a car at speed,
    // preserve stopping distance. Otherwise keep normal yielding.
@@ -295,7 +315,8 @@ export function simulateTraffic(register=false){
   for(const c of cars){
    if(c===stoppedCar)continue;
    const x0=c.x,z0=c.z;
-   c.d+=dt*c.speed;
+   c.d+=min(dt*c.speed,c.roomAhead??Infinity);
+   if(c.route.regional&&c.d>=c.route.total)c.d%=c.route.total;
    if(c.d>c.route.total){
      const [x,z]=c.route.point(0);
      if(vehicles.some(p=>p!==c&&abs(p.x-x)<6&&abs(p.z-z)<6)||walkers.some(p=>abs(p.x-x)<4&&abs(p.z-z)<4)){

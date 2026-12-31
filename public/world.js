@@ -1,3 +1,4 @@
+import {addRoadRender} from './roadRender.js';
 import {addNashville} from './nashvilleWorld.js';
 import {retainedWing} from './nashville.js';
 import {architecturalY,lawnDatum,installLawnProjection} from './lawnRelief.js';
@@ -223,7 +224,10 @@ function terrain(scene,quality,land){
  }`);
  };
  const ground=new T.Mesh(recLandscape(T),mat);ground.receiveShadow=true;scene.add(ground);
- const ext=new T.Mesh(new T.PlaneGeometry(10000,10000),getMat('#708446'));ext.rotation.x=-PI/2;ext.position.y=-.055;scene.add(ext);
+ // Draw the distant ground before the measured road tiles. Subdividing the
+ // horizon mesh also avoids kilometre-long triangles crossing the near plane.
+ const ext=new T.Mesh(new T.PlaneGeometry(10000,10000,64,64),new T.MeshLambertMaterial({color:0x708446,depthWrite:false}));
+ ext.renderOrder=-90;ext.rotation.x=-PI/2;ext.position.y=-.12;scene.add(ext);
  return updateVerge;
 }
 function elevation(style){
@@ -440,7 +444,7 @@ export function build(canvasEl,quality,gl,profile=null){
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const updateVerge=terrain(scene,quality,land);neighborhood(scene,glass);
- const updateCity=addNashville(T,scene);
+ const updateCity=addNashville(T,scene),updateControls=addRoadRender(T,scene,quality);
  const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
@@ -713,7 +717,7 @@ export function build(canvasEl,quality,gl,profile=null){
     camera.rotation.set(chat.pitch,-chat.yaw,0,'YXZ');
   }
   if(!s.room)camera.position.y+=lawnDatum(camera.position.x,camera.position.z);
-  if(!s.room)updateCity(camera.position);
+  if(!s.room){updateCity(camera.position);updateControls(camera.position,t,['night','sunset'].includes(s.climate?.period))}
   updateVerge(camera.position,!s.room);
   sky.position.copy(camera.position);
   fillLight.position.copy(camera.position);fillLight.position.y+=1.2;

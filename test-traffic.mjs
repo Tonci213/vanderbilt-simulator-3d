@@ -56,7 +56,8 @@ const town=createTraffic(new T.Scene(),T,0),bus=service(),b=bus.fleet[0];
 const player={x:-42,z:-465,y:0,fleet:bus.fleet,climate:{}};
 const ride={bus:b,destination:{},progress:1};
 let previous=null,served=0;
-for(let i=0;i<5500&&served<vandyStops.length+1;i++){
+// Allow the shuttle to wait through the additional mapped intersections on its loop.
+for(let i=0;i<9000&&served<vandyStops.length+1;i++){
  town.tick(player,[],i*.1);
  bus.tick(.1,player,ride);
  if(b.stop&&b.stop!==previous){

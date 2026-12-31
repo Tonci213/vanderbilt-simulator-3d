@@ -1,5 +1,5 @@
 import {requestMeasuredRoofs} from './nashvilleMeasured.js';
-import {frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
+import {entryFaces,frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
 import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
@@ -19,7 +19,7 @@ export function cityLite(){
   const measured=[];
   for(const b of tile.houses){
    if(b.style===6)continue;
-   const model=roofModel(b),h=model?.eave??observedShape(b)?.eave??b.h,style=b.style,fronts=frontageModel(b,h);
+   const model=roofModel(b),h=model?.eave??observedShape(b)?.eave??b.h,style=b.style,fronts=frontageModel(b,h),doors=entryFaces(b);
    if(model?.skirts){
     const obj={b,model};measured.push(obj);
     for(const f of model.skirts){
@@ -42,7 +42,7 @@ export function cityLite(){
      if(!len)continue;
      walls.push({x:(a+x)/2,z:(endZ+z)/2,nx:sign*(endZ-z)/len,nz:sign*(x-a)/len,len,H:h,base:0,anchor:0,
       type:Math.min(4,style),storeys:Math.max(1,Math.round(h/3.65)),column:0,bay:style===5?4.9:3.7,finish:b.profile?faceFinish(b):style<2?'brick':style===2?'stone':null,wallColor:b.profile?.wall||wallColors[style],
-      surveyed:fronts&&!k?fronts[i]:null,plain:!!fronts,
+      surveyed:k?null:doors?.[i]?.length?[...(fronts?.[i]||[]),...doors[i]]:fronts?.[i],plain:!!fronts,
       wall:[[x,0,z],[a,0,endZ],[a,h,endZ],[x,h,z]]});
     }
    })

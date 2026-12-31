@@ -6,7 +6,7 @@ export const observedFronts=references.fronts;
 export const streetStops=references.streetStops;
 function panorama(entry){
  const [key,heading]=entry,[pano,year,month,lat,lon]=references.views[key];
- return {year,month,street:'https://www.google.com/maps/@?api=1&map_action=pano&pano='+encodeURIComponent(pano)+'&viewpoint='+lat+','+lon+'&heading='+heading+'&pitch=5'}
+ return {year,month,street:'https://www.google.com/maps/@?api=1&map_action=pano&pano='+encodeURIComponent(pano)+'&viewpoint='+lat+','+lon+'&heading='+heading}
 }
 export function cityView(id){
  const entry=references.stops[id];if(!entry)return;
@@ -99,6 +99,31 @@ function surface(frame,list){
   const inner=outline(w/2-.15,y+.12,y+h-rise-.06,rise-.13);poly(inner.map(([a,b,c])=>[a,b,c+.026]),fill)
  }
  return {poly,panel,box,window,label,awning,arch,blade}
+}
+const entryCache=new WeakMap();
+export function entryFaces(o){
+ if(!o.entries)return;
+ if(entryCache.has(o))return entryCache.get(o);
+ const frames=exteriorFrames(o),lists=frames.map(()=>[]);
+ for(const [edge,pos,w,main,covered] of o.entries){
+  const f=frames[edge],[x,z]=o.rings[0][edge],atStart=(x-f.cx)*f.nz-(z-f.cz)*f.nx;
+  const u=atStart-Math.sign(atStart)*pos-w/2,base=.07,h=2.15,frame='#444d4f',s=surface(f,lists[edge]);
+  s.box(u-.12,base,w+.24,.065,0,.25,'#aaa69b');
+  s.box(u-.08,base,.08,h+.41,0,.21,frame);s.box(u+w,base,.08,h+.41,0,.21,frame);
+  s.box(u-.08,base+h+.34,w+.16,.07,0,.21,frame);
+  s.window(u,base+h,w,.34,{trim:frame,glass:'#75878b',sill:false,split:false,depth:.052});
+  const n=w>1.35?2:1;
+  for(let i=0;i<n;i++){
+   const left=u+i*w/n,leaf=w/n;
+   s.box(left,base+.07,leaf,h-.07,.012,.053,frame);
+   s.panel(left+.075,base+.27,leaf-.15,h-.36,.060,'#4c6069','glass');
+   const side=left+(i===0?leaf-.14:.11);
+   for(const y of [.85,1.14])s.box(side,y,.035,.035,.063,.125,'#a5abaa');
+   s.box(side,.85,.035,.325,.116,.151,'#a5abaa')
+  }
+  if(covered)s.awning(u-.22,base+h+.45,w+.44,.96,'#555e5d')
+ }
+ entryCache.set(o,lists);return lists
 }
 function shopWindows(f,s,width,ground,trim,glass){
  const count=Math.max(1,Math.round(width/2.3)),step=width/count,u=-width/2;

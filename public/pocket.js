@@ -331,7 +331,7 @@ export function createPocket({s,life,beforeSkate,changeMode,lang,tr,show,close,n
   if(trafficBlocked(target.x,target.z,1.25))delta=0;
   if(fw&&(!delta||info.remaining<4)&&Date.now()>lastHint){
     lastHint=Date.now()+2400;
-    notice(info.reason==='red'?tr('Red light · Wait for green','Lampu merah · Tunggu hijau','Semáforo rojo · Espera al verde'):info.reason==='walker'?tr('Yield to pedestrians','Dahulukan pejalan kaki','Cede el paso a peatones'):tr('Keep a safe gap','Jaga jarak aman','Guarda distancia'))
+    notice(info.reason==='stop'?tr('STOP · come to a complete stop','STOP · berhenti penuh','ALTO · detente por completo'):info.reason==='yield'?tr('Yield to cross traffic','Dahulukan lalu lintas silang','Cede el paso al tráfico transversal'):info.reason==='yellow'?tr('Yellow light · slow to a stop','Lampu kuning · perlambat untuk berhenti','Luz amarilla · frena para detenerte'):info.reason==='red'?tr('Red light · Wait for green','Lampu merah · Tunggu hijau','Semáforo rojo · Espera al verde'):info.reason==='walker'?tr('Yield to pedestrians','Dahulukan pejalan kaki','Cede el paso a peatones'):tr('Keep a safe gap','Jaga jarak aman','Guarda distancia'))
   }
   driver.m=(driver.m+delta+courseLength)%courseLength;
   position();s.speed=dt>0?Math.abs(delta/dt):0;s.steer=0;

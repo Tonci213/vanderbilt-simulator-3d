@@ -1,3 +1,4 @@
+import {enqueueFurniture,drawRoadFixture} from './roadRender.js';
 import {retainedWing} from './nashville.js';
 import {cityLite} from './nashvilleLite.js';
 import {photographedFront,facingStyle} from './streetFronts.js';
@@ -1791,6 +1792,7 @@ export function software(canvas,quality=1) {
    }
    const slope=max(centerX,w-centerX)/f;
    drawCity(X,Y,Z,polygon,queue,enqueue);
+   enqueueFurniture(X,Z,queue);
    for(const b of wings){
      const dx=b.x-X,dz=b.z-Z;
      if(dx*dx+dz*dz>(390+b.radius)**2)continue;
@@ -1838,7 +1840,8 @@ export function software(canvas,quality=1) {
    queue.sort((a,b)=>b.sort-a.sort);
    for(const {o,dist} of queue) {
      g.globalAlpha=max(.23,1-max(0,dist-56)*.003);
-     if(o.bridge){
+     if(o.fixture){g.globalAlpha=1;drawRoadFixture(o.fixture,X,Y,Z,polygon,project,g,time,night||dusk)}
+     else if(o.bridge){
        g.globalAlpha=1;
        if(!o.text)polygon(o.pts,tint(o.photoRoof?roofTone(o):o.bridge,min(9,Math.floor(dist/23))));
        else{

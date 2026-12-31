@@ -1,6 +1,6 @@
 import {cityAtlas} from './campusOrtho.js';
 import {requestMeasuredRoofs} from './nashvilleMeasured.js';
-import {frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
+import {entryFaces,frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
 import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {cellSize,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
@@ -117,7 +117,7 @@ export function addNashville(T,scene){
   for(const o of tile.houses){
    if(o.style===6){for(const f of templeFaces)face(f.pts,f.color);continue}
    const roof=roofModel(o),h=roof?.eave??observedShape(o)?.eave??o.h,k=o.style;
-   const fronts=detailed&&frontageModel(o,h),finish=faceFinish(o);
+   const fronts=detailed&&frontageModel(o,h),entries=detailed&&entryFaces(o),finish=faceFinish(o);
    if(roof)for(const f of roof.faces)detail(f);
    cap(o.rings,h,k===4?'#778181':'#8e8882','orthoRoof');
    for(const ring of o.rings)for(let i=0;i<ring.length;i++){
@@ -126,7 +126,8 @@ export function addNashville(T,scene){
     if(fronts){
      detail({pts,color:o.profile.wall,finish});
      if(ring===o.rings[0])for(const f of fronts[i])detail(f);
-    }else face(pts,o.profile?.wall||wallColors[k],[[0,0,k],[w,0,k],[w,floors,k],[0,floors,k]])
+    }else face(pts,o.profile?.wall||wallColors[k],[[0,0,k],[w,0,k],[w,floors,k],[0,floors,k]]);
+    if(entries&&ring===o.rings[0])for(const f of entries[i])detail(f)
    }
   }
   for(const [x,z,h] of [...tile.trees,...(streetTile(tile.i,tile.j)?.trees||[])]){
@@ -174,7 +175,7 @@ export function addNashville(T,scene){
    if(d>5)remove(tile,mesh)
   }
   for(const tile of tilesAround(p.x,p.z,4*cellSize)){
-   const mesh=cache.get(tile),detailed=distance(tile)<=1&&tile.houses.some(b=>b.profile);
+   const mesh=cache.get(tile),detailed=distance(tile)<=1&&tile.houses.some(b=>b.profile||b.entries);
    if(distance(tile)<=2)requestMeasuredRoofs(tile);
    if(mesh&&mesh.userData.roofRevision===(tile.roofRevision||0)&&(!detailed||mesh.userData.streetDetail))continue;
    if(mesh)remove(tile,mesh);

@@ -1,6 +1,8 @@
+import {floorOf} from './bridge.js';
+import {riderRules,inCityCrossing} from './roadControls.js';
 import {helperFor,helperLook} from './rescueCast.js';
 import {inStreet,paved,collides} from './geography.js';
-import {trafficBlocked,roadImpact,takeImpact,warningAhead} from './traffic.js';
+import {trafficBlocked,roadImpact,takeImpact,warningAhead,currentTraffic} from './traffic.js';
 const {max,min,hypot,atan2,sin,cos,abs}=Math;
 function ease(n){n=max(0,min(1,n));return n*n*(3-2*n)}
 // Rules are for the simulator. Count a sustained overspeed once, then
@@ -8,10 +10,15 @@ function ease(n){n=max(0,min(1,n));return n*n*(3-2*n)}
 export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,beforeImpact,enabled,time}){
  const meter=$('#rideMonitor'),banner=$('#incidentBanner');
  let slow=false,overspeed=0,previous='',limit=0,hazard=false,lastCheck=-1,grace=-1,lastPush=-Infinity;
- let sequence=null;
+ let sequence=null;const rules=riderRules();
  const real=()=>life.active&&!life.sample&&enabled();
  const riding=()=>real()&&['bike','scooter','skate'].includes(s.mode);
  const label=k=>({
+  red:tr('Entered on red','Menerobos lampu merah','Entró en rojo'),
+  stop:tr('Missed stop sign','Melewati STOP tanpa berhenti','Omitió una señal de alto'),
+  yield:tr('Failed to yield','Tidak memberi jalan','No cedió el paso'),
+  oneWay:tr('Wrong way on a one-way street','Melawan arus di jalan satu arah','Sentido contrario'),
+  turn:tr('Prohibited turn','Belokan terlarang','Giro prohibido'),
   speed:tr('Speeding','Mengebut','Exceso de velocidad'),
   person:tr('Hit a pedestrian','Menabrak pejalan kaki','Choque con un peatón'),
   cross:tr('Unsafe crossing','Menyeberang saat belum aman','Cruce peligroso'),
@@ -61,7 +68,14 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
   const target=min(v*abs(throttle),slow?limit*.83:Infinity);
   return abs(throttle)>.01?min(target,s.speed+dt*5.3)/abs(throttle):0
  }
- function afterStep(dt,steer){
+ function afterStep(dt,steer,oldX,oldZ){
+  if(real()&&(riding()||s.mode==='vandy'||s.mode==='cart')&&Number.isFinite(oldX)&&!s.room&&!s.onBus&&!s.drone&&!s.incident){
+   if((inStreet(s.x,s.z)||inCityCrossing(s.x,s.z))&&floorOf(s)<.55){
+    for(const key of rules.step(s,oldX,oldZ,time(),dt,currentTraffic,s.outdoorCrowd||[])){
+     record(key);notice(violation()+' · '+label(key))
+    }
+   }else rules.reset()
+  }else rules.reset();
   if(!riding()||s.incident)return;
   const fast=s.speed>limit+.06;
   if(fast)overspeed+=dt;
