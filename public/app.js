@@ -1,3 +1,4 @@
+import {createMobileHud,isPhoneView} from './mobileHud.js';
 import {directoryPlaces,imagery} from './campusExteriors.js';
 import {residence} from './studentLevels.js';
 import {journeyLength,missionCount} from './academicPath.js';
@@ -145,7 +146,9 @@ function highlightArrows(){
 let stick;
 function clear(){stick?.reset();keys.clear();held.clear();pan=null;highlightArrows();}
 function describe(el,name){el.title=name;el.setAttribute('aria-label',name)}
+const mobileHud=createMobileHud({game,$,tr,icon,get,save,show,close});
 function paintUI(){
+ mobileHud.paint();
  $('#joinHome').innerHTML=icon("friends")+"<span>"+tr("Join online","Gabung online","Unirse en línea")+"</span>";
  welcome.paint();s.rentalsEnabled=life.active&&!life.sample;
  $('#roomsStart span').textContent=tr('Enter buildings','Masuk gedung','Entrar a edificios');
@@ -248,7 +251,10 @@ function show(html,kind=''){
  narrator.stop();attention.reset();
  if(life.active){life.dismissGreeting();chatter.reset()}
  if(kind!=='meetPanel'){stopSpeech();s.meeting=null}
- clear();modal.className=kind;inside.innerHTML=html;$('#tip').hidden=true;$('#interact').hidden=true;
+ clear();modal.className=kind;inside.innerHTML=html;
+ if(kind==='hudMenu')modal.setAttribute('aria-labelledby','phoneMenuTitle');
+ else if(modal.getAttribute('aria-labelledby')==='phoneMenuTitle')modal.removeAttribute('aria-labelledby');
+ $('#tip').hidden=true;$('#interact').hidden=true;
  if(!modal.open)modal.showModal();modal.scrollTop=0;
  inside.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
 }
@@ -382,12 +388,11 @@ function bridgeGuide(){
  narrator.bindFull('bridge',$('#bridgeVoice'),null,[bridgeIntro(),facts]);
  narrator.play('bridge',bridgeIntro()+' '+facts,{auto:true})
 }
-// Both sides of the door use one guide player. A user can collapse the
-// current stop, but each new arrival opens with its own text and controls.
-let lastGuide='';
+// A compact guide still narrates and awards the normal arrival stamp.
+let guideManuallyFolded=false,lastGuide='';
 function guideCard(key,details){
  const card=$('#insight');
- if(key!==lastGuide){folded=false;lastGuide=key}
+ if(key!==lastGuide){folded=isPhoneView();guideManuallyFolded=false;lastGuide=key}
  const id=key+':'+lang+':'+folded;
  if(id===insightKey)return;
  insightKey=id;card.hidden=!key;card.classList.toggle('fold',folded);
@@ -410,7 +415,7 @@ function guideCard(key,details){
   narrator.bindFull(key,card.querySelector('.insight-actions'),note,lines)
  }
  card.scrollTop=0;
- $('#fold').onclick=()=>{folded=!folded;guideCard(key,details)}
+ $('#fold').onclick=()=>{folded=!folded;guideManuallyFolded=folded;guideCard(key,details)}
 }
 function buildingCard(key,id,name,district){
  guideCard(key,()=>{
@@ -463,7 +468,7 @@ function nearby(){
  });
  if(!modal.open){
   const eligible=key&&!extraDoor&&!intro&&!crossing&&!tour.isOn()&&s.mode==='walk'&&!s.drone&&!s.entry&&!s.onBus&&!s.room&&
-   (activeStop?hypot(p.point[0]-s.x,p.point[1]-s.z)<15:d<16)&&s.speed<.36&&!s.steer&&!pan&&!keys.size&&!held.size&&!stick?.held&&!folded;
+   (activeStop?hypot(p.point[0]-s.x,p.point[1]-s.z)<15:d<16)&&s.speed<.36&&!s.steer&&!pan&&!keys.size&&!held.size&&!stick?.held&&!guideManuallyFolded;
   if(!eligible||focusSince!==key){focusSince=eligible?key:'';restTime=t}
   if(eligible&&!opened21.has(key)&&t-restTime>.87){
    opened21.add(key);if(activeStop)stampStop(p);else collectStamp(p)
@@ -557,7 +562,7 @@ function interact(){
  if(!life.active&&s.mode==='walk'&&lastGuide?.startsWith('room:')){indoors.details(lastGuide.slice(5));return}
  if(!life.active&&atOldGymGate(s.x,s.z)&&s.y<10){gateDetails();return}
  if(life.active&&s.mode==='walk'&&near&&!near.info&&life.knows(near)&&npcs.includes(near)&&canMeet(s,near)){life.talk(near);return}
- if(!life.active&&activeStop&&!folded){tour.detail(activeStop);return}
+ if(!life.active&&activeStop&&!guideManuallyFolded){tour.detail(activeStop);return}
  if(near?.info)profile(near,true,false)
 }
 $('#interact').onclick=interact;

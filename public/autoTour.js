@@ -1,3 +1,4 @@
+import {isPhoneView} from './mobileHud.js';
 import {photoAt} from './photoAtlas.js';
 import {autoGuide,guideControls,attachGuide} from './fullGuide.js';
 import {icon} from './icons.js';
@@ -264,7 +265,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
   const stop=drive.current;
   departing=launch&&drive.advance();
   elapsed=0;paused=false;s.tourShot=departing?null:stopShot(stop);
-  if(folded)fold();
+  if(folded&&!isPhoneView())fold();
   detail(stop);controls();stamp(stop.p);fx('bell')
  }
  function hold(on){
@@ -377,6 +378,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
    hold(true);
 
   };
+  if(isPhoneView()&&!folded)fold();
   arrive(kind==='vandy');
   if(departing)drive.tick(Math.min(dt,.03));
   refresh();

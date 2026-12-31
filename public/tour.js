@@ -1,3 +1,4 @@
+import {isPhoneView} from './mobileHud.js';
 import {photoAt} from './photoAtlas.js';
 import {renderStory,storyFor} from './placeStory.js';
 import {tourText,showTourSheet} from './tourDetails.js';
@@ -50,7 +51,7 @@ const photo=(p,credit=photoAt(p)||media[p.i][0])=>credit.path?'<img loading="laz
 const featured=new Map([['statue',0],['admissions',1],['benson',7],['science',15],['bookstore',20],['studio',21],['westrow',23]]);
 const focal=lots.filter(p=>featured.has(p.feature));
 export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages,show,close,languageMenu,buildings,begin,state,clear,onExit,home,modal}){
- let index=-1,high=-1,spinning=false,caption=true,notice,previous,lastStop=null;
+ let index=-1,high=-1,spinning=false,caption=true,phoneCaption,notice,previous,lastStop=null;
  let isOn=()=>index>=0;
  let compare=false,atGate=false;
  const welcome=()=>({...stops[1],name:gateStart.names[lang()],summary:gateStart.summary,
@@ -69,7 +70,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
  function speak(auto=false){
   const p=current();
   if(!p||inStory())return;
-  const noVoice=()=>{caption=true;setCaption();showInfo(L('noVoice'))};
+  const noVoice=()=>{if(!auto||!isPhoneView()){caption=true;setCaption()}showInfo(L('noVoice'))};
   if(!narrator)return noVoice();
   narrator.play(voiceKey(p),tourText(p,lang()),{button:$('#narrate'),auto,onUnavailable:noVoice})
  }
@@ -239,7 +240,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
   if(!state())arrival=true;
   const p=arrival?welcome():stops[(i+25)%25];
   if(!state()){lastStop=null;$('#backTour').hidden=true;await begin(p.name);if(!state())return}
-  atGate=arrival;index=p.i;caption=true;if(!arrival)visited.add(p.id);
+  atGate=arrival;index=p.i;caption=isPhoneView()?(phoneCaption??false):true;if(!arrival)visited.add(p.id);
   Object.assign(s,{x:p.point[0],z:p.point[1],y:0,mode:'walk',pitch:p.pitch,face:p.yaw,yaw:p.yaw,zoom:innerWidth>=innerHeight?p.zoom:arrival ? .68 : Math.max(.74,Math.min(1,p.zoom*.76)),first:true,speed:0,steer:0});
   $('#tour').hidden=false;$('#game').classList.add('guided');$('#statusTour').hidden=true;$('#world').focus({preventScroll:true});
   renderStop();
@@ -396,7 +397,7 @@ export function createTour({s,narrator,onDetail,inStory=()=>false,lang,languages
  modal?.addEventListener?.('close',()=>{
   if(isOn()&&!modal.open)renderDescription($('#tourCaption'),current())
  });
- $('#captions').onclick=()=>{caption=!caption;setCaption();if(caption)$('#tourCaption').scrollTop=0};
+ $('#captions').onclick=()=>{caption=!caption;if(isPhoneView())phoneCaption=caption;setCaption();if(caption)$('#tourCaption').scrollTop=0};
  $('#narrate').onclick=()=>{
   caption=true;setCaption();$('#tourCaption').scrollTop=0;
   const play=$('#tourCaption').querySelector('[data-full-read]');

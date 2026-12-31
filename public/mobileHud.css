@@ -1,0 +1,90 @@
+#mobileTools,#mobileTravel{display:none}
+
+@media(max-width:600px),(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ #game #hud{
+  --dial:clamp(82px,21vmin,98px);
+  --stack:calc(var(--t) + 51px);
+  --mapSize:clamp(64px,18vmin,82px);
+ }
+ #game #hud .utilities{gap:4px}
+ #game #hud .utilities>button{height:44px;min-width:44px;width:44px;border-radius:14px}
+ #game #hud .utilities #mobileTools{display:inline-flex;align-items:center;justify-content:center;color:#ffdc99}
+ #game #hud .utilities :is(#playLang,#cam,#pause),#game #hud :is(#views,#freeTour){display:none}
+ #game #hud #loc{height:44px;max-width:calc(100% - var(--l) - var(--r) - 182px);padding-inline:10px}
+ #game #hud #loc strong{font-size:.81rem;line-height:1.15}
+ #game #hud #stick{left:var(--l)}
+ #game #hud #jump{width:48px;height:48px;right:var(--r)}
+ #game:not(.phoneMinimap):not(.guided):not(.riding) #hud #minimap{display:none}
+ #game #hud #insight.fold{max-width:48vw;width:auto;padding:0;border-radius:14px}
+ #game #hud #insight.fold #fold{min-height:44px;padding:7px 12px;font-size:.8rem}
+ #game:not(.phoneMinimap) #hud #insight:not(.fold){max-width:calc(100% - var(--l) - var(--r))}
+ #game #hud:has(#lifeVitals:not([hidden])) #lifeHud,#game #hud #lifeHud{width:min(224px,58vw)}
+ #game #hud #lifeOpen{min-height:44px;padding:7px 10px}
+ #game #hud #lifeOpen .goalTitle{
+  font-size:.82rem;line-height:1.18;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+ }
+ #game #hud #lifeHud :is(.goalInfo,.meterRow,.lifeClock,#priorities,#studentPhone){display:none}
+ #game #hud #lifeHud .lifeShortcuts:not(:has(#lifeAct.ready)){display:none}
+ #game #hud #lifeHud .lifeShortcuts{padding:0}
+ #game #hud #lifeAct.ready{min-height:44px}
+ #game #hud #lifeVitals{height:44px;width:min(224px,58vw)}
+ #game #hud #modes:not(.studentTravel),
+ #game.living:not(.guided,.riding) #hud #modes.studentTravel{
+  display:flex;width:max-content;max-width:calc(100% - var(--l) - var(--r));overflow-x:auto;overflow-y:hidden;
+  align-items:stretch;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#71949e transparent;touch-action:pan-x
+ }
+ #game.living #hud #modes.studentTravel button,#game #hud #modes:not(.studentTravel) button{
+  flex:0 0 auto;min-width:48px;height:44px;padding:2px 5px
+ }
+ #game.living #hud #modes.studentTravel button span{font-size:.67rem;line-height:1.15}
+ #game.phoneTravelHidden:not(.guided,.riding,.flyFree) #hud #modes,
+ #game.phoneTravelHidden.living:not(.guided,.riding,.flyFree) #hud #modes.studentTravel{display:none}
+ #game.phoneTravelHidden:not(.guided,.riding,.flyFree,.indoors) #hud #mobileTravel,
+ #game.phoneTravelHidden.living.indoors:not(.guided,.riding,.flyFree) #hud #mobileTravel{
+  display:flex;gap:7px;align-items:center;justify-content:center;min-height:44px;
+  bottom:var(--b);left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:14px;font-size:.8rem
+ }
+ #game #hud #mobileTravel svg{width:19px;height:19px}
+ #game:not(.phoneMinimap) #hud #roomInfo:not([hidden]){top:var(--stack);min-height:44px}
+ #game.indoors:not(.living) #hud #modes:not(.studentTravel),#game:is(.guided,.riding) #hud #modes:not(.studentTravel){display:none}
+ #modal.hudMenu{
+  position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,460px);max-width:100%;max-height:calc(100dvh - max(18px,env(safe-area-inset-top)));
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  border:1px solid #61838b;border-bottom:0;border-radius:22px 22px 0 0;background:#142b37;color:#f8f4e8
+ }
+ #modal.hudMenu .panel{position:relative;padding:19px max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ #modal.hudMenu .close{top:9px;right:max(12px,env(safe-area-inset-right));width:44px;height:44px}
+ #phoneMenuTitle{font:750 1.28rem/1.2 system-ui;margin:2px 52px 16px 0}
+ #phoneMenuBody{display:grid;gap:16px}
+ #phoneMenuBody section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #phoneMenuBody h3{grid-column:1/-1;font:650 .82rem/1.35 system-ui;color:#acd6d1;margin:0 0 2px}
+ #phoneMenuBody :is(.phoneToggle,.phoneAction,summary){
+  display:flex;align-items:center;gap:8px;min-height:46px;min-width:0;padding:8px 10px;
+  border:1px solid #4c6975;background:#203c4a;color:#fff7e4;border-radius:11px;
+  font:620 .86rem/1.25 system-ui;text-align:left;text-decoration:none;overflow-wrap:anywhere
+ }
+ #phoneMenuBody .phoneToggle{justify-content:space-between}
+ #phoneMenuBody .phoneToggle::after{content:'';width:32px;height:18px;flex:none;border-radius:12px;background:radial-gradient(circle at 9px 50%,white 0 5px,transparent 6px),#536672}
+ #phoneMenuBody .phoneToggle[aria-checked=true]::after{background:radial-gradient(circle at 23px 50%,#103329 0 5px,transparent 6px),#8ce6bb}
+ #phoneMenuBody .phoneAction svg{width:18px;height:18px;flex:none;color:#ffda94}
+ #phoneMenuBody details{grid-column:1/-1}
+ #phoneMenuBody details>summary{cursor:pointer;display:list-item;list-style-position:inside}
+ #phoneMenuBody details .phoneAction{display:inline-flex;margin:5px 5px 0 0}
+}
+@media(orientation:portrait) and (max-width:600px){
+ #game #hud,#game.living:not(.indoors) #hud{--controlY:calc(var(--b) + 62px)}
+ #game.phoneTravelHidden #hud,#game.phoneTravelHidden.living:not(.indoors) #hud{--controlY:calc(var(--b) + 4px)}
+ #game.phoneTravelHidden.indoors #hud{--controlY:calc(var(--b) + 59px)}
+ #game #hud #lifeVitals{top:var(--stack)}
+ #game #hud:has(#lifeVitals:not([hidden])) #lifeHud{top:calc(var(--stack) + 48px)}
+ #game #hud #insight:not(.fold){width:min(330px,100% - var(--l) - var(--r));max-height:min(42dvh,100dvh - var(--stack) - 120px)}
+ #game.phoneTravelHidden #hud :is(#doorAction,#busAction,#interact,#dormPrompt,#wave){bottom:calc(var(--b) + 59px)}
+}
+@media(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ #game #hud{--controlY:calc(var(--b) + 4px);--dial:clamp(76px,21vmin,92px)}
+ #game #hud #modes:not(.studentTravel),#game.living:not(.guided,.riding) #hud #modes.studentTravel{max-width:calc(100% - var(--l) - var(--r) - 2 * var(--dial) - 18px)}
+ #game.living:not(.indoors) #hud :is(#doorAction,#busAction,#interact,#dormPrompt,#wave){bottom:calc(var(--b) + 60px)}
+ #game #hud #insight:not(.fold){max-height:calc(100dvh - var(--stack) - var(--b) - 66px)}
+ #modal.hudMenu{inset:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) auto;margin:0;width:min(360px,56vw);height:fit-content;max-height:calc(100dvh - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)));border:1px solid #61838b;border-radius:18px}
+ #modal.hudMenu .panel{padding:16px}
+}
