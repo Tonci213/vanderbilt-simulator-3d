@@ -225,3 +225,15 @@ https://www.nashville.gov/departments/parks/parks/centennial-park
 Citywide survey revision. The aerial map and city roof colors use USDA NAIP / USGS National Map imagery. Detailed roof meshes and heights, where matched to the public footprints, use classified building and ground returns from USGS 3DEP, TN_DavidsonCo_1_2022. Street trees outside the campus inventory are estimated within Metro's 2021 mapped canopy. Street View capture dates vary by block. Recent work and features hidden from the available cameras may differ from the current street.
 https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer
 https://usgs-lidar-public.s3.us-west-2.amazonaws.com/TN_DavidsonCo_1_2022/ept.json
+
+Nashville traffic controls, directed streets, lamp locations and mapped entrances
+© OpenStreetMap contributors. Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+The road-control, circuit, entrance and mounting-position datasets in this release are available in machine-readable form under ODbL 1.0:
+https://github.com/Tonci213/vanderbilt-simulator-3d/tree/main/public
+Files: nashvilleControls.json, nashvilleCircuits.json, nashvilleDoors.json, nashvilleMounts.json.
+Metro Nashville GIS pavement, sidewalk and marked crossing geometry and NDOT pedestrian signal inventory supplement the street map.
+https://data.nashville.gov/
+https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Pedestrian_Signal_Inventory_and_ADA_Self_Assessments_view/FeatureServer/0
+Approach offsets, mounting hardware, supplementary street lights, signal phases, road-user behavior and sign artwork are modeled for the game. Source coverage and capture dates vary by block.
