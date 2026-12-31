@@ -1,3 +1,4 @@
+import {programLabels} from './studyPrograms.js';
 import {shoes,packs} from './gear.js';
 // All indices are stable save keys. Keep source data independent of the rendering engine.
 export const skinColors=['#f5c7a2','#e9a774','#c68153','#a75f40','#784331','#512e28'];
@@ -37,6 +38,7 @@ export function resolveWear(look,climate={}){
 // Only the avatar editor and its local game pass read this choice. Keep the
 // key stable when changing language or reopening an older avatar save.
 export const majors=Object.freeze({
+ ...programLabels,
  undecided:['Undecided','Belum memilih','Por decidir'],
  ideate:['IDeaTE · M.Ed.','IDeaTE · M.Ed.','IDeaTE · M.Ed.'],
  elementary:['Elementary Education','Pendidikan Dasar','Educación Primaria'],

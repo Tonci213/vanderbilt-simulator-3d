@@ -4,7 +4,7 @@ import {createWhisper} from './whisper.js';
 import {displayName} from './looks.js';
 import {icon} from './icons.js';
 const $=id=>document.getElementById(id);
-export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
+export function createPeers({s,show,tr,notice,active,now,launch,close}){
  const online=$('online'),wave=$('wave'),tags=$('peerTags');
  let retryAt=0;
  let ticket='',mine='',enabled=false,busy=false,last=0,lastSeen=0,failed=0,generation=0,wanted=false,cooldown=0;
@@ -12,9 +12,12 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
  let roster=[],myID='',lastList='',snapshot='';
  const guest=()=>tr('Guest','Tamu','Visitante');
  const nickname=p=>displayName(p.nickname)||guest();
- let sessionName,chatVersion=0;
- const myName=()=>sessionName??displayName(s.avatar?.publicName);
- const shownName=()=>myName()||guest();
+ let launching=false,chatVersion=0;
+ const myName=()=>displayName(s.avatar?.publicName);
+ function rosterName(p){
+  const name=nickname(p);
+  return !displayName(p.nickname)||roster.some(r=>r.sid!==p.sid&&nickname(r)===name)?name+' · '+p.sid.slice(0,5):name
+ }
  const space=()=>s.room?s.room.id+(s.room.level?'/'+s.room.level:''):'campus';
  const quiet=()=>s.room?.id==='wellness'||!!s.room?.dormKey;
  const available=()=>active()&&!quiet()&&!document.hidden&&!s.meeting&&!s.drone&&!s.liftRide;
@@ -29,8 +32,7 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
  const whisper=createWhisper({tr,notice,getName:sid=>{
    const entry=roster.find(x=>x.sid===sid);
    if(!entry)return guest();
-   const n=nickname(entry);
-   return roster.filter(x=>nickname(x)===n).length>1?n+' · '+sid.slice(0,4):n
+   return rosterName(entry)
  },send:async body=>{
    if(!enabled||!available()||!ticket)throw {status:409};
    const handle=ticket;chatVersion++;
@@ -50,19 +52,20 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
  }
  function leave(){
   if(!enabled&&!busy&&!ticket)return;
-  enabled=false;failed=0;retryAt=0;sessionName=undefined;pause();refresh()
+  enabled=false;failed=0;retryAt=0;pause();refresh()
  }
  function refresh(){
   const ok=!!ticket&&available()&&Date.now()-lastSeen<8500;
-  const state=!enabled?tr('Play online','Main online','Jugar en línea'):Date.now()<retryAt?tr('Offline','Luring','Sin conexión'):!available()?tr('Hidden','Tersembunyi','Oculto'):ok?'Online':tr('Connecting…','Menghubungkan…','Conectando…');
+  const state=!enabled?tr('Join online','Gabung online','Unirse en línea'):Date.now()<retryAt?tr('Offline','Luring','Sin conexión'):!available()?tr('Hidden','Tersembunyi','Oculto'):ok?'Online':tr('Connecting…','Menghubungkan…','Conectando…');
   const alert=whisper.badge();
-  const label=ok?(alert?alert+' ':'')+'Online · '+mine+' · '+roster.length:state;
+  const count=roster.length;
+  const label=ok?tr(count+(count===1?' player online':' players online'),count+' orang online',count+(count===1?' persona en línea':' personas en línea')):state;
   online.dataset.alert=String(!!alert);
-  online.title=label+' (O)';online.setAttribute('aria-label',label+' · '+tr('Player list','Daftar pemain','Lista de jugadores')+' (O)');
+  online.title=label+' (O)';
+  online.setAttribute('aria-label',label+(ok?' · '+tr('Player list','Daftar pemain','Lista de jugadores'):'')+(alert?' · '+alert:'')+' (O)');
   online.setAttribute('data-connected',String(ok));
   online.querySelector('span').textContent=label;
-  const mini=online.querySelector('b');
-  if(mini&&mini!==online)mini.textContent=ok?alert||String(roster.length):!enabled?'+':'–';
+  online.dataset.short=ok?count+' '+tr('online','online','en línea'):!enabled?tr('Join','Gabung','Unirse'):Date.now()<retryAt?tr('Offline','Luring','Sin red'):!available()?tr('Paused','Dijeda','Pausa'):'…';
   const board=$('visitors24');
   if(!board?.isConnected)return;
   const list=ok?roster:[];
@@ -74,7 +77,7 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
   }
   const retry=$('retryOnline');
   if(retry)retry.hidden=Date.now()>=retryAt;
-  const stamp=JSON.stringify([state,mine,list,Array.from(nearby.keys()),shownName()]);
+  const stamp=JSON.stringify([state,mine,list,Array.from(nearby.keys())]);
   if(stamp===lastList)return;
   lastList=stamp;
   $('count24').textContent=ok?String(list.length):'–';
@@ -82,11 +85,7 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
   const other=list.filter(p=>p.sid!==myID);
   other.sort((a,b)=>Number(nearby.has(b.sid))-Number(nearby.has(a.sid))||nickname(a).localeCompare(nickname(b)));
   const row=(name,badge,me)=>'<li'+(me?' class="self24"':'')+'><i aria-hidden="true">'+(name===guest()?'•':Array.from(name)[0].toUpperCase())+'</i><strong dir="auto">'+name+'</strong><small>'+badge+'</small></li>';
-  const who=p=>{
-   const n=nickname(p);
-   return roster.filter(r=>nickname(r)===n).length>1?n+' · '+p.sid.slice(0,4):n
-  };
-  const content=ok?row(mine,tr('You','Kamu','Tú'),true)+other.map(p=>row(who(p),nearby.has(p.sid)?tr('Nearby','Di dekatmu','Cerca'):'Online',false)).join(''):'';
+  const content=ok?row(mine,tr('You','Kamu','Tú'),true)+other.map(p=>row(rosterName(p),nearby.has(p.sid)?tr('Nearby','Di dekatmu','Cerca'):'Online',false)).join(''):'';
   board.innerHTML=content;
   $('alone24').hidden=ok&&other.length>0;
   $('alone24').textContent=ok?tr('You’re the only player online right now.','Saat ini hanya kamu yang online.','Ahora solo tú estás en línea.'):!available()?tr('Your presence is paused in this space.','Kamu tersembunyi selama berada di ruang ini.','Tu presencia está en pausa en este espacio.'):Date.now()<retryAt?tr('Trying to reconnect…','Mencoba terhubung kembali…','Intentando reconectar…'):state
@@ -104,7 +103,7 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
    if(!p){
     let slot=0;while([...nearby.values()].some(v=>v.slot===slot))slot++;
     const el=document.createElement('span');el.hidden=true;tags.append(el);
-    p={el,slot,sid:a.sid,online:true,x:a.x,z:a.z,name:nickname(a),variant:11+slot,speed:0};nearby.set(a.sid,p);
+    p={el,slot,sid:a.sid,online:true,x:a.x,z:a.z,name:rosterName(a),variant:11+slot,speed:0};nearby.set(a.sid,p);
    }
    // Spread out simultaneous arrivals at exactly the same spawn.
    let {x,z}=a;
@@ -115,7 +114,7 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
    }
    p.within=distance(a)<=8&&!!a.below===!!s.belowBridge;
    if(!p.frame){p.x=x;p.z=z}
-   Object.assign(p,{name:nickname(a),tx:x,tz:z,aim:a.yaw,waving:a.wave,belowBridge:a.below});
+   Object.assign(p,{name:rosterName(a),tx:x,tz:z,aim:a.yaw,waving:a.wave,belowBridge:a.below});
    p.el.textContent=(a.wave?tr('Hi! ','Hai! ','¡Hola! '):'')+p.name;
    p.el.classList.toggle('hello',a.wave)
   }
@@ -133,7 +132,7 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
    if(!result.ok){if(v!==generation||previous!==ticket)return;if(result.status===409&&!first&&v===generation){pause();return}throw Error('unavailable')}
    const body=await result.json();
    if(v!==generation||!available()){release(body.ticket);if(v===generation)pause();return}
-   ticket=body.ticket;myID=body.sid;roster=body.roster||[];mine=nickname(roster.find(p=>p.sid===myID)||{});lastSeen=Date.now();failed=0;
+   ticket=body.ticket;myID=body.sid;roster=body.roster||[];mine=rosterName(roster.find(p=>p.sid===myID)||{sid:myID});lastSeen=Date.now();failed=0;
    if(here!==space())return;
    if(version===chatVersion)whisper.update(body.chat??null);
 
@@ -181,23 +180,14 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
  }
  wave.onclick=()=>{if(available()&&enabled&&!wave.disabled){wanted=true;ping()}};
 
- function join(fromHome=false){
-  const explain=tr('Meet at Old Gym, then explore together. Nearby players see your game position. Join as a guest or choose a nickname.','Bertemu di Old Gym, lalu jelajahi kampus bersama. Pemain di dekatmu bisa melihat posisimu di gim. Masuk sebagai tamu atau pilih nama panggilan.','Queden en Old Gym y recorran el campus juntos. Los jugadores cercanos verán tu posición en el juego. Entra como visitante o elige un apodo.');
-  show('<section class="online24"><div class="eyebrow">'+icon('friends')+' Vanderbilt · Multiplayer</div>'+
-   '<h3>'+tr('Explore together','Jelajah bersama','Exploren juntos')+'</h3><p>'+explain+'</p>'+
-   '<form id="netJoin"><label class="netField">'+tr('Nickname (optional)','Nama panggilan (opsional)','Apodo (opcional)')+
-   '<input id="netName" type="text" autocomplete="off" dir="auto" maxlength="20" placeholder="'+guest()+'"></label>'+
-   '<p class="roomFine">'+tr('Use a single word. Keep personal details private. Chat opens only if both players agree.','Gunakan satu kata. Jangan bagikan data pribadi. Obrolan baru terbuka setelah kalian berdua setuju.','Usa una palabra. No compartas datos personales. El chat requiere el consentimiento de ambos.')+'</p>'+
-   '<div class="netButtons"><button class="primary" type="submit" id="netGo">'+(fromHome?tr('Join at Old Gym','Bergabung di Old Gym','Entrar en Old Gym'):tr('Join online','Bergabung','Conectarme'))+'</button>'+
-   '<button class="neutral" type="button" data-close>'+tr('Cancel','Batal','Cancelar')+'</button></div></form></section>','meetOnline');
-  const input=$('netName');input.value=myName();input.oninput=()=>input.setCustomValidity('');
-  $('netJoin').onsubmit=async e=>{
-   e.preventDefault();const n=displayName(input.value);
-   if(input.value.trim()&&!n){input.setCustomValidity(tr('Use only letters and hyphens.','Gunakan huruf dan tanda hubung saja.','Usa solo letras y guiones.'));input.reportValidity();return}
-   close();sessionName=n;
-   if(fromHome)await launch();
-   if(!fromHome||active())begin();
-  }
+ async function join(fromHome=false){
+  if(launching||enabled)return;
+  if(!fromHome)return begin();
+  launching=true;
+  try{
+   await launch();
+   if(active())return begin()
+  }finally{launching=false}
  }
  function panel(){
   if(!enabled)return join(false);
@@ -214,5 +204,5 @@ export function createPeers({s,show,tr,notice,active,now,edit,launch,close}){
  online.onclick=panel;
  const home=$('joinHome');if(home)home.onclick=()=>join(true);
  refresh();
- return {cast,paint,leave,changed,begin,join}
+ return {cast,paint,leave,changed,begin,join,refresh,isEnabled:()=>enabled}
 }

@@ -139,7 +139,7 @@ let stick;
 function clear(){stick?.reset();keys.clear();held.clear();pan=null;highlightArrows();}
 function describe(el,name){el.title=name;el.setAttribute('aria-label',name)}
 function paintUI(){
- $('#joinHome').innerHTML=icon("friends")+"<span>"+tr("Play online","Main online","Jugar en línea")+"</span>";
+ $('#joinHome').innerHTML=icon("friends")+"<span>"+tr("Join online","Gabung online","Unirse en línea")+"</span>";
  welcome.paint();s.rentalsEnabled=life.active&&!life.sample;
  $('#roomsStart span').textContent=tr('Enter buildings','Masuk gedung','Entrar a edificios');
  for(const b of arrows)describe(b,arrowLabels[b.dataset.arrow][lang]);
@@ -208,7 +208,7 @@ function languageMenu(after){
  }).join('');
  show(title('Vanderbilt Simulator',tr('Choose language','Pilih bahasa','Elegir idioma'))+'<div class="languageList">'+choices+'</div>','locales');
  all('[data-locale]').forEach(el=>el.onclick=()=>{
-  lang=Number(el.dataset.locale);save('lang',lang);tipUntil=0;paintUI();
+  lang=Number(el.dataset.locale);save('lang',lang);tipUntil=0;paintUI();peers.refresh();
   if(running&&!tour.isOn())insightKey='';
   if(after)after();else close()
  });
@@ -1056,7 +1056,7 @@ $('#bridgeStart').onclick=async()=>{
 $('#hallStart').onclick=async()=>{
  if(running)return lookout('hall');await start();if(running)waypoint=alumni;
 };
-const closet=createCloset({studentState:()=>life.state(),setStudent:p=>life.setStudent(p),onSaved:after=>pass.open(after),show,close,tr,lang:()=>lang,get,save,climate:()=>s.climate,change:look=>{
+const closet=createCloset({onlineMode:()=>peers.isEnabled(),setOnline:on=>on?peers.begin():peers.leave(),studentState:()=>life.state(),setStudent:p=>life.setStudent(p),onSaved:after=>pass.open(after),show,close,tr,lang:()=>lang,get,save,climate:()=>s.climate,change:look=>{
  s.avatar=look;peers.changed();if(running){s.first=false;s.pitch=-.12;s.zoom=1}paintUI();
 }});
 s.avatar=closet.profile();
@@ -1113,7 +1113,7 @@ const safety=createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,time
   $('#savedNotice').hidden=true;last=performance.now()
  }
 });
-const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),edit:back=>closet.open(back,'person'),active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
+const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
 const transit=createTransport({s,pass,tr,show,close,notice,fx,
  mission:()=>care.pending?clinicStop:life.active?life.checkpoint()||life.current():waypoint?.bus?waypoint.resume:waypoint,
  walk:()=>changeMode('walk'),

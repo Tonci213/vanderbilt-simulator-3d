@@ -1,3 +1,4 @@
+import {bindStudyPicker} from './studyPrograms.js';
 import {displayName,skinColors,hairColors,outfitColors,normalizeLook,majors,resolveWear,outfitFor,gearFor} from './looks.js';
 import {seasons,label} from './climate.js';
 import {campusStyles,tryStyle} from './campusStyles.js';
@@ -98,7 +99,7 @@ async function showModel(surface,state,signal){
 }
 
 
-export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved,studentState,setStudent}){
+export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved,studentState,setStudent,onlineMode,setOnline}){
  const key='avatar1';
  let value,previous;
  try{value=normalizeLook(JSON.parse(get(key,'null')))}catch{value=normalizeLook()}
@@ -176,8 +177,11 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
      (academic?'<div id="enrollBody" class="avAcademic"></div>':'')+
      '<div class="avGender" role="group" aria-label="'+tr('Gender','Jenis kelamin','Género')+'">'+genders.map(([id,name])=>'<button type="button" data-look="gender" data-id="'+id+'"><svg viewBox="0 0 48 46" aria-hidden="true"></svg><span>'+name+'</span>'+icon('check')+'</button>').join('')+'</div>'+
      '<div class="avIdentity"><label class="avName"><span>'+tr('Nickname','Nama panggilan','Apodo')+'</span><input type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="'+tr('e.g. Kai','Misalnya Kai','Ej. Kai')+'"></label>'+
-     '<label class="avName avMajor"><span>'+tr('Field of study','Jurusan','Área de estudio')+'</span><select aria-describedby="avIdentityHelp">'+
-     Object.entries(majors).map(([key,titles])=>'<option value="'+key+'">'+tr(...titles)+'</option>').join('')+'</select></label>'+
+     '<div class="avMajor"><label for="studySearch">'+tr('Field of study','Bidang studi','Área de estudio')+'</label>'+
+      '<input id="studySearch" type="search" autocomplete="off" placeholder="'+tr('Search a program or school','Cari program atau fakultas','Buscar programa o facultad')+'">'+
+      '<select id="studySelection" aria-label="'+tr('Study program','Program studi','Programa de estudios')+'"></select>'+
+      '<small id="studyDetail" hidden></small><a id="studySource" target="_blank" rel="noopener noreferrer"></a></div>'+
+     (setup?'<label class="avPublic24"><input type="checkbox" id="avJoinOnline"'+(onlineMode?.()?' checked':'')+'><span>'+tr('Join online when I play','Gabung online saat bermain','Unirme en línea al jugar')+'</span></label>':'')+
      '<label class="avPublic24"><input type="checkbox" id="avPublic"><span>'+tr('Show this nickname in Online','Tampilkan nama panggilan ini di Online','Mostrar este apodo en línea')+'</span></label>'+
      '<small id="avIdentityHelp">'+tr('One word, letters only. Leave unchecked to appear as Guest. Your major and card stay private.','Gunakan satu kata, huruf saja. Kosongkan centang untuk tampil sebagai Tamu. Jurusan dan kartumu tetap pribadi.','Una palabra, solo letras. Sin marcar aparecerás como Visitante. Tu carrera y tarjeta son privadas.')+'</small></div>'+
      '<div class="avHairLabel"><span>'+names.hair+'</span><strong></strong></div>'+
@@ -207,7 +211,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   const publish=$('#avPublic');publish.checked=!!value.publicName;
   nickname.oninput=()=>nickname.setCustomValidity('');
   publish.onchange=()=>nickname.setCustomValidity('');
-  const major=$('.avMajor select');major.value=value.major;
+  const selectedMajor=bindStudyPicker(root,value.major,majors,tr);
   nickname.setAttribute('aria-describedby','avIdentityHelp');
   let selectedTab;
   const matchPose=appearance=>Object.keys(appearance).every(k=>['wardrobe','outfit','gear','shoe','pack','bag'].includes(k)||draft[k]===appearance[k]);
@@ -334,8 +338,9 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
     field?.focus();return
    }
    if(academicChanged||setup&&!game.profile)setStudent(academic.result());
-   value=normalizeLook({...draft,publicName,name:nickname.value,major:major.value});
+   value=normalizeLook({...draft,publicName,name:nickname.value,major:selectedMajor()});
    save(key,JSON.stringify(value));
+   if(setup)setOnline?.($('#avJoinOnline').checked);
    controller.abort();close();change?.(profile());
    if(setup)after();else if(onSaved)onSaved(after);else if(typeof after==='function')after();
   };

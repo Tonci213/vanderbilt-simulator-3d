@@ -254,3 +254,11 @@
  #game #hud #roomInfo:not([hidden]) i{display:none}
  #autoTour .rideActions button{min-height:36px}
 }
+
+@media(pointer:coarse),(any-pointer:coarse),(max-width:1024px),(max-height:540px){
+ #game #hud .utilities #online{min-width:60px;width:auto;max-width:84px;padding:0 6px;gap:0}
+ #game #hud .utilities #online :is(i,svg,span){display:none}
+ #game #hud .utilities #online::before{display:none}
+ #game #hud .utilities #online::after{content:attr(data-short);position:static;width:auto;height:auto;background:none;border:0;font:700 .74rem/1.12 system-ui;color:inherit;white-space:nowrap}
+ #game #hud #loc{max-width:calc(100vw - var(--l) - var(--r) - 253px)}
+}

@@ -90,7 +90,7 @@ function player(x,publicName=''){
  globalThis.document={getElementById:id=>els[id]??=blank(),addEventListener(){},createElement:blank};
  const s={x,z:5,yaw:0,room:{id:'peabodylib',clear:()=>true},avatar:{name:'Private name',publicName}};
  const client=createPeers({s,active:()=>true,tr:(_,id)=>id,notice(){},close(){},show(html){els.panel=html},now:()=>time/1000});
- client.begin();return {s,els,client}
+ assert.equal(client.isEnabled(),false);els.online.onclick();return {s,els,client}
 }
 const settle=()=>new Promise(done=>setImmediate(done));
 const one=player(1,'Rafael');await settle();
@@ -104,10 +104,10 @@ assert.equal(see(one).length,1);assert.equal(see(two).length,1);
 assert(!see(one)[0].name.includes('Private name'));assert(see(one)[0].online);
 const current=()=>responses.at(-1).roster;
 assert.equal(current().length,3);
-assert.equal(see(one)[0].name,'Tamu');
+assert.match(see(one)[0].name,/^Tamu · [a-f0-9]{5}$/);
 assert.equal(see(two)[0].name,'Rafael');
-assert.equal(one.els.online.textContent,'Online · Rafael · 3');
-assert.equal(two.els.online.textContent,'Online · Tamu · 3');
+assert.equal(one.els.online.textContent,'3 orang online');
+assert.equal(two.els.online.dataset.short,'3 online');
 assert.equal(current().filter(p=>p.nickname==='Rafael').length,1);
 assert.equal(current().filter(p=>p.nickname==='').length,1);
 // The second player's document is currently active. Mount its roster and
@@ -116,7 +116,7 @@ two.els.visitors24.isConnected=true;
 two.els.online.onclick();
 assert.equal(two.els.count24.textContent,'3');
 assert.equal((two.els.visitors24.innerHTML.match(/<li/g)||[]).length,3);
-assert.match(two.els.visitors24.innerHTML,/Tamu<\/strong><small>Kamu/);
+assert.match(two.els.visitors24.innerHTML,/Tamu · [a-f0-9]{5}<\/strong><small>Kamu/);
 assert.match(two.els.visitors24.innerHTML,/Rafael<\/strong><small>Di dekatmu/);
 assert.match(two.els.visitors24.innerHTML,/Uma<\/strong><small>Online/);
 assert(!two.els.visitors24.innerHTML.includes('Private name'));
@@ -137,7 +137,7 @@ two.s.room.id='alumni';two.client.changed();await tick();assert(!see(one).length
 two.s.room.id='peabodylib';two.s.room.level='peabodylib-lab';two.client.changed();await tick();assert(!see(two).length);
 one.s.room.level='peabodylib-lab';one.client.changed();await tick();assert.equal(see(one).length,1);
 one.s.avatar.publicName='';one.client.changed();await settle();await tick();
-assert.equal(see(two)[0].name,'Tamu');
+assert.match(see(two)[0].name,/^Tamu · [a-f0-9]{5}$/);
 assert(!current().some(p=>p.nickname==='Rafael'));
 one.s.room.dormKey='mock';one.client.changed();await settle();await tick();assert(!see(two).length);
 one.client.leave();two.client.leave();await settle();

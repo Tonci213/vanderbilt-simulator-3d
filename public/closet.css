@@ -176,3 +176,9 @@
  .avIdentity select{font-size:.85rem}
 }
 @media(max-width:340px){.avIdentity{grid-template-columns:1fr}}
+
+.avIdentity .avMajor{grid-column:1/-1;display:grid;gap:6px;min-width:0}
+.avMajor>label{font-weight:650}
+.avMajor input[type=search]{width:100%;min-width:0;min-height:42px;border:var(--thin);border-radius:11px;padding:8px 10px;background:#09192383;color:#fff;font:inherit}
+.avMajor #studyDetail{color:#d0e2e7;line-height:1.35;overflow-wrap:anywhere}
+.avMajor #studySource{color:#a2ead7;text-decoration:underline;text-underline-offset:2px;font-size:.83rem;justify-self:start}
