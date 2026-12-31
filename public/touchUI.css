@@ -70,7 +70,7 @@
  #game #hud #lifeHud #priorities,#game #hud #lifeHud .lifeClock{display:none}
  #game #hud #lifeHud .meterRow{gap:9px}
  #game #hud #lifeHud .meterRow>span{font-size:.73rem}
- #game #hud #modes button:not([data-riding=true]):not([data-mode=own]):not([data-mode=store]) span{display:none}
+ #game #hud #modes:not(.studentTravel) button:not([data-riding=true]):not([data-mode=own]):not([data-mode=store]) span{display:none}
  #game #hud #modes button:is([data-mode=own],[data-mode=store]):not([data-riding=true]) span{display:block}
  #game #hud #modes button{height:44px;padding:0 7px}
  #game #hud #modes button svg{width:22px;height:22px}
@@ -262,4 +262,28 @@
  #game #hud .utilities #online::before{display:none}
  #game #hud .utilities #online::after{content:attr(data-short);position:static;width:auto;height:auto;background:none;border:0;font:700 .74rem/1.12 system-ui;color:inherit;white-space:nowrap}
  #game #hud #loc{max-width:calc(100vw - var(--l) - var(--r) - 253px)}
+}
+
+/* Keep the four vehicle shortcuts in view alongside the player's inventory. */
+#game.living:not(.guided,.riding) #hud #modes.studentTravel{display:flex;width:max-content}
+#game.living #hud #modes.studentTravel button span{display:block}
+#game.living.indoors #hud #modes.studentTravel :is([data-mode=walk],[data-mode=own],[data-mode=store],#idGame){display:none}
+#game.living.indoors #hud #roomTools{bottom:calc(var(--b,var(--padding)) + 79px)}
+#game.living.indoors #hud #indoorCue{bottom:calc(var(--b,var(--padding)) + 136px)}
+@media(max-width:600px),(max-height:540px){
+ #game.living:not(.guided,.riding) #hud #modes.studentTravel{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(400px,calc(100% - var(--l) - var(--r)));overflow:visible
+ }
+ #game.living #hud #modes.studentTravel button{min-width:0;max-width:none;height:44px;padding:2px 3px;gap:2px}
+ #game.living #hud #modes.studentTravel button span{font-size:.72rem;line-height:1.15;max-width:100%}
+ #game.living #hud #modes.studentTravel button[data-riding=true] em{font-size:.63rem}
+ #game.living.indoors #hud #roomTools{bottom:calc(var(--b) + 58px)}
+ #game.living.indoors #hud #indoorCue{bottom:calc(var(--b) + 112px)}
+}
+@media(orientation:portrait) and (max-width:600px){
+ #game.living:not(.indoors) #hud{--controlY:calc(var(--b) + 106px)}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #game.living #hud #modes.studentTravel{max-width:calc(100% - var(--l) - var(--r) - 2 * var(--dial) - 48px)}
+ #game.living:not(.indoors) #hud :is(#busAction,#doorAction,#interact,#wave,#dormPrompt){bottom:calc(var(--b) + 104px)}
 }

@@ -162,18 +162,26 @@ function paintUI(){
  all('[data-sound]').forEach(el=>{el.innerHTML=icon(sound?'sound':'mute');describe(el,L('sound')+' · '+(sound?tr('On','Aktif','Activado'):tr('Off','Nonaktif','Desactivado')));el.setAttribute('aria-pressed',sound)});
  all('[data-full]').forEach(el=>{el.innerHTML=icon(document.fullscreenElement?'shrink':'expand');el.hidden=!document.fullscreenEnabled;describe(el,L('fullscreen'))});
  for(let [selector,word] of [['#cam','cam'],['#pause','pause'],['#jump','up'],['#minimap','map'],['.close','close']])describe($(selector),L(word));
- const vehicleNames={walk:L('walk'),bus:'VandyRide',vandy:tr('Drive cart','Setir cart','Conducir'),cartTour:'Vandy Cart',busTour:tr('Bus Tour','Bus Tour','Tour en bus'),scooter:tr('Scooter','Skuter','Patinete'),bike:tr('Bike','Sepeda','Bici'),own:tr('Ride','Ride','Transporte'),store:tr('Shop','Toko','Tienda'),air:tr('Drone','Drone','Dron'),heli:tr('Helicopter','Helikopter','Helicóptero')};
- const modeList=life.sample?['walk','bus','bike','scooter']:life.active?['walk','own','store']:['walk','cartTour','busTour','bike','scooter','vandy','heli','air'];
- const activeMode=life.active&&!life.sample?(s.mode!=='walk'||s.onBus?'own':'walk'):flight.type||s.rentalKind||s.mode;
+ const studentTravel=life.active&&!life.sample;
+ const vehicleNames={walk:L('walk'),bus:'VandyRide',vandy:tr('Drive cart','Setir cart','Conducir'),cartTour:'Vandy Cart',busTour:tr('Bus Tour','Bus Tour','Tour en bus'),scooter:tr('Scooter','Skuter','Patinete'),bike:tr('Bike','Sepeda','Bici'),car:tr('Car','Mobil','Auto'),own:tr('Ride','Ride','Transporte'),store:tr('Shop','Toko','Tienda'),air:tr('Drone','Drone','Dron'),heli:tr('Helicopter','Helikopter','Helicóptero')};
+ const shortcuts={walk:1,bus:2,cartTour:2,busTour:'B',bike:3,scooter:6,own:5,vandy:5,heli:'V',air:'D'};
+ const glyphs={store:'wallet',car:'own',own:s.mode==='skate'?'skate':'garage',busTour:'bus',cartTour:'cart',vandy:'cart'};
+ const modeList=studentTravel?['bus','scooter','bike','car','walk','own','store']:life.sample?['walk','bus','bike','scooter']:['walk','cartTour','busTour','bike','scooter','vandy','heli','air'];
+ const moving=s.onBus?'bus':flight.type||s.rentalKind||s.mode;
+ const activeMode=studentTravel?({skate:'own',cart:'car'}[moving]||moving):moving;
  const cardTitle=tr('My card','Kartuku','Mi tarjeta');
- $('#modes').hidden=false;
- $('#modes').innerHTML=modeList.map((m,i)=>'<button data-mode="'+m+'" aria-label="'+vehicleNames[m]+'" aria-pressed="'+(activeMode===m)+'"><small>'+({walk:1,bus:2,cartTour:2,busTour:'B',bike:3,scooter:6,own:5,vandy:5,heli:'V',air:'D',store:''})[m]+'</small>'+icon(m==='store'?'wallet':m==='own'&&s.mode==='skate'?'skate':m==='busTour'?'bus':m==='cartTour'||m==='vandy'?'cart':m)+'<span>'+vehicleNames[m]+'</span></button>').join('')+
- '<button id="idGame" aria-label="'+cardTitle+'"><small>4</small>'+icon('studentid')+'<span>'+cardTitle+'</span></button>';
+ const strip=$('#modes');
+ strip.hidden=false;strip.classList.toggle('studentTravel',studentTravel);
+ strip.setAttribute('role','group');strip.setAttribute('aria-label',tr('Transportation','Transportasi','Transporte'));
+ strip.innerHTML=modeList.map(m=>{
+  const name=vehicleNames[m],key=shortcuts[m],label=m==='bus'?tr('VandyRide bus','Bus VandyRide','Bus VandyRide'):name;
+  return '<button data-mode="'+m+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+(activeMode===m)+'">'+(key?'<small>'+key+'</small>':'')+icon(glyphs[m]||m)+'<span>'+name+'</span></button>'
+ }).join('')+'<button id="idGame" aria-label="'+cardTitle+'"><small>4</small>'+icon('studentid')+'<span>'+cardTitle+'</span></button>';
  $('#idGame').hidden=!life.active;$('#idGame').onclick=()=>{if(life.active)pass.open()};
  $('#tourMobility').innerHTML=icon('heli')+'<span>'+tr('Explore','Jelajah','Explorar')+'</span>';
  $('#idStart').innerHTML=icon('studentid')+cardTitle;
  $('#busStart').innerHTML=icon('bus')+'VandyRide';
- all('[data-mode]').forEach(el=>el.onclick=()=>changeMode(el.dataset.mode));
+ all('[data-mode]').forEach(el=>el.onclick=()=>selectTransport(el.dataset.mode));
  all('[data-q]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.q===q));
  all('[data-start]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.start===startAt));
  all('#scene img').forEach((el,i)=>el.classList.toggle('active',i===startAt+1));
@@ -573,12 +581,22 @@ const rental=createRentals({bank:shop,
  },
  clearRoute:vehicle=>{if(waypoint?.rental&&(!vehicle||waypoint.id===vehicle.id))waypoint=waypoint.resume||null}
 });
+// The scooter shortcut uses the player's scooter when owned. The shared
+// scooter entry in Ride continues to open the rental service explicitly.
+function selectTransport(mode){
+ if(mode==='scooter'&&life.active&&!life.sample&&!rental.active&&life.state().kit?.scooter)return changeMode('personalScooter');
+ return changeMode(mode)
+}
 function changeMode(m,paid=false){
  if(care.pending&&m!=='walk')return care.info();
  if(waypoint?.ride&&m==='walk')waypoint=null;
  narrator.stop();attention.reset();if(life.active)life.dismissGreeting();
  if(m==='own')return shop.rides();
  if(m==='store')return shop.store();
+ if(s.room&&life.active&&['bus','bike','scooter','personalScooter','car'].includes(m)){
+  return notice(tr('Step outside to use campus transportation.','Keluar gedung dulu untuk menggunakan kendaraan.','Sal del edificio para usar el transporte.'))
+ }
+ if(m==='car'||m==='personalScooter')return shop.vehicle(m==='car'?'car':'scooter');
  if(s.room||s.onBus||tour.isOn()||s.entry||s.liftRide)return;
  if(!life.active&&['cartTour','busTour','bus'].includes(m))return rideCampus(m==='busTour'?'busTour':'vandy');
  if(m==='bus'&&s.rentalKind)return notice(tr('Choose Walk (1) to park before taking VandyRide.','Pilih Jalan (1) untuk parkir sebelum naik VandyRide.','Elige A pie (1) antes de tomar VandyRide.'));
@@ -632,7 +650,7 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat&&crosswalk.key(k)){e.preventDefault();return}
  if(!e.repeat&&!s.room){
   if(!life.active&&!tour.isOn()&&(k==='KeyB'||k==='Digit5')){e.preventDefault();changeMode(k==='KeyB'?'busTour':'vandy');return}
-  if(k==='Digit6'&&!tour.isOn()){e.preventDefault();changeMode('scooter');return}
+  if(k==='Digit6'&&!tour.isOn()){e.preventDefault();selectTransport('scooter');return}
   if(k==='Digit5'&&life.active){changeMode('own');return}
   if(!life.active&&(k==='KeyV'||k==='KeyD'&&!tour.isOn())){if(tour.isOn())tour.exit();changeMode(k==='KeyV'?'heli':'air');return}
   if(flight.active&&k==='Escape'){flight.land();return}

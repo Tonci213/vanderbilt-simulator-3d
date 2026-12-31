@@ -352,7 +352,7 @@ export function createPocket({s,life,beforeSkate,changeMode,lang,tr,show,close,n
   // Wheel contact and giving way are handled together in rollingStep.
   return true
  }
- return {bookstoreShift:()=>shift('store-'+life.clock().dateKey),open:()=>usable()&&(here('bookstore')||here('stevenson','stevenson-desk')?tools():open()),store,rides,label,steer,stop,permit,usable,get driving(){return !!driver},
+ return {bookstoreShift:()=>shift('store-'+life.clock().dateKey),open:()=>usable()&&(here('bookstore')||here('stevenson','stevenson-desk')?tools():open()),store,rides,vehicle,label,steer,stop,permit,usable,get driving(){return !!driver},
   debit:(n,kind)=>transact(-n/100,kind==='scooter'?'rent':'bike'),cents:()=>Math.round(wallet()*100),
   reset(){pending=null;driver=null},
   arrive(r){if(!usable())return;if(pending&&building(r.id)===pending)pending=null;if(arriveHere())notice(label()+' · '+tr('Use the wallet button','Pilih tombol dompet','Usa el botón de billetera'))},

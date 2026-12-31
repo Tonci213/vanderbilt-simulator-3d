@@ -6,6 +6,7 @@ const paths={
  skate:'<g transform="rotate(-20 12 12)"><path d="M2 8q.5 3 4 3h12q3.5 0 4-3M6 11v2m12-2v2"/><circle cx="6" cy="15" r="2"/><circle cx="18" cy="15" r="2"/></g>',
  heli:'<path d="M2 4h14M9 4v4M2 14a6 6 0 0 1 6-6h3l4 4 6-2 1-3m-1 3 1 3m-7-1q-1 5-7 5H5a3 3 0 0 1-3-3Zm2-2h5V8m-3 9v3m6-4v4M3 20h13"/>',
  air:'<path d="M2 5h6m8 0h6M5 5v5l4 2h6l4-2V5M5 17l3-5m11 5-3-5"/><circle cx="12" cy="16" r="3"/>',
+ garage:'<path d="M2 9 12 3l10 6M4 8v13h16V8M7 21V11h10v10M7 14h10M7 17h10"/>',
  own:'<path d="M3 13l2-6q.3-1 2-1h10q1.6 0 2 1l2 6v5H3zm1-6-2-1m18 1 2-1M4 12h16M6 15h2m8 0h2M5 18v2m14-2v2"/>',
  lift:'<path d="M3 21V7h18v14H3Zm9-14v14M6 4l2-2 2 2m4-2 2 2 2-2"/>',
 
