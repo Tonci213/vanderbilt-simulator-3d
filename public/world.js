@@ -1,5 +1,8 @@
+import {arboretum} from './arboretum.js';
+import {surveyGround} from './surveyGround.js';
 import {plantBeds,newTrees} from './campusGardens.js';
 import {jointShader,installVerge} from './walkFinish.js';
+import {ambulanceMesh} from './ambulanceModel.js';
 import {createTraffic} from './traffic.js';
 import {setTourTrees} from './visitFraming.js';
 import {tourLane,tourLens} from './tourDrive.js';
@@ -136,6 +139,11 @@ function terrain(scene,quality,land){
    c.beginPath();for(const line of lines){c.moveTo(...line[0]);for(const p of line.slice(1))c.lineTo(...p)}c.stroke()
   }
   // Surface polygons retain the true curb profile and the islands in each drive.
+  for(const [color,rings] of surveyGround){
+   c.fillStyle=color;c.beginPath();
+   for(const ring of rings){c.moveTo(...ring[0]);for(const q of ring.slice(1))c.lineTo(...q);c.closePath()}
+   c.fill('evenodd');
+  }
   for(const [surface,fill,edge,lw] of [
    ['athletic','#578955','#a0b57a',.44],['parking','#797975','#b1aa92',.65],
    ['street','#686867','#d5d0b7',.87],['drive','#878580','#cdc3af',.55],
@@ -320,13 +328,10 @@ function grounds(scene,quality,glass){
   }))return;
   trees.push({x,z,h,seed:rand()});
  }
- for(let p of places)for(let s of [-1,1])for(let j of [11,24,37,50]){
-  tree(...localToWorld(p,s*(min(32,max(14,p.w*.46))+rand()*4),p.d/2+j),10+rand()*6);
- }
- for(let i=0;i<12900&&trees.length<[930,1240,1470][quality];i++){
-  let x=rand()*1740-934,z=rand()*1460-705;
-  if(i<3200&&i%3===0){let p=places[floor(rand()*places.length)];x=p.x+rand()*228-114;z=p.z+rand()*228-114}
-  tree(x,z,8+rand()*11)
+ const treeLimit=[930,1240,1470][quality];
+ for(const [x,z,h] of arboretum){
+  if(trees.length>=treeLimit)break;
+  tree(x,z,h)
  }
  for(let p of places){
   if(['hawkins','stadium','wyatt','alumni','peabodylib'].includes(p.id))continue;
@@ -465,6 +470,7 @@ export function build(canvasEl,quality,gl,profile=null){
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const updateVerge=terrain(scene,quality,land);neighborhood(scene,glass);
+ const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
  for(let p of places.slice(0,10)){
@@ -673,6 +679,7 @@ export function build(canvasEl,quality,gl,profile=null){
    s={...s,...e.actor,room:e.room,mode:'walk',steer:0,face:e.actor.yaw,
      zoom:e.camera.zoom,pitch:e.camera.pitch,first:false,compare:false,meeting:null,waveUntil:0}
   }
+  updateAmbulance(s.ambulance);
   s=cameraState(s);if(!s.room){transitScene(s,t);parkedVehicles(s);traffic.tick(s,npcs,t)}
   // A narrated stop has its own absolute camera coordinates. Keep the
   // physical vehicle state where it parked until driving resumes.

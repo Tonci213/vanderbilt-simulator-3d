@@ -205,3 +205,9 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Campus cartography and landscape footprints: Vanderbilt University Facilities, public Campus Viewer.
+Roof orthophotography: USDA National Agriculture Imagery Program (NAIP), public-domain aerial imagery served by USGS The National Map. Rendered in local metric coordinates.
+Measured roof sections: U.S. Geological Survey 3D Elevation Program, TN_DavidsonCo_1_2022. Building and ground returns from the 2022 flight. Newer campus construction and modeled landmark facades use separate sources.
+
+Arboretum tree positions: Vanderbilt Facilities GIS, 2023 tree inventory with subsequent status updates (PlanIT Geo). Active tree locations are sampled across the scene, with canopy heights estimated for the simulator. https://fis-gls.app.vanderbilt.edu/arcgis/rest/services/Data/Trees/FeatureServer/0

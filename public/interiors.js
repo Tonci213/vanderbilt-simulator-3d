@@ -16,6 +16,8 @@ import {localClimate} from './climate.js';
 // https://news.vanderbilt.edu/2010/12/06/of-time-and-the-clock-tower/
 // program, architectural character, upholstery, local room name
 const rooms = {
+  zerfoss:['health','modern',0x427c79,'Student health reception|Resepsionis klinik mahasiswa|Recepción de salud estudiantil'],
+  'ed-reception':['health','modern',0x477783,'Emergency reception|Penerimaan IGD|Recepción de urgencias'],
   peabodylib:['cafe','peabody',0x386876,'Iris Café · Stack 3|Kafe Iris · Rak tingkat 3|Café Iris · Estanterías 3'],
   library:['books','oak',0x744050,'Library lobby|Lobi perpustakaan|Vestíbulo de la biblioteca'],
   alumni:['hearth','gothic',0x803f31,'Café and lounge|Kafe dan lounge|Café y salón'],
@@ -657,6 +659,14 @@ export function createInterior(id,name,climate=localClimate(),level=null){
       const x=-7.15+i*1.32;
       cyl(x,4.26,5.659,.019,3.072,iron);
       cyl(x,2.741,5.659,.266,.282,accent,spout);cyl(x,2.593,5.659,.239,.056,0xffe4a2,tube,lit)
+    }
+  }else if(program==='health'){
+    box(0,.52,-4,6.2,1.04,1.3,0x527675);box(0,1.08,-4,6.42,.13,1.48,0xe1e7dc);
+    solid(0,-4,6.2,1.3);plaque(0,2.9,-10.75,6.7,.75,name,0x2b6264);
+    box(-.9,1.44,-4.15,.80,.53,.11,0x264047);
+    for(const side of [-1,1])for(const z of [0,2.8,5.6])seat(side*5.7,z,-side*half,accent);
+    for(const x of [-4.6,4.6]){
+      box(x,1.28,-10.6,1.55,2.56,.12,0x7c9992);box(x,1.75,-10.47,.62,.73,.04,0xbed4cc);
     }
   }else if(program==='books'){
     const store=id==='bookstore';

@@ -4,11 +4,13 @@
 // https://mzarch.com/project/usn/
 // https://vumc-reporter.s3.amazonaws.com/uploads/One_Magnolia_Circle_Kennedy_Center.jpg
 import {bridgeXY,schoolFront,magnoliaFront,columnCenters,usnSteps,magnoliaSteps} from './peabodyFrame.js';
+import {finanGarden} from './finanGarden.js';
 const {cos,sin,PI}=Math,stone='#d7c8af',cream='#f9f0dd',sill='#b49d7c',brick='#8a4639',metal='#3d3936';
 const panes=['#283c46','#3a545d','#304357','#355565'];
 // Both renderers consume the same portico, stepped plinth, lights and labels.
 // Local positive z points out of the entrance. Keep the central lane open.
 function architecture(frame,lite){
+ finanGarden(frame);
  function steps(b,t){
   const {height:h,width:w,landing:v,count:n,run:r}=t;
   if(lite)return; // Canvas generates the walkable treads from terrain.js.
@@ -189,21 +191,23 @@ export function buildSchools(root,T,{box,post,group,node,canvas}){
 }
 export function schoolFaces(){
  const faces=[];
- architecture((u,v,a=0)=>{
+ architecture((u,v,a=0,closed=false)=>{
   const P=(x,y,z)=>{const [X,Z]=bridgeXY(u+x*cos(a)+z*sin(a),v+z*cos(a)-x*sin(a));return [X,y,Z]};
   const add=(bridge,pts,text=null,detail=0)=>{
    const x=pts.reduce((n,p)=>n+p[0],0)/pts.length,z=pts.reduce((n,p)=>n+p[2],0)/pts.length;
    faces.push({bridge,pts,x,z,text,detail,size:6,top:17});
   };
   return {
-   b:(c,x,y,z,w,h,d)=>{
+   b:(c,x,y,z,w,h,d,round=false,tilt=0)=>{
+    const Q=(a,b,v)=>P(a,y+(b-y)*cos(tilt)-(v-z)*sin(tilt),z+(v-z)*cos(tilt)+(b-y)*sin(tilt));
     const count=Math.ceil(w/4);
     for(let i=0;i<count;i++){
      const a=x+w*(i/count-.5),b=a+w/count,lo=y-h/2,hi=y+h/2,f=z+d/2;
-     const l=P(a,hi,f),r=P(b,hi,f);
-     add(c,[P(a,lo,f),P(b,lo,f),r,l],null,h<.3?1:0);
-     if(d>.32)add(c,[l,r,P(b,hi,z-d/2),P(a,hi,z-d/2)]);
-     if(d>.43)for(const x of [a,b])add(c,[P(x,lo,f),P(x,hi,f),P(x,hi,z-d/2),P(x,lo,z-d/2)]);
+     const l=Q(a,hi,f),r=Q(b,hi,f);
+     add(c,[Q(a,lo,f),Q(b,lo,f),r,l],null,h<.3?1:0);
+     if(closed)add(c,[Q(a,lo,z-d/2),Q(a,hi,z-d/2),Q(b,hi,z-d/2),Q(b,lo,z-d/2)]);
+     if(closed||d>.32)add(c,[l,r,Q(b,hi,z-d/2),Q(a,hi,z-d/2)]);
+     if(closed||d>.43)for(const x of [a,b])add(c,[Q(x,lo,f),Q(x,hi,f),Q(x,hi,z-d/2),Q(x,lo,z-d/2)]);
     }
    },
    label:(text,x,y,z,w,h,style)=>add(style==='light'?'#f2dfb8':'#302827',[P(x-w/2,y,z),P(x+w/2,y,z),P(x,y+h*.47,z)],text)

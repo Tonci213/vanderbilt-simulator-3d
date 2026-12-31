@@ -1,3 +1,5 @@
+import {roofAtlas,roofUV} from './campusOrtho.js';
+import {measuredWings} from './surveyRoofs.js';
 import {workSite} from './worksModel.js';
 import {corridorWings} from './hyphens.js';
 import * as T from './three.module.min.js';
@@ -208,8 +210,15 @@ function orient(ring,outer){
 // The scene's flatten() pass accepts indexed meshes, then bakes them in world
 // coordinates. Build batches directly, not a scene node for each wall segment.
 export function addSurroundings(g,records,box,post,node) {
-  records=corridorWings(records);
-  const groups=new Map();
+  records=corridorWings(records).flatMap(measuredWings);
+   const surface=document.createElement('canvas');surface.width=surface.height=2;
+  const context=surface.getContext('2d');context.fillStyle='#99958a';context.fillRect(0,0,2,2);
+  const atlas=new T.CanvasTexture(surface);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4;
+  if(typeof Image!=='undefined'){
+    const image=new Image();image.onload=()=>{atlas.image=image;atlas.needsUpdate=true};image.src=roofAtlas
+  }
+  const photographed=new T.MeshLambertMaterial({map:atlas,name:'NAIP campus roofs'});
+ const groups=new Map();
   function batch(key){
     if(!groups.has(key))groups.set(key,{pos:[],norm:[],uv:[],ids:[]});
     return groups.get(key);
@@ -265,7 +274,7 @@ export function addSurroundings(g,records,box,post,node) {
     const modern=type===2||type===3;
     const material=record.commonsHouse?'pale':type===4?'concrete':modern?(hash%3?'pale':'gray'):
         area<670||hash%4===0?'slate':hash%2?'gray':'pale';
-    const roof=batch(material);
+    const roof=batch('orthophoto');
     const coping=batch(modern?0xc3c8c8:type===4?0xb2ada5:0xe0d2bb);
     let axis=new T.Vector2(1,0),length=0;
     for(let i=0;i<outline.length;i++){
@@ -289,7 +298,7 @@ export function addSurroundings(g,records,box,post,node) {
       for(let i=0;i<N;i++){
         const a=ring[i],p=ring[(i+1)%N];
         roof.pos.push(a.x,deck,a.y);roof.norm.push(0,1,0);
-        roof.uv.push((a.x*axis.x+a.y*axis.y)/22,(a.y*axis.x-a.x*axis.y)/22);
+        roof.uv.push(...roofUV(a.x,a.y));
         const length=a.distanceTo(p);
         lengths.push(length);
         normals.push(new T.Vector2((p.y-a.y)/length,(a.x-p.x)/length));
@@ -371,7 +380,7 @@ export function addSurroundings(g,records,box,post,node) {
     }
     if(record.hip){
       // Pitched planes meet along ridges computed independently for each footprint.
-      const [verts,faces]=record.hip,b=batch('slate');
+      const [verts,faces]=record.hip,b=batch('orthophoto');
       const points=verts.map(([x,z,rise])=>new T.Vector3(x,height+rise,z));
       for(const [i,j,k] of faces){
         let a=points[i],d=points[j],e=points[k];
@@ -380,11 +389,11 @@ export function addSurroundings(g,records,box,post,node) {
         const start=b.pos.length/3;
         for(const p of [a,d,e]){
           b.pos.push(p.x,p.y,p.z);b.norm.push(n.x,n.y,n.z);
-          b.uv.push((p.x*axis.x+p.z*axis.y)/15,(p.z*axis.x-p.x*axis.y)/15)
+          b.uv.push(...roofUV(p.x,p.z))
         }
         b.ids.push(start,start+1,start+2);
       }
-    }else if(!record.undercroft&&material!=='slate'&&type!==4&&height>4&&area>170){
+    }else if(!record.measured&&!record.undercroft&&material!=='slate'&&type!==4&&height>4&&area>170){
       const positions=roofSites(outline.concat(...holes),triangles,Math.min(4,1+Math.floor(area/900)));
       positions.forEach((site,i)=>{
         const glazed=i>0&&(i+hash)%3===0;
@@ -407,7 +416,7 @@ export function addSurroundings(g,records,box,post,node) {
     geo.setAttribute('normal',new T.Float32BufferAttribute(b.norm,3));
     if(b.uv.length)geo.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));
     geo.setIndex(b.ids);
-    const paint=typeof key==='number'?key:key.startsWith('wall')?elevation(Number(key.slice(4))):roofTexture(key);
+    const paint=key==='orthophoto'?photographed:typeof key==='number'?key:key.startsWith('wall')?elevation(Number(key.slice(4))):roofTexture(key);
     node(g,geo,paint,0,0,0,1,1,1);
   }
 }

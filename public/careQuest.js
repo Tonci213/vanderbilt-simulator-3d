@@ -6,7 +6,7 @@ import {icon} from './icons.js';
 
 // The collision interrupts the current chapter. Only the story state is saved,
 // never the transient camera animation, medical data, or contact information.
-export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,notice,deliverToClinic,leaveClinic,audible,readLines,onRelease=()=>{}}){
+export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,notice,deliverToClinic,leaveClinic,audible,readLines,transport,onRelease=()=>{}}){
  const active=()=>life.active&&!life.sample;
  const stage=()=>active()?life.state().clinicStage:null;
  const pending=()=>['help','followup'].includes(stage());
@@ -36,13 +36,6 @@ export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,no
   return '<div class="careVoice" data-care-bank="'+bank+'" data-care-key="'+key+'" data-care-gender="'+gender+'"><b>'+icon(role==='staff'?'heart':'chat')+name+'</b><p>'+tr(...rescueWords[key])+'</p></div>'
  }
  const film=(stage,event)=>rescueScene(stage,event,s.avatar);
- let siren;
- function quiet(){if(siren){siren.pause();siren=null}}
- function approaching(){
-  if(!audible?.()||typeof Audio==='undefined')return;
-  quiet();siren=new Audio('soundscape/rescue-arrival.mp3');siren.volume=.29;siren.play().catch(()=>{})
- }
- globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden)quiet()});
  let waiting=null;
  const animating=()=>waiting!==null&&waiting===life.state().roadEvent;
  function syncInjury(){
@@ -53,7 +46,6 @@ export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,no
  // All actions work by keyboard or touch. Ignore clicks from a previous panel
  // after a double tap, a resumed save or a changed game session.
  function panel(heading,body,actions,kind=''){
-  quiet();
   const game=life.state(),event=game.roadEvent,phase=event?.phase,when=stage();
   if(kind.includes('careRoadside')&&event?.severity!=='severe'&&!event?.called)actions=[...actions,['roadPhone',phoneLabel(),phone]];
   const buttons=actions.map(([id,text],i)=>btn(text,id?'id="'+id+'"':'data-close',i===0)).join('');
@@ -76,12 +68,6 @@ export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,no
     if(el!==$('#'+id)||game!==life.state()||event!==game.roadEvent||phase!==event?.phase||when!==stage())return;
     fn()
    }
-  }
-  const sceneButton=$('#inside .rescueFilm')?.parentElement?.querySelector('.careActions button');
-  if(sceneButton&&['transfer','board','ride'].includes(phase)){
-   // Give the vehicle time to reach its mark before the next scene opens.
-   const delay=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?250:phase==='board'?3000:3450;
-   sceneButton.disabled=true;setTimeout(()=>{if(sceneButton.isConnected)sceneButton.disabled=false},delay)
   }
   const headingEl=$('#inside h3');
   if(headingEl){
@@ -201,29 +187,19 @@ export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,no
  }
  function transfer(event){
   event.destination??=event.severity==='severe'?'ed':'clinic';
-  const ed=event.destination==='ed',report=event.destination==='report';
-  const place=ed?'Vanderbilt Emergency Department':report?'VUPD':clinic.name;
-  const head=t=>title('VUPD · '+place,t);
-  if(event.phase==='transfer'){
-   const message=ed?quote('VUPD',tr('We have your location. An ambulance is on its way. I’ll stay on the line.','Lokasimu sudah kami terima. Ambulans sedang menuju ke sana. Saya tetap di telepon.','Tenemos tu ubicación. La ambulancia está en camino. Seguiré en la línea.'),6):'';
-   panel(head(tr('Help is approaching','Bantuan sedang menuju lokasi','La ayuda está en camino')),film('approach',event)+message+say('helper','stay')+(ed?'':say('patient','shaken'))+'<small>'+fiction()+'</small>',[
-    [report?'closeReport':'meetCrew',report?tr('Finish incident report','Selesaikan laporan insiden','Terminar el informe'):tr('Meet the response team','Temui petugas yang datang','Recibir al equipo'),report?()=>release():()=>next('board')]
-   ],'careRequired');approaching();return
-  }
-  if(event.phase==='board'){
-   panel(head(tr('Board with assistance','Naik dengan bantuan petugas','Subir con ayuda')),film('board',event)+say('staff','arrival')+say('patient','ready'),[
-    ['rideToCare',tr('Ride to ','Berangkat ke ','Viajar a ')+place,()=>next('ride')]
+  if(event.destination==='report'){
+   panel(title('VUPD',tr('Incident report','Laporan insiden','Informe del incidente')),say('helper','stay')+'<small>'+fiction()+'</small>',[
+    ['closeReport',tr('Finish incident report','Selesaikan laporan insiden','Terminar el informe'),()=>release()]
    ],'careRequired');return
   }
-  panel(head(tr('On the way to care','Dalam perjalanan untuk berobat','De camino al centro')),film('ride',event)+'<p>'+place+'</p>',[
-   [ed?'hospitalAdmit':'careArrive',ed?tr('Receive emergency care','Terima perawatan darurat','Recibir atención de urgencia'):tr('Enter Zerfoss','Masuk ke Zerfoss','Entrar a Zerfoss'),()=>{
-    if(ed)return next('discharge');
-    const game=life.state();game.clinicStage='followup';event.phase='reception';
-    if(!event.released)onRelease();
-    if(deliverToClinic)deliverToClinic(clinic);else Object.assign(s,{x:clinic.spawn[0],z:clinic.spawn[1],y:0,mode:'walk'});
-    life.saveGame();checkIn()
-   }]
-  ],'careRequired')
+  transport(event,()=>{
+   if(stage()!=='help'||event!==life.state().roadEvent)return;
+   if(event.destination==='ed')return next('discharge');
+   const game=life.state();game.clinicStage='followup';event.phase='reception';
+   if(!event.released)onRelease();
+   if(deliverToClinic)deliverToClinic(clinic);else Object.assign(s,{x:clinic.spawn[0],z:clinic.spawn[1],y:0,mode:'walk'});
+   life.saveGame();checkIn()
+  })
  }
  function discharge(event){
   panel(title('Vanderbilt Emergency Department',tr('Ready to go home','Boleh pulang','Alta del hospital')),
@@ -311,7 +287,7 @@ export function createCare({s,life,show,close,tr,btn,title,$,map,route,newDay,no
   if(el.textContent!==text)el.textContent=text;
   el.onclick=info
  }
- function cancelAnimation(){waiting=null;quiet()}
+ function cancelAnimation(){waiting=null}
  return {impact,present,update,info,phone,hud,cancelAnimation,get pending(){return pending()},get locked(){return stage()==='help'||stage()==='followup'&&atClinic()}}
 }
 

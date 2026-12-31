@@ -65,7 +65,9 @@ function surface(u,v=0){
   if(u<west+W+.2)return level*grade(v,north,plaza-W);
   return level;
  }
- if(u>span)return level*grade(u,right,span);
+ // The eastern steel approach is nearly level above the bank. The
+ // ground catches up on the Peabody side beyond the open truss bays.
+ if(u>span)return level*grade(u,right,33.7);
  return level+.57*max(0,1-(u/span)**2);
 }
 export function bridgeHeight(x,z){
@@ -130,7 +132,7 @@ export function bridgeStep(actor,x,z,r=.42){
 // https://www.nashvillesmls.com/uploads/agent-1/music-row-schools.jpg
 // Street-facing beam, exposed soffit and traffic signal brackets:
 // https://travelbug-susan.blogspot.com/2019/04/nashville-music-row-belmont-mansion.html
-const steel='#a9b2ba',rim='#dce0e2',steelDark='#47505a',iron='#25262a';
+const steel='#64717e',rim='#909ba6',steelDark='#384550',iron='#25262a';
 const brick='#7c453d',stone='#e1d6be',slab='#ddcebd',gold='#f0c996',bronze='#282326';
 // Side elevation from 21st. The clear height of the central bay is
 // just over its width to either side. The medallion sits below its crest.
@@ -361,6 +363,20 @@ export function bridgeParts(piece,sign,lite=false){
    box(iron,k===1?left+t:left-W,level+.553,k===1?W:t,.034,1.1,.034)
   }
   box(steelDark,k===1?left:left-W,level-.245,k===1?W:0,k===1?2*W:.17,.31,k===1?.17:2*W);
+ }
+ // Fieldstone at street level, raised lawn and brick garden enclosure
+ // behind the east portal, seen from 1202 21st Avenue South.
+ for(let i=0;i<12;i++){
+  const u=15.1+i*1.45, h=.48+i*.055;
+  box('#5c5b50',u,h/2,7.1,1.46,h,7.4);
+  box('#82885d',u,h+.005,7.1,1.47,.045,7.43);
+  for(let j=0;j<3;j++)box(j%2?'#8f8975':'#a19982',u,h*(j+.5)/3,3.38,1.41,h*.30,.17);
+ }
+ for(let i=0;i<11;i++){
+  const u=32.6+i*1.51;
+  box(brick,u,1.12,7,1.515,2.22,.46);
+  box('#67634f',u,2.26,7,1.52,.12,.55);
+  for(let j=0;j<5;j++)box('#545747',u+(j-2)*.29,2.47,7,.14,.4,.24);
  }
  // Feet, pier caps and bearings sit clear of the road below.
  for(const u of [-span,span]){

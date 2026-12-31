@@ -1,3 +1,5 @@
+import {drawAerial} from './campusOrtho.js';
+import {publicExterior} from './campusExteriors.js';
 import {workZones} from './campusWorks.js';
 import {fleet} from './rentals.js';
 import {bridgeTrail,bridgeXY,terraceStairs} from './bridge.js';
@@ -405,7 +407,7 @@ function arrow(c,x,y,a,r){
 
 export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,lang=0,route=null){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
- zoom=big?min(4,max(1,zoom)):1;
+ zoom=big?min(12,max(1,zoom)):1;
  const anchor=big&&selected?(route?selected:pinCenter(selected)):s;
  const focus=big&&!route?panView(canvas,selected,zoom,anchor,()=>drawMap(canvas,s,stamps,target,big,selected,zoom,lang,route)):anchor;
  const x=big&&zoom===1?(west+east)/2:focus.x,y=big&&zoom===1?(north+south)/2:focus.z;
@@ -450,6 +452,7 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
   }
  }
  drawTerrain(c,canvas,v);
+ if(big&&canvas.satellite)drawAerial(canvas,c,X,Y);
  const px=X(s.x),py=Y(s.z);
  if(target||big){
   c.fillStyle=big?'#0e27322c':'#0e27321c';c.fillRect(0,0,w,h)
@@ -460,10 +463,13 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
   const owner=footprintOwner(selected);
   c.save();c.translate(X(0),Y(0));c.scale(k,k);
   c.lineWidth=3.8*unit/k;c.lineJoin='round';c.fillStyle='#ffbf36ab';c.strokeStyle='#ffedab';
-  for(const shape of getBackground().outlines)if(shape.place===owner){
+  for(const shape of getBackground().outlines)if(shape.place===owner||selected.survey&&publicExterior(shape.b)===selected){
    c.fill(shape.path,'evenodd');c.stroke(shape.path)
   }
   c.restore()
+ }
+ if(big&&selected?.survey){
+  const cx=X(selected.x),cy=Y(selected.z);circle(c,cx,cy,9*unit,'#ffca67','#343d36',2*unit);
  }
  const pathDots=target?breadcrumb(c,v,s,target):[];
  if(big){
@@ -560,7 +566,8 @@ export function pickMap(event){
  if(hit||!v.big||v.route)return hit;
  const wx=v.x+(x-v.w/2)/v.k,wz=v.y+(y-v.h/2)/v.k;
  const c=canvas.getContext('2d');
- for(const {place,path,x0,x1,z0,z1} of getBackground().outlines){
+ for(const shape of getBackground().outlines){
+  const {path,x0,x1,z0,z1}=shape,place=shape.place||publicExterior(shape.b);
   if(!place||wx<x0||wx>x1||wz<z0||wz>z1)continue;
   if(c.isPointInPath(path,wx,wz,'evenodd'))return place
  }

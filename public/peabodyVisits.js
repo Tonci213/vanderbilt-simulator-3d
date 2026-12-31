@@ -17,9 +17,9 @@ export const schoolVisits=[
   'Di Susan Gray School, anak-anak dengan dan tanpa disabilitas belajar dan bermain bersama. Sekolah ini berbagi gedung One Magnolia Circle dengan Vanderbilt Kennedy Center dan Departemen Pendidikan Khusus.',
   'En Susan Gray School, niños con y sin discapacidad aprenden y juegan juntos. Comparte One Magnolia Circle con el Vanderbilt Kennedy Center y el Departamento de Educación Especial.'
  ],[
-  'Peabody educators study early intervention in these inclusive classrooms. From the bridge, turn right at the end of the path and follow Magnolia Circle to the red brick building. This tour stops outside the school.',
-  'Para pendidik di Peabody mempelajari intervensi dini di kelas inklusif ini. Dari jembatan, belok kanan di ujung jalur dan ikuti Magnolia Circle menuju gedung bata merah. Tur berhenti di luar sekolah.',
-  'Los educadores de Peabody estudian la intervención temprana en estas aulas inclusivas. Desde el puente, gira a la derecha al final del sendero y sigue Magnolia Circle hasta el edificio de ladrillo rojo. La visita termina fuera de la escuela.'
+  'Peabody educators study early intervention in these inclusive classrooms. From the bridge, turn right at the end of the path and follow Magnolia Circle to the red brick building. Finan Family Playground includes accessible swings, a fort and raised garden beds. Find the playground on the campus map.',
+  'Para pendidik di Peabody mempelajari intervensi dini di kelas inklusif ini. Dari jembatan, belok kanan di ujung jalur dan ikuti Magnolia Circle menuju gedung bata merah. Di Finan Family Playground ada ayunan aksesibel, benteng bermain, dan bak kebun. Cari taman bermain ini di peta kampus.',
+  'Los educadores de Peabody estudian la intervención temprana en estas aulas inclusivas. Desde el puente, gira a la derecha al final del sendero y sigue Magnolia Circle hasta el edificio de ladrillo rojo. El Finan Family Playground tiene columpios accesibles, un fuerte y jardineras. Puedes localizarlo en el mapa.'
  ],'https://peabody.vanderbilt.edu/susan-gray-school/about/','https://news.vanderbilt.edu/2012/01/23/one-magnolia-circle-2/'),
  stop('usn','University School of Nashville','2000 Edgehill Avenue',[122.52,-18.96],[122.57,-40.12],28,[
   'Across Edgehill Avenue from Magnolia Lawn, the columns mark the historic entrance to University School of Nashville. This independent K–12 school succeeded Peabody Demonstration School in 1975.',

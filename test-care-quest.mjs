@@ -17,9 +17,9 @@ assert(Math.hypot(walker.x-clinic.spawn[0],walker.z-clinic.spawn[1])<3.6);
 for(let l=0;l<3;l++){
  const game={step:7},life={active:false,sample:false,state:()=>game,saveGame(){},healthVisit(finished){changes.push(finished)}};
  const s={x:86,z:200,y:0,mode:'walk'},els={},changes=[];
- let screen,marked,viewed;
+ let screen,marked,viewed,arrive;
  const $=k=>k==='#inside h3'?null:(els[k]??={});
- const options={s,life,show:html=>screen=html,close:()=>screen='',tr:(...a)=>a[l],btn:(text,attrs)=>'<button '+attrs+'>'+text+'</button>',title:(t,h)=>t+' '+h,
+ const options={s,life,transport:(event,done)=>{arrive=done;screen=event.destination},show:html=>screen=html,close:()=>screen='',tr:(...a)=>a[l],btn:(text,attrs)=>'<button '+attrs+'>'+text+'</button>',title:(t,h)=>t+' '+h,
   $,map:p=>viewed=p,route:p=>marked=p,newDay:()=>Object.assign(s,{x,z}),notice(){}};
  let care=createCare(options);
  assert(!care.impact());life.active=true;life.sample=true;assert(!care.impact());
@@ -29,8 +29,8 @@ for(let l=0;l<3;l++){
  assert.equal(game.roadIncidents,1);
  care=createCare(options);assert(care.update());
  const help=$('#requestHelp').onclick;help();help();
- assert.match(screen,/Vanderbilt Emergency Department/);assert(care.locked);
- $('#meetCrew').onclick();$('#rideToCare').onclick();$('#hospitalAdmit').onclick();$('#careReturn').onclick();
+ assert.equal(screen,'ed');assert(care.locked);
+ arrive();$('#careReturn').onclick();
  assert.deepEqual([s.x,s.z],gateStart.spawn);
  assert.match(screen,/1210 Stevenson Center Lane/);assert.equal(game.clinicStage,'followup');
  $('#careWalk').onclick();assert.equal(marked,clinic);

@@ -1,0 +1,45 @@
+// Public buildings beyond the narrated tour. Pick a sidewalk viewpoint near
+// the footprint, preserving courtyards and the separate Student Life targets.
+import {buildings,paths} from './campusData.js';
+import {bounds,collides} from './geography.js';
+import {mapPlaces,footprintPlace} from './campusIndex.js';
+import {bridgeXY} from './peabodyFrame.js';
+const [west,east,north,south]=bounds;
+const inside=([x,z])=>x>=west+1&&x<=east-1&&z>=north+1&&z<=south-1;
+const area=r=>Math.abs(r.reduce((a,[x,z],i)=>{const [p,q]=r.at(i-1);return a+p*z-x*q},0));
+const byNumber=new Map();
+for(const b of buildings){
+ if(!b.name||!b.num||footprintPlace(b))continue;
+ const ring=b.rings[0];
+ if(ring.length<3||!ring.some(inside))continue;
+ const old=byNumber.get(b.num);
+ if(!old||area(old.rings[0])<area(ring))byNumber.set(b.num,b);
+}
+const walkNodes=paths.flat().filter(inside);
+const exterior=(id,name,num,ring)=>{
+ const center=ring.reduce((p,q)=>[p[0]+q[0]/ring.length,p[1]+q[1]/ring.length],[0,0]);
+ let spot;
+ return {id,name,num,x:center[0],z:center[1],outside:true,survey:true,zone:0,ring,
+  get spawn(){
+   if(!spot){
+    const candidates=walkNodes.map(p=>({p,d:(p[0]-center[0])**2+(p[1]-center[1])**2})).sort((a,b)=>a.d-b.d);
+    spot=candidates.find(({p})=>!collides(...p,.62))?.p||center;
+   }return spot
+  },get door(){return this.spawn},get yaw(){return Math.atan2(this.x-this.spawn[0],this.spawn[1]-this.z)},pitch:.14
+ }
+};
+const others=[...byNumber].map(([num,b])=>exterior('fis-'+num,b.name,num,b.rings[0])).sort((a,b)=>a.name.localeCompare(b.name));
+const [px,pz]=bridgeXY(20,82),view=bridgeXY(12.25,99);
+const garden={id:'finan-playground',name:'Finan Family Playground · Susan Gray School',num:'161',x:px,z:pz,spawn:view,door:view,
+ yaw:Math.atan2(px-view[0],view[1]-pz),pitch:.02,zone:1,survey:true,outside:true};
+const extra=[garden,...others];
+extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
+export const directoryPlaces=[...mapPlaces,...extra];
+const indexed=new Map(others.map(p=>[p.num,p]));
+export const publicExterior=b=>indexed.get(b.num);
+export const geoPoint=(x,z)=>[(36.1445-z/111320).toFixed(6),(-86.804+x/(111320*Math.cos(36.1445*Math.PI/180))).toFixed(6)];
+export function imagery(p){
+ const view=p.spawn||[p.x,p.z],target=geoPoint(p.x,p.z),yaw=Math.atan2(p.x-view[0],view[1]-p.z)*180/Math.PI;
+ return {aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
+  street:'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+geoPoint(...view)+'&heading='+yaw.toFixed(1)}
+}

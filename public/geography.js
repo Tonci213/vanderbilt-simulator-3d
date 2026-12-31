@@ -1,3 +1,4 @@
+import {gardenFixtures} from './finanGarden.js';
 import {sarrattCore} from './sarratt.js';
 import {fieldProps,recEntrance} from './grounds21.js';
 import {bridgeStep} from './bridge.js';
@@ -106,7 +107,7 @@ function addBlock(p,x,z,w,d,a,h=p.h){
  const o=[x,z,w,d,a];o.id=p.id;o.h=h;o.c=cos(a);o.s=sin(a);o.radius=hypot(w,d)/2;obstacles.push(o)
 }
 for(const {x,z,w,d,a,h,floor} of fieldProps)if(floor)addBlock({id:'recFixtures'},x,z,w,d,a,h);
-for(const wall of bridgeWalls)addBlock({id:""},...wall);
+for(const wall of [...bridgeWalls,...gardenFixtures])addBlock({id:""},...wall);
 // The wall is beyond the east sidewalk. A gap at the pillar keeps the footpath open.
 addBlock({id:''},...bridgeXY(10.57,20.16),.56,33.02,-Math.atan2(2.3,19.4),1.27);
 for(const p of lots){

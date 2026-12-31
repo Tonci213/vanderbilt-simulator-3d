@@ -1,3 +1,8 @@
+import {arboretum} from './arboretum.js';
+import {aerialImage} from './campusOrtho.js';
+import {measuredWings} from './surveyRoofs.js';
+import {surveyGround} from './surveyGround.js';
+import {ambulanceFaces} from './ambulanceModel.js';
 import {deckId,decks} from './skate.js';
 import {liveShoe} from './gearArt.js';
 import {paintLite,shortSleeve,sleeveless} from './avatarArt.js';
@@ -196,6 +201,7 @@ export function software(canvas,quality=1) {
  ctx.setTransform(.5,0,0,.5,-xmin*.5,-zmin*.5);
  ctx.lineWidth=1.2;ctx.lineJoin='round';
  const lift=y=>ring=>ring.map(([x,z])=>[x,y,z]);
+ for(const [color,rings] of surveyGround){const [r,...holes]=rings.map(lift(.008));flat(r,color,130,holes)}
  const colors={athletic:'#548454',parking:'#8c8983',drive:'#857e74',street:'#64666a',sidewalk:'#d9c9af',brick:'#b7795c'};
  for(const [kind,c] of Object.entries(colors)){
   if(kind==='parking'){
@@ -293,21 +299,13 @@ export function software(canvas,quality=1) {
    objects.push({x,z,size:height,tree:true,index});
    shade(x-height*.17,z-height*.08,height*.42);
  }
- for(const p of places) {
-   if(isField(p))continue;
-   for(const k of [-1,1]) for(let j=0;j<2;j++){
-     const d=p.d/2+10+j*14,v=k*(j===0?17:11);
-     const [x,z]=localToWorld(p,v,d);
-     if(!collides(x,z,1)&&!onField(x,z))plant(x,z,11+r()*5,Math.floor(r()*6));
-   }
- }
- const treeLimit=min(950,Math.round((xmax-xmin)*(zmax-zmin)/1050));
- for(let i=0;i<treeLimit*5&&objects.length<treeLimit;i++){
-   const x=xmin+r()*(xmax-xmin),z=zmin+r()*(zmax-zmin);
-   if(edges(x,z)||collides(x,z,4)||onField(x,z)||fleet.some(p=>hypot(x-p.x,z-p.z)<3.1))continue;
-   if(places.some(p=>abs((x-p.x)*cos(p.a)-(z-p.z)*sin(p.a))<13&&hypot(x-p.x,z-p.z)<54))continue;
-   if(objects.some(a=>(a.x-x)**2+(a.z-z)**2<81))continue;
-   plant(x,z,8+r()*10,Math.floor(r()*6));
+ const planted=new Set();
+ for(const [x,z,height] of arboretum){
+   if(planted.size>=820)break;
+   if(x<xmin||x>xmax||z<zmin||z>zmax||edges(x,z)||collides(x,z,1.2)||onField(x,z))continue;
+   const tile=Math.floor(x/7)+','+Math.floor(z/7);
+   if(planted.has(tile)||plannedGarden(x,z)||clearView(x,z)||nearBridge(x,z,5.6)||tourLane(x,z,3.23))continue;
+   planted.add(tile);plant(x,z,height,Math.floor(r()*6));
  }
  for(let i=0;i<26;i++)clouds.push({a:r()*tau,v:.07+r()*.47,w:.06+r()*.15});
  for(let i=0;i<180;i++)stars.push({a:r()*tau,v:r()*1.5,size:.3+r()*1.2});
@@ -957,10 +955,10 @@ export function software(canvas,quality=1) {
  const elevationColors=['#9f5240','#ad7751','#bdb7a9','#656970','#989389'];
  const roofColors=['#686666','#776f67','#868885','#666e73','#99938b'];
  const bayWidths=[3.62,3.55,3.35,3.14,5.65];
- for(const b of corridorWings(background.length?background:buildings.filter(b=>!b.key))){
+ for(const b of corridorWings(background.length?background:buildings.filter(b=>!b.key)).flatMap(measuredWings)){
    if(b.key==='alumni')continue;
    if(b.works){worksLite(b,objects,flat);continue}
-   const entrance=streetDoor(b);
+   const entrance=b.roofTier?null:streetDoor(b);
    if(entrance){
      const {x,z,nx,nz,height,name,width}=entrance;
      const P=(u,y)=>[x+nz*u*width/2.8+nx*.114,y,z-nx*u*width/2.8+nz*.114];
@@ -1584,6 +1582,23 @@ export function software(canvas,quality=1) {
    }
    ctx.putImageData(cache.frame,0,0);cache.key=key;
  }
+ // Draw an aerial roof patch only when all of its perimeter is in front
+ // of the camera. The solid roof remains available at grazing angles.
+ function roofPhoto(o){
+  const image=aerialImage();if(!image.complete||!image.naturalWidth)return;
+  if(!Number.isFinite(o.radius)||!Number.isFinite(o.H))return;
+  const points=[o.roof,...(o.holes||[])].map(r=>r.map(p=>project(...p)));
+  if(points.some(r=>r.some(p=>!p)))return;
+  const cx=o.x,cz=o.z,a=project(cx,o.H,cz),b=project(cx+1,o.H,cz),c=project(cx,o.H,cz+1);
+  if(!a||!b||!c)return;
+  g.save();g.beginPath();
+  for(const r of points){g.moveTo(r[0].x,r[0].y);for(const p of r.slice(1))g.lineTo(p.x,p.y);g.closePath()}
+  g.clip('evenodd');g.transform(b.x-a.x,b.y-a.y,c.x-a.x,c.y-a.y,a.x,a.y);
+  const radius=o.radius+1,left=Math.max(-1000,cx-radius),top=Math.max(-1000,cz-radius);
+  const w=Math.min(1000,cx+radius)-left,h=Math.min(1000,cz+radius)-top,k=image.naturalWidth/2000;
+  if(w>0&&h>0)g.drawImage(image,(left+1000)*k,(top+1000)*k,w*k,h*k,left-cx,top-cz,w,h);
+  g.restore()
+ }
  function indoor(state,npcs,chat,follow,back,dynamic=null){
    if(interior?.room!==state.room)interior=bakeRoom(state.room);
    const key=[X,Y,Z,s,co,cp,sp,centerX,centerY,w,h,f].join(',');
@@ -1781,6 +1796,7 @@ export function software(canvas,quality=1) {
     const dist=Math.sqrt(d2);
     queue.push({o,dist,sort:dist+(o.text?-.22:0)});
    }
+   if(state.ambulance)ambulanceFaces(state.ambulance,enqueue);
    traffic.collect(enqueue);
    transport.collect(state,enqueue);
    syncFleet(state.rentalsEnabled);
@@ -1815,6 +1831,7 @@ export function software(canvas,quality=1) {
        g.globalAlpha=1;
        const level=min(13,max(0,Math.floor((dist-34)/17)));
        polygon(o.roof,tint(roofColors[o.type],level),o.holes);
+       if(dist<210)roofPhoto(o);
      }
      else if(o.faces){g.globalAlpha=1;architecture(o,dist)}
      else if(o.patch){

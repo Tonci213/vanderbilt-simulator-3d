@@ -1,3 +1,4 @@
+import {directoryPlaces,imagery} from './campusExteriors.js';
 import {residence} from './studentLevels.js';
 import {journeyLength,missionCount} from './academicPath.js';
 import {chooseProfile} from './enrollment.js';
@@ -7,6 +8,7 @@ import {roomWalker} from './roomRoute.js';
 import {greetIndoors,settleGreeting} from './indoorGreeting.js';
 import {createCityBus,cityBusBlocks} from './cityBus.js';
 import {clinicStop} from './communityStops.js';
+import {createAmbulanceTrip} from './ambulanceTrip.js';
 import {createCare} from './careQuest.js';
 import {chapterHtml} from './campusChapters.js';
 import {createRideSafety} from './rideSafety.js';
@@ -286,7 +288,7 @@ function help(){
   ['Rec Center',tr('Select Rec Center in Pause. Enter the building and tap Play sports or press G.','Pilih Rec Center di menu Jeda. Masuk, lalu ketuk Olahraga atau tekan G.','Elige Rec Center en Pausa. Entra y toca Deportes o pulsa G.')]);
  if(life.active)return show(title('Student Life',L('help'))+list.map(([a,b])=>'<div class="split"><span>'+a+'</span><span>'+b+'</span></div>').join('')+'<p>'+tr('Follow the gold dots on foot. The map sets a waypoint. Open your agenda to resume the story path.','Ikuti titik emas dengan berjalan kaki. Gunakan peta untuk menandai tujuan dan buka agenda untuk kembali ke jalur misi.','Sigue los puntos dorados a pie. El mapa marca un destino. Abre la agenda para retomar la ruta.')+'</p>'+btn(L('resume')));
  list.push([tr('Record per stop','Rekam per lokasi','Grabar por parada'),tr('My tour → Audio studio. On a ride, choose Record a guide while stopped.','Tur saya → Studio suara. Saat kendaraan berhenti, pilih Rekam panduan.','Mi visita → Estudio de audio. En las paradas, elige Grabar una guía.')]);
- show(title('Vanderbilt Simulator',L('help'))+list.map(([a,b])=>'<div class="split"><span>'+a+'</span><span>'+b+'</span></div>').join('')+'<p>'+tr('In free exploration, select Bike for an instant ride or fly above campus. Land to return to your departure point.','Di Jelajah Bebas, pilih Sepeda untuk langsung berkendara atau terbang di atas kampus. Mendarat akan mengembalikanmu ke titik awal penerbangan.','En modo libre, elige la bici o vuela por el campus. Al aterrizar vuelves al punto de inicio.')+'</p><p>'+tr('Start at Old Gym Gate. Open My tour for the 25-stop route, family, residence halls or Vandy Cart. Pause near a building to see its guide. In YouVisit, select Play audio guide to hear a student speak in English.','Dari gerbang Old Gym, buka Tur saya untuk memilih rute 25 lokasi, keluarga, asrama, atau Vandy Cart. Berhenti di dekat gedung untuk melihat detailnya. Pilih Pemandu lalu Play audio guide di YouVisit untuk mendengarkan mahasiswa berbahasa Inggris.','Desde Old Gym, abre Mi visita para ver las 25 paradas, acompañantes, residencias o Vandy Cart. Detente cerca de un edificio para ver sus detalles. En YouVisit, pulsa Play audio guide para oír a un estudiante en inglés.')+'</p><p>'+(life.active?tr('Follow the gold route to your next mission.','Ikuti jalur emas menuju misi berikutnya.','Sigue la ruta dorada hasta tu próxima misión.'):tr('Search 52 destinations by name or building number. The map includes 34 passport locations, eight other entrances and ten outdoor viewpoints.','Cari 52 tujuan berdasarkan nama atau nomor gedung. Ada 34 lokasi stempel, delapan pintu masuk lainnya, dan sepuluh titik di luar ruangan.','Busca 52 destinos por nombre o número de edificio. El mapa incluye 34 lugares con sello, ocho entradas más y diez puntos al aire libre.'))+'</p><div class="row stretch">'+btn(running?L('resume'):tr('Got it','Mengerti','Entendido'))+'</div>');
+ show(title('Vanderbilt Simulator',L('help'))+list.map(([a,b])=>'<div class="split"><span>'+a+'</span><span>'+b+'</span></div>').join('')+'<p>'+tr('In free exploration, select Bike for an instant ride or fly above campus. Land to return to your departure point.','Di Jelajah Bebas, pilih Sepeda untuk langsung berkendara atau terbang di atas kampus. Mendarat akan mengembalikanmu ke titik awal penerbangan.','En modo libre, elige la bici o vuela por el campus. Al aterrizar vuelves al punto de inicio.')+'</p><p>'+tr('Start at Old Gym Gate. Open My tour for the 25-stop route, family, residence halls or Vandy Cart. Pause near a building to see its guide. In YouVisit, select Play audio guide to hear a student speak in English.','Dari gerbang Old Gym, buka Tur saya untuk memilih rute 25 lokasi, keluarga, asrama, atau Vandy Cart. Berhenti di dekat gedung untuk melihat detailnya. Pilih Pemandu lalu Play audio guide di YouVisit untuk mendengarkan mahasiswa berbahasa Inggris.','Desde Old Gym, abre Mi visita para ver las 25 paradas, acompañantes, residencias o Vandy Cart. Detente cerca de un edificio para ver sus detalles. En YouVisit, pulsa Play audio guide para oír a un estudiante en inglés.')+'</p><p>'+(life.active?tr('Follow the gold route to your next mission.','Ikuti jalur emas menuju misi berikutnya.','Sigue la ruta dorada hasta tu próxima misión.'):tr('Search '+directoryPlaces.length+' destinations by name or building number.','Cari '+directoryPlaces.length+' tujuan berdasarkan nama atau nomor gedung.','Busca '+directoryPlaces.length+' destinos por nombre o número de edificio.'))+'</p><div class="row stretch">'+btn(running?L('resume'):tr('Got it','Mengerti','Entendido'))+'</div>');
 }
 $('#help').onclick=$('#gamehelp').onclick=help;
 function pause(){
@@ -315,6 +317,7 @@ function pause(){
 }
 $('#pause').onclick=pause;
 function returnHome(){
+ if(ambulance.active)ambulance.stop();
  cityBus.stop();
  chatter.reset();
  safety.reset();rec.stop();
@@ -417,6 +420,11 @@ function buildingCard(key,id,name,district){
 }
 function nearby(){
  if(chosenBuilding&&hypot(chosenBuilding.spawn[0]-s.x,chosenBuilding.spawn[1]-s.z)>15)chosenBuilding=null;
+ if(chosenBuilding?.survey&&!life.active){
+  s.stopLabel=chosenBuilding.name;activePlace=activeStop=null;
+  guideCard(null);narrator.near(null,()=>'',t);
+  return
+ }
  const door=s.mode==='walk'?doorNear(s,life.active?30:18):null;
  // Map-only entrances can be far from their camera, especially Engineering.
  // Keep their own guide instead of opening a neighboring passport location.
@@ -469,18 +477,21 @@ const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().r
 let trip=null;
 const gameMap=()=>s.room?indoors.details():life.active?openMap(care.pending?clinicStop:life.current()):tour.isOn()?tour.browse():openMap();
 function openMap(initial){
- selected=mapMatch(initial)||mapMatch(waypoint)||mapMatch(chosenBuilding)||mapMatch(activePlace)||closest(s.x,s.z).place;
+ const match=p=>p?.survey?p:mapMatch(p);
+ selected=match(initial)||match(waypoint)||match(chosenBuilding)||match(activePlace)||closest(s.x,s.z).place;
  let zoom=1;
  const search=tr('Name, building no. or street','Nama, nomor gedung, atau jalan','Nombre, número o calle');
  const subtitle=p=>{
+  if(p.id==='finan-playground')return 'One Magnolia Circle';
+  if(p.survey)return tr('Building ','Gedung ','Edificio ')+p.num;
   const numbers=buildingNumbers(p);
   return (numbers.length?tr('Bldg. ','Gedung ','Edif. ')+numbers.join(' / ')+' · ':'')+at(p)
  };
  show(title(progressText(),tr('Campus map','Peta kampus','Mapa del campus'))+
  '<div class="bridgeTools">'+(life.active&&!life.sample?'<button id="mapCityBus">'+icon('bus')+'WeGo Central</button><button id="mapSignal">'+icon('walk')+tr('Old Gym crossing','Penyeberangan Old Gym','Cruce de Old Gym')+'</button>':'')+'<button id="mapClinic">'+icon('heart')+tr('Student Health','Klinik mahasiswa','Salud estudiantil')+'</button><button id="toCrossing">'+icon('walk')+bridgeEast.names[lang]+'</button><button id="fromStreet">'+tr('View from 21st Ave','Lihat dari 21st Ave','Ver desde 21st Ave')+'</button><button id="fromHall">'+icon('pin')+'Alumni Hall</button>'+link('https://www.vanderbilt.edu/map/',tr('Vanderbilt map','Peta Vanderbilt','Mapa Vanderbilt'))+link('https://www.google.com/maps/search/google+maps+vanderbilt/@36.1447034,-86.8053159,927m/data=!3m1!1e3!4m3!1m2!29m1!3sca7cca15-24a0-475f-8acf-7c98a8e2ce40?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D','Google Maps')+'</div><div class="maplayout"><div class="plan"><canvas id="bigmap" aria-label="'+L('map')+'" width="1500" height="1250"></canvas>'+
- '<div class="zoom"><button id="plus" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="minus" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
+ '<div class="zoom"><button id="mapAerial" aria-pressed="false" aria-label="Satellite" title="Satellite">'+icon('globe')+'</button><button id="plus" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="minus" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
  '<div class="finder"><input id="search" type="search" aria-label="'+search+'" placeholder="'+search+'" autocomplete="off" spellcheck="false"><div class="destlist">'+
- mapPlaces.map(p=>'<button data-place="'+p.i+'"><b class="'+(stamps.has(p.id)?'done':'')+'">'+(p.i+1)+'</b><span>'+esc(p.name)+(stamps.has(p.id)?' ✓':'')+'<small>'+esc(subtitle(p))+'</small></span></button>').join('')+
+ directoryPlaces.map(p=>'<button data-place="'+p.i+'"><b class="'+(stamps.has(p.id)?'done':'')+'">'+(p.i+1)+'</b><span>'+esc(p.name)+(stamps.has(p.id)?' ✓':'')+'<small>'+esc(subtitle(p))+'</small></span></button>').join('')+
  '<div class="empty" hidden>'+tr('Try another building or street.','Coba nama gedung atau jalan lain.','Prueba con otro edificio o calle.')+'</div></div></div></div>'+
  '<div class="row mapfoot"><div class="picked" aria-live="polite"></div><div class="mapactions">'+btn('','id="way"',false)+btn(L('travel'),'id="go"')+'</div></div>','map');
  if($('#mapCityBus'))$('#mapCityBus').onclick=()=>care.pending?care.info():cityBus.open();
@@ -492,18 +503,19 @@ function openMap(initial){
  const list=$('.destlist'),items=all('[data-place]');
  function update(scroll=true){
   drawMap($('#bigmap'),s,stamps,trip||waypoint,true,selected,zoom,lang);
-  $('#minus').disabled=zoom<=1;$('#plus').disabled=zoom>=4;
+  $('#minus').disabled=zoom<=1;$('#plus').disabled=zoom>=12;
   items.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.place===selected.i));
   if(scroll){
    const current=items[selected.i],off=current.getBoundingClientRect().top-list.getBoundingClientRect().top;
    if(off<0||off+current.offsetHeight>list.clientHeight)list.scrollTop+=off-(list.clientHeight-current.offsetHeight)/2
   }
   const [east,south]=arrivalPoint(selected),meters=Math.round(hypot(east-s.x,south-s.z));
-  const address=selected.mapOnly?subtitle(selected):spotAddress(selected);
+  const address=selected.mapOnly||selected.survey?subtitle(selected):spotAddress(selected);
+  const photos=imagery(selected);
   $('.picked').innerHTML='<strong>'+esc(selected.name)+' · '+meters+' m</strong>'+
-   '<button id="mapGuide">'+icon('sound')+tr('Read & listen','Baca dan dengar','Leer y escuchar')+'</button>'+
-   '<small>'+esc(address)+'</small>'+renderStory(selected,lang);
-  $('#mapGuide').onclick=()=>selected.mapOnly?album(guideId(selected)):profile(selected,false,true);
+   (selected.survey?'':'<button id="mapGuide">'+icon('sound')+tr('Read & listen','Baca dan dengar','Leer y escuchar')+'</button>')+
+   '<small>'+esc(address)+'</small><div class="mapImages">'+link(photos.street,'Street View')+link(photos.aerial,tr('Satellite','Satelit','Satélite'))+'</div>'+(selected.survey?'':renderStory(selected,lang));
+  if($('#mapGuide'))$('#mapGuide').onclick=()=>selected.mapOnly?album(guideId(selected)):profile(selected,false,true);
   $('.picked').scrollTop=0;
   $('#way').disabled=care.pending&&selected!==clinicStop;
   $('#way').textContent=care.pending?tr('Follow to Zerfoss','Ikuti jalur ke Zerfoss','Seguir a Zerfoss'):selected===waypoint?L('unmark'):L('guide')
@@ -512,19 +524,23 @@ function openMap(initial){
  function filter(){
   const query=clean(searchBox.value),words=query.split(' '),number=matchNumber(query);
   for(const el of items){
-   const p=mapPlaces[+el.dataset.place],tokens=clean([campusTerms(p),residenceKeywords(p.id),...districts[p.zone],p.id==='wyatt'?'Peabody College':p.id==='magnolia'?'Kennedy Center':''].join(' '));
-   el.hidden=number?!buildingNumbers(p).includes(number):!words.every(w=>tokens.includes(w))
+   const p=directoryPlaces[+el.dataset.place],tokens=clean([p.name,p.num||'',p.id==='finan-playground'?'taman bermain patio de juegos':'',campusTerms(p),residenceKeywords(p.id),...(p.survey?[]:districts[p.zone]),p.id==='wyatt'?'Peabody College':p.id==='magnolia'?'Kennedy Center':''].join(' '));
+   el.hidden=number?!(buildingNumbers(p).includes(number)||p.num===number):!words.every(w=>tokens.includes(w))
   }
   const first=items.find(b=>!b.hidden);$('.empty').hidden=!!first;$('.mapfoot').hidden=!first;
-  if(first&&items[selected.i].hidden)selected=mapPlaces[+first.dataset.place];
+  if(first&&items[selected.i]?.hidden)selected=directoryPlaces[+first.dataset.place];
   list.scrollTop=0;update(false)
  }
  $('#mapClinic').onclick=()=>{selected=clinicStop;searchBox.value='';filter();update()};
  searchBox.oninput=filter;
- searchBox.onkeydown=e=>{if(e.key==='Enter'){const b=items.find(el=>!el.hidden);if(b){selected=mapPlaces[+b.dataset.place];update();searchBox.blur()}}};
- $('#minus').onclick=()=>{zoom=max(1,zoom-1);update(false)};
- $('#plus').onclick=()=>{zoom=min(4,zoom+1);update(false)};
- items.forEach(b=>b.onclick=()=>{selected=mapPlaces[+b.dataset.place];update(false)});
+ searchBox.onkeydown=e=>{if(e.key==='Enter'){const b=items.find(el=>!el.hidden);if(b){selected=directoryPlaces[+b.dataset.place];update();searchBox.blur()}}};
+ const canvas=$('#bigmap'),aerial=$('#mapAerial');
+ canvas.repaintAerial=()=>update(false);
+ aerial.title=aerial.ariaLabel=tr('Satellite imagery','Citra satelit','Imagen satelital');
+ aerial.onclick=()=>{canvas.satellite=!canvas.satellite;aerial.setAttribute('aria-pressed',canvas.satellite);update(false)};
+ $('#minus').onclick=()=>{zoom=max(1,zoom>4?zoom-4:zoom-1);update(false)};
+ $('#plus').onclick=()=>{zoom=min(12,zoom<4?zoom+1:zoom+4);update(false)};
+ items.forEach(b=>b.onclick=()=>{selected=directoryPlaces[+b.dataset.place];update(false)});
  $('#bigmap').onclick=e=>{let p=pickMap(e);if(p){selected=p;if(items[p.i].hidden){searchBox.value='';filter()}update()}};
 
  $('#way').onclick=()=>{waypoint=care.pending?clinicStop:waypoint===selected?null:selected;close();if(waypoint)tip(tr('Follow the gold marker to ','Ikuti penanda emas ke ','Sigue la marca dorada hasta ')+waypoint.name,3)};
@@ -558,7 +574,7 @@ function teleport(place,viaMap=false){
  greetings.reset();attention.reset();
  rental.finish();
  s.viewPreset=null;
- chosenBuilding=mapPlaces.includes(place)?place:null;
+ chosenBuilding=place.survey||mapPlaces.includes(place)?place:null;
  s.belowBridge=false;
  const gate=place===gateStart;
  s.zoom=gate&&innerWidth<innerHeight ? .68 : 1;
@@ -643,7 +659,7 @@ function jump(){roomWalk?.cancel();if(s.mode==='walk'&&s.y<=.01)vy=6.4}
 window.addEventListener('keydown',e=>{
  if(studioActive()||!running||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.code;
- if(cityBus.playing)return;
+ if(cityBus.playing||ambulance.active)return;
  if(safety.animating){e.preventDefault();return}
  if(autoTour.active){
   if((k==='Space'||k==='Enter')&&e.target?.closest?.('button,a'))return;
@@ -945,6 +961,12 @@ function advance(){
 function tick(){
  if(!running)return;
  if(studioActive()){campusSound.silent();last=performance.now();frame=requestAnimationFrame(tick);return}
+ if(ambulance.active){
+  const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
+  campusSound.silent();
+  if(!document.hidden){t+=dt;try{ambulance.tick(dt,engine,t,safety.actor?[...npcs,safety.actor]:npcs)}catch(err){console.error(err);recover();return}}
+  frame=requestAnimationFrame(tick);return
+ }
  if(!modal.open&&!tour.isOn()&&!care.pending&&cityBus.resume()){
   const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
   campusSound.silent();if(!document.hidden)cityBus.tick(dt);
@@ -1152,7 +1174,8 @@ const rec=createRecActivities({s,tr,show,close,fx,onFinish:({id,score,record})=>
  life.saveGame()
 }});
 $('#recPlay').onclick=()=>rec.open();
-const care=createCare({s,life,show,close,tr,btn,title,$,map:openMap,notice,readLines:dialogue.readLines,
+const ambulance=createAmbulanceTrip({s,life,tr,close,clear,readLines:dialogue.readLines,audible:()=>sound,$});
+const care=createCare({transport:ambulance.start,s,life,show,close,tr,btn,title,$,map:openMap,notice,readLines:dialogue.readLines,
  onRelease:()=>{rental.finish();safety.release();crosswalk.reset();attention.reset();greetings.reset();vy=lastHud=0;last=performance.now();paintUI()},
  route:p=>{if(waypoint!==p){waypoint=p;lastHud=0}},
  newDay:()=>careArrival(gateStart),deliverToClinic:careArrival,
@@ -1312,4 +1335,18 @@ if(location.hash==='#avatar')closet.open();
 if(location.hash==='#tour')welcome.intro();
 // The two landmark links only change free exploration.
 if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
+async function openCampusLandmark(){
+ const key=location.hash;
+ if(!['#finan-playground','#21st-avenue'].includes(key)||life.active||s.room||s.onBus)return;
+ if(running&&modal.open)close();
+ if(!running)await start();
+ if(!running||key!==location.hash)return;
+ if(key==='#21st-avenue')lookout('street');
+ else {
+  const garden=directoryPlaces.find(p=>p.id==='finan-playground');
+  teleport(garden,true);tip(garden.name,4)
+ }
+}
+window.addEventListener('hashchange',openCampusLandmark);
+openCampusLandmark();
 if(location.hash==='#alumni-hall')$('#hallStart').click();

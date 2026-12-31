@@ -89,3 +89,9 @@
  @keyframes careLeave{0%,45%{transform:translate(99px,89px)}100%{transform:translate(24px,90px)}}
  @keyframes passMedicine{0%,20%{transform:translateX(19px)}100%{transform:translateX(-43px)}}
 }
+
+#game.onRescue> :not(#world):not(#rescueTravel){display:none!important}
+#rescueTravel:not([hidden]){position:absolute;z-index:8;display:flex;align-items:center;gap:1rem;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:.72rem 1rem;background:#102832ed;border-left:4px solid #7bd9cd;border-radius:12px;color:#fff;box-shadow:0 4px 18px #0005}
+#rescueTravel b,#rescueTravel span{display:block}#rescueTravel b{color:#a5e8de}#rescueTravel span{font-size:.87rem}
+#rescueTravel button{border:1px solid #84b6b9;border-radius:9px;color:#fff;background:#1d4550;padding:.5rem .7rem;flex-shrink:0}
+.mapImages{display:flex;flex-wrap:wrap;gap:1em;margin:.35em 0}.mapImages a{color:#9adbd6}

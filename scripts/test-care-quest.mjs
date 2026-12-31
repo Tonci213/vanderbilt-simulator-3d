@@ -33,7 +33,7 @@ function setup(saved={step:8,comfort:90},language=0){
  play.control=$;
  play.arrive=()=>{[s.x,s.z]=clinicStop.spawn;return play.care.update()};
  play.care=createCare({
-  s,life,show,close,$,tr:(...words)=>words[language],title:(tag,heading)=>tag+heading,
+  s,life,show,close,$,transport:(event,done)=>{close();play.trip=event.destination;play.completeTrip=done},tr:(...words)=>words[language],title:(tag,heading)=>tag+heading,
   btn:(text,attributes)=>'<button '+attributes+'>'+text+'</button>',
   map:p=>play.map=p,route:p=>play.dest=p,newDay:()=>play.returns++,
   notice:text=>play.note=text,onRelease:()=>{play.releases++;play.safety?.release()}
@@ -46,7 +46,7 @@ function finishVisit(p,insurance=true){
  p.click(insurance?'#useInsurance':'#getEstimate');p.click('#careSummary');
  const home=p.control('#careHome').onclick;home();home()
 }
-function boardVehicle(p){p.click('#meetCrew');p.click('#rideToCare')}
+
 
 test('deferred animation holds input, then driver dialogue survives dismissal and saves',()=>{
  const p=setup();
@@ -154,7 +154,7 @@ test('Simulated escort preserves the current chapter, requires arrival and canno
   p.care.impact({mode:'bike',severity:'minor',kind,driver:kind==='car'});
   if(kind==='car')p.click('#careWitness');
   p.click('#careEscort');
-  assert.match(p.html,/No real call is placed/);
+  assert.equal(p.trip,'clinic');
   assert.equal(p.releases,1);
   assert.equal(p.returns,0);
   assert.equal(p.game.step,8);
@@ -163,8 +163,7 @@ test('Simulated escort preserves the current chapter, requires arrival and canno
   assert.equal(p.game.comfort,78);
   assert.ok(p.care.pending);
   p.dismiss();assert.ok(p.care.update());
-  boardVehicle(p);
-  p.click('#careArrive');
+  p.completeTrip();
   assert.deepEqual([p.s.x,p.s.z],clinicStop.spawn);
   assert.equal(p.game.comfort,78);
   assert.ok(p.care.locked);
@@ -185,11 +184,11 @@ test('severe crash requires simulated help, hospital care and discharge, even on
   assert.match(p.html,/VUP/);
   assert.match(p.html,/911/);
   p.click(language===1?'#careStay':'#requestHelp');
-  assert.match(p.html,/Vanderbilt Emergency Department/);
+  assert.equal(p.trip,'ed');
   assert.equal(p.releases,0);
   const q=setup(p.save,language);
   q.care.update();
-  boardVehicle(q);q.click('#hospitalAdmit');
+  q.completeTrip();
   q.dismiss();
   assert.equal(q.care.locked,true);
   q.care.update();
@@ -213,7 +212,7 @@ test('legacy saves and sample play',()=>{
  const p=setup({clinicStage:'help',comfort:12,visitCost:12});
  assert.ok(p.care.update());
  p.click('#requestHelp');
- boardVehicle(p);p.click('#hospitalAdmit');
+ p.completeTrip();
  p.click('#careReturn');
  p.click('#careWalk');
  p.arrive();
