@@ -807,5 +807,5 @@ export function build(canvasEl,quality,gl,profile=null){
   for(const p of [...Object.values(modes),...people])if(p&&p.group.parent!==scene)scene.add(p.group,p.shadow);
   if(fillLight.parent!==scene)scene.add(fillLight);
  }
- return {resize,render,project,dispose,releaseRoom};
+ return {resize,render,project,dispose,releaseRoom,renderCity:(scene,camera)=>renderer.render(scene,camera)};
 }

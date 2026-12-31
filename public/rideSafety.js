@@ -1,3 +1,4 @@
+import {helperFor,helperLook} from './rescueCast.js';
 import {inStreet,paved,collides} from './geography.js';
 import {trafficBlocked,roadImpact,takeImpact,warningAhead} from './traffic.js';
 const {max,min,hypot,atan2,sin,cos,abs}=Math;
@@ -119,7 +120,8 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
   if(!care.impact({...event,crossingReason,defer:true}))return false;
   if(car){car.speed=0;car.brake=true}
   sequence=s.incident={car,side,along,vx,vz,driver,elapsed:0,fall:0,injured:severity!=='none',done:false,mode};
-  if(driver)sequence.actor={variant:37,name:tr('Driver','Pengemudi','Conductor'),speed:0,boarding:true,belowBridge:true};
+  const helper=helperFor(life.state().roadEvent);
+  sequence.actor={variant:37,name:helper.name,familyLook:helperLook(helper),speed:0,boarding:true,belowBridge:true};
   $('#game').classList.add('roadScene');banner.hidden=false;meter.hidden=true;
   banner.textContent=(fault?violation():tr('Warning','Peringatan','Aviso'))+' · '+
    label(event.kind==='fall'?'fall':mode==='walk'?'hit':fault?'vehicle':'hit');
@@ -132,7 +134,7 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
   const {car,actor,vx,vz,along,side,injured}=seq;
   const t=seq.elapsed+=min(.1,dt);
   seq.fall=injured?ease(t/.68):0;
-  if(actor){
+  if(actor&&car&&seq.driver){
    const open=ease((t-.18)/.62)*(1-ease((t-1.55)/.78));
    car.openDoor={angle:open*1.15,side};
    const out=ease((t-.64)/.93),walk=ease((t-1.56)/1.34);
@@ -144,6 +146,10 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
    actor.x=x;actor.z=z;actor.boardY=-.3*(1-out);actor.yaw=atan2(s.x-x,z-s.z);
    if(t<1.52)actor.yaw=atan2(-vz*side,-vx*side);
    actor.waving=t>2.78;actor.talking=t>2.9;actor.visible=t>.78;
+  }
+  if(actor&&(!car||!seq.driver)){
+   const approach=ease(t/1.4);actor.x=s.x+2-.7*approach;actor.z=s.z+.6;
+   actor.yaw=atan2(s.x-actor.x,actor.z-s.z);actor.visible=true;actor.talking=t>1.4;actor.speed=1-approach
   }
   const tx=car?(car.x+s.x)*.5:s.x,tz=car?(car.z+s.z)*.5:s.z;
   const portrait=(globalThis.innerWidth??1024)<=600;

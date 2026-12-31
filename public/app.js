@@ -1,3 +1,4 @@
+import {residence} from './studentLevels.js';
 import {journeyLength,missionCount} from './academicPath.js';
 import {chooseProfile} from './enrollment.js';
 import {recover as recoverEnergy} from './energy.js';
@@ -164,10 +165,10 @@ function paintUI(){
  all('[data-full]').forEach(el=>{el.innerHTML=icon(document.fullscreenElement?'shrink':'expand');el.hidden=!document.fullscreenEnabled;describe(el,L('fullscreen'))});
  for(let [selector,word] of [['#cam','cam'],['#pause','pause'],['#jump','up'],['#minimap','map'],['.close','close']])describe($(selector),L(word));
  const studentTravel=life.active&&!life.sample;
- const vehicleNames={walk:L('walk'),bus:'VandyRide',vandy:tr('Drive cart','Setir cart','Conducir'),cartTour:'Vandy Cart',busTour:tr('Bus Tour','Bus Tour','Tour en bus'),scooter:tr('Scooter','Skuter','Patinete'),bike:tr('Bike','Sepeda','Bici'),car:tr('Car','Mobil','Auto'),own:tr('Ride','Ride','Transporte'),store:tr('Shop','Toko','Tienda'),air:tr('Drone','Drone','Dron'),heli:tr('Helicopter','Helikopter','Helicóptero')};
+ const vehicleNames={walk:L('walk'),bus:'VandyRide',wego:'WeGo',vandy:tr('Drive cart','Setir cart','Conducir'),cartTour:'Vandy Cart',busTour:tr('Bus Tour','Bus Tour','Tour en bus'),scooter:tr('Scooter','Skuter','Patinete'),bike:tr('Bike','Sepeda','Bici'),car:tr('Car','Mobil','Auto'),own:tr('Ride','Ride','Transporte'),store:tr('Shop','Toko','Tienda'),air:tr('Drone','Drone','Dron'),heli:tr('Helicopter','Helikopter','Helicóptero')};
  const shortcuts={walk:1,bus:2,cartTour:2,busTour:'B',bike:3,scooter:6,own:5,vandy:5,heli:'V',air:'D'};
- const glyphs={store:'wallet',car:'own',own:s.mode==='skate'?'skate':'garage',busTour:'bus',cartTour:'cart',vandy:'cart'};
- const modeList=studentTravel?['bus','scooter','bike','car','walk','own','store']:life.sample?['walk','bus','bike','scooter']:['walk','cartTour','busTour','bike','scooter','vandy','heli','air'];
+ const glyphs={wego:'bus',store:'wallet',car:'own',own:s.mode==='skate'?'skate':'garage',busTour:'bus',cartTour:'cart',vandy:'cart'};
+ const modeList=studentTravel?['bus','wego','scooter','bike','car','walk','own','store']:life.sample?['walk','bus','bike','scooter']:['walk','cartTour','busTour','bike','scooter','vandy','heli','air'];
  const moving=s.onBus?'bus':flight.type||s.rentalKind||s.mode;
  const activeMode=studentTravel?({skate:'own',cart:'car'}[moving]||moving):moving;
  const cardTitle=tr('My card','Kartuku','Mi tarjeta');
@@ -314,6 +315,7 @@ function pause(){
 }
 $('#pause').onclick=pause;
 function returnHome(){
+ cityBus.stop();
  chatter.reset();
  safety.reset();rec.stop();
  crosswalk.reset();
@@ -597,11 +599,12 @@ function changeMode(m,paid=false){
  narrator.stop();attention.reset();if(life.active)life.dismissGreeting();
  if(m==='own')return shop.rides();
  if(m==='store')return shop.store();
- if(s.room&&life.active&&['bus','bike','scooter','personalScooter','car'].includes(m)){
+ if(s.room&&life.active&&['bus','wego','bike','scooter','personalScooter','car'].includes(m)){
   return notice(tr('Step outside to use campus transportation.','Keluar gedung dulu untuk menggunakan kendaraan.','Sal del edificio para usar el transporte.'))
  }
  if(m==='car'||m==='personalScooter')return shop.vehicle(m==='car'?'car':'scooter');
  if(s.room||s.onBus||tour.isOn()||s.entry||s.liftRide)return;
+ if(m==='wego')return cityBus.open();
  if(!life.active&&['cartTour','busTour','bus'].includes(m))return rideCampus(m==='busTour'?'busTour':'vandy');
  if(m==='bus'&&s.rentalKind)return notice(tr('Choose Walk (1) to park before taking VandyRide.','Pilih Jalan (1) untuk parkir sebelum naik VandyRide.','Elige A pie (1) antes de tomar VandyRide.'));
  const wheels=m==='bike'||m==='scooter';
@@ -640,6 +643,7 @@ function jump(){roomWalk?.cancel();if(s.mode==='walk'&&s.y<=.01)vy=6.4}
 window.addEventListener('keydown',e=>{
  if(studioActive()||!running||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.code;
+ if(cityBus.playing)return;
  if(safety.animating){e.preventDefault();return}
  if(autoTour.active){
   if((k==='Space'||k==='Enter')&&e.target?.closest?.('button,a'))return;
@@ -897,14 +901,14 @@ function hud(){
 }
 // Advance to the input event time so brief arrow taps work even between slow frames.
 function advance(){
- if(!running||modal.open||document.hidden)return;
+ if(!running||modal.open||document.hidden||cityBus.playing)return;
  if(safety.animating){
   const now=performance.now(),elapsed=min(.1,max(0,(now-last)/1000));t+=elapsed;last=now;
   safety.animate(elapsed);return
  }
  if(!tour.isOn()&&care.update())return;
  if(safety.incoming())return;
- if(!tour.isOn()&&!care.pending&&cityBus.resume())return;
+
  // The original selection is valid until the visitor chooses another destination.
  if(waypoint?.ride&&!life.active&&!tour.isOn()&&!s.room&&!s.entry&&!s.liftRide&&!s.drone&&
     !s.onBus&&!autoTour.active&&s.y<=.05&&['walk','bike'].includes(s.mode)&&isPickupArea(s)){
@@ -941,6 +945,11 @@ function advance(){
 function tick(){
  if(!running)return;
  if(studioActive()){campusSound.silent();last=performance.now();frame=requestAnimationFrame(tick);return}
+ if(!modal.open&&!tour.isOn()&&!care.pending&&cityBus.resume()){
+  const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
+  campusSound.silent();if(!document.hidden)cityBus.tick(dt);
+  frame=requestAnimationFrame(tick);return
+ }
  campusSound.update(s,npcs,sound&&!document.hidden&&!modal.open,autoTour.speaking||narrator.isPlaying());
  if(!modal.open&&!document.hidden){
   cartStop.update(!life.active&&!tour.isOn()&&!autoTour.active);
@@ -1146,7 +1155,9 @@ $('#recPlay').onclick=()=>rec.open();
 const care=createCare({s,life,show,close,tr,btn,title,$,map:openMap,notice,readLines:dialogue.readLines,
  onRelease:()=>{rental.finish();safety.release();crosswalk.reset();attention.reset();greetings.reset();vy=lastHud=0;last=performance.now();paintUI()},
  route:p=>{if(waypoint!==p){waypoint=p;lastHud=0}},
- newDay:()=>careArrival(gateStart),deliverToClinic:careArrival
+ newDay:()=>careArrival(gateStart),deliverToClinic:careArrival,
+ leaveClinic:()=>careArrival(byId[residence(life.state().home)?.place]||gateStart),
+ audible:()=>sound
 });
 function careArrival(place){
  transit.cancel();crosswalk.reset();greetings.reset();attention.reset();clear();
@@ -1161,8 +1172,9 @@ const safety=createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,time
   $('#savedNotice').hidden=true;last=performance.now()
  }
 });
-const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),waitingAt:()=>!running?gateStart:null,active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
-const cityBus=createCityBus({s,life,tr,show,close,btn,title,notice,
+const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),waitingAt:()=>!running?gateStart:null,active:()=>running&&!cityBus.playing&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
+const cityBus=createCityBus({s,life,tr,show,close,btn,title,notice,home:returnHome,gpu:()=>engine?.renderCity,
+ begin:()=>{transit.cancel();if(waypoint?.bus)waypoint=waypoint.resume||null;clear();life.dismissGreeting();attention.reset();chatter.reset()},
  guide:st=>{changeMode('walk');transit.cancel();waypoint={...st,bus:true,spawn:[st.x,st.z],door:[st.x,st.z],resume:waypoint}},
  arrive:st=>{careArrival({spawn:[st.x,st.z],yaw:2.1});paintUI()}
 });

@@ -272,10 +272,11 @@
 #game.living.indoors #hud #indoorCue{bottom:calc(var(--b,var(--padding)) + 136px)}
 @media(max-width:600px),(max-height:540px){
  #game.living:not(.guided,.riding) #hud #modes.studentTravel{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(400px,calc(100% - var(--l) - var(--r)));overflow:visible
+  display:grid;grid-template-columns:repeat(20,minmax(0,1fr));width:min(430px,calc(100% - var(--l) - var(--r)));overflow:visible
  }
- #game.living #hud #modes.studentTravel button{min-width:0;max-width:none;height:44px;padding:2px 3px;gap:2px}
- #game.living #hud #modes.studentTravel button span{font-size:.72rem;line-height:1.15;max-width:100%}
+ #game.living #hud #modes.studentTravel button{grid-column:span 4;min-width:0;max-width:none;height:44px;padding:2px 3px;gap:2px}
+ #game.living #hud #modes.studentTravel :is([data-mode=walk],[data-mode=own],[data-mode=store],#idGame){grid-column:span 5}
+ #game.living #hud #modes.studentTravel button span{font-size:clamp(.60rem,2.6vw,.72rem);line-height:1.15;max-width:100%}
  #game.living #hud #modes.studentTravel button[data-riding=true] em{font-size:.63rem}
  #game.living.indoors #hud #roomTools{bottom:calc(var(--b) + 58px)}
  #game.living.indoors #hud #indoorCue{bottom:calc(var(--b) + 112px)}

@@ -30,7 +30,7 @@ for(let l=0;l<3;l++){
  care=createCare(options);assert(care.update());
  const help=$('#requestHelp').onclick;help();help();
  assert.match(screen,/Vanderbilt Emergency Department/);assert(care.locked);
- $('#hospitalAdmit').onclick();$('#careReturn').onclick();
+ $('#meetCrew').onclick();$('#rideToCare').onclick();$('#hospitalAdmit').onclick();$('#careReturn').onclick();
  assert.deepEqual([s.x,s.z],gateStart.spawn);
  assert.match(screen,/1210 Stevenson Center Lane/);assert.equal(game.clinicStage,'followup');
  $('#careWalk').onclick();assert.equal(marked,clinic);
@@ -47,7 +47,9 @@ for(let l=0;l<3;l++){
   Object.assign(s,{entry:false,onBus:false,room:null},copy)
  }
  assert(care.update());
- const done=$('#checkIn').onclick;done();done();
+ const check=$('#checkIn').onclick;check();check();
+ $('#careMedicine').onclick();$('#careBilling').onclick();$('#useInsurance').onclick();$('#careSummary').onclick();
+ const done=$('#careHome').onclick;done();done();
  assert(!care.pending);care.hud(0);assert($('#healthMission').hidden);
  assert.equal(marked,null);assert.deepEqual(changes,[false,true]);assert.equal(game.step,7)
 }

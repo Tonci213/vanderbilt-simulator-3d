@@ -1,3 +1,4 @@
+import {rescueClip} from './rescueCast.js';
 import {campusClip} from './campusVoice.js';
 import {studentClip} from './studentDialogue.js';
 import {envelopes} from './envelopes.js';
@@ -6,10 +7,11 @@ import {voiceLines,roles} from './voiceLines.js';
 
 // No platform voice selection. Dialogue only plays the recorded language
 // and the slot belonging to the actual speaker, including after a replay.
-export function clipFor({lang,gender,text,recording,roadLine}){
+export function clipFor({lang,gender,text,recording,roadLine,castBank,castKey}){
  const slot=gender==='female'?0:gender==='male'?1:-1;
  const bank=voiceLines[lang]?.[slot];
  if(!bank||!text)return null;
+ if(castBank)return rescueClip(castBank,castKey,lang);
  if(Number.isInteger(roadLine)&&roadLine>=0){
   if(slot===1&&roadLine<2)return ['road-driver',(roadLine*3+lang)*7,7];
   if(slot===0&&roadLine<7)return ['road-dispatch-'+lang,roadLine*7,7]
@@ -91,7 +93,7 @@ export function speak({enabled,start,done,volume=1,...line}){
   const gain=volume===1?null:ac.createGain();
   if(gain){gain.gain.value=volume;src.connect(gain);gain.connect(ac.destination)}else src.connect(ac.destination);
   let time=Math.min(duration??buffer.duration,buffer.duration-offset);
-  if(clip.startsWith('campus-')){
+  if(clip.startsWith('campus-')||clip.startsWith('rescue-')){
    // Timed takes include space between turns. Drop only trailing quiet frames.
    const samples=buffer.getChannelData(0),rate=buffer.sampleRate;
    const first=Math.floor(offset*rate);let last=Math.min(samples.length-1,Math.floor((offset+time)*rate)-1);

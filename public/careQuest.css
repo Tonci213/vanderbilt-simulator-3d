@@ -68,3 +68,24 @@
  #modal.careScene .careActions button {font-size:.88rem;padding:8px 10px;min-height:44px}
  #modal.careScene .careTransfer {height:45px}
 }
+#modal.careScene .rescueFilm{display:block;width:100%;height:auto;aspect-ratio:320/110;border-radius:12px;border:1px solid #627877;margin:9px 0 12px;overflow:hidden;font-family:system-ui,sans-serif}
+.rescueFilm .ambulanceAt,.rescueFilm .ambulanceIn{transform:translate(204px,86px)}.rescueFilm .ambulanceOut{transform:translate(198px,86px)}
+.rescueFilm .curbPatient{transform:translate(176px,90px)}.rescueFilm .medicCurb{transform:translate(196px,87px)}.rescueFilm .patientLift,.rescueFilm .medicLift{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .rescueFilm .ambulanceIn{animation:rescueDriveIn 3.6s ease-in-out both}.rescueFilm .ambulanceOut{animation:rescueDriveOut 3.8s ease-in-out both}
+ .rescueFilm .medicCurb{animation:rescueAppear 3.65s both}
+ .rescueFilm .patientLift{animation:rescueBoard 3s ease-in-out both}.rescueFilm .medicLift{animation:rescueAssist 3.3s ease-in-out both}
+ .film-board .rescueDoor{animation:rescueDoor 3.4s both;transform-origin:5px -20px}
+ .film-reception .clinicPatient{animation:careEnter 1.6s ease-out both}
+ .film-bye .clinicPatient{animation:careLeave 2.3s ease-in-out both}
+ .carePacket{animation:passMedicine 2.2s ease both}
+ @keyframes rescueDriveIn{from{transform:translate(14px,85px) scale(.65)}to{transform:translate(204px,86px)}}
+ @keyframes rescueDriveOut{from{transform:translate(-61px,85px)}to{transform:translate(198px,86px)}}
+ @keyframes rescueAppear{0%,84%{opacity:0}100%{opacity:1}}
+ @keyframes rescueBoard{0%,15%{opacity:1;transform:translate(176px,90px)}85%{opacity:1;transform:translate(208px,78px)}100%{opacity:0;transform:translate(213px,77px)}}
+ @keyframes rescueAssist{0%{opacity:1;transform:translate(196px,87px)}30%{opacity:1;transform:translate(186px,86px)}88%{opacity:1;transform:translate(207px,78px)}100%{opacity:0;transform:translate(213px,77px)}}
+ @keyframes rescueDoor{0%,100%{transform:scaleX(1)}20%,85%{transform:scaleX(.18)}}
+ @keyframes careEnter{from{transform:translate(30px,89px)}to{transform:translate(99px,89px)}}
+ @keyframes careLeave{0%,45%{transform:translate(99px,89px)}100%{transform:translate(24px,90px)}}
+ @keyframes passMedicine{0%,20%{transform:translateX(19px)}100%{transform:translateX(-43px)}}
+}

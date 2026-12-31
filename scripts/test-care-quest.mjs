@@ -41,6 +41,13 @@ function setup(saved={step:8,comfort:90},language=0){
  return play
 }
 
+function finishVisit(p,insurance=true){
+ p.click('#careMedicine');p.click('#careBilling');
+ p.click(insurance?'#useInsurance':'#getEstimate');p.click('#careSummary');
+ const home=p.control('#careHome').onclick;home();home()
+}
+function boardVehicle(p){p.click('#meetCrew');p.click('#rideToCare')}
+
 test('deferred animation holds input, then driver dialogue survives dismissal and saves',()=>{
  const p=setup();
  assert.ok(p.care.impact({mode:'bike',fault:true,severity:'minor',driver:true,defer:true}));
@@ -79,7 +86,8 @@ test('deferred animation holds input, then driver dialogue survives dismissal an
  p.dismiss();
  assert.ok(p.care.update());
  p.click('#careConcern');
- assert.match(p.html,/talk through your options/);
+ assert.match(p.html,/shaken up/);
+ finishVisit(p);
  assert.equal(p.care.pending,false);
  assert.equal(p.s.injured,false);
  assert.equal(p.game.step,8);
@@ -106,7 +114,7 @@ test('minor fall, then a no-injury collision and a minor injury retain the origi
  assert.equal(p.charges,1);
  assert.equal(p.releases,3);
  assert.ok(p.arrive());
- p.click('#checkIn');
+ p.click('#checkIn');finishVisit(p,false);
  assert.equal(p.game.comfort,7);
  assert.equal(p.game.roadIncidents,3)
 });
@@ -154,19 +162,15 @@ test('Simulated escort preserves the current chapter, requires arrival and canno
   assert.equal(p.s.z,0);
   assert.equal(p.game.comfort,78);
   assert.ok(p.care.pending);
-  p.click('#careWalk');
-  assert.equal(p.dest,clinicStop);
-  assert.equal(p.care.update(),false);
-  p.care.hud();
-  p.hud.onclick();
-  p.click('#careEscort');
+  p.dismiss();assert.ok(p.care.update());
+  boardVehicle(p);
   p.click('#careArrive');
   assert.deepEqual([p.s.x,p.s.z],clinicStop.spawn);
   assert.equal(p.game.comfort,78);
   assert.ok(p.care.locked);
   p.dismiss();
   assert.ok(p.care.update());
-  p.click('#checkIn');
+  p.click('#checkIn');finishVisit(p,false);
   assert.equal(p.game.comfort,90);
   assert.equal(p.care.pending,false);
   assert.equal(p.releases,1);
@@ -185,7 +189,7 @@ test('severe crash requires simulated help, hospital care and discharge, even on
   assert.equal(p.releases,0);
   const q=setup(p.save,language);
   q.care.update();
-  q.click('#hospitalAdmit');
+  boardVehicle(q);q.click('#hospitalAdmit');
   q.dismiss();
   assert.equal(q.care.locked,true);
   q.care.update();
@@ -199,7 +203,7 @@ test('severe crash requires simulated help, hospital care and discharge, even on
   assert.equal(q.game.roadEvent.severity,'severe');
   assert.equal(q.dest,clinicStop);
   assert.ok(q.arrive());
-  q.click('#checkIn');
+  q.click('#checkIn');finishVisit(q);
   assert.equal(q.game.comfort,90);
   assert.equal(q.care.pending,false)
  }
@@ -209,17 +213,17 @@ test('legacy saves and sample play',()=>{
  const p=setup({clinicStage:'help',comfort:12,visitCost:12});
  assert.ok(p.care.update());
  p.click('#requestHelp');
- p.click('#hospitalAdmit');
+ boardVehicle(p);p.click('#hospitalAdmit');
  p.click('#careReturn');
  p.click('#careWalk');
  p.arrive();
- p.click('#checkIn');
+ p.click('#checkIn');finishVisit(p,false);
  assert.equal(p.game.comfort,24);
  const q=setup({clinicStage:'followup',comfort:9,visitCost:11});
  assert.equal(q.care.update(),false);
  assert.equal(q.dest,clinicStop);
  assert.ok(q.arrive());
- q.click('#checkIn');
+ q.click('#checkIn');finishVisit(q);
  assert.equal(q.game.comfort,20);
  q.life.sample=true;
  assert.equal(q.care.impact(),false);
@@ -260,7 +264,7 @@ test('an actual moving car triggers the driver animation, then the clinic quest'
  assert.equal(p.dest,clinicStop);
  assert.equal(p.releases,1);
  assert.ok(p.arrive());
- p.click('#checkIn');
+ p.click('#checkIn');finishVisit(p,false);
  assert.equal(p.game.comfort,90);
  assert.equal(p.game.safetyCount,1)
 });

@@ -52,13 +52,8 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
  function game(){
   if(!life.state?.()?.profile)return enterStudent();
   const {pitch,content,caption}=life.entry();
-  show(levelPoster({game:life.state?.(),tr,pitch,caption,buttonId:life.state?.()?.profile?null:'begin21'})+(life.board?.()||'')+content+
-   '<button class="under21 yearList" id="chooseStory21">'+icon('book')+tr('Chapters, guide & side stories','Bab, panduan, dan cerita sampingan','Capítulos, guía e historias opcionales')+'</button><div class="tileGrid21">'+
-    tab('avatar21','shirt',tr('My avatar','Avatar saya','Mi avatar'),tr('Outfits & profile','Pakaian dan profil','Ropa y perfil'))+
-    tab('pass21','studentid',tr('My card','Kartu saya','Mi tarjeta'),'Vanderbilt ID')+
-   '</div>','board21 game23');
-  life.bindBoard?.(game);if($('begin21'))$('begin21').onclick=()=>life.play(game);$('chooseStory21').onclick=life.welcome;
-  $('avatar21').onclick=()=>closet(game);$('pass21').onclick=()=>pass(game);
+  show(levelPoster({game:life.state(),tr,pitch,caption,buttonId:null})+(life.board?.()||'')+content,'board21 game23');
+  life.bindBoard?.(game);
  }
  function plan(){
   show(head('mount21',roleNames()[role]+' · '+(s.familySize+1)+' '+tr('visitors','pengunjung','visitantes'),tr('My tour','Tur saya','Mi visita'))+
