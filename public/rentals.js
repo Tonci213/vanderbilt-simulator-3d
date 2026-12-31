@@ -193,7 +193,8 @@ export function createRentals({s,tr,lang,get,save,bank,show,close,notice,fx,moun
   updateMeter()
  }
  function updateMeter(){
-  const el=$('#modes [data-mode="'+names[style]+'"]');
+  const individual=$('#modes [data-mode="'+names[style]+'"]');
+  const el=individual||$('#modes [data-mode="own"]');
   if(!el)return;
   const second=ride?floor(ride.elapsed):-1;
   const id=second+'|'+lang()+'|'+(ride?.spent||0)+'|'+!!s.rentalLocked;
@@ -205,8 +206,10 @@ export function createRentals({s,tr,lang,get,save,bank,show,close,notice,fx,moun
    el.style.setProperty('--veloColor',s.rentalLocked?'#ffbe76':colors[style]);
    el.dataset.riding='true';
    el.title=s.rentalLocked?lockedText():tr('Trip and return','Perjalanan dan pengembalian','Viaje y devolución');
-   el.setAttribute('aria-label',el.title+' · '+time+' · '+amount);
+   el.setAttribute('aria-label',(individual?'':tr('Ride','Ride','Transporte')+' · ')+el.title+' · '+time+' · '+amount);
    caption.innerHTML='<b>'+(s.rentalLocked?parkText():time)+'</b><em>'+amount+'</em>';
+  }else if(!individual){
+   delete el.dataset.riding;el.removeAttribute('title');caption.textContent=tr('Ride','Ride','Transporte');el.setAttribute('aria-label',caption.textContent)
   }else{
    delete el.dataset.riding;el.setAttribute('aria-label',label(style));
    el.title=label(style)+' · '+price();

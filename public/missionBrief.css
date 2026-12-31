@@ -198,6 +198,5 @@
 .admittedProgram{color:#fff1c0;line-height:1.25;font-size:.88rem;overflow-wrap:anywhere}
 @media(max-width:600px){.journeyBoard .admittedProgram{font-size:.68rem}}
 
-#boardGarage{display:inline-flex;align-items:center;gap:.5em;margin-bottom:.6rem}
 .rideReceipt{display:grid;gap:.42rem;margin:.65rem 0;padding:.85rem 1rem;border:1px dashed #a5d6c7;border-radius:.65rem;background:#172e36;color:#fff6d8}
 .rideReceipt small{font-variant-numeric:tabular-nums;color:#bfdbd5}.rideReceipt span{display:flex;justify-content:space-between;gap:1rem}

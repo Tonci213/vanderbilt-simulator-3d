@@ -33,8 +33,9 @@ test('My ride owns one board, changes finishes for free and saves balance + inve
  try{
   const shop=createPocket({s,life,tr:a=>a,lang:()=>0,clear:noop,show,close,notice:noop,repaint:noop,fx:noop,beforeSkate:()=>mounts++,walk:()=>s.mode='walk'});
   const select=()=>{shop.rides();pick('Skateboard')};
+  const design=()=>{shop.store();pick('Skateboard')};
   shop.rides();assert.equal(buttons.length,0);life.sample=false;
-  select();pick('Buy skateboard');assert.equal(game.values[3],17.99);assert(!game.kit.skate);
+  design();pick('Buy skateboard');assert.equal(game.values[3],17.99);assert(!game.kit.skate);
   assert(account(game,.01,['Shift','Kerja','Turno']));
   pick('Tidal Blue');const old=pick('Buy skateboard');old.onclick();
   assert.equal(game.values[3],0);assert(game.kit.skate);assert.equal(game.kit.skateFinish,1);
@@ -43,13 +44,13 @@ test('My ride owns one board, changes finishes for free and saves balance + inve
   game=wallet.restart(game,{...campusStart(),values:[77,0,0,25]});
   assert(game.kit.skate);assert.equal(game.kit.skateFinish,1);assert.equal(game.values[3],0);
   for(const key of ['room','onBus','entry','drone','rentalKind','incident']){
-   s[key]=true;select();pick('Ride skateboard');assert.equal(s.mode,'walk');delete s[key]
+   s[key]=true;select();assert.equal(s.mode,'walk');delete s[key]
   }
   for(let r=1;r<100;r++){s.x=x+r;if(!ridingSurface(s,s.x,z))break}
-  assert(!ridingSurface(s,s.x,z));select();pick('Ride skateboard');assert.equal(s.mode,'walk');
-  s.x=x;select();pick('Ride skateboard');assert.equal(s.mode,'skate');assert.equal(mounts,1);
+  assert(!ridingSurface(s,s.x,z));select();assert.equal(s.mode,'walk');
+  s.x=x;select();assert.equal(s.mode,'skate');assert.equal(mounts,1);
   assert.equal(s.skateFinish,1);assert(streetActor(s));assert.equal(shop.permit(x,z,Array(4).fill({x,z})),false);
-  select();pick('Afterglow');assert.equal(s.skateFinish,2);assert.equal(JSON.parse(get('campusLife1')).kit.skateFinish,2);
+  design();pick('Afterglow');assert.equal(s.skateFinish,2);assert.equal(JSON.parse(get('campusLife1')).kit.skateFinish,2);
   pick('Pick up');assert.equal(s.mode,'walk');assert.equal(game.values[3],0)
  }finally{globalThis.document=prev}
 });

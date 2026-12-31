@@ -72,10 +72,13 @@ assert(shop.debit(145));assert.equal(shop.cents(),2055);assert(!shop.debit(2056)
 console.log('Ledger cents, game access restrictions, loan/return desk, quiz, purchases, jobs, meals and bike debit verified.');
 at(gateStart.spawn);
 const select=label=>{shop.rides();activateRow(label)};
-select('E-scooter');assert(html.includes('Register before'));activateRow('Buy');assert(!game.kit.scooter);assert.equal(money(),20.55);
+const offer=label=>{shop.store();activateRow(label)};
+shop.rides();assert(pick('VandyRide')&&pick('Rent a scooter')&&pick('Rent a bike'));
+assert(!links.some(b=>b.text.startsWith('Skateboard')||b.text.startsWith('Campus mini car')||b.text.startsWith('E-scooter')));
+offer('E-scooter');assert(html.includes('Register before'));activateRow('Buy');assert(!game.kit.scooter);assert.equal(money(),20.55);
 assert(account(game,160,title));
-select('E-scooter');activateRow('Buy');assert(snapshot.kit.scooter);assert(snapshot.kit.registered);assert.equal(money(),134.55);
-activateRow('E-scooter');assert.equal(s.mode,'scooter');assert(!shop.driving);
+offer('E-scooter');activateRow('Buy');assert(snapshot.kit.scooter);assert(snapshot.kit.registered);assert.equal(money(),134.55);
+select('E-scooter');assert.equal(s.mode,'scooter');assert(!shop.driving);
 const group=Array.from({length:4},(_,i)=>({x:s.x+.3*i,z:s.z+.12*i}));
 assert(!shop.permit(s.x,s.z,group));assert.equal(s.mode,'scooter');assert.match(alerts.at(-1),/Choose Walk/);
 assert(shop.permit(s.x,s.z,group.map(p=>({...p,family:true}))));
@@ -83,11 +86,11 @@ shop.open();activateRow('Books, equipment');activateRow('Borrow TI-84');
 assert.equal(s.mode,'scooter');assert.equal(waypoint.id,'stevenson');
 walk();assert.equal(s.mode,'walk');
 select('E-scooter');assert.equal(money(),134.55);walk();
-select('Campus mini car');activateRow('Get game license');activateRow('Drive through first');assert(!game.kit.license);activateRow('Stop before the stripes');activateRow('Stop and wait');assert(snapshot.kit.license);activateRow('Buy');assert(snapshot.kit.car);assert.equal(money(),44.55);
+offer('Campus mini car');activateRow('Get game license');activateRow('Drive through first');assert(!game.kit.license);activateRow('Stop before the stripes');activateRow('Stop and wait');assert(snapshot.kit.license);activateRow('Buy');assert(snapshot.kit.car);assert.equal(money(),44.55);
 assert.equal(snapshot.receipts.car.paid,9000);assert.equal(snapshot.receipts.car.balance,4455);
-shop.rides();activateRow('Purchase history');assert(html.includes('Campus mini car')&&html.includes('E-scooter')&&html.includes('VU-'));
+shop.store();activateRow('Purchase history');assert(html.includes('Campus mini car')&&html.includes('E-scooter')&&html.includes('VU-'));
 const west=vandyStops.at(-1);
-at(sidewalk(west));select('Campus mini car');activateRow('Ride');assert.equal(s.mode,'cart');assert(shop.driving);
+at(sidewalk(west));select('Campus mini car');assert.equal(s.mode,'cart');assert(shop.driving);
 // Drive from Zeppos at 60 fps. 25th Ave S is capped at 20 mph, reverse at 3 m/s.
 const dt=1/60, cap=20*.44704, startX=s.x, startZ=s.z;
 const travelled=()=>Math.hypot(s.x-startX,s.z-startZ);
@@ -109,7 +112,7 @@ for(let i=0;i<420&&travelled()>.1;i++){
 }
 assert(travelled()<=.1);
 shop.steer(dt,0,[]);walk();assert(!shop.driving);assert.deepEqual([s.x,s.z],sidewalk(west));
-shop.rides();assert(!html.includes('Shared scooter'));
+shop.rides();assert(pick('E-scooter')&&pick('Rent a scooter'));
 assert(shop.debit(145,'scooter'));
 assert.equal(money(),43.1);assert.equal(snapshot.values[3],43.1);assert(courseLength>driveMark(west));
 console.log('Vehicle funds, registration, repeat use, crowd braking, parking and separate scooter debit verified.');

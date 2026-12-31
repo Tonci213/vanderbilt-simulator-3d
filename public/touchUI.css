@@ -70,7 +70,8 @@
  #game #hud #lifeHud #priorities,#game #hud #lifeHud .lifeClock{display:none}
  #game #hud #lifeHud .meterRow{gap:9px}
  #game #hud #lifeHud .meterRow>span{font-size:.73rem}
- #game #hud #modes button:not([data-riding=true]) span{display:none}
+ #game #hud #modes button:not([data-riding=true]):not([data-mode=own]):not([data-mode=store]) span{display:none}
+ #game #hud #modes button:is([data-mode=own],[data-mode=store]):not([data-riding=true]) span{display:block}
  #game #hud #modes button{height:44px;padding:0 7px}
  #game #hud #modes button svg{width:22px;height:22px}
  #game #hud #freeTour:has(#visitPlan:not([hidden])) #freePan{display:none}

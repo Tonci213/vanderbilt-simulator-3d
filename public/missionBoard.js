@@ -68,7 +68,7 @@ function levelGrid(game,lang,preview){
    '<span class="posterBody">'+(admission&&n===now+1?'<strong class="admittedProgram">'+esc(admission.field.program.name)+'</strong>':'')+'<small class="posterPlace">'+missionCount+' '+t('missions','misi','misiones')+'</small><span class="levelState">'+icon(done?'check':live||opening?'right':'lock')+esc(note)+'</span></span></button></li>'
  }).join('');
  const presence=preview?'':'<details class="levelPresence"><summary id="levelOnlineCount">'+t('Online players','Pemain online','Jugadores en línea')+'</summary><p id="levelOnlineNames"></p></details>';
- return '<section class="missionBoard journeyBoard">'+presence+(preview?'':'<button type="button" id="boardGarage" class="neutral">'+icon('own')+' MyRide · '+t('Shop','Toko','Tienda')+'</button>')+'<header><span>Student Life</span><h3>'+t('Choose a level','Pilih level','Elige un nivel')+'</h3></header><ol>'+tiles+'</ol></section>'
+ return '<section class="missionBoard journeyBoard">'+presence+'<header><span>Student Life</span><h3>'+t('Choose a level','Pilih level','Elige un nivel')+'</h3></header><ol>'+tiles+'</ol></section>'
 }
 export function boardMarkup({game,missions,lang,place,preview=false}){
  const stage=savedStage(game),n=levelNumber(game),t=(...words)=>words[lang],step=game.step||0;

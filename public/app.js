@@ -159,12 +159,12 @@ function paintUI(){
  all('[data-sound]').forEach(el=>{el.innerHTML=icon(sound?'sound':'mute');describe(el,L('sound')+' · '+(sound?tr('On','Aktif','Activado'):tr('Off','Nonaktif','Desactivado')));el.setAttribute('aria-pressed',sound)});
  all('[data-full]').forEach(el=>{el.innerHTML=icon(document.fullscreenElement?'shrink':'expand');el.hidden=!document.fullscreenEnabled;describe(el,L('fullscreen'))});
  for(let [selector,word] of [['#cam','cam'],['#pause','pause'],['#jump','up'],['#minimap','map'],['.close','close']])describe($(selector),L(word));
- const vehicleNames={walk:L('walk'),bus:'VandyRide',vandy:tr('Drive cart','Setir cart','Conducir'),cartTour:'Vandy Cart',busTour:tr('Bus Tour','Bus Tour','Tour en bus'),scooter:tr('Scooter','Skuter','Patinete'),bike:tr('Bike','Sepeda','Bici'),own:tr('My ride','Kendaraanku','Mi vehículo'),air:tr('Drone','Drone','Dron'),heli:tr('Helicopter','Helikopter','Helicóptero')};
- const modeList=life.sample?['walk','bus','bike','scooter']:life.active?['walk','bus','bike','scooter','own']:['walk','cartTour','busTour','bike','scooter','vandy','heli','air'];
- const activeMode=flight.type||s.rentalKind||(s.mode==='cart'||s.mode==='skate'||s.mode==='scooter'&&!s.rentalKind&&life.active?'own':s.mode);
+ const vehicleNames={walk:L('walk'),bus:'VandyRide',vandy:tr('Drive cart','Setir cart','Conducir'),cartTour:'Vandy Cart',busTour:tr('Bus Tour','Bus Tour','Tour en bus'),scooter:tr('Scooter','Skuter','Patinete'),bike:tr('Bike','Sepeda','Bici'),own:tr('Ride','Ride','Transporte'),store:tr('Shop','Toko','Tienda'),air:tr('Drone','Drone','Dron'),heli:tr('Helicopter','Helikopter','Helicóptero')};
+ const modeList=life.sample?['walk','bus','bike','scooter']:life.active?['walk','own','store']:['walk','cartTour','busTour','bike','scooter','vandy','heli','air'];
+ const activeMode=life.active&&!life.sample?(s.mode!=='walk'||s.onBus?'own':'walk'):flight.type||s.rentalKind||s.mode;
  const cardTitle=tr('My card','Kartuku','Mi tarjeta');
  $('#modes').hidden=false;
- $('#modes').innerHTML=modeList.map((m,i)=>'<button data-mode="'+m+'" aria-label="'+vehicleNames[m]+'" aria-pressed="'+(activeMode===m)+'"><small>'+({walk:1,bus:2,cartTour:2,busTour:'B',bike:3,scooter:6,own:5,vandy:5,heli:'V',air:'D'})[m]+'</small>'+icon(m==='own'&&s.mode==='skate'?'skate':m==='busTour'?'bus':m==='cartTour'||m==='vandy'?'cart':m)+'<span>'+vehicleNames[m]+'</span></button>').join('')+
+ $('#modes').innerHTML=modeList.map((m,i)=>'<button data-mode="'+m+'" aria-label="'+vehicleNames[m]+'" aria-pressed="'+(activeMode===m)+'"><small>'+({walk:1,bus:2,cartTour:2,busTour:'B',bike:3,scooter:6,own:5,vandy:5,heli:'V',air:'D',store:''})[m]+'</small>'+icon(m==='store'?'wallet':m==='own'&&s.mode==='skate'?'skate':m==='busTour'?'bus':m==='cartTour'||m==='vandy'?'cart':m)+'<span>'+vehicleNames[m]+'</span></button>').join('')+
  '<button id="idGame" aria-label="'+cardTitle+'"><small>4</small>'+icon('studentid')+'<span>'+cardTitle+'</span></button>';
  $('#idGame').hidden=!life.active;$('#idGame').onclick=()=>{if(life.active)pass.open()};
  $('#tourMobility').innerHTML=icon('heli')+'<span>'+tr('Explore','Jelajah','Explorar')+'</span>';
@@ -256,7 +256,7 @@ function help(){
   ...movement,[tr('Look around','Lihat sekitar','Mirar alrededor'),tr('Drag the mouse','Seret mouse','Arrastra el ratón')],[tr('Run / boost','Lari / percepat','Correr o acelerar'),'Shift'],[L('up'),'Space'],life.active?[tr('Walk, VandyRide, rent, ID','Jalan, VandyRide, sewa, kartu','A pie, VandyRide, alquiler, tarjeta'),'1 2 3 4']:[tr('Walk, Vandy Cart, bike','Jalan, Vandy Cart, sepeda','A pie, Vandy Cart, bici'),'1 2 3'],[tr('Ring your bell','Bunyikan bel','Tocar el timbre'),'R'],[tr('Inspect a place','Info lokasi','Ver el lugar'),'E'],[tr('Camera / map','Kamera / peta','Cámara o mapa'),'C / M'],[tr('Controls / pause','Kontrol / jeda','Controles o pausa'),'H / Esc']
  ];
  if(!life.active)list.push(['Bus Tour / '+tr('Drive cart','Setir cart','Conducir'),'B / 5'],['Drone / '+tr('Helicopter','Helikopter','Helicóptero'),'D / V'],[tr('Altitude','Ketinggian','Altitud'),'+ / −']);
- else list.push([tr('My transportation','Kendaraanku','Mis vehículos'),'5']);
+ else list.push([tr('Ride','Ride','Transporte'),'5']);
  list.push([tr('Enter a building','Masuk gedung','Entrar en un edificio'),tr('Walk toward the door','Berjalan ke arah pintu','Camina hacia la puerta')]);
  list.push([tr('Exit a building','Keluar gedung','Salir del edificio'),tr('Walk to the exit','Dekati pintu keluar','Acércate a la salida')]);
  list.push([tr('Meet people online','Bertemu pemain lain','Conocer a otros jugadores'),'Online · O']);
@@ -266,7 +266,7 @@ function help(){
   [tr('Reply','Jawab','Responder'),tr('Pick, type or say an option, then confirm','Pilih, ketik, atau ucapkan jawaban lalu konfirmasi','Elige, escribe o di tu opción y confirma')]);
  list.push([tr('Building guides','Panduan gedung','Guías de edificios'),tr('Pause → Building guides. Choose a building and press Play.','Jeda → Panduan gedung. Pilih gedung dan tekan Putar.','Pausa → Guías de edificios. Elige un edificio y pulsa Reproducir.')]);
  if(life.active&&!touch())list.push([tr('Student agenda','Agenda mahasiswa','Agenda estudiantil'),'J'],[tr('Student phone','Ponsel mahasiswa','Móvil estudiantil'),'B']);
- if(life.active&&!life.sample)list.push(['Skateboard',tr('Buy in My ride (5). Forward to push, back to brake, Walk (1) to dismount.','Beli di Kendaraanku (5). Maju untuk meluncur, mundur untuk mengerem, Jalan (1) untuk turun.','Compra en Mi vehículo (5). Adelante para impulsarte, atrás para frenar y A pie (1) para bajar.')]);
+ if(life.active&&!life.sample)list.push(['Skateboard',tr('Buy in Shop. Open Ride (5) to use it. Forward to push, back to brake, Walk (1) to dismount.','Beli di Toko, lalu buka Ride (5) untuk memakainya. Maju untuk meluncur, mundur untuk mengerem, Jalan (1) untuk turun.','Compra en la Tienda y abre Transporte (5). Adelante para impulsarte, atrás para frenar y A pie (1) para bajar.')]);
  if(life.active&&!life.sample)list.push([tr('Rent a ride','Sewa kendaraan','Alquiler'),tr('Bike (3) or scooter (6). Choose Walk to park.','Pilih Sepeda (3) atau Skuter (6). Pilih Jalan untuk parkir.','Bici (3) o patinete (6). Elige A pie para aparcar.')]);
  if(life.active&&!life.sample)list.push(
   [tr('Speed control','Kontrol kecepatan','Control de velocidad'),tr('Press L or tap the speed display. Pause to see the safety log.','Tekan L atau ketuk indikator kecepatan. Buka Jeda untuk melihat catatan keselamatan.','Pulsa L o toca el velocímetro. Abre Pausa para ver el registro de seguridad.')],
@@ -553,12 +553,12 @@ function teleport(place,viaMap=false){
  vy=0;waypoint=viaMap||gate?null:place;near=null;lastHud=0;firstMove=false;paintUI();
 }
 const flight=createFlight({s,tr,life:{get active(){return life.active}},clear,refresh:paintUI,stop:()=>{transit.cancel();rental.finish();s.mode='walk';s.speed=0;vy=s.y=0}});
-const shop=createPocket({s,beforeSkate:()=>{
+const shop=createPocket({s,changeMode,beforeSkate:()=>{
   transit.cancel();vy=0;crosswalk.reset();attention.reset();life.dismissGreeting();
   if(waypoint?.rental)waypoint=waypoint.resume||null
  },life:new Proxy({},{get:(_,key)=>life[key]}),lang:()=>lang,tr,show,close,notice,fx,clear,
  route:p=>{transit.cancel();waypoint=p},aim:key=>levels.aim(key),walk:()=>changeMode('walk'),repaint:paintUI});
-s.openGarage=shop.fromBoard;s.walletOpen=shop.open;s.bookstoreShift=shop.bookstoreShift;
+s.walletOpen=shop.open;s.bookstoreShift=shop.bookstoreShift;
 const rental=createRentals({bank:shop,
  s,tr,lang:()=>lang,get,save,show,close,notice,fx,
  mount:kind=>changeMode(kind,true),dismount:()=>changeMode('walk',true),
@@ -573,7 +573,8 @@ function changeMode(m,paid=false){
  if(care.pending&&m!=='walk')return care.info();
  if(waypoint?.ride&&m==='walk')waypoint=null;
  narrator.stop();attention.reset();if(life.active)life.dismissGreeting();
- if(m==='own'&&life.active&&!life.sample)return shop.rides();
+ if(m==='own')return shop.rides();
+ if(m==='store')return shop.store();
  if(s.room||s.onBus||tour.isOn()||s.entry||s.liftRide)return;
  if(!life.active&&['cartTour','busTour','bus'].includes(m))return rideCampus(m==='busTour'?'busTour':'vandy');
  if(m==='bus'&&s.rentalKind)return notice(tr('Choose Walk (1) to park before taking VandyRide.','Pilih Jalan (1) untuk parkir sebelum naik VandyRide.','Elige A pie (1) antes de tomar VandyRide.'));
@@ -581,7 +582,6 @@ function changeMode(m,paid=false){
  if(wheels&&!paid&&(!life.active||life.sample)&&!s.drone&&!ridingSurface(s,s.x,s.z))return notice(tr('Start on a paved path.','Mulai dari jalur berpaving atau beraspal.','Empieza en un camino pavimentado.'));
  if(m==='air'||m==='heli'){if(!life.active)flight.start(m);return}
  if(flight.active)flight.land();
- if(m==='own')return life.sample?notice(tr('Available in Student Life','Tersedia dalam cerita utama','Disponible en la historia')):shop.rides();
  if(m==='vandy'){
   if(life.active||s.mode==='vandy')return;
   if(!isPickupArea(s)&&!requestFits(s,npcs))return notice(tr('Walk to a clear, level spot to request the cart.','Berjalanlah ke tempat datar dan lapang untuk memanggil mobil tur.','Ve a una zona plana y despejada para pedir el carrito.'));
