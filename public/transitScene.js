@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js';
 import {vandyLine,vandyStops} from './rideRoute.js';
 import {boardingView} from './shuttleBoard.js';
+import {cityFleet} from './cityBus.js';
 import {busPoint} from './service.js';
 import {paintShuttleTrim,makeStop,makeShuttle,setPassenger,shuttleFaces,seatViews} from './shuttleModel.js';
 const {sin,cos,hypot,atan2,min,max}=Math;
@@ -31,14 +32,33 @@ export function reader3D(){
   for(const m of [black,silver,white,lit])m.dispose()
  }}
 }
+function makeCityBus(){
+ const group=new T.Group(),positions=[],colors=[];
+ for(const {color,pts} of shuttleFaces('wego',1)){
+  const tint=new T.Color(color);
+  for(let i=1;i<pts.length-1;i++)for(const p of [pts[0],pts[i],pts[i+1]]){positions.push(...p);colors.push(tint.r,tint.g,tint.b)}
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ group.add(new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
+ if(!globalThis.document?.createElement)return group;
+ const canvas=document.createElement('canvas');canvas.width=384;canvas.height=64;
+ const g=canvas.getContext('2d');g.fillStyle='#232434';g.fillRect(0,0,384,64);g.fillStyle='#ffde77';g.textAlign='center';g.font='bold 46px sans-serif';g.fillText('WeGo 3 · WEST END',192,48,368);
+ const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas)});
+ for(const side of [-1,1]){
+  const sign=new T.Mesh(new T.PlaneGeometry(3.5,.48),mat);sign.position.set(side*1.23,2.88,.9);sign.rotation.y=side*Math.PI/2;group.add(sign)
+ }
+ group.name='WeGo · 3 West End';return group
+}
 export function createTransitScene(scene){
  const signs=vandyStops.map(st=>{
   const o=stationInfo(st),group=makeStop(st.name);
   group.position.set(o.x,0,o.z);group.rotation.y=o.yaw;scene.add(group);return group
  });
+ const cityBuses=cityFleet.map(b=>{const mesh=makeCityBus();mesh.position.set(b.x,0,b.z);mesh.rotation.y=-b.yaw;scene.add(mesh);return mesh});
  const pool=[];
  const near=(obj,s,d)=>hypot(obj.position.x-s.x,obj.position.z-s.z)<d;
  return (s,t)=>{
+  for(const obj of cityBuses)obj.visible=!!s.rentalsEnabled&&near(obj,s,145);
   for(const sign of signs)sign.visible=near(sign,s,115);
   for(const obj of pool)obj.visible=false;
   for(const b of s.fleet||[]){
@@ -92,6 +112,7 @@ export function liteTransit(){
  const props=vandyStops.map(st=>({...stationInfo(st),sign:true,size:3}));
  function collect(s,enqueue){
   for(const p of props)enqueue(p);
+  if(s.rentalsEnabled)for(const bus of cityFleet)enqueue({x:bus.x,z:bus.z,bus,size:5});
   for(const b of s.fleet||[])if(!s.onBus||b!==s.onBus.bus||s.onBus.exterior||s.onBus.pose&&!s.onBus.pose.inside)enqueue({x:b.x,z:b.z,bus:b,size:5})
  }
  function draw(o,state,project,polygon,g,X,Y,Z){
@@ -109,7 +130,10 @@ export function liteTransit(){
    for(const f of faces)polygon(f.pts,f.c);
    if(hypot(dx,dz)<41){
     const c=cos(b.yaw),s=sin(b.yaw);
-    paintShuttleTrim(b,project,g,[dx*c+dz*s,Y,dz*c-dx*s],p=>busPoint(b,p))
+    if(b.kind==='wego'){
+     const side=dx*c+dz*s<0?-1:1,q=project(...busPoint(b,[1.28*side,2.88,.65])),lo=project(...busPoint(b,[1.28*side,2.5,.65]));
+     if(q&&lo){g.fillStyle='#241f37';const h=Math.max(2,lo.y-q.y);g.fillRect(q.x-3*h,q.y-h*.64,6*h,h*1.25);g.fillStyle='#ffdf79';g.font='bold '+h+'px sans-serif';g.textAlign='center';g.fillText('WeGo 3',q.x,q.y+h*.35,5.7*h)}
+    }else paintShuttleTrim(b,project,g,[dx*c+dz*s,Y,dz*c-dx*s],p=>busPoint(b,p))
    }
    return
   }

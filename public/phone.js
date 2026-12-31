@@ -25,7 +25,7 @@ export function record(g,amount,title){
  g.ledger.length=Math.min(45,g.ledger.length)
 }
 export function connect(g,p,amount=1){g.bonds[p.name]=Math.min(5,(g.bonds[p.name]||0)+amount)}
-export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh,agenda,go,afterShift,afterClass,missionName,settings,support,onGraduate,select}){
+export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh,agenda,go,afterShift,afterClass,missionName,settings,support,callPolice,onGraduate,select}){
  const say=a=>a[lang()],choose=()=>state(),season=()=>milestones(choose()).filter(n=>choose().step>=n).length-1;
  const office=k=>roles[k].office;
  const cost=k=>roles[k].pay;
@@ -60,9 +60,11 @@ export function createPhone({s,arrival,state,tr,lang,show,close,fx,clock,refresh
   shell(-1,'<div class="myCard">'+badge(s.avatar)+'<div><b>'+(s.avatar.name||tr('New student','Mahasiswa','Estudiante'))+'</b><small>'+tr('Level','Level','Nivel')+' '+level+' · '+mood()+'</small></div><span>'+icon('energy')+g.values[0]+'</span></div>'+
    '<button class="phoneInbox" id="phoneInbox">'+icon(g.job?'portfolio':g.clubMeet?'friends':g.values[0]<30?'cup':'book')+noteText+'</button>'+
    (resume?row('resumeApp',tr('Continue application','Lanjutkan lamaran','Continuar solicitud'),office(resume),'›'):'')+
+   (callPolice?row('callPolice','VUPD',tr('Simulated phone call','Telepon simulasi','Llamada simulada'),icon('phone')):'')+
    '<div class="appTiles">'+titles().map((a,j)=>'<button data-app="'+j+'"><i style="--tile:'+styles[j][1]+'">'+icon(styles[j][0])+'</i>'+a+'</button>').join('')+'</div>'+
    '<button class="coopSwitch" id="coopSwitch" aria-pressed="'+!!s.coop+'">'+icon('gamepad')+tr('Local co-op','Main berdua','Dos jugadores')+'<strong>'+(s.coop?tr('On','Aktif','Sí'):tr('Off','Nonaktif','No'))+'</strong></button>'+
    (s.coop?'<small class="phoneCaption">'+tr('Arrows for you. Your study partner uses W A S D to move and F to cheer you on nearby. Share one keyboard.','Kamu pakai panah. Temanmu pakai W A S D untuk bergerak dan F untuk menyemangati dari dekat. Gunakan satu papan ketik.','Usa las flechas. La otra persona usa W A S D y pulsa F para animarte de cerca. Compartan un teclado.')+'</small>':''));
+  if(callPolice)$('callPolice').onclick=callPolice;
   const apps=[agenda,classes,jobs,friends,room,rest,wallet,()=>support.open(null,open),()=>settings(open)];
   document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>apps[b.dataset.app]());
   $('phoneInbox').onclick=()=>task?agenda():apps[g.job?2:g.clubMeet?0:g.values[0]<30?5:g.grades[i]==null?1:3]();

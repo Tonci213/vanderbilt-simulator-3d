@@ -15,7 +15,7 @@ export function sidewalk(st){
  }
  return [st.x,st.z]
 }
-export function createTransport({s,tr,show,close,notice,fx,guide,finish,mission,boarded,walk}){
+export function createTransport({s,tr,show,close,notice,fx,guide,finish,mission,boarded,walk,cityBus,cityEnabled=()=>false}){
  let line=service();s.fleet=line.fleet;
  const panel=$('aboard'),action=$('busAction');
  let plan=null,blocked=null,waiting=0,lastMed=-30,stamp='',time=0;
@@ -34,6 +34,7 @@ export function createTransport({s,tr,show,close,notice,fx,guide,finish,mission,
   const atStop=near&&line.find(near);
   const call=choosing?tr('Set destination','Tetapkan tujuan','Confirmar destino'):r?tr('Back to my seat','Kembali ke kursi','Volver al asiento'):atStop?ask():near?tr('Wait at the stop','Tunggu di halte','Esperar en la parada'):tr('Walk to stop ','Jalan ke halte ','Caminar a la parada ')+number(dep);
   show('<div class="eyebrow">VandyRide &nbsp; / &nbsp; K · Black &nbsp; / &nbsp; '+label()+'</div><h3>'+(r?tr('Your trip','Perjalananmu','Tu viaje'):tr('Where to?','Mau ke mana?','¿Adónde vas?'))+'</h3>'+
+   (!r&&cityEnabled()?'<button class="neutral wide" id="cityPlanner">'+icon('bus')+'WeGo · 3 West End → Downtown</button>':'')+
    '<div class="rideGrid"><div><div id="rideMap"></div><div class="rideLegend"><span>● '+tr('Board','Naik','Subir')+'</span><span>● '+tr('Get off','Turun','Bajar')+'</span><span>→ '+tr('Direction','Arah','Sentido')+'</span></div></div>'+
    '<div class="ridePlan"><div class="rideFrom"><small>'+tr('Board here','Naik dari','Salida')+' · '+(r?number(dep):Math.round(dist(dep,s))+' m')+'</small><strong>'+dep.name+'</strong></div>'+
    '<div class="rideList">'+stops.map(st=>'<button data-to="'+st.id+'" '+(st===dep||r&&!choosing?'disabled':'')+'><b>'+number(st)+'</b><span>'+st.name+(st===suggested&&st!==dep?'<small>'+tr('Near your mission','Dekat lokasi misi','Cerca de tu misión')+'</small>':'')+'</span></button>').join('')+'</div>'+
@@ -41,6 +42,7 @@ export function createTransport({s,tr,show,close,notice,fx,guide,finish,mission,
    '<div class="rideLearn">'+passio()+'<p>'+tr('For a real trip, open Passio GO, choose Vanderbilt University and a line. Pick a stop to check the direction, shuttle location and arrival estimate.','Untuk perjalanan sungguhan, buka Passio GO, pilih Vanderbilt University dan rutenya. Ketuk halte untuk melihat arah, posisi bus, dan perkiraan waktu tiba.','Para viajar en el campus, abre Passio GO, elige Vanderbilt University y una línea. Toca la parada para ver la dirección, el autobús y la llegada estimada.')+'</p></div>'+
    '<p class="rideNote">'+tr('This game shortens the Black route and runs it all day. Follow the gold dots. Wait on foot by the sign to board automatically, choose a seat and get off at a stop. VUMC vehicles are scenery only.','Di gim ini rute Black diperpendek dan berjalan sepanjang hari. Ikuti titik emas. Tunggu sambil berdiri di dekat papan halte untuk naik otomatis, pilih kursi, lalu turun di tujuan. Bus VUMC hanya melintas.','En el juego, la ruta Black es más corta y circula todo el día. Sigue los puntos. Espera a pie junto a la señal para subir automáticamente, elige asiento y baja en una parada. Los vehículos de VUMC solo pasan.')+'</p>'+
    (plan&&!r?'<button class="neutral wide" id="rideCancel">'+tr('Cancel route','Batalkan rute','Cancelar ruta')+'</button>':''),'ridePanel');
+  if($('cityPlanner'))$('cityPlanner').onclick=cityBus.open;
   const choose=st=>{
    if(!st||st===dep)return;
    dest=st;
@@ -113,6 +115,9 @@ export function createTransport({s,tr,show,close,notice,fx,guide,finish,mission,
  function paint(){
   const r=s.onBus;
   if(!r){
+   if(cityEnabled()&&cityBus.near()){
+    action.hidden=false;action.dataset.label='city';action.textContent='WeGo · 3 West End';return
+   }
    const st=curb();
    action.hidden=!st||!$('doorAction').hidden||s.mode!=='walk'||!!s.room;
    if(!action.hidden){
@@ -157,6 +162,7 @@ export function createTransport({s,tr,show,close,notice,fx,guide,finish,mission,
  }
  function cancel(){if(plan&&plan.departure===curb())blocked=plan.departure;waiting=0;plan=null;finish();action.hidden=true}
  function activate(){
+  if(cityEnabled()&&cityBus.near()){cityBus.open();return true}
   const st=curb();if(!st||s.mode!=='walk')return false;
   open();return true
  }

@@ -1,7 +1,7 @@
 // Cars follow right-hand offsets of mapped city streets. The timer and
 // speed choices apply to this game only, not live signal or traffic data.
 import {carBodyGap,carContact,hazardAhead,streetActor} from './impact.js';
-import {signalClock} from './pedestrianLights.js';
+import {signalClock,westEndCrossings} from './pedestrianLights.js';
 import {avenues} from './trafficData.js';
 import {rows} from './trafficBays.js';
 import {bridgeUV} from './peabodyFrame.js';
@@ -34,11 +34,20 @@ export function phaseAt(t,side=false){
  return signalClock(t,side).vehicle
 }
 function light(x,z,t){
+ if(abs(x+50)<38&&abs(z+480)<30)return phaseAt(t);
  if(abs(x-375)>69||abs(z-44)>68)return null;
  const [u,v]=bridgeUV(x,z);
  return abs(u)<10?phaseAt(t):u>10&&v>-21&&v< -5?phaseAt(t,true):null
 }
 function lineStop(x,z,vx,vz,t,half,speed){
+ if(abs(x+50)<66&&abs(z+480)<58){
+  const phase=phaseAt(t);let nearest=Infinity;
+  if(phase!=='green')for(const zone of westEndCrossings){
+   const hit=passAt({x,z,vx,vz},zone,half);
+   if(hit?.distance!=null&&(phase==='red'||hit.distance>=speed*speed/10))nearest=min(nearest,max(0,hit.distance-.5))
+  }
+  return nearest
+ }
  if(abs(x-375)>66||abs(z-44)>65)return Infinity;
  const [u,v]=bridgeUV(x,z);
  const side=vx<-.77&&v< -8&&v> -20&&u>=16;
@@ -115,7 +124,9 @@ function detect(c,state,walkers,vehicles,half=2.35){
    const a=p.x-x,b=p.z-z,along=a*vx+b*vz,side=a*vz-b*vx;
    if(along<0)continue;
    const lateral=(sin(p.yaw)*vz+cos(p.yaw)*vx)*(p.speed||0);
-   const next=side+lateral*min(1.25,along/max(1,speed));
+   // Outside a marked crossing, react to a pedestrian entering this lane.
+   const prediction=p.offCrossing?0:1.25;
+   const next=side+lateral*min(prediction,along/max(1,speed));
    if(abs(side)<1.67||abs(next)<1.65||side*next<0)limit(along-half-1.55,'walker');
  }
  for(const p of vehicles){
@@ -167,7 +178,8 @@ export function roadImpact(s,x,z,cars,protectedLane=false){
   const event=carContact(s,x,z,c);
   if(!event)continue;
   if(!event.blocked&&s.mode==='walk'&&s.offCrossing&&c.speed>.35)event.fault=true;
-  if(protectedLane||s.mode==='walk'&&protectedStep(x,z))event.fault=false;
+  if(s.againstSignal&&!event.blocked)event.fault=true;
+  else if(protectedLane||s.mode==='walk'&&protectedStep(x,z))event.fault=false;
   return event
  }
 }
@@ -270,8 +282,10 @@ export function simulateTraffic(register=false){
    // When the player steps immediately in front of a car at speed,
    // preserve stopping distance. Otherwise keep normal yielding.
    const dx=s.x-c.x,dz=s.z-c.z,a=dx*c.vx+dz*c.vz;
-   const late=vulnerable&&c.reason==='walker'&&d<1&&c.speed>2&&a>2.35&&a<4.9&&
-     abs(dz*c.vx-dx*c.vz)<1.4&&!protectedStep(s.x,s.z);
+   const unsafeEntry=s.offCrossing||s.againstSignal;
+   const late=vulnerable&&c.reason==='walker'&&c.speed>.35&&a>0&&
+    a<c.speed*c.speed/14+5&&abs(dz*c.vx-dx*c.vz)<1.8&&
+    (s.againstSignal||!protectedStep(s.x,s.z))&&(unsafeEntry||d<1);
    c.speed=min(dt&&!late?d/dt:Infinity,c.speed+dt*2.75,max(c.speed-dt*7,desired));
    if(local&&c.reason==='vehicle'&&c.speed<1&&t-lastBeep>19&&hypot(s.x-c.x,s.z-c.z)<51){
      ctx.beepUntil=t+.3;lastBeep=t;
@@ -290,7 +304,7 @@ export function simulateTraffic(register=false){
    c.route.place(c);
    if(vulnerable&&!ctx.incoming&&c.speed>.35&&abs(c.x-s.x)<4.5&&abs(c.z-s.z)<4.5){
     const event=carContact(s,s.x,s.z,c,{x:x0,z:z0});
-    if(event&&!event.blocked){if(s.mode==='walk')event.fault=!!s.offCrossing&&!protectedStep(s.x,s.z);ctx.incoming=event;c.brake=true;c.speed=0}
+    if(event&&!event.blocked){if(s.mode==='walk')event.fault=!!s.againstSignal||!!s.offCrossing&&!protectedStep(s.x,s.z);ctx.incoming=event;c.brake=true;c.speed=0}
    }
   }
  }

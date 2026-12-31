@@ -1821,7 +1821,7 @@ export function software(canvas,quality=1) {
        const level=min(6,Math.floor(dist/24));
        for(const [pts,color] of o.patch)polygon(pts,tint(color,level))
      }
-     else if(o.auto)drawTraffic(o,X,Y,Z,polygon,time,dist);
+     else if(o.auto)drawTraffic(o,X,Y,Z,polygon,time,dist,project,g);
      else if(o.bus||o.sign)transport.draw(o,state,project,polygon,g,X,Y,Z);
      else if(o.rental)drawVehicle(o,dist);
      else if(o.lamp)lamppost(o);

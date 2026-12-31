@@ -4,6 +4,7 @@ import {recover as recoverEnergy} from './energy.js';
 import {updateRideMini} from './routeMap.js';
 import {roomWalker} from './roomRoute.js';
 import {greetIndoors,settleGreeting} from './indoorGreeting.js';
+import {createCityBus,cityBusBlocks} from './cityBus.js';
 import {clinicStop} from './communityStops.js';
 import {createCare} from './careQuest.js';
 import {chapterHtml} from './campusChapters.js';
@@ -289,12 +290,13 @@ function help(){
 $('#help').onclick=$('#gamehelp').onclick=help;
 function pause(){
  const guides=(life.active&&!life.sample?
-  btn(icon('gamepad')+'Rec Center','id="pauseRec"',false)+btn(tr('Safety log','Catatan keselamatan','Registro de seguridad'),'id="pauseSafety"',false):'')+(life.active?btn(icon('heart')+tr('Find Zerfoss Student Health','Cari klinik mahasiswa Zerfoss','Buscar la clínica Zerfoss'),'id="pauseClinic"',false):'')+btn(icon('sound')+tr('Building guides','Panduan gedung','Guías de edificios'),'id="pauseGuides"',false);
+  btn(icon('gamepad')+'Rec Center','id="pauseRec"',false)+btn(icon('phone')+tr('Call VUPD (simulation)','Telepon VUPD (simulasi)','Llamar a VUPD (simulación)'),'id="pausePolice"',false)+btn(tr('Safety log','Catatan keselamatan','Registro de seguridad'),'id="pauseSafety"',false):'')+(life.active?btn(icon('heart')+tr('Find Zerfoss Student Health','Cari klinik mahasiswa Zerfoss','Buscar la clínica Zerfoss'),'id="pauseClinic"',false):'')+btn(icon('sound')+tr('Building guides','Panduan gedung','Guías de edificios'),'id="pauseGuides"',false);
  show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div>'+guides+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+progressText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
  paintUI();
  if(!life.active)family.bind('tour',true);
  $('#pauseLook').onclick=()=>closet.open(pause);$('#pauseCare').onclick=()=>support.open(null,pause);
  if(life.active)$('#pauseClinic').onclick=care.info;
+ if($('#pausePolice'))$('#pausePolice').onclick=care.phone;
  if($('#pauseSafety')){
   $('#pauseSafety').onclick=safety.history;
   $('#pauseRec').onclick=()=>{
@@ -473,12 +475,14 @@ function openMap(initial){
   return (numbers.length?tr('Bldg. ','Gedung ','Edif. ')+numbers.join(' / ')+' · ':'')+at(p)
  };
  show(title(progressText(),tr('Campus map','Peta kampus','Mapa del campus'))+
- '<div class="bridgeTools"><button id="mapClinic">'+icon('heart')+tr('Student Health','Klinik mahasiswa','Salud estudiantil')+'</button><button id="toCrossing">'+icon('walk')+bridgeEast.names[lang]+'</button><button id="fromStreet">'+tr('View from 21st Ave','Lihat dari 21st Ave','Ver desde 21st Ave')+'</button><button id="fromHall">'+icon('pin')+'Alumni Hall</button>'+link('https://www.vanderbilt.edu/map/',tr('Vanderbilt map','Peta Vanderbilt','Mapa Vanderbilt'))+link('https://www.google.com/maps/search/google+maps+vanderbilt/@36.1447034,-86.8053159,927m/data=!3m1!1e3!4m3!1m2!29m1!3sca7cca15-24a0-475f-8acf-7c98a8e2ce40?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D','Google Maps')+'</div><div class="maplayout"><div class="plan"><canvas id="bigmap" aria-label="'+L('map')+'" width="1500" height="1250"></canvas>'+
+ '<div class="bridgeTools">'+(life.active&&!life.sample?'<button id="mapCityBus">'+icon('bus')+'WeGo Central</button><button id="mapSignal">'+icon('walk')+tr('Old Gym crossing','Penyeberangan Old Gym','Cruce de Old Gym')+'</button>':'')+'<button id="mapClinic">'+icon('heart')+tr('Student Health','Klinik mahasiswa','Salud estudiantil')+'</button><button id="toCrossing">'+icon('walk')+bridgeEast.names[lang]+'</button><button id="fromStreet">'+tr('View from 21st Ave','Lihat dari 21st Ave','Ver desde 21st Ave')+'</button><button id="fromHall">'+icon('pin')+'Alumni Hall</button>'+link('https://www.vanderbilt.edu/map/',tr('Vanderbilt map','Peta Vanderbilt','Mapa Vanderbilt'))+link('https://www.google.com/maps/search/google+maps+vanderbilt/@36.1447034,-86.8053159,927m/data=!3m1!1e3!4m3!1m2!29m1!3sca7cca15-24a0-475f-8acf-7c98a8e2ce40?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D','Google Maps')+'</div><div class="maplayout"><div class="plan"><canvas id="bigmap" aria-label="'+L('map')+'" width="1500" height="1250"></canvas>'+
  '<div class="zoom"><button id="plus" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="minus" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
  '<div class="finder"><input id="search" type="search" aria-label="'+search+'" placeholder="'+search+'" autocomplete="off" spellcheck="false"><div class="destlist">'+
  mapPlaces.map(p=>'<button data-place="'+p.i+'"><b class="'+(stamps.has(p.id)?'done':'')+'">'+(p.i+1)+'</b><span>'+esc(p.name)+(stamps.has(p.id)?' ✓':'')+'<small>'+esc(subtitle(p))+'</small></span></button>').join('')+
  '<div class="empty" hidden>'+tr('Try another building or street.','Coba nama gedung atau jalan lain.','Prueba con otro edificio o calle.')+'</div></div></div></div>'+
  '<div class="row mapfoot"><div class="picked" aria-live="polite"></div><div class="mapactions">'+btn('','id="way"',false)+btn(L('travel'),'id="go"')+'</div></div>','map');
+ if($('#mapCityBus'))$('#mapCityBus').onclick=()=>care.pending?care.info():cityBus.open();
+ if($('#mapSignal'))$('#mapSignal').onclick=()=>{if(care.pending)return care.info();transit.cancel();waypoint={id:'west-crossing',name:'West End · Old Gym',spawn:[-35.2,-472.1],door:[-35.2,-472.1],x:-35.2,z:-472.1};close()};
  $('#toCrossing').onclick=()=>{if(care.pending)return care.info();if(life.active)life.select('bridge');else{teleport(bridgeWest,true);s.pitch=-.12;s.first=true;close()}};
  $('#fromStreet').hidden=life.active;$('#go').hidden=life.active;
  $('#fromStreet').onclick=()=>{lookout('street');close()};
@@ -766,6 +770,7 @@ function step(dt){
  const v=safety.velocity(baseSpeed,dt,npcs,fw);
  const dx=(fw*sin(s.yaw)+strafe*cos(s.yaw))*v*dt,dz=(-fw*cos(s.yaw)+strafe*sin(s.yaw))*v*dt;
  const oldX=s.x,oldZ=s.z;
+ if(len<=.01)crosswalk.rest();
  if(len>.01){
   if(!firstMove){
    firstMove=true;tipUntil=min(t+1,tipUntil);
@@ -775,7 +780,7 @@ function step(dt){
   const host=life.active&&!tour.isOn()&&!life.checkpoint()&&life.partner();
   const contact=(x,z)=>{
    const blocked=p=>hypot(x-p.x,z-p.z)<r+.34&&hypot(x-p.x,z-p.z)<hypot(s.x-p.x,s.z-p.z);
-   return (!s.room&&floorOf(s)<1&&trafficBlocked(x,z,r))||(host&&blocked(host))||s.room?.readers.some(blocked)||npcs.some(p=>p.departing&&blocked(p))
+   return (!s.room&&floorOf(s)<1&&(trafficBlocked(x,z,r)||cityBusBlocks(s,x,z,r)))||(host&&blocked(host))||s.room?.readers.some(blocked)||npcs.some(p=>p.departing&&blocked(p))
   };
   for(let j=0;j<parts;j++){
    let x=s.x+dx/parts,z=s.z+dz/parts;
@@ -788,7 +793,7 @@ function step(dt){
     if(!ok)break;
     continue
    }
-   if(!crosswalk.allow(x,z))break;
+   if(!crosswalk.allow(x,z,dt/parts))break;
    if(safety.test(x,z,crosswalk.protected))break;
    const hit=encounter(s,x,z,npcs);
    if(hit){
@@ -811,7 +816,7 @@ function step(dt){
  if(s.mode==='walk'&&s.y===0&&s.speed>.1){gait+=dt*s.speed;if(gait>1.58){gait=0;fx('step')}}
 }
 const cartStop=createCartStop(s,tr,()=>rideCampus('vandy'));
-const crosswalk=createCrosswalk({s,tr,notice,unsafe:()=>safety.crossing(),now:()=>t,active:()=>running&&!tour.isOn()&&!autoTour.active&&!flight.active});
+const crosswalk=createCrosswalk({s,tr,notice,student:()=>life.active&&!life.sample,unsafe:()=>safety.crossing(),now:()=>t,active:()=>running&&!tour.isOn()&&!autoTour.active&&!flight.active});
 function hud(){
  safety.hud();
  if(s.incident)return;
@@ -899,6 +904,7 @@ function advance(){
  }
  if(!tour.isOn()&&care.update())return;
  if(safety.incoming())return;
+ if(!tour.isOn()&&!care.pending&&cityBus.resume())return;
  // The original selection is valid until the visitor chooses another destination.
  if(waypoint?.ride&&!life.active&&!tour.isOn()&&!s.room&&!s.entry&&!s.liftRide&&!s.drone&&
     !s.onBus&&!autoTour.active&&s.y<=.05&&['walk','bike'].includes(s.mode)&&isPickupArea(s)){
@@ -1122,7 +1128,7 @@ const conversation={...dialogue,greet(person,text,options){chatter.reset();retur
  if(opened)greetings.record(options.person,t);
  return opened
 }};
-const life=createLife({chooseStudent:chooseProfile,s,get,save,restoreRoom:room=>indoors.restore(room),directory,notice,clearWay:()=>{transit.cancel();waypoint=null},findWay:()=>waypoint?tr('Open your day and follow the path to your friend.','Buka agenda lalu pilih Ikuti jalur ke temanmu.','Abre tu agenda y sigue la ruta hasta tu amigo.'):hint(s,lang),show,close,settings:after=>closet.open(after),conversation,support,lang:()=>lang,tr,back:returnHome,fx,refresh:paintUI,
+const life=createLife({callPolice:()=>care.phone(),chooseStudent:chooseProfile,s,get,save,restoreRoom:room=>indoors.restore(room),directory,notice,clearWay:()=>{transit.cancel();waypoint=null},findWay:()=>waypoint?tr('Open your day and follow the path to your friend.','Buka agenda lalu pilih Ikuti jalur ke temanmu.','Abre tu agenda y sigue la ruta hasta tu amigo.'):hint(s,lang),show,close,settings:after=>closet.open(after),conversation,support,lang:()=>lang,tr,back:returnHome,fx,refresh:paintUI,
  start:async name=>{await start(name);return running}
 });
 const rec=createRecActivities({s,tr,show,close,fx,onFinish:({id,score,record})=>{
@@ -1156,7 +1162,11 @@ const safety=createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,time
  }
 });
 const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),waitingAt:()=>!running?gateStart:null,active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
-const transit=createTransport({s,pass,tr,show,close,notice,fx,
+const cityBus=createCityBus({s,life,tr,show,close,btn,title,notice,
+ guide:st=>{changeMode('walk');transit.cancel();waypoint={...st,bus:true,spawn:[st.x,st.z],door:[st.x,st.z],resume:waypoint}},
+ arrive:st=>{careArrival({spawn:[st.x,st.z],yaw:2.1});paintUI()}
+});
+const transit=createTransport({s,pass,tr,show,close,notice,fx,cityBus,cityEnabled:()=>life.active&&!life.sample&&!care.pending,
  mission:()=>care.pending?clinicStop:life.active?life.checkpoint()||life.current():waypoint?.bus?waypoint.resume:waypoint,
  walk:()=>changeMode('walk'),
  guide:st=>{const spot=[st.x,st.z];waypoint={bus:true,id:'ride-'+st.id,name:'VandyRide · '+st.name,x:st.x,z:st.z,spawn:spot,door:spot,resume:waypoint?.bus?waypoint.resume:waypoint}},

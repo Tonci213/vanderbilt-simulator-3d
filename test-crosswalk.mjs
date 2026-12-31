@@ -103,3 +103,20 @@ for(const reverse of [false,true]){
  q.coach.reset()
 }
 console.log('Passed 3 languages, WALK timing, curb gate, camera checks, late crossing, bridge and indoor exceptions, car and shuttle yielding, restart in both directions.');
+
+// Playing the main story near Old Gym exposes a 20-second signal even
+// before facing the stripes. A held red entry is warned, logged once,
+// and receives no right-of-way reservation.
+{
+ const p=stripes[115][0],q=stripes[115][1],length=Math.hypot(q[0]-p[0],q[1]-p[1]);
+ const ux=(q[0]-p[0])/length,uz=(q[1]-p[1])/length;
+ const s={x:p[0]-.2*ux,z:p[1]-.2*uz,yaw:Math.atan2(ux,-uz),mode:'walk',y:0};
+ let now=2,violations=0;
+ const coach=createCrosswalk({s,tr:en=>en,now:()=>now,notice(){},student:()=>true,unsafe:()=>violations++});
+ coach.update();assert.equal(element('aside').dataset.lamp,'green');
+ for(let i=0;i<8;i++){now+=.1;assert.equal(coach.allow(...p,.1),false)}
+ coach.rest();for(let i=0;i<8;i++){now+=.1;assert.equal(coach.allow(...p,.1),false)}
+ now+=.1;assert.equal(coach.allow(...p,.1),true);assert(s.againstSignal);assert(!coach.protected);assert.equal(violations,1);
+ coach.reset();assert(!s.againstSignal);
+ now=25;coach.update();assert.equal(element('aside').dataset.lamp,'red');now+=.05;coach.update();assert(coach.allow(...p,.02));assert(coach.protected);coach.reset()
+}

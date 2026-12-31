@@ -1,5 +1,6 @@
 import {simulateTraffic,phaseAt} from './traffic.js';
-import {signalClock,signalPixels,crossingPoles,headPoint} from './pedestrianLights.js';
+import {cityStops} from './cityBus.js';
+import {signalClock,signalPixels,crossingPoles,headPoint,westEndHeads} from './pedestrianLights.js';
 import {bridgeXY,angle} from './peabodyFrame.js';
 const colors=['#ede9e4','#a53840','#466997','#535867','#8d9dab','#286571','#e7aa33','#445244','#303039','#d2d7e1','#4d8b9e','#c57943','#904031'];
 const dark='#19242a',glass='#344e62',chrome='#c4ced7';
@@ -14,15 +15,23 @@ export function liteTraffic(){
    const [x,z]=bridgeXY(u+.231*Math.sin(yaw),v+.231*Math.cos(yaw));
    decor.push({auto:true,x,z,size:1,top:6.45,trafficLight:yaw===Math.PI/2,a:yaw-angle})
   }
+ for(const p of cityStops)decor.push({...p,auto:true,citySign:true,size:1,top:3});
+ for(const p of westEndHeads)decor.push({...p,auto:true,trafficLight:false,size:1,top:6.5});
  for(const p of crossingPoles)decor.push({...p,auto:true,pedSignal:true,size:1,top:3.1});
  return {tick:model.tick,collect(enqueue){for(const obj of decor)enqueue(obj)}}
 }
-export function drawTraffic(o,X,Y,Z,polygon,time,dist){
+export function drawTraffic(o,X,Y,Z,polygon,time,dist,project,g){
+ if(o.citySign){
+  const foot=project(o.x,0,o.z),top=project(o.x,2.95,o.z);if(!foot||!top)return;
+  const h=foot.y-top.y,w=h*.40;if(h<=0)return;
+  g.fillStyle='#778387';g.fillRect(top.x-w*.035,top.y,w*.07,h);
+  g.fillStyle='#693f90';g.fillRect(top.x-w/2,top.y,w,h*.25);g.fillStyle='#fff';g.textAlign='center';g.font='bold '+Math.max(2,h*.1)+'px sans-serif';g.fillText('WeGo 3',top.x,top.y+h*.16,w*.92);return
+ }
  if(o.pedSignal){
   const face=(o.side?Z-o.z:X-o.x)>0?1:-1;
   const rect=(l,r,b,t,d,color)=>polygon([[l,b],[r,b],[r,t],[l,t]].map(([u,y])=>headPoint(o,u,y,d*face)),color);
   rect(-.075,.075,0,2.72,0,'#485052');rect(-.52,.52,2.42,3.07,.10,'#172126');
-  const {walk,seconds}=signalClock(time,o.side);
+  const {walk,seconds}=signalClock(time,o.side&&!o.west);
   signalPixels(walk,seconds,(i,j)=>{const x=(i-7)*.059*(o.side?1:-1)*face,y=2.93-j*.059;rect(x-.027,x+.027,y-.027,y+.027,.113,walk?'#ffffff':'#ff413b')});
   return
  }
@@ -30,6 +39,10 @@ export function drawTraffic(o,X,Y,Z,polygon,time,dist){
   const m=Math.cos(o.a),n=Math.sin(o.a);
   if((X-o.x)*n+(Z-o.z)*m<0)return;
   const lamp=(i,y)=>[o.x+m*i,y,o.z-n*i];
+  if(o.west){
+   polygon([lamp(-.07,0),lamp(.07,0),lamp(.07,5.25),lamp(-.07,5.25)],'#525e63');
+   polygon([lamp(-.27,5.16),lamp(.27,5.16),lamp(.27,6.5),lamp(-.27,6.5)],'#161c20')
+  }
   const l=phaseAt(time,o.trafficLight);
   for(let i=0;i<3;i++){
    const y=6.24-i*.42;

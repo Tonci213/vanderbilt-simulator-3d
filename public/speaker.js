@@ -6,10 +6,14 @@ import {voiceLines,roles} from './voiceLines.js';
 
 // No platform voice selection. Dialogue only plays the recorded language
 // and the slot belonging to the actual speaker, including after a replay.
-export function clipFor({lang,gender,text,recording}){
+export function clipFor({lang,gender,text,recording,roadLine}){
  const slot=gender==='female'?0:gender==='male'?1:-1;
  const bank=voiceLines[lang]?.[slot];
  if(!bank||!text)return null;
+ if(Number.isInteger(roadLine)&&roadLine>=0){
+  if(slot===1&&roadLine<2)return ['road-driver',(roadLine*3+lang)*7,7];
+  if(slot===0&&roadLine<7)return ['road-dispatch-'+lang,roadLine*7,7]
+ }
  if(lang===1){
   const student=studentClip(text,slot);if(student)return student;
   if(recording&&roles[recording]===slot)return [recording,0];

@@ -4,7 +4,7 @@
 // https://www.tn.gov/tdot/local-programs-community-investments/community-investments-office/bicycle-and-pedestrian-program/resources11/tennesse-pedestrian-laws.html
 // https://www.tn.gov/content/dam/tn/safety/documents/DL_Manual.pdf#page=56
 import {stripes} from './pavements.js';
-import {signalClock} from './pedestrianLights.js';
+import {signalClock,westEndCrossings,crossingPoles} from './pedestrianLights.js';
 import {reserveCrosswalk,crosswalkTraffic} from './traffic.js';
 import {floorOf} from './bridge.js';
 import {inStreet,distanceFrom,edges} from './geography.js';
@@ -15,7 +15,7 @@ for(const line of stripes)for(let i=1;i<line.length;i++){
  const length=hypot(q[0]-p[0],q[1]-p[1]);
  if(length<5||edges(...p)||edges(...q))continue;
  // A polyline may run around a whole junction. Treat each curb separately.
- const signal=p[0]===366.6&&p[1]===31.6?'avenue':p[0]===387.4&&p[1]===39.7?'edgehill':null;
+ const signal=p[0]===366.6&&p[1]===31.6?'avenue':p[0]===387.4&&p[1]===39.7?'edgehill':westEndCrossings.some(q=>q.x===p[0]&&q.z===p[1])?'west':null;
  for(const [[x,z],[a,b]] of [[p,q],[q,p]]){
   const zone={x,z,ux:(a-x)/length,uz:(b-z)/length,length,signal};
   for(const dx of [-5,5])for(const dz of [-5,5]){
@@ -46,13 +46,13 @@ export function crossingWindow(zone,t){
  return {walk:phase.walk,wait:phase.walk?0:phase.seconds}
 
 }
-export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}}){
- let blockedAt=-Infinity,cited=false;
+export function createCrosswalk({s,tr,notice,now,active=()=>true,student=()=>false,unsafe=()=>{}}){
+ let blockedAt=-Infinity,cited=false,heldFor=0,signalPanel;
  let zone=null,requested=false,crossing=false,checks=0,scanAt=null,requestedAt=0;
  let readyAt=null,warningUntil=-1,lastAdvice=-10,panel,button,heading,note,help,light;
  const canWalk=()=>active()&&s.mode==='walk'&&!s.entry&&!s.room&&!s.liftRide&&!s.drone&&!s.onBus&&!s.meeting&&floorOf(s)<.1;
  function reset(){
-  reserveCrosswalk(null);s.offCrossing=false;zone=null;requested=crossing=false;checks=0;
+  reserveCrosswalk(null);s.offCrossing=false;s.againstSignal=false;heldFor=0;zone=null;requested=crossing=false;checks=0;
   scanAt=readyAt=null;warningUntil=-1;blockedAt=-Infinity;cited=false;
   if(panel)panel.hidden=true
  }
@@ -76,7 +76,7 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   if(zone){
    const at=along(zone,s.x,s.z),side=abs(lateral(zone,s.x,s.z));
    if(crossing&&at>=zone.length-.12){
-    reset();notice(tr('Across safely. Keep the curb clear for the next person.','Sudah sampai di seberang. Beri ruang bagi pejalan kaki lain.','Ya cruzaste. Deja espacio para los demás.'));return
+    const unsafePass=s.againstSignal;reset();if(!unsafePass)notice(tr('Across safely. Keep the curb clear for the next person.','Sudah sampai di seberang. Beri ruang bagi pejalan kaki lain.','Ya cruzaste. Deja espacio para los demás.'));return
    }
    if(at< -3.65||side>(crossing?2.9:2.1)||at>zone.length+1||crossing&&at<-.46)reset();
    else if((!requested||zone.signal&&!crossing)&&sin(s.yaw)*zone.ux-cos(s.yaw)*zone.uz<.25)reset()
@@ -91,7 +91,7 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
    if(scanAt!==null&&t-scanAt>=.87){checks++;scanAt=null;if(checks===3)readyAt=t}
    if(requested&&t-requestedAt>55){reset();return}
   }
-  reserveCrosswalk(crossing||along(zone,s.x,s.z)>=-1.45&&signal.walk?zone:null)
+  reserveCrosswalk(s.againstSignal?null:crossing||along(zone,s.x,s.z)>=-1.45&&signal.walk?zone:null)
  }
  function act(){
   refresh();
@@ -102,16 +102,21 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   else if(ready&&checks<3&&scanAt===null){scanAt=t;warningUntil=-1}
   paint()
  }
- function allow(x,z){
+ function allow(x,z,dt=0){
   if(!canWalk())return true;
   const dx=x-s.x,dz=z-s.z,d=hypot(dx,dz);if(!d)return true;
+  if(s.againstSignal){
+   if(inStreet(x,z))return true;
+   if(!zone||along(zone,x,z)>zone.length-.4||along(zone,x,z)<-.35)reset();
+   else return true
+  }
   if(!zone){
    zone=closest(s,dx/d,dz/d);
    if(!zone){
     const t=now(),street=inStreet(x,z);
-    if(!street)s.offCrossing=false;
+    if(!street){s.offCrossing=false;s.againstSignal=false}
     if(!s.offCrossing&&distanceFrom(x,z,stripes)>2.6){
-     if(street&&!inStreet(s.x,s.z)){
+     if(street){
       s.offCrossing=true;unsafe();
      }else if(!street&&t-lastAdvice>7&&inStreet(x+dx/d*1.8,z+dz/d*1.8)){
       lastAdvice=t;notice(tr('Road ahead. Use the marked crossing.','Jalan raya di depan. Menyeberanglah di zebra cross.','Calzada delante. Usa el paso de peatones.'))
@@ -132,6 +137,15 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   if(t-blockedAt>.55&&Number.isFinite(blockedAt)&&!cited&&zone.signal&&!info().signal.walk){
    cited=true;unsafe()
   }
+  // In Student Life a held movement can enter against the signal after a warning.
+  // The same movement at green keeps the normal yielding and clearance rules.
+  if(student()&&zone.signal&&!info().signal.walk){
+   heldFor+=dt;
+   if(heldFor>=.85){
+    if(!cited)unsafe();cited=true;s.againstSignal=s.offCrossing=true;
+    crossing=true;reserveCrosswalk(null);return true
+   }
+  }else heldFor=0;
   blockedAt=t;
   if(t>warningUntil+.5)warningUntil=t+.8;
   return false
@@ -145,7 +159,7 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   const wait=tr('Wait','Tunggu','Espera');
   const yielding=tr('Drivers slow down, stop before the stripes and wait until you’re clear.','Pengemudi melambat, berhenti sebelum zebra cross, lalu menunggu hingga kamu lewat.','Los conductores frenan antes del paso y esperan hasta que termines de cruzar.');
   if(crossing){
-   title=tr('Keep crossing','Terus menyeberang','Sigue cruzando');
+   title=s.againstSignal?tr('Crossing against the signal','Melanggar lampu penyeberangan','Cruce con señal de alto'):tr('Keep crossing','Terus menyeberang','Sigue cruzando');
    body=tr('Walk to the far curb. Keep watching for turning cars.','Terus ke trotoar seberang. Awasi mobil yang berbelok.','Llega a la otra acera y vigila los coches que giran.');
    badge=Math.max(1,ceil(zone.length-along(zone,s.x,s.z)))+' m'
   }else if(!curb){
@@ -182,6 +196,21 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   put(heading,title);put(note,body);put(light,!crossing&&zone.signal&&!signal.walk?signal.wait+' s':badge);
   put(help,crossing?'':yielding);button.hidden=!action;put(button,action?action+'   ·   Z':'')
  }
+ function nearbySignal(){
+  if(!student()||!canWalk()){if(signalPanel)signalPanel.hidden=true;return}
+  const p=crossingPoles.reduce((best,p)=>Math.hypot(s.x-p.x,s.z-p.z)<Math.hypot(s.x-best.x,s.z-best.z)?p:best);
+  if(Math.hypot(s.x-p.x,s.z-p.z)>34){if(signalPanel)signalPanel.hidden=true;return}
+  const hud=globalThis.document?.getElementById?.('hud');if(!hud)return;
+  if(!signalPanel){
+   signalPanel=document.createElement('aside');signalPanel.id='junctionSignal';
+   signalPanel.innerHTML='<i aria-hidden="true"><b></b><b></b><b></b></i><svg class="roadSymbol" viewBox="0 0 24 24" aria-hidden="true"><g class="goFigure" fill="white"><circle cx="14" cy="4" r="2.1"/><path d="m10 7 4-1 3 4 3 1-.6 2-4-1-2-2-1 4 3 3 2 5-2 .8-2-4-3-2-2 4-3 2-1.4-1.7 2.8-2.5 2.5-6 1-4-2.4 1-2 3-1.8-1.3L7 8z"/></g><path class="stopPalm" fill="#ff6059" d="M6 13V5a1.3 1.3 0 012.6 0v6-8a1.3 1.3 0 012.6 0v8-9a1.3 1.3 0 012.6 0v9-7a1.3 1.3 0 012.6 0v9-4a1.3 1.3 0 012.6 0v7c0 4-2.5 6-6.6 6-3 0-5-1.7-6.5-4.1L2 13q-1.2-2 1-2z"/></svg><div><strong></strong><small></small></div>';
+   hud.append(signalPanel)
+  }
+  const phase=signalClock(now(),zone?.signal?zone.signal==='edgehill':p.side&&!p.west);
+  signalPanel.hidden=false;signalPanel.dataset.lamp=phase.vehicle;signalPanel.dataset.walk=String(phase.walk);
+  signalPanel.querySelector('strong').textContent=(phase.walk?tr('WALK','Boleh jalan','Cruza'):tr('STOP','Berhenti','Alto'))+' · '+phase.seconds+' s';
+  signalPanel.querySelector('small').textContent=p.west?'West End · Old Gym':'21st · Edgehill'
+ }
  function view(){
   if(scanAt===null||!zone||!canWalk())return s;
   const u=min(1,max(0,(now()-scanAt)/.87));
@@ -189,5 +218,5 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   const turn=min(1,u*4,(1-u)*4);
   return {...s,yaw:s.yaw+atan2(sin(diff),cos(diff))*turn,first:true,pitch:-.07,zoom:1}
  }
- return {allow,reset,view,get protected(){return crossing},update(){refresh();paint()},key(k){if(k!=='KeyZ'||!zone||crossing||!canWalk())return false;act();return true}}
+ return {allow,reset,view,rest(){heldFor=0},get protected(){return crossing&&!s.againstSignal},update(){refresh();paint();nearbySignal()},key(k){if(k!=='KeyZ'||!zone||crossing||!canWalk())return false;act();return true}}
 }

@@ -29,3 +29,19 @@
 @media(max-height:475px){
  #hud #crosswalkCoach{top:49px;max-height:calc(100dvh - 93px);overflow:auto;pointer-events:auto}
 }
+
+#hud #junctionSignal{position:absolute;pointer-events:none;z-index:12;top:clamp(132px,21vh,194px);left:var(--l,14px);display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #71999e;border-radius:12px;background:#10232bf2;color:#fff;font:700 .83rem/1.25 system-ui}
+#hud #junctionSignal[hidden],#game.roadScene #junctionSignal{display:none}
+#junctionSignal small{display:block;color:#d3e9e8;font-size:.7rem}
+#junctionSignal i{display:grid;gap:2px;padding:3px;background:#060d12;border-radius:6px}
+#junctionSignal b{background:#475354;width:8px;height:8px;border-radius:50%}
+#junctionSignal[data-lamp=red] b:first-child{background:#ff5c51}
+#junctionSignal[data-lamp=yellow] b:nth-child(2){background:#ffce48}
+#junctionSignal[data-lamp=green] b:last-child{background:#44e19d}
+.cityTrip{display:grid;grid-template-columns:minmax(150px,1fr) 1fr;gap:18px;align-items:center}
+.cityMap{display:block;width:100%;max-height:34vh;background:#18363d;border-radius:15px}
+.cityTrip section{display:grid;gap:7px}.cityTrip :is(p,h4){margin:0}.cityTrip a{color:#97e5d7}
+@media(max-width:600px){.cityTrip{grid-template-columns:1fr}.cityMap{max-height:24dvh}}
+
+#junctionSignal .roadSymbol{width:24px;height:24px}
+#junctionSignal[data-walk=true] .stopPalm,#junctionSignal[data-walk=false] .goFigure{display:none}

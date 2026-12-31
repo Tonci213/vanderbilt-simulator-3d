@@ -111,11 +111,12 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
   if(!real()||s.incident||care.locked||!event||event.blocked)return false;
   if(log)record(event.mode==='walk'?'hit':event.fault?'vehicle':'hit',event.fault&&!(event.mode==='walk'&&s.offCrossing));
   const {car,driver,severity,mode,fault}=event;
+  const crossingReason=mode==='walk'&&fault?(s.againstSignal?'signal':'unmarked'):null;
   const angle=car?.yaw??s.face,vx=sin(angle),vz=-cos(angle);
   const side=car&&((s.x-car.x)*-vz+(s.z-car.z)*vx)<0?-1:1;
   const along=car?(s.x-car.x)*vx+(s.z-car.z)*vz:0;
   beforeImpact();
-  if(!care.impact({...event,defer:true}))return false;
+  if(!care.impact({...event,crossingReason,defer:true}))return false;
   if(car){car.speed=0;car.brake=true}
   sequence=s.incident={car,side,along,vx,vz,driver,elapsed:0,fall:0,injured:severity!=='none',done:false,mode};
   if(driver)sequence.actor={variant:37,name:tr('Driver','Pengemudi','Conductor'),speed:0,boarding:true,belowBridge:true};

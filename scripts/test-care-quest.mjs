@@ -53,7 +53,7 @@ test('deferred animation holds input, then driver dialogue survives dismissal an
  assert.equal(p.game.comfort,78);
  const resumed=setup(p.save);
  assert.ok(resumed.care.update());
- assert.match(resumed.html,/hit my car/);
+ assert.match(resumed.html,/That scared me/);
  assert.ok(p.care.present());
  p.click('#careWitness');
  assert.match(p.html,/report together/);
@@ -79,7 +79,7 @@ test('deferred animation holds input, then driver dialogue survives dismissal an
  p.dismiss();
  assert.ok(p.care.update());
  p.click('#careConcern');
- assert.match(p.html,/CAPS/);
+ assert.match(p.html,/talk through your options/);
  assert.equal(p.care.pending,false);
  assert.equal(p.s.injured,false);
  assert.equal(p.game.step,8);
@@ -140,13 +140,13 @@ test('an interrupted camera animation resumes the interaction when the game cont
  assert.equal(p.releases,1)
 });
 
-test('VUP escort preserves the current chapter, requires arrival and cannot skip check-in',()=>{
+test('Simulated escort preserves the current chapter, requires arrival and cannot skip check-in',()=>{
  for(const kind of ['fall','parked','car']){
   const p=setup();
   p.care.impact({mode:'bike',severity:'minor',kind,driver:kind==='car'});
   if(kind==='car')p.click('#careWitness');
   p.click('#careEscort');
-  assert.match(p.html,/VUP is fictional/);
+  assert.match(p.html,/No real call is placed/);
   assert.equal(p.releases,1);
   assert.equal(p.returns,0);
   assert.equal(p.game.step,8);
@@ -252,7 +252,7 @@ test('an actual moving car triggers the driver animation, then the clinic quest'
  assert.equal(s.incident.fall,1);
  for(let i=0;i<30;i++)safety.animate(.1);
  assert.equal(safety.animating,false);
- assert.match(p.html,/hit my car/);
+ assert.match(p.html,/That scared me/);
  p.click('#careReply');
  p.click('#careResolve');
  assert.equal(s.incident,null);

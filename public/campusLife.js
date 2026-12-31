@@ -70,7 +70,7 @@ export function restorePosition(s,game,enter){
  if(inside)enter?.(saved);
  return true;
 }
-export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,start,tr,lang,back,fx,refresh,settings,conversation,support,clearWay,notice,findWay,directory}){
+export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,start,tr,lang,back,fx,refresh,settings,conversation,support,callPolice,clearWay,notice,findWay,directory}){
  let worldTime=0;
  const farewells=createFarewells({s,tr,notice,conversation,now:()=>worldTime});
  let original=null,launching=false;
@@ -179,7 +179,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   saveGame();refresh();
  }
  const arrival=createArrival({state:()=>game,show,tr,lang,save:saveGame,fx});
- const phone=createPhone({s,arrival,state:()=>game,tr,lang,show,close,fx,clock,refresh:()=>{clearWay();beginScene()},agenda,go,
+ const phone=createPhone({s,arrival,callPolice,state:()=>game,tr,lang,show,close,fx,clock,refresh:()=>{clearWay();beginScene()},agenda,go,
   afterShift:(name,amount,cost=10)=>{
    const library=name==='Central Library';
    if(host?.seq===(library?16:17))farewells.leave(host);

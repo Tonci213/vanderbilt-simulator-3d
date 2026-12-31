@@ -554,7 +554,7 @@ export function shuttleFaces(kind='vandy',doorFraction=0){
   const vu=kind!=='vumc',angle=Math.round(T.MathUtils.clamp(doorFraction,0,1)*10);
   const key=kind+angle;
   if(lite.has(key))return lite.get(key);
-  const faces=[],coat=vu?colors.gold:navy,cab=vu?colors.cab:shell;
+  const faces=[],coat=kind==='wego'?'#704098':vu?colors.gold:navy,cab=kind==='wego'?'#b6d757':vu?colors.cab:shell;
   const add=(color,pts)=>faces.push({color,pts});
   const side=(c,x,y,z,h,l)=>add(c,[[x,y,z],[x,y+h,z],[x,y+h,z+l],[x,y,z+l]]);
   const end=(c,z,x,y,w,h)=>add(c,[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]]);
