@@ -237,3 +237,12 @@ Metro Nashville GIS pavement, sidewalk and marked crossing geometry and NDOT ped
 https://data.nashville.gov/
 https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Pedestrian_Signal_Inventory_and_ADA_Self_Assessments_view/FeatureServer/0
 Approach offsets, mounting hardware, supplementary street lights, signal phases, road-user behavior and sign artwork are modeled for the game. Source coverage and capture dates vary by block.
+
+West End, 23rd Avenue North, Elliston Place, Church Street, 1st Avenue North and Lower Broadway.
+Street-facing elevations are original game models. Panorama links identify the observation month and camera. Each new corridor stop links both directions. The plan uses Metro Nashville and Vanderbilt footprint geometry with individually matched OpenStreetMap outline corrections.
+nashvilleCorridor.json includes adapted building footprints. © OpenStreetMap contributors, ODbL 1.0. Source way IDs are in the dataset.
+https://www.openstreetmap.org/copyright
+https://github.com/Tonci213/vanderbilt-simulator-3d/blob/main/public/nashvilleCorridor.json
+1401 Church Street: the 26-story first tower, public passage and two street-facing retail volumes are modeled at the construction stage. Heights and setbacks are approximate.
+https://properties.ipbgroup.com/the-motley
+https://citynownext.com/2025/06/23/26-story-tower-brings-15000-sf-of-retail-to-church-st-in-midtown-nashville/
