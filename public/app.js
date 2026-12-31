@@ -558,7 +558,7 @@ const shop=createPocket({s,beforeSkate:()=>{
   if(waypoint?.rental)waypoint=waypoint.resume||null
  },life:new Proxy({},{get:(_,key)=>life[key]}),lang:()=>lang,tr,show,close,notice,fx,clear,
  route:p=>{transit.cancel();waypoint=p},aim:key=>levels.aim(key),walk:()=>changeMode('walk'),repaint:paintUI});
-s.walletOpen=shop.open;s.bookstoreShift=shop.bookstoreShift;
+s.openGarage=shop.fromBoard;s.walletOpen=shop.open;s.bookstoreShift=shop.bookstoreShift;
 const rental=createRentals({bank:shop,
  s,tr,lang:()=>lang,get,save,show,close,notice,fx,
  mount:kind=>changeMode(kind,true),dismount:()=>changeMode('walk',true),
@@ -573,6 +573,7 @@ function changeMode(m,paid=false){
  if(care.pending&&m!=='walk')return care.info();
  if(waypoint?.ride&&m==='walk')waypoint=null;
  narrator.stop();attention.reset();if(life.active)life.dismissGreeting();
+ if(m==='own'&&life.active&&!life.sample)return shop.rides();
  if(s.room||s.onBus||tour.isOn()||s.entry||s.liftRide)return;
  if(!life.active&&['cartTour','busTour','bus'].includes(m))return rideCampus(m==='busTour'?'busTour':'vandy');
  if(m==='bus'&&s.rentalKind)return notice(tr('Choose Walk (1) to park before taking VandyRide.','Pilih Jalan (1) untuk parkir sebelum naik VandyRide.','Elige A pie (1) antes de tomar VandyRide.'));
@@ -914,6 +915,12 @@ function tick(){
   cartStop.update(!life.active&&!tour.isOn()&&!autoTour.active);
   advance();
   if(!modal.open)try{engine.render(crosswalk.view(),peers.cast(safety.actor?[...npcs,safety.actor]:npcs,t),t,s.climate.period);hud()}catch(err){console.error(err);recover();return}
+ }else if(modal.open&&s.incident&&!document.hidden){
+  const now=performance.now();
+  if(now-last>80){
+   t+=min(.12,(now-last)/1000);last=now;
+   try{engine.render(s,safety.actor?[...npcs,safety.actor]:npcs,t,s.climate.period)}catch(err){console.error(err);close();recover();return}
+  }
  }else if(modal.open&&s.readerDirty&&!document.hidden){
   s.readerDirty=false;
   try{engine.render(s,npcs,t,s.climate.period)}catch(err){console.error(err);close();recover();return}
@@ -1056,7 +1063,7 @@ $('#bridgeStart').onclick=async()=>{
 $('#hallStart').onclick=async()=>{
  if(running)return lookout('hall');await start();if(running)waypoint=alumni;
 };
-const closet=createCloset({onlineMode:()=>peers.isEnabled(),setOnline:on=>on?peers.begin():peers.leave(),studentState:()=>life.state(),setStudent:p=>life.setStudent(p),onSaved:after=>pass.open(after),show,close,tr,lang:()=>lang,get,save,climate:()=>s.climate,change:look=>{
+const closet=createCloset({joinOnline:()=>peers.begin(),studentState:()=>life.state(),setStudent:p=>life.setStudent(p),onSaved:after=>pass.open(after),show,close,tr,lang:()=>lang,get,save,climate:()=>s.climate,change:look=>{
  s.avatar=look;peers.changed();if(running){s.first=false;s.pitch=-.12;s.zoom=1}paintUI();
 }});
 s.avatar=closet.profile();
@@ -1113,7 +1120,7 @@ const safety=createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,time
   $('#savedNotice').hidden=true;last=performance.now()
  }
 });
-const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
+const peers=createPeers({s,show,close,tr,notice,launch:()=>start(),waitingAt:()=>!running?gateStart:null,active:()=>running&&!tour.isOn()&&!s.onBus&&!s.entry&&!s.liftRide&&!autoTour.active,now:()=>t});
 const transit=createTransport({s,pass,tr,show,close,notice,fx,
  mission:()=>care.pending?clinicStop:life.active?life.checkpoint()||life.current():waypoint?.bus?waypoint.resume:waypoint,
  walk:()=>changeMode('walk'),

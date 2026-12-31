@@ -216,6 +216,9 @@ for(const k of ['drive','street','parking','sidewalk','brick','athletic'])for(co
 export function paved(x,z,usage='all'){
  return !!groundIndex.get(tile(x,z))?.some(o=>(usage==='all'||o.type!=='athletic'&&(usage!=='park'||o.type!=='street'))&&inside(o,x,z,0))
 }
+export function inStreet(x,z){
+ return !!groundIndex.get(tile(x,z))?.some(o=>o.type==='street'&&inside(o,x,z,0))&&!paved(x,z,'park')
+}
 function segDist2(x,z,a,b,c,d){
  const u=c-a,v=d-b,t=min(1,max(0,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));
  return (x-a-t*u)**2+(z-b-t*v)**2

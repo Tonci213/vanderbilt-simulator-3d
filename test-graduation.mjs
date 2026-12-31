@@ -380,7 +380,7 @@ test('Avatar switches and resumes years, including a partially tidied residence 
 });
 
 test('A prospective field sets the second walking destination and each branch ends at level 20',()=>{
- for(const [field,site,next] of [['vu-1243-masters','peabodyadmin','gradMove'],['vu-1100-bachelors','blair','move'],['vu-1029-doctoral','feather','gradMove']]){
+ for(const [field,site,next] of [['vu-1243-masters','peabodyadmin','gradMove'],['vu-1100-bachelors','blair','move'],['vu-1029-doctoral','feather','phdMove']]){
   const g={profile:{role:'prospective',status:'prospect',entryStatus:'prospective',level:'undergrad',studyKey:field,background:'domestic',track:'local',funding:'self'},
    step:0,log:[],stage:'visit',completedLevels:[]};
   assert.equal(missionsFor(g)[1].place,site);
@@ -388,10 +388,14 @@ test('A prospective field sets the second walking destination and each branch en
   for(let n=1;n<=20;n++){
    assert.equal(levelNumber(g),n);assert.equal(missionsFor(g).length,10);
    const options=nextFor(g);
+   if(n===1)assert.deepEqual(options,[next]);
    g.step=9;g.log=Array(9).fill(0);assert(!advanceLevel(g,options[0]));
    g.step=10;g.log.push(1);
    if(n===20){assert.deepEqual(options,[]);assert(!advanceLevel(g,'alumni'))}
-   else assert(advanceLevel(g,n===1?next:options[0]))
+   else {
+    assert(advanceLevel(g,n===1?next:options[0]));
+    if(n===1){assert.equal(g.profile.studyKey,field);assert(g.profile.program);assert.equal(g.profile.status,'new');assert.equal(g.profile.year,1)}
+   }
   }
  }
 });

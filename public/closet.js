@@ -99,7 +99,7 @@ async function showModel(surface,state,signal){
 }
 
 
-export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved,studentState,setStudent,onlineMode,setOnline}){
+export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved,studentState,setStudent,joinOnline}){
  const key='avatar1';
  let value,previous;
  try{value=normalizeLook(JSON.parse(get(key,'null')))}catch{value=normalizeLook()}
@@ -181,9 +181,9 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
       '<input id="studySearch" type="search" autocomplete="off" placeholder="'+tr('Search a program or school','Cari program atau fakultas','Buscar programa o facultad')+'">'+
       '<select id="studySelection" aria-label="'+tr('Study program','Program studi','Programa de estudios')+'"></select>'+
       '<small id="studyDetail" hidden></small><a id="studySource" target="_blank" rel="noopener noreferrer"></a></div>'+
-     (setup?'<label class="avPublic24"><input type="checkbox" id="avJoinOnline"'+(onlineMode?.()?' checked':'')+'><span>'+tr('Join online when I play','Gabung online saat bermain','Unirme en línea al jugar')+'</span></label>':'')+
-     '<label class="avPublic24"><input type="checkbox" id="avPublic"><span>'+tr('Show this nickname in Online','Tampilkan nama panggilan ini di Online','Mostrar este apodo en línea')+'</span></label>'+
-     '<small id="avIdentityHelp">'+tr('One word, letters only. Leave unchecked to appear as Guest. Your major and card stay private.','Gunakan satu kata, huruf saja. Kosongkan centang untuk tampil sebagai Tamu. Jurusan dan kartumu tetap pribadi.','Una palabra, solo letras. Sin marcar aparecerás como Visitante. Tu carrera y tarjeta son privadas.')+'</small></div>'+
+     '<label class="avName avOnlineName"><span>'+tr('Public nickname (optional)','Nama online (opsional)','Apodo público (opcional)')+'</span>'+
+      '<input id="avOnlineName" type="text" maxlength="20" aria-describedby="avIdentityHelp" autocomplete="off" spellcheck="false" placeholder="'+tr('Guest','Tamu','Visitante')+'"></label>'+
+     '<small id="avIdentityHelp">'+tr('Leave this empty to appear as a guest.','Kosongkan untuk tampil sebagai tamu.','Déjalo vacío para aparecer como visitante.')+'</small></div>'+
      '<div class="avHairLabel"><span>'+names.hair+'</span><strong></strong></div>'+
      '<div class="avHair" role="group" aria-label="'+names.hair+'">'+hairStyles.map((name,i)=>'<button type="button" data-look="hair" data-id="'+i+'" title="'+name+'" aria-label="'+name+'"></button>').join('')+'</div>'+
      swatches('hairColor',hairColors)+'<div class="avCap" hidden>'+swatches('capColor',outfitColors)+'</div>'+swatches('skin',skinColors)+
@@ -197,7 +197,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
 
     '</div>'+
     '<div class="avFooter"><button type="button" class="avDice neutral">'+glyph('dice')+tr('Shuffle','Acak','Al azar')+'</button>'+
-    '<button type="submit" class="primary">'+icon('check')+(setup?tr('Continue to Life Missions','Lanjut ke Life Mission','Continuar a las misiones'):tr('Save avatar','Simpan avatar','Guardar avatar'))+'</button></div>'+
+    '<button type="submit" class="primary">'+icon('check')+(setup?tr('Save & join online','Simpan & gabung online','Guardar y unirme en línea'):tr('Save avatar','Simpan avatar','Guardar avatar'))+'</button></div>'+
    '</form></div>', 'avatarDialog');
   const root=document.querySelector('.avStudio'),dialog=root.closest('dialog');
   const $=s=>root.querySelector(s);
@@ -208,11 +208,11 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
    drawAcademic()
   }
   nickname.value=value.name;
-  const publish=$('#avPublic');publish.checked=!!value.publicName;
+  const onlineName=$('#avOnlineName');onlineName.value=value.publicName;
   nickname.oninput=()=>nickname.setCustomValidity('');
-  publish.onchange=()=>nickname.setCustomValidity('');
+  onlineName.oninput=()=>onlineName.setCustomValidity('');
   study=bindStudyPicker(root,game?.profile?.studyKey??value.major,majors,tr,academic?.studyRole());
-  nickname.setAttribute('aria-describedby','avIdentityHelp');
+  
   let selectedTab;
   const matchPose=appearance=>Object.keys(appearance).every(k=>['wardrobe','outfit','gear','shoe','pack','bag'].includes(k)||draft[k]===appearance[k]);
   function pickStyle(i){
@@ -327,11 +327,11 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   $('.avForm').onsubmit=e=>{
    e.preventDefault();
    if(signal.aborted)return;
-   const publicName=publish.checked?displayName(nickname.value):'';
-   if(publish.checked&&!publicName){
+   const publicName=displayName(onlineName.value);
+   if(onlineName.value.trim()&&!publicName){
     setTab('person');
-    nickname.setCustomValidity(tr('Enter one nickname with letters only, e.g. Rafael.','Tulis satu nama panggilan dengan huruf saja, misalnya Rafael.','Escribe un apodo solo con letras, por ejemplo Rafael.'));
-    nickname.reportValidity();return
+    onlineName.setCustomValidity(tr('Enter one nickname with letters only, e.g. Rafael.','Tulis satu nama panggilan dengan huruf saja, misalnya Rafael.','Escribe un apodo solo con letras, por ejemplo Rafael.'));
+    onlineName.reportValidity();return
    }
    if((setup||academicChanged)&&!academic.ready()){
     setTab('person');const field=$('.avAcademic fieldset:has(button):not(:has([aria-pressed=true])) button');
@@ -344,9 +344,8 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
    }
    value=normalizeLook({...draft,publicName,name:nickname.value,major:studyKey});
    save(key,JSON.stringify(value));
-   if(setup)setOnline?.($('#avJoinOnline').checked);
    controller.abort();close();change?.(profile());
-   if(setup)after();else if(onSaved)onSaved(after);else if(typeof after==='function')after();
+   if(setup){joinOnline?.();after()}else if(onSaved)onSaved(after);else if(typeof after==='function')after();
   };
   // The global modal is reused across screens, including when a user presses
   // Escape or reopens it on the same tick. Retire only this studio instance.

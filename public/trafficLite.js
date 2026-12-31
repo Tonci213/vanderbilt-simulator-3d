@@ -1,4 +1,5 @@
 import {simulateTraffic,phaseAt} from './traffic.js';
+import {signalClock,signalPixels,crossingPoles,headPoint} from './pedestrianLights.js';
 import {bridgeXY,angle} from './peabodyFrame.js';
 const colors=['#ede9e4','#a53840','#466997','#535867','#8d9dab','#286571','#e7aa33','#445244','#303039','#d2d7e1','#4d8b9e','#c57943','#904031'];
 const dark='#19242a',glass='#344e62',chrome='#c4ced7';
@@ -13,9 +14,18 @@ export function liteTraffic(){
    const [x,z]=bridgeXY(u+.231*Math.sin(yaw),v+.231*Math.cos(yaw));
    decor.push({auto:true,x,z,size:1,top:6.45,trafficLight:yaw===Math.PI/2,a:yaw-angle})
   }
+ for(const p of crossingPoles)decor.push({...p,auto:true,pedSignal:true,size:1,top:3.1});
  return {tick:model.tick,collect(enqueue){for(const obj of decor)enqueue(obj)}}
 }
 export function drawTraffic(o,X,Y,Z,polygon,time,dist){
+ if(o.pedSignal){
+  const face=(o.side?Z-o.z:X-o.x)>0?1:-1;
+  const rect=(l,r,b,t,d,color)=>polygon([[l,b],[r,b],[r,t],[l,t]].map(([u,y])=>headPoint(o,u,y,d*face)),color);
+  rect(-.075,.075,0,2.72,0,'#485052');rect(-.52,.52,2.42,3.07,.10,'#172126');
+  const {walk,seconds}=signalClock(time,o.side);
+  signalPixels(walk,seconds,(i,j)=>{const x=(i-7)*.059*(o.side?1:-1)*face,y=2.93-j*.059;rect(x-.027,x+.027,y-.027,y+.027,.113,walk?'#ffffff':'#ff413b')});
+  return
+ }
  if(o.trafficLight!==undefined){
   const m=Math.cos(o.a),n=Math.sin(o.a);
   if((X-o.x)*n+(Z-o.z)*m<0)return;

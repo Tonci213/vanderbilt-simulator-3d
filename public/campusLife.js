@@ -379,11 +379,14 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   if(!game.profile)return;
   const grid=document.querySelector('.journeyBoard'),detail=document.querySelector('.journeyDetail');
   const reveal=on=>{if(grid&&detail){grid.hidden=on;detail.hidden=!on;(on?detail:grid).scrollIntoView?.({block:'start'})}};
+  const garage=document.getElementById('boardGarage');
+  if(garage)garage.onclick=()=>s.openGarage?.(after);
   const backLevels=document.getElementById('allLevels');
   if(backLevels)backLevels.onclick=()=>{reveal(false);grid?.querySelector?.('[data-journey="'+levelNumber(game)+'"]')?.focus?.({preventScroll:true})};
   for(const el of document.querySelectorAll('[data-journey]'))el.onclick=()=>{
    const n=Number(el.dataset.journey),current=levelNumber(game);
    if(el.disabled)return;
+   if(n===current+1&&game.step===total()&&nextFor(game).length===1)return continueLevel(nextFor(game)[0]);
    if(n>=current){reveal(true);if(n>current)detail?.querySelector?.('.pathCard:enabled')?.focus?.();return}
    const record=game.completedLevels[n-1];
    if(!record)return;

@@ -26,6 +26,9 @@ function place(bus){
  bus.m=wrap(bus.m,path.length);
  const a=at(path,bus.m-2.9),b=at(path,bus.m+2.9);
  Object.assign(bus,at(path,bus.m),{yaw:atan2(b.x-a.x,a.z-b.z)});
+ const entry=at(path,bus.m+5),exit=at(path,bus.m+15);
+ const turn=Math.atan2(exit.x-entry.x,entry.z-exit.z)-bus.yaw;
+ bus.turn=Math.abs(Math.sin(turn))>.25?exit:null;
  return bus
 }
 export function nextFor(bus){

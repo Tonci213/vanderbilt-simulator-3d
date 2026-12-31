@@ -4,7 +4,7 @@ import {createWhisper} from './whisper.js';
 import {displayName} from './looks.js';
 import {icon} from './icons.js';
 const $=id=>document.getElementById(id);
-export function createPeers({s,show,tr,notice,active,now,launch,close}){
+export function createPeers({s,show,tr,notice,active,now,launch,close,waitingAt=()=>null}){
  const online=$('online'),wave=$('wave'),tags=$('peerTags');
  let retryAt=0;
  let ticket='',mine='',enabled=false,busy=false,last=0,lastSeen=0,failed=0,generation=0,wanted=false,cooldown=0;
@@ -18,9 +18,9 @@ export function createPeers({s,show,tr,notice,active,now,launch,close}){
   const name=nickname(p);
   return !displayName(p.nickname)||roster.some(r=>r.sid!==p.sid&&nickname(r)===name)?name+' · '+p.sid.slice(0,5):name
  }
- const space=()=>s.room?s.room.id+(s.room.level?'/'+s.room.level:''):'campus';
+ const space=()=>!waitingAt()&&s.room?s.room.id+(s.room.level?'/'+s.room.level:''):'campus';
  const quiet=()=>s.room?.id==='wellness'||!!s.room?.dormKey;
- const available=()=>active()&&!quiet()&&!document.hidden&&!s.meeting&&!s.drone&&!s.liftRide;
+ const available=()=>!document.hidden&&(!!waitingAt()||(active()&&!quiet()&&!s.meeting&&!s.drone&&!s.liftRide));
  const pages=globalThis.location?.origin==='https://tonci213.github.io';
  const endpoint=pages?'https://vandy-nashville-simulator.toncirafael.chatgpt.site':'';
  const post=(path,body,keepalive=false)=>fetch(endpoint+'/api/'+path,{
@@ -66,6 +66,12 @@ export function createPeers({s,show,tr,notice,active,now,launch,close}){
   online.setAttribute('data-connected',String(ok));
   online.querySelector('span').textContent=label;
   online.dataset.short=ok?count+' '+tr('online','online','en línea'):!enabled?tr('Join','Gabung','Unirse'):Date.now()<retryAt?tr('Offline','Luring','Sin red'):!available()?tr('Paused','Dijeda','Pausa'):'…';
+  const levelCount=$('levelOnlineCount');
+  if(levelCount?.isConnected){
+   if(levelCount.textContent!==label)levelCount.textContent=label;
+   const names=ok?roster.map(rosterName).join(', '):'';
+   const list=$('levelOnlineNames');if(list&&list.textContent!==names)list.textContent=names
+  }
   const board=$('visitors24');
   if(!board?.isConnected)return;
   const list=ok?roster:[];
@@ -128,7 +134,10 @@ export function createPeers({s,show,tr,notice,active,now,launch,close}){
   const v=generation,here=space(),first=!ticket,previous=ticket,version=chatVersion;
   busy=true;last=stamp;snapshot=myName();
   try{
-   const result=await send({nickname:snapshot,op:first?'join':'move',ticket:ticket||undefined,space:here,x:Math.round(s.x*2)/2,z:Math.round(s.z*2)/2,yaw:Math.round(Math.atan2(Math.sin(s.face??s.yaw),Math.cos(s.face??s.yaw))*8)/8,below:!!s.belowBridge,wave:wanted});
+   const gate=waitingAt();
+   const [x,z]=gate?gate.spawn:[s.x,s.z];
+   const yaw=gate?gate.yaw||0:s.face??s.yaw;
+   const result=await send({nickname:snapshot,op:first?'join':'move',ticket:ticket||undefined,space:here,x:Math.round(x*2)/2,z:Math.round(z*2)/2,yaw:Math.round(Math.atan2(Math.sin(yaw),Math.cos(yaw))*8)/8,below:!gate&&!!s.belowBridge,wave:!gate&&wanted});
    if(!result.ok){if(v!==generation||previous!==ticket)return;if(result.status===409&&!first&&v===generation){pause();return}throw Error('unavailable')}
    const body=await result.json();
    if(v!==generation||!available()){release(body.ticket);if(v===generation)pause();return}
@@ -137,7 +146,7 @@ export function createPeers({s,show,tr,notice,active,now,launch,close}){
    if(version===chatVersion)whisper.update(body.chat??null);
 
    if(body.wave&&wanted){s.waveUntil=now()+2.8;cooldown=Date.now()+5500;wanted=false;notice(tr('You waved!','Kamu melambaikan tangan!','¡Saludaste!'))}
-   sync(body.peers)
+   if(!waitingAt())sync(body.peers)
   }catch{
    if(v!==generation)return;
    if(first||++failed>=3){
@@ -181,7 +190,7 @@ export function createPeers({s,show,tr,notice,active,now,launch,close}){
  wave.onclick=()=>{if(available()&&enabled&&!wave.disabled){wanted=true;ping()}};
 
  async function join(fromHome=false){
-  if(launching||enabled)return;
+  if(launching||enabled&&(!fromHome||active()))return;
   if(!fromHome)return begin();
   launching=true;
   try{

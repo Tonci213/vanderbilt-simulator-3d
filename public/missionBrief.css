@@ -191,3 +191,13 @@
 .journeyBoard .current .levelState{color:#ffe0a5}
 .journeyDetail #allLevels{margin-bottom:10px;min-height:36px}
 @media(max-width:600px){.journeyBoard .levelState{font-size:.65rem;line-height:1.18;overflow-wrap:anywhere}.journeyBoard .levelState svg{width:10px}}
+
+.levelPresence{margin:0 0 9px;color:#b3efdd;font-size:.85rem}
+.levelPresence summary{cursor:pointer;min-height:32px;align-content:center;width:fit-content}
+.levelPresence p{margin:0 0 8px;overflow-wrap:anywhere}
+.admittedProgram{color:#fff1c0;line-height:1.25;font-size:.88rem;overflow-wrap:anywhere}
+@media(max-width:600px){.journeyBoard .admittedProgram{font-size:.68rem}}
+
+#boardGarage{display:inline-flex;align-items:center;gap:.5em;margin-bottom:.6rem}
+.rideReceipt{display:grid;gap:.42rem;margin:.65rem 0;padding:.85rem 1rem;border:1px dashed #a5d6c7;border-radius:.65rem;background:#172e36;color:#fff6d8}
+.rideReceipt small{font-variant-numeric:tabular-nums;color:#bfdbd5}.rideReceipt span{display:flex;justify-content:space-between;gap:1rem}

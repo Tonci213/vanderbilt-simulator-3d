@@ -1,4 +1,5 @@
-import {roadImpact,takeImpact,warningAhead} from './traffic.js';
+import {inStreet,paved,collides} from './geography.js';
+import {trafficBlocked,roadImpact,takeImpact,warningAhead} from './traffic.js';
 const {max,min,hypot,atan2,sin,cos,abs}=Math;
 function ease(n){n=max(0,min(1,n));return n*n*(3-2*n)}
 // Rules are for the simulator. Count a sustained overspeed once, then
@@ -93,12 +94,22 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
   takeImpact()
  }
  function release(){
+  const car=sequence?.car;
+  if(car&&inStreet(s.x,s.z)){
+   const side=sequence.side;
+   let clearSpot;
+   for(let r=1;r<=18&&!clearSpot;r+=.5)for(const dir of [side,-side]){
+    const x=s.x-car.vz*r*dir,z=s.z+car.vx*r*dir;
+    if(!inStreet(x,z)&&paved(x,z,'park')&&!collides(x,z,.48)&&!trafficBlocked(x,z,.5)){clearSpot={x,z};break}
+   }
+   if(clearSpot)Object.assign(s,clearSpot)
+  }
   reset();grace=time()+2.3;
   s.mode='walk';s.speed=s.y=s.steer=0;clear()
  }
  function impact(event,log=true){
   if(!real()||s.incident||care.locked||!event||event.blocked)return false;
-  if(log)record(event.fault?'vehicle':'hit',event.fault);
+  if(log)record(event.mode==='walk'?'hit':event.fault?'vehicle':'hit',event.fault&&!(event.mode==='walk'&&s.offCrossing));
   const {car,driver,severity,mode,fault}=event;
   const angle=car?.yaw??s.face,vx=sin(angle),vz=-cos(angle);
   const side=car&&((s.x-car.x)*-vz+(s.z-car.z)*vx)<0?-1:1;
@@ -110,7 +121,7 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
   if(driver)sequence.actor={variant:37,name:tr('Driver','Pengemudi','Conductor'),speed:0,boarding:true,belowBridge:true};
   $('#game').classList.add('roadScene');banner.hidden=false;meter.hidden=true;
   banner.textContent=(fault?violation():tr('Warning','Peringatan','Aviso'))+' · '+
-   label(event.kind==='fall'?'fall':fault?'vehicle':'hit');
+   label(event.kind==='fall'?'fall':mode==='walk'?'hit':fault?'vehicle':'hit');
   animate(0);
   return true
  }

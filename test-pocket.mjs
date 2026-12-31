@@ -83,7 +83,9 @@ shop.open();activateRow('Books, equipment');activateRow('Borrow TI-84');
 assert.equal(s.mode,'scooter');assert.equal(waypoint.id,'stevenson');
 walk();assert.equal(s.mode,'walk');
 select('E-scooter');assert.equal(money(),134.55);walk();
-select('Campus mini car');activateRow('Buy');assert(snapshot.kit.car);assert.equal(money(),44.55);
+select('Campus mini car');activateRow('Get game license');activateRow('Drive through first');assert(!game.kit.license);activateRow('Stop before the stripes');activateRow('Stop and wait');assert(snapshot.kit.license);activateRow('Buy');assert(snapshot.kit.car);assert.equal(money(),44.55);
+assert.equal(snapshot.receipts.car.paid,9000);assert.equal(snapshot.receipts.car.balance,4455);
+shop.rides();activateRow('Purchase history');assert(html.includes('Campus mini car')&&html.includes('E-scooter')&&html.includes('VU-'));
 const west=vandyStops.at(-1);
 at(sidewalk(west));select('Campus mini car');activateRow('Ride');assert.equal(s.mode,'cart');assert(shop.driving);
 // Drive from Zeppos at 60 fps. 25th Ave S is capped at 20 mph, reverse at 3 m/s.

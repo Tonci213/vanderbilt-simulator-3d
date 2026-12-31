@@ -32,6 +32,7 @@ import {meetingLens,followDistance} from './meeting.js';
 // and collisions as the main world. Only leaves and moving people are sprites.
 import {oldGymGate,places,lots,obstacles,edges,collides,bounds,localToWorld,toLocal,distanceToBuilding} from './geography.js';
 import {stripes as crosswalks,intersection,lanePaint,gardenBeds} from './pavements.js';
+import {plantBeds,newTrees} from './campusGardens.js';
 import {plantGardens,plannedGarden,approachLamps} from './streetscape.js';
 import {buildings,background,pave,roads} from './campusData.js';
 import {skyConditions,drawPrecipitation} from './atmosphere.js';
@@ -1060,6 +1061,12 @@ export function software(canvas,quality=1) {
   objects.push({bridge:color,pts,x,z,size:3});
  }
  groundsFaces(surfaceFace);
+ // Sort the beds by location. Within each bed keep leaves above their soil.
+ let patch;
+ plantBeds((pts,color)=>patch.push([pts,color]),(x,z)=>{
+  patch=[];objects.push({x,z,size:3,patch})
+ });
+
  const library=places.find(p=>p.id==='library');
  for(const e of libraryEntries){
   const xyz=([u,y,v])=>{const [x,z]=localToWorld(library,u,v);return [x,y,z]};
@@ -1132,6 +1139,7 @@ export function software(canvas,quality=1) {
  let n=0;
  plantGardens((x,z,h)=>{objects.push({x,z,size:h,tree:true,index:(n++)%3});shade(x,z,h*.36)},
  (x,z,h)=>objects.push({x,z,size:h,shrub:images[5]}));
+ for(const [x,z,h] of newTrees){objects.push({x,z,size:h,tree:true,index:(n++)%3});shade(x,z,h*.36)}
  setTourTrees(objects.filter(o=>o.tree));
  grid=null;mask.width=mask.height=0;
  function skyBackground(yaw) {
@@ -1809,6 +1817,10 @@ export function software(canvas,quality=1) {
        polygon(o.roof,tint(roofColors[o.type],level),o.holes);
      }
      else if(o.faces){g.globalAlpha=1;architecture(o,dist)}
+     else if(o.patch){
+       const level=min(6,Math.floor(dist/24));
+       for(const [pts,color] of o.patch)polygon(pts,tint(color,level))
+     }
      else if(o.auto)drawTraffic(o,X,Y,Z,polygon,time,dist);
      else if(o.bus||o.sign)transport.draw(o,state,project,polygon,g,X,Y,Z);
      else if(o.rental)drawVehicle(o,dist);

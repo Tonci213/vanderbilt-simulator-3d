@@ -1,6 +1,7 @@
 // Cars follow right-hand offsets of mapped city streets. The timer and
 // speed choices apply to this game only, not live signal or traffic data.
 import {carBodyGap,carContact,hazardAhead,streetActor} from './impact.js';
+import {signalClock} from './pedestrianLights.js';
 import {avenues} from './trafficData.js';
 import {rows} from './trafficBays.js';
 import {bridgeUV} from './peabodyFrame.js';
@@ -30,8 +31,7 @@ function closestStreet(x,z){
  return {road,limit:/21st|West End|Broadway/.test(road)?25:20}
 }
 export function phaseAt(t,side=false){
- const d=t%38;
- return side?(d<24?'red':d<33?'green':d<36?'yellow':'red'):(d<19?'green':d<22?'yellow':'red')
+ return signalClock(t,side).vehicle
 }
 function light(x,z,t){
  if(abs(x-375)>69||abs(z-44)>68)return null;
@@ -85,6 +85,20 @@ export function crosswalkTraffic(zone){
  }
  return result
 }
+// Distance to a stopped vehicle along this lane, using both vehicles' axes.
+// A bus waiting diagonally at a junction leaves the adjacent lanes usable.
+function stoppedGap(a,b,vx,vz,ux,uz,half,width,otherHalf,otherWidth){
+ let enter=0,exit=Infinity;
+ for(const [x,z] of [[vx,vz],[-vz,vx],[ux,uz],[-uz,ux]]){
+  const separation=a*x+b*z,rate=vx*x+vz*z;
+  const reach=half*abs(rate)+width*abs(vx*z-vz*x)+otherHalf*abs(ux*x+uz*z)+otherWidth*abs(ux*z-uz*x)+.055;
+  if(abs(rate)<.00001){if(abs(separation)>=reach)return Infinity;continue}
+  const l=(separation-reach)/rate,r=(separation+reach)/rate;
+  enter=max(enter,min(l,r));exit=min(exit,max(l,r));
+  if(exit<=enter)return Infinity
+ }
+ return enter
+}
 function detect(c,state,walkers,vehicles,half=2.35){
  const {x,z,vx,vz,speed}=c;
  let remaining=lineStop(x,z,vx,vz,state.time,half+.34,speed);
@@ -107,9 +121,20 @@ function detect(c,state,walkers,vehicles,half=2.35){
  for(const p of vehicles){
    if(p===c||abs(p.x-x)>36||abs(p.z-z)>36)continue;
    const a=p.x-x,b=p.z-z,along=a*vx+b*vz,side=a*vz-b*vx;
+   if(p.turn&&p.priority&&!c.priority){
+    const dx=p.turn.x-p.x,dz=p.turn.z-p.z,den=vx*dz-vz*dx;
+    if(abs(den)>2){
+     const until=(a*dz-b*dx)/den,fraction=(a*vz-b*vx)/den;
+     if(fraction>=0&&fraction<=1&&until>half+2&&until<35)
+      limit(until-half-4.5,'vehicle')
+    }
+   }
    if(along<=.02)continue;
    const len=p.half??2.36,v=p.vx??sin(p.face??p.yaw),w=p.vz??-cos(p.face??p.yaw);
    const align=abs(v*vx+w*vz),cross=abs(v*vz-w*vx);
+   if((cross>.38||v*vx+w*vz<-.5)&&(p.speed??0)<.35){
+    limit(stoppedGap(a,b,vx,vz,v,w,half,c.width??.99,len,p.width??.99),'vehicle');continue
+   }
    const width=1.2+(p.width||.96)*align+len*cross;
    if(abs(side)>width){
     if(cross<.45||along>22)continue;
@@ -141,6 +166,7 @@ export function roadImpact(s,x,z,cars,protectedLane=false){
  for(const c of candidates){
   const event=carContact(s,x,z,c);
   if(!event)continue;
+  if(!event.blocked&&s.mode==='walk'&&s.offCrossing&&c.speed>.35)event.fault=true;
   if(protectedLane||s.mode==='walk'&&protectedStep(x,z))event.fault=false;
   return event
  }
@@ -220,7 +246,7 @@ export function simulateTraffic(register=false){
  function tick(s,people=[],t=0){
   const dt=last===null?.016:min(.12,max(0,t-last));last=t;
   ctx.time=t;ctx.people=people;
-  if(s.incident)return;
+  const stoppedCar=s.incident?.car;
   const vulnerable=s.safetyEnabled&&streetActor(s);
   if(!vulnerable)ctx.incoming=null;
   const focus=s.tourShot||s;
@@ -234,6 +260,7 @@ export function simulateTraffic(register=false){
   const vehicles=[...priority,...near];
   const wet=s.climate?.weather==='rain'||s.climate?.weather==='snow';
   for(const c of cars){
+   if(c===stoppedCar){c.speed=0;c.brake=true;continue}
    const local=abs(c.x-focus.x)<340&&abs(c.z-focus.z)<340;
    const rule=local?detect(c,ctx,walkers,vehicles):null;
    const d=rule?.remaining??Infinity;
@@ -251,6 +278,7 @@ export function simulateTraffic(register=false){
    }
   }
   for(const c of cars){
+   if(c===stoppedCar)continue;
    const x0=c.x,z0=c.z;
    c.d+=dt*c.speed;
    if(c.d>c.route.total){
@@ -262,7 +290,7 @@ export function simulateTraffic(register=false){
    c.route.place(c);
    if(vulnerable&&!ctx.incoming&&c.speed>.35&&abs(c.x-s.x)<4.5&&abs(c.z-s.z)<4.5){
     const event=carContact(s,s.x,s.z,c,{x:x0,z:z0});
-    if(event&&!event.blocked){ctx.incoming=event;c.brake=true;c.speed=0}
+    if(event&&!event.blocked){if(s.mode==='walk')event.fault=!!s.offCrossing&&!protectedStep(s.x,s.z);ctx.incoming=event;c.brake=true;c.speed=0}
    }
   }
  }
@@ -273,6 +301,6 @@ export function createTraffic(scene,T,quality){
  const model=simulateTraffic(),paint=vehicleMeshes(scene,T,quality,model.parked);
  active=model;
  return {blocked:model.blocked,tick(s,npcs,t){
-   model.tick(s,npcs,t);paint(s.tourShot||s,model.cars,phaseAt(t),phaseAt(t,true),s.climate)
+   model.tick(s,npcs,t);paint(s.tourShot||s,model.cars,phaseAt(t),phaseAt(t,true),s.climate,t)
  }}
 }

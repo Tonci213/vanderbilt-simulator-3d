@@ -1,4 +1,4 @@
-import {studyProgram,fieldForRole} from './studyPrograms.js';
+import {admissionFor,studyProgram,fieldForRole} from './studyPrograms.js';
 import {fairMissions,arrivalMissions} from './firstSemester.js';
 import {extraMissions} from './extraStudentMissions.js';
 import {campaign,missionCount,journeyLength} from './academicPath.js';
@@ -13,7 +13,7 @@ const stages=[
  ['undergrad','Undergrad · Campus life|Undergrad · Keseharian kuliah|Undergrad · Vida universitaria'],
  ['gradMove','New Student · Graduate|New Student · Graduate|New Student · Graduate'],
  ['master','Graduate · Capstone|Graduate · Proyek akhir|Graduate · Proyecto final'],
- ['phdMove','PhD · Joining a lab|PhD · Bergabung dengan lab|PhD · Primeros días en el laboratorio'],
+ ['phdMove','New Student · PhD|New Student · PhD|New Student · PhD'],
  ['phd','PhD · Dissertation|PhD · Disertasi|PhD · Tesis doctoral'],
  ['alumni','Alumni · Campus community|Alumni · Komunitas kampus|Alumni · Comunidad universitaria']
 ];
@@ -32,14 +32,24 @@ export function savedStage(g){
  return g.profile.level==='phd'?'phd':g.profile.level==='undergrad'?'undergrad':'master'
 }
 export const finalYear=g=>!g.profile?.year||g.profile.year>=yearLimits[savedStage(g)];
-export function nextFor(g){if(levelNumber(g)>=journeyLength)return [];const k=savedStage(g);return academicStage(k)&&!finalYear(g)?[k]:nextStages(k)}
+function optionsFrom(stage,profile){
+ const admission=stage==='visit'&&admissionFor(profile?.studyKey);
+ return admission?[admission.stage]:nextStages(stage)
+}
+export function nextFor(g){
+ if(levelNumber(g)>=journeyLength)return [];
+ const stage=savedStage(g);
+ return academicStage(stage)&&!finalYear(g)?[stage]:optionsFrom(stage,g.profile)
+}
 export function stageLabel(g,lang){
- const k=savedStage(g),y=g.profile?.year;
+ const k=savedStage(g),y=g.profile?.year,admission=admissionFor(g.profile?.studyKey);
+ if(admission?.stage===k)return 'New Student · '+admission.degree;
+ if(k==='master'&&y&&admission?.professional)return admission.degree+' · '+['Year ','Tahun ','Año '][lang]+y;
  if(academicStage(k)&&y)return (k==='undergrad'?'Undergrad':k==='master'?'Master':'PhD')+' · '+['Year ','Tahun ','Año '][lang]+y;
  return stageNames[k][lang]
 }
 const successors={
- visit:['move','gradMove'],move:['undergrad'],undergrad:['gradMove'],gradMove:['master'],
+ visit:['move','gradMove','phdMove'],move:['undergrad'],undergrad:['gradMove'],gradMove:['master'],
  master:['phdMove'],phdMove:['phd'],phd:['alumni'],alumni:['alumni']
 };
 export const nextStages=stage=>successors[stage]||[];
@@ -55,8 +65,7 @@ export function journeyOutline(g){
   if(academicStage(stage)&&profile.year&&profile.year<yearLimits[stage]){
    profile={...profile,year:profile.year+1};continue
   }
-  const options=nextStages(stage);
-  stage=stage==='visit'&&['masters','doctoral'].includes(studyProgram(profile.studyKey)?.level)?'gradMove':options[0];
+  stage=optionsFrom(stage,profile)[0];
   if(academicStage(stage))profile={...profile,year:1}
  }
  return rows
@@ -321,8 +330,9 @@ export function advanceLevel(g,next){
  const role=next==='move'?'undergrad':next==='gradMove'?'graduate':next==='phdMove'?'phd':null;
  if(role){
   const level={undergrad:'undergrad',graduate:'master',phd:'phd'}[role];
-  const studyKey=fieldForRole(g.profile.studyKey,role),field=studyProgram(studyKey);
-  g.profile={...g.profile,studyKey,visa:g.profile.visa==='pending'?'initial':g.profile.visa,role,level,entryStatus:'new',year:1,status:'new',degree:{undergrad:'Undergraduate',master:'Graduate',phd:'PhD'}[level],program:field?.program.name||'',school:field?.program.schools[0]||'Vanderbilt University'}
+  const admission=stage==='visit'&&admissionFor(g.profile.studyKey);
+  const studyKey=admission?g.profile.studyKey:fieldForRole(g.profile.studyKey,role),field=studyProgram(studyKey);
+  g.profile={...g.profile,studyKey,visa:g.profile.visa==='pending'?'initial':g.profile.visa,role,level,entryStatus:'new',year:1,status:'new',degree:admission?.degree||{undergrad:'Undergraduate',master:'Graduate',phd:'PhD'}[level],program:field?.program.name||'',school:field?.program.schools[0]||'Vanderbilt University'}
  }
  if(academicStage(next))g.profile={...g.profile,status:'continuing',entryStatus:g.profile.role,year:next===stage?(g.profile.year||1)+1:1};
  delete g.previousMissionRun;delete g.touredStudyKey;

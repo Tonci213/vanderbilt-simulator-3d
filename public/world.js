@@ -1,3 +1,4 @@
+import {plantBeds,newTrees} from './campusGardens.js';
 import {jointShader,installVerge} from './walkFinish.js';
 import {createTraffic} from './traffic.js';
 import {setTourTrees} from './visitFraming.js';
@@ -290,6 +291,20 @@ function grounds(scene,quality,glass){
  let localSeed=745;
  const localPlant=list=>(x,z,h)=>list.push({x,z,h,seed:(localSeed=48271*localSeed%2147483647)/2147483647});
  plantGardens(localPlant(trees),localPlant(bushes));
+ for(const tree of newTrees)localPlant(trees)(...tree);
+ const positions=[],colors=[];
+ const tint=new T.Color();
+ plantBeds((ring,color)=>{
+  tint.set(color);
+  for(let j=1;j<ring.length-1;j++)for(const index of [0,j,j+1]){
+   positions.push(...ring[index]);colors.push(tint.r,tint.g,tint.b)
+  }
+ });
+ const planting=new T.BufferGeometry();
+ planting.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ planting.setAttribute('color',new T.Float32BufferAttribute(colors,3));planting.computeVertexNormals();
+ const beds=new T.Mesh(planting,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));beds.name='Campus gardens';scene.add(beds);
+
  for(const {x,y,z,w,h,d,a,color} of fieldProps)box(g,color,x,y,z,w,h,d).rotation.y=a;
  function tree(x,z,h){
   if(fleet.some(p=>Math.hypot(x-p.x,z-p.z)<4.4))return;

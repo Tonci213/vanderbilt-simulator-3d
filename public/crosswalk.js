@@ -4,9 +4,10 @@
 // https://www.tn.gov/tdot/local-programs-community-investments/community-investments-office/bicycle-and-pedestrian-program/resources11/tennesse-pedestrian-laws.html
 // https://www.tn.gov/content/dam/tn/safety/documents/DL_Manual.pdf#page=56
 import {stripes} from './pavements.js';
-import {phaseAt,reserveCrosswalk,crosswalkTraffic} from './traffic.js';
+import {signalClock} from './pedestrianLights.js';
+import {reserveCrosswalk,crosswalkTraffic} from './traffic.js';
 import {floorOf} from './bridge.js';
-import {paved,edges} from './geography.js';
+import {inStreet,distanceFrom,edges} from './geography.js';
 const {sin,cos,atan2,hypot,abs,ceil,PI,min,max}=Math;
 const entries=new Map(),tile=(x,z)=>Math.floor(x/12)*1000+Math.floor(z/12);
 for(const line of stripes)for(let i=1;i<line.length;i++){
@@ -41,11 +42,9 @@ function closest(s,dx,dz){
 // during the clearance interval is disabled, finishing a crossing is not.
 export function crossingWindow(zone,t){
  if(!zone.signal)return {walk:true,wait:0};
- const side=zone.signal==='edgehill',phase=(t%38+38)%38;
- const start=side?36:22,redLength=side?26:16;
- const since=(phase-start+38)%38;
- const walk=phaseAt(t,side)==='red'&&since>=.6&&since<redLength-zone.length/3.9-1;
- return {walk,wait:walk?0:ceil((since<.6?0:38)+.6-since)}
+ const phase=signalClock(t,zone.signal==='edgehill');
+ return {walk:phase.walk,wait:phase.walk?0:phase.seconds}
+
 }
 export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}}){
  let blockedAt=-Infinity,cited=false;
@@ -53,7 +52,7 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
  let readyAt=null,warningUntil=-1,lastAdvice=-10,panel,button,heading,note,help,light;
  const canWalk=()=>active()&&s.mode==='walk'&&!s.entry&&!s.room&&!s.liftRide&&!s.drone&&!s.onBus&&!s.meeting&&floorOf(s)<.1;
  function reset(){
-  reserveCrosswalk(null);zone=null;requested=crossing=false;checks=0;
+  reserveCrosswalk(null);s.offCrossing=false;zone=null;requested=crossing=false;checks=0;
   scanAt=readyAt=null;warningUntil=-1;blockedAt=-Infinity;cited=false;
   if(panel)panel.hidden=true
  }
@@ -80,17 +79,19 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
     reset();notice(tr('Across safely. Keep the curb clear for the next person.','Sudah sampai di seberang. Beri ruang bagi pejalan kaki lain.','Ya cruzaste. Deja espacio para los demás.'));return
    }
    if(at< -3.65||side>(crossing?2.9:2.1)||at>zone.length+1||crossing&&at<-.46)reset();
-   else if(!requested&&sin(s.yaw)*zone.ux-cos(s.yaw)*zone.uz<.25)reset()
+   else if((!requested||zone.signal&&!crossing)&&sin(s.yaw)*zone.ux-cos(s.yaw)*zone.uz<.25)reset()
   }
   if(!zone)zone=closest(s,sin(s.yaw),-cos(s.yaw));
+
   if(!zone)return;
+  if(zone.signal&&!requested&&along(zone,s.x,s.z)>=-1.45){requested=true;requestedAt=now()-.9}
   const {t,ready,signal}=info();
   if(!crossing){
    if(!ready||readyAt!==null&&t-readyAt>5){checks=0;scanAt=readyAt=null}
    if(scanAt!==null&&t-scanAt>=.87){checks++;scanAt=null;if(checks===3)readyAt=t}
    if(requested&&t-requestedAt>55){reset();return}
   }
-  reserveCrosswalk(crossing||requested&&signal.walk?zone:null)
+  reserveCrosswalk(crossing||along(zone,s.x,s.z)>=-1.45&&signal.walk?zone:null)
  }
  function act(){
   refresh();
@@ -107,10 +108,14 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   if(!zone){
    zone=closest(s,dx/d,dz/d);
    if(!zone){
-    // Off the markings, recommend a crossing. Do not trap a player already
-    // on the roadway, at a driveway, on a median, or leaving a bus.
-    if(now()-lastAdvice>12&&paved(s.x,s.z,'park')&&!paved(x,z,'park')&&paved(x,z)){
-     lastAdvice=now();notice(tr('Find a marked crossing. Watch for turning vehicles.','Cari zebra cross. Perhatikan kendaraan yang berbelok.','Busca un paso de peatones y vigila los vehículos que giran.'))
+    const t=now(),street=inStreet(x,z);
+    if(!street)s.offCrossing=false;
+    if(!s.offCrossing&&distanceFrom(x,z,stripes)>2.6){
+     if(street&&!inStreet(s.x,s.z)){
+      s.offCrossing=true;unsafe();
+     }else if(!street&&t-lastAdvice>7&&inStreet(x+dx/d*1.8,z+dz/d*1.8)){
+      lastAdvice=t;notice(tr('Road ahead. Use the marked crossing.','Jalan raya di depan. Menyeberanglah di zebra cross.','Calzada delante. Usa el paso de peatones.'))
+     }
     }
     return true
    }
@@ -119,7 +124,7 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   // A retreat or a sideways step is always permitted.
   if(crossing||progress<.35*d||along(zone,x,z)<-.12||abs(lateral(zone,x,z))>1.87)return true;
   const {ready,t}=info();
-  if(ready&&checks===3&&readyAt!==null&&t-readyAt<=5){
+  if(ready&&(zone.signal||checks===3&&readyAt!==null&&t-readyAt<=5)){
    crossing=true;reserveCrosswalk(zone);return true
   }
   // Holding a key against the curb counts as a single attempt.
@@ -156,7 +161,7 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
    body=!signal.walk?tr('Raised hand. Stay on the curb until WALK.','Simbol tangan menyala. Tetap di trotoar sampai simbol berjalan muncul.','Mano encendida. Espera la señal peatonal en la acera.'):
     tr('Let moving vehicles clear the crossing first.','Tunggu hingga kendaraan lewat dan jalur kosong.','Espera a que los vehículos despejen el paso.');
    if(!signal.walk)badge=signal.wait+' s'
-  }else if(checks<3){
+  }else if(!zone.signal&&checks<3){
    title=(zone.signal?'WALK · ':'')+tr('Look both ways','Tengok dua arah','Mira a ambos lados');
    const look=checks===0?tr('Look left','Lihat kiri','Mira a la izquierda'):left?tr('Left again','Kiri lagi','Izquierda otra vez'):tr('Look right','Lihat kanan','Mira a la derecha');
    const stopped=traffic[left?'left':'right']==='stopped';
@@ -174,7 +179,7 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,unsafe=()=>{}})
   panel.hidden=false;
   panel.dataset.phase=crossing||ready?'walk':'wait';
   panel.dataset.warning=String(!crossing&&checks<3&&t<warningUntil);
-  put(heading,title);put(note,body);put(light,badge);
+  put(heading,title);put(note,body);put(light,!crossing&&zone.signal&&!signal.walk?signal.wait+' s':badge);
   put(help,crossing?'':yielding);button.hidden=!action;put(button,action?action+'   ·   Z':'')
  }
  function view(){

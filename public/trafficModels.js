@@ -1,3 +1,4 @@
+import {signalClock,signalPixels,crossingPoles,headPoint} from './pedestrianLights.js';
 import {bridgeXY,angle} from './peabodyFrame.js';
 const {abs,cos,sin,PI,max}=Math;
 const paints=[0xe7e5df,0x9b2233,0x365985,0x474c58,0x81909b,0x1d5864,0xe7aa33,0x344135,0x25262a,0xc7cdd5,0x3d748c,0xc06a39,0x7a2e27];
@@ -94,7 +95,13 @@ export function vehicleMeshes(scene,T,quality,bays){
  const stripes=batch(boxes,new T.MeshLambertMaterial({color:0xdeddd3}),3500,'Parking lines');
  const lamps=batch(boxes,new T.MeshBasicMaterial(),480,'Brake and driving lights');
  const lenses=batch(new T.CircleGeometry(.142,12),new T.MeshBasicMaterial(),18,'Edgehill lights');
- const all=[...sets.flat(),shadow,stripes,lamps,lenses];
+ const leds=batch(boxes,new T.MeshBasicMaterial(),620,'Pedestrian signals');
+ for(const p of crossingPoles){
+  for(const [w,h,d,y] of [[.13,2.8,.13,1.4],[p.side?1.02:.18,.62,p.side?.18:1.02,2.75]]){
+   const mesh=new T.Mesh(boxes,new T.MeshLambertMaterial({color:0x232c30}));mesh.position.set(p.x,y,p.z);mesh.scale.set(w,h,d);scene.add(mesh)
+  }
+ }
+ const all=[...sets.flat(),shadow,stripes,lamps,lenses,leds];
  const signals=[];
  for(const [us,vs,yaw] of [[[1.59,5.45],[-22.18],0],[[-5.97,-2.3],[-5],PI],[[-9.27],[-16.44,-12.95],PI/2]]){
   for(let u of us)for(let v of vs){
@@ -116,7 +123,7 @@ export function vehicleMeshes(scene,T,quality,bays){
  doorPanel(hinge,0xc3cdd1,.086,.055,1.04,.946,.54);
  doorPanel(hinge,0xb5c2c8,.101,.05,.18,.81,.87);
  doorPanel(exit,0x111822,.04,1.03,1,.89,.51);
- return function draw(s,cars,main,edge,climate){
+ return function draw(s,cars,main,edge,climate,time=0){
   const c=s.incident?.car;
   exit.visible=!!c?.openDoor&&c.openDoor.angle>.01;
   if(exit.visible){
@@ -164,6 +171,15 @@ export function vehicleMeshes(scene,T,quality,bays){
     for(let j=0;j<3;j++){
       dummy.position.set(p.x,6.24-j*.42,p.z);put(lenses,stages[j]===(p.side?edge:main)?paintColors[j]:0x202824)
     }
+  }
+  for(const p of crossingPoles){
+   if(abs(s.x-p.x)>radius||abs(s.z-p.z)>radius)continue;
+   const {walk,seconds}=signalClock(time,p.side);
+   for(const face of [-1,1])signalPixels(walk,seconds,(i,j)=>{
+    const u=(i-7)*.059*(p.side?1:-1)*face;
+    dummy.position.set(...headPoint(p,u,2.93-j*.059,face*.101));
+    dummy.scale.set(.054,.054,.054);dummy.rotation.set(0,0,0);put(leds,walk?0xffffff:0xff413b)
+   })
   }
   for(const m of all){
     m.visible=!!m.count;if(!m.visible)continue;

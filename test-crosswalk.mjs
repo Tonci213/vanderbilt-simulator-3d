@@ -50,19 +50,18 @@ for(const [signal,stop,go] of [['avenue',1,23],['edgehill',27,0]]){
 }
 for(const lang of [0,1,2]){
  const q=scenario(93,{lang});
- q.step();assert(!panel.hidden&&wait());assert.match(text(),[/curb/,/trotoar/,/acera/][lang]);
+ q.step();assert(!panel.hidden&&wait());assert.equal(element('span').textContent,'20 s');
  assert(!q.attempt(0));assert(q.attempt(-1));
- assert(!q.coach.key('KeyH'));element('button').onclick();
- q.step(10);assert(wait()&&!q.attempt(0));q.step(13);assert(!wait());
- q.check();q.move(.2);
+ assert(!q.coach.key('KeyH'));
+ for(let sec=19;sec>=1;sec--){q.step(1);assert(wait()&&!q.attempt(0));assert.equal(element('span').textContent,sec+' s')}
+ q.step(1);assert(!wait());q.move(.2);
  q.step(16);assert(!wait(),'clearance must continue after a signal change');
  for(let i=.4;i<q.zone.length+.3;i+=.2)q.move(i);
  assert.equal(q.notices.length,1);assert(panel.hidden);q.coach.reset()
 }
 const corner=scenario(94,{reverse:true,time:26});
 corner.step();assert(wait());corner.coach.key('KeyZ');corner.step(2);assert(wait());
-corner.step(10);assert(!wait());corner.check();corner.step(6);
-assert(!corner.attempt(.1),'repeat stale checks');corner.coach.reset();
+corner.step(12);assert(!wait());assert(corner.attempt(.1),'walk on white without a button');corner.coach.reset();
 const away=scenario(42);
 for(const patch of [{room:{}},{onBus:{}},{drone:{}},{entry:{}},{liftRide:{}},{meeting:{}},{mode:'bike'},{mode:'cart'}]){
  const old={...away.s};Object.assign(away.s,patch);away.step();assert(away.attempt(.2));assert(panel.hidden);

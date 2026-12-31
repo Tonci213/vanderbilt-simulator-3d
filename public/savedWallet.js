@@ -8,7 +8,7 @@ const read=(get,k)=>{
  try{return JSON.parse(get(k,'null'))}catch{return null}
 };
 const entries=list=>Array.isArray(list)?list.filter(r=>r&&Number.isFinite(r.amount)).slice(0,45):[];
-const equipment=['skate','scooter','registered','car','calculator','pencil','solved'];
+const equipment=['skate','scooter','registered','license','car','calculator','pencil','solved'];
 const furnishings=['lamp','plant','chair','laptop'];
 // Ownership is permanent. Only the last selected deck finish can change.
 // Loans belong to the story and must never be restored from a backup.
@@ -20,11 +20,16 @@ function inventory(...sources){
   if(ok(finish)&&finish<3)kit.skateFinish=finish
  }
  for(const k of furnishings)if(sources.some(s=>Array.isArray(s?.upgrades)&&s.upgrades.includes(k)))upgrades.push(k);
- return {kit,upgrades}
+ const receipts={};
+ for(const source of sources)for(const k of ['skate','scooter','car']){
+  const r=source?.receipts?.[k];
+  if(r&&Number.isSafeInteger(r.time)&&r.time>0&&ok(r.paid)&&ok(r.balance)&&!receipts[k])receipts[k]=r
+ }
+ return {kit,upgrades,receipts}
 }
 function restore(game,items){
  const loan=game.kit?.loan;
- game.kit={...items.kit};game.upgrades=[...items.upgrades];
+ game.receipts={...items.receipts};game.kit={...items.kit};game.upgrades=[...items.upgrades];
  if(typeof loan==='boolean')game.kit.loan=loan
 }
 export function savedWallet(get,save){
@@ -73,7 +78,7 @@ export function savedWallet(get,save){
   next.values[3]=old.values[3];
   if(old.workWeek)next.workWeek={...old.workWeek};
   next.ledger=old.ledger?.slice()||[];
-  next.kit={...old.kit};delete next.kit.loan;
+  next.receipts={...old.receipts};next.kit={...old.kit};delete next.kit.loan;
   next.upgrades=old.upgrades?.slice()||[];
   if(old.food!=null)next.food=old.food;
   return next

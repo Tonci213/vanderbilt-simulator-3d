@@ -90,3 +90,14 @@ function scene(){
  }
  assert(hit,'a sudden step into moving traffic should register');
 }
+
+// A roadside scene holds the involved vehicle, while other lanes stay live.
+{
+ const {sim,c}=scene(),other=sim.cars.find(p=>p!==c&&Math.hypot(p.x-c.x,p.z-c.z)>400);
+ const s={...walker,x:c.x,z:c.z,incident:{car:c}},held=c.d,initial=other.d;
+ for(let i=0;i<60;i++)sim.tick(s,[],i/30);
+ assert.equal(c.d,held);assert.notEqual(other.d,initial);
+ s.incident=null;s.x+=35;
+ for(let i=60;i<140;i++)sim.tick(s,[],i/30);
+ assert.notEqual(c.d,held,'the released car must move again');
+}

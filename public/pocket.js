@@ -22,9 +22,11 @@ export function account(g,amount,title){
  g.values[3]=value;record(g,amount,title);return true
 }
 export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route,aim,repaint,walk,fx,clear}){
+ let backToLevels=null;
  let pending=null,reason='',driver=null,lastHint=0,crowdHint=0;
  const game=()=>life.state(),wallet=()=>game().values[3];
  const usable=()=>life.active&&!life.sample;
+ const shopping=()=>usable()||!!(backToLevels&&game().profile&&!life.sample);
  const bag=()=>game().kit??={};
  const owns=k=>!!bag()[k];
  const room=()=>s.room?.id;
@@ -46,11 +48,12 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
  }
  function panel(title,body,links='',home=false){
   show('<div class="eyebrow">Vanderbilt · Student Life</div><h3>'+title+'</h3>'+balance()+
-  (reason?'<p role="status" class="receipt">'+reason+'</p>':'')+body+'<div class="roomSources">'+links+'</div><p class="roomFine">'+tr('Prices, work, vehicle routes and credits are simulated.','Harga, pekerjaan, rute kendaraan, dan saldo hanya berlaku di gim.','Precios, empleo, rutas y saldo simulados.')+'</p><div class="roomButtons">'+(home?'':'<button id="pBack" class="neutral">'+tr('Wallet','Dompet','Billetera')+'</button>')+'<button class="primary" data-close>'+tr('Continue','Lanjut','Continuar')+'</button></div>','roomPanel pocket');
+  (reason?'<div role="status" class="receipt">'+reason+'</div>':'')+body+'<div class="roomSources">'+links+'</div><p class="roomFine">'+tr('Prices, work, vehicle routes and credits are simulated.','Harga, pekerjaan, rute kendaraan, dan saldo hanya berlaku di gim.','Precios, empleo, rutas y saldo simulados.')+'</p><div class="roomButtons">'+(home?'':'<button id="pBack" class="neutral">'+tr('Wallet','Dompet','Billetera')+'</button>')+'<button class="primary" '+(backToLevels?'id="garageDone"':'data-close')+'>'+tr('Continue','Lanjut','Continuar')+'</button></div>','roomPanel pocket');
   reason='';
   const actions=choices.splice(0);
   for(const button of document.querySelectorAll('[data-buy]'))button.onclick=()=>{if(button.isConnected)actions[+button.dataset.buy]?.()};
-  if($('pBack'))$('pBack').onclick=open
+  if($('pBack'))$('pBack').onclick=backToLevels?rides:open;
+  if($('garageDone'))$('garageDone').onclick=()=>{const back=backToLevels;backToLevels=null;back()}
  }
  function transact(amount,key){
   if(!usable()||!account(game(),amount,item[key]))return false;
@@ -65,15 +68,34 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   route(target);notice(label||roomName(target))
  }
  const go=(id,key)=>{aim(key);follow(building(id))};
+ function saveReceipt(k){
+  const r={time:Date.now(),paid:Math.round(prices[k]*100),balance:Math.round(wallet()*100)};
+  (game().receipts??={})[k]=r
+ }
+ function receiptText(k,r){
+  const time=new Date(r.time).toLocaleString(['en-US','id-ID','es-ES'][lang()]);
+  return '<article class="rideReceipt"><strong>'+word(k)+'</strong><small>VU-'+r.time.toString(36).toUpperCase()+'-'+k.toUpperCase()+' · '+time+'</small><span>'+tr('Paid','Dibayar','Pagado')+' <b>'+money(r.paid/100)+'</b></span><span>'+tr('Balance after purchase','Saldo setelah pembelian','Saldo tras la compra')+' <b>'+money(r.balance/100)+'</b></span></article>'
+ }
+ function history(){
+  const list=Object.keys(prices).filter(k=>game().receipts?.[k]).sort((a,b)=>game().receipts[b].time-game().receipts[a].time);
+  panel(tr('Purchase history','Riwayat pembelian','Historial de compras'),list.map(k=>receiptText(k,game().receipts[k])).join('')||'<p>'+tr('Your next ride purchase will appear here.','Struk pembelian kendaraan berikutnya akan muncul di sini.','Aquí aparecerá el recibo de tu próxima compra.')+'</p>')
+ }
+ function paid(k,next){
+  saveReceipt(k);save();
+  if(!owns(k)||!game().receipts?.[k]){reason=tr('Check your wallet balance.','Periksa saldo dompetmu.','Revisa tu saldo.');return rides()}
+  reason=tr('Purchase receipt','Struk pembelian','Recibo de compra')+receiptText(k,game().receipts[k]);next()
+ }
  function trade(k,next){
-  if(!usable())return;
+  if(!(k==='car'||k==='scooter'?shopping():usable()))return;
+  if(k==='car'&&!owns('license'))return permitDesk();
   life.saveGame();
   if(owns(k)&&k!=='meal')return next();
-  if(!account(game(),-prices[k],item[k])){reason=tr('Take a shift to earn more.','Ambil giliran kerja untuk menambah saldo.','Trabaja un turno para ganar más.');return open()}
+  if(!account(game(),-prices[k],item[k])){reason=tr('Still needed','Saldo kurang','Faltan')+' '+money(prices[k]-wallet())+' · '+tr('Earn more from campus shifts.','Tambah saldo dengan bekerja di kampus.','Gana más con un turno en el campus.');return ['car','scooter'].includes(k)?vehicle(k):open()}
   const g=game();
   const energyBefore=g.values[0];
   if(k==='meal'){recover(g);g.meal=Math.min(100,g.meal+52);g.values[0]=Math.min(100,g.values[0]+24)}
   else {bag()[k]=true;if(k==='scooter')bag().registered=true}
+  if(k==='car'||k==='scooter')return paid(k,next);
   reason=word(k)+' · −'+money(prices[k]);
   if(k==='meal')reason+=' · '+tr('Energy','Energi','Energía')+' +'+(g.values[0]-energyBefore);
   save();next()
@@ -82,7 +104,7 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
  const label=()=>here('bookstore')?'Bookstore':here('rand')||here('commons')?word('meal'):here('stevenson','stevenson-desk')?tr('Loans','Pinjam','Préstamos'):tr('Wallet','Dompet','Billetera');
  function tools(){
   const desk=here('stevenson','stevenson-desk'),store=here('bookstore'),g=game(),has=owns('calculator')||owns('loan');
-  const order=(k,sub)=>row('book',word(k),sub,owns(k)?'✓':money(prices[k]),owns(k)?null:()=>store?trade(k,tools):go('bookstore'));
+  const order=(k,sub)=>row('book',word(k),sub,owns(k)?'✓':tr('Buy','Beli','Comprar')+' · '+money(prices[k]),owns(k)?null:()=>store?trade(k,tools):go('bookstore'));
   const loan=()=>{
    if(!desk&&room()==='stevenson'){close();aim('stevenson-desk');s.liftOpen();return}
    if(!desk)return go('stevenson','stevenson-desk');
@@ -150,7 +172,7 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   return '<ul class="rules">'+lines.map(l=>'<li>'+l+'</li>').join('')+'</ul>'
  }
  function rides(){
-  if(!usable())return;
+  if(!shopping())return;
   const owned=(k,glyph,sub)=>row(glyph,word(k),sub,owns(k)?'✓':money(prices[k]),()=>vehicle(k));
   const here=driver||s.mode==='scooter'||s.mode==='bike'||s.mode==='skate';
   panel(tr('My transportation','Kendaraanku','Mis vehículos'),
@@ -160,17 +182,18 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
     s.mode==='scooter'&&!s.rentalKind?tr('Park','Parkir','Aparcar'):tr('Ride','Pakai','Usar'),rideScooter):
     owned('scooter','scooter',tr('Personal scooter','Skuter pribadi','Patinete personal')))+
    owned('car','own',tr('Own a car · Street circuit','Mobil sendiri · Sirkuit jalan raya','Coche propio · Circuito urbano'))+
+   row('wallet',tr('Purchase history','Riwayat pembelian','Historial de compras'),tr('View your ride receipts','Lihat struk kendaraanmu','Ver recibos de vehículos'),'',history)+
    '<p>'+tr('Need more funds? Work a shift from your phone.','Saldo kurang? Buka Ponsel dan ambil giliran kerja.','¿Falta saldo? Trabaja un turno desde el móvil.')+'</p>')
  }
  function skateboard(selected=deckId(bag().skateFinish)){
-  if(!usable())return;
+  if(!shopping())return;
   const id=deckId(selected),own=owns('skate'),mounted=s.mode==='skate',finish=decks[id].name[lang()];
   const choices=decks.map((d,i)=>'<button type="button" data-deck="'+i+'" aria-pressed="'+(i===id)+'">'+boardArt(i)+'<span>'+d.name[lang()]+'</span></button>').join('');
   const rack='<div class="boardRack" role="group" aria-label="'+tr('Deck finish','Desain papan','Diseño de la tabla')+'">'+choices+'</div>';
   const note=own?tr('Yours · No rental fees','Milikmu · Bebas biaya sewa','Tuya · Sin alquiler'):tr('Buy once · All three designs included','Beli sekali · Termasuk ketiga desain','Compra única · Incluye los tres diseños');
   const heading=own?mounted?tr('Pick up & walk','Angkat papan dan jalan','Recoger y caminar'):tr('Ride skateboard','Naik skateboard','Usar monopatín'):tr('Buy skateboard','Beli skateboard','Comprar monopatín');
   const run=()=>{
-   if(!usable())return;
+   if(!shopping())return;
    if(!own){
     // Sync the wallet before charging. A detached button or second tab cannot
     // run the same purchase again. The debit and board share one save.
@@ -181,9 +204,9 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
      return skateboard(id)
     }
     Object.assign(bag(),{skate:true,skateFinish:id});
-    reason=word('skate')+' · '+finish+' · −'+money(boardPrice);
-    save();return skateboard(id)
+    return paid('skate',()=>skateboard(id))
    }
+   if(!usable())return startRideHint();
    if(mounted){close();walk();return}
    if(!owns('skate')||s.room||s.mode!=='walk'||s.drone||s.onBus||s.entry||s.liftRide||s.incident||s.rentalKind||s.y>.01){
     close();notice(tr('Choose Walk outdoors first.','Pilih Jalan di luar gedung dulu.','Elige A pie al aire libre primero.'));return
@@ -198,11 +221,11 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   const guide=tr('Push forward to coast. Steer left or right. Pull back to brake. Choose Walk for crowds, stairs or grass.','Dorong ke depan untuk meluncur. Belok ke kiri atau kanan. Tarik mundur untuk mengerem. Pilih Jalan saat ramai, di tangga, atau di rumput.','Empuja hacia delante y gira a izquierda o derecha. Tira hacia atrás para frenar. Elige A pie entre personas, en escaleras o en césped.');
   panel(word('skate'),rack+
    row(mounted?'walk':'skate',heading,note,own?icon('right'):money(boardPrice),run)+
-   (!own&&wallet()<boardPrice?row('portfolio',tr('Find a shift','Cari giliran kerja','Buscar turno'),tr('Campus jobs','Pekerjaan kampus','Empleos en el campus'),'HireADore',life.phone.jobs):'')+
+   (!own&&usable()&&wallet()<boardPrice?row('portfolio',tr('Find a shift','Cari giliran kerja','Buscar turno'),tr('Campus jobs','Pekerjaan kampus','Empleos en el campus'),'HireADore',life.phone.jobs):'')+
    '<p class="skateHint">'+guide+' '+tr('Hold Shift to kick harder. Tap the speed meter for slow mode.','Tahan Shift untuk memacu papan. Ketuk indikator kecepatan untuk mode pelan.','Mantén Mayús para acelerar. Toca el velocímetro para ir despacio.')+'</p>'+
    row('own',tr('My ride','Kendaraanku','Mi vehículo'),'',icon('right'),rides));
   for(const button of document.querySelectorAll('[data-deck]'))button.onclick=()=>{
-   if(!usable()||!button.isConnected)return;
+   if(!shopping()||!button.isConnected)return;
    const i=deckId(+button.dataset.deck);
    if(id===i)return;
    if(own){
@@ -212,7 +235,24 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
    skateboard(i)
   }
  }
+ function startRideHint(){
+  reason=tr('Start a mission and open MyRide outdoors to use your vehicle.','Mulai misi lalu buka MyRide di luar gedung untuk memakai kendaraanmu.','Inicia una misión y abre Mis vehículos al aire libre para conducir.');rides()
+ }
+ function permitDesk(step=0){
+  const prompts=[tr('A pedestrian has the white WALK signal. What do you do?','Pejalan kaki mendapat sinyal putih. Apa yang kamu lakukan?','Un peatón tiene señal blanca. ¿Qué haces?'),
+   tr('A crash blocks your lane. What do you do?','Ada kecelakaan di lajurmu. Apa yang kamu lakukan?','Un choque bloquea tu carril. ¿Qué haces?')];
+  const correct=[tr('Stop before the stripes','Berhenti sebelum zebra cross','Parar antes del paso'),tr('Stop and wait for a clear lane','Berhenti dan tunggu sampai lajur aman','Parar y esperar a que se despeje')];
+  const wrong=[tr('Drive through first','Melintas duluan','Pasar primero'),tr('Squeeze past immediately','Langsung menyelip','Pasar inmediatamente')];
+  function answer(ok){if(!shopping()||owns('license'))return vehicle('car');
+   if(!ok){reason=tr('Try again. Give people space to cross or receive help.','Coba lagi. Beri ruang untuk menyeberang atau mendapat pertolongan.','Inténtalo de nuevo. Deja espacio para cruzar o recibir ayuda.');return permitDesk(step)}
+   if(!step)return permitDesk(1);
+   bag().license=true;save();reason=tr('Game license issued','SIM gim telah terbit','Permiso del juego emitido');vehicle('car')
+  }
+  panel(tr('Game driving license','SIM gim','Permiso de conducción del juego'),'<p>'+String(step+1)+'/2 · '+prompts[step]+'</p>'+
+   (step?[false,true]:[true,false]).map(ok=>row('own',ok?correct[step]:wrong[step],'','',()=>answer(ok))).join(''))
+ }
  function rideScooter(){
+  if(shopping()&&!usable())return startRideHint();
   if(!usable()||!owns('scooter'))return;
   if(s.mode==='scooter'&&!s.rentalKind){close();walk();return}
   if(room()||s.drone||s.onBus||s.entry||s.liftRide||s.incident||driver||s.rentalKind||s.y>.01){
@@ -236,10 +276,14 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   const name=st.name;
   const dest={id:'parking-'+st.id,name:st.name,x:point[0],z:point[1],door:point,spawn:point};
   const goal=tr('Follow the dots, then open My transportation here.','Ikuti titik emas, lalu buka Kendaraanku di sini.','Sigue los puntos y abre Mis vehículos allí.');
+  if(!owns('license'))return panel(word(k),'<p>'+tr('Complete two driving checks to unlock this car.','Selesaikan dua pertanyaan berkendara untuk membuka mobil ini.','Completa dos preguntas de conducción para desbloquear el coche.')+'</p>'+
+   row('own',tr('Get game license','Urus SIM gim','Obtener permiso del juego'),tr('Free · 2 questions','Gratis · 2 pertanyaan','Gratis · 2 preguntas'),'',()=>permitDesk()));
   const text=!own?tr('Buy','Beli','Comprar'):available?tr('Ride','Mulai perjalanan','Conducir'):tr('Walk to pickup','Berjalan ke lokasi','Ir a recogerlo');
   panel(word(k),'<p>'+tr('Drive the street loop using ↑ and ↓. Park at a marked stop. Stop for red lights and pedestrians. Keep a safe distance. This circuit and its speed limits are simulated.','Gunakan ↑ dan ↓ untuk mengemudi di sirkuit jalan raya. Parkir dekat pemberhentian. Berhenti saat lampu merah. Dahulukan pejalan kaki dan jaga jarak. Rute dan batas kecepatan hanya simulasi.','Conduce con ↑ y ↓ en el circuito. Aparca junto a una parada. Respeta el semáforo, cede el paso y guarda distancia. Circuito y límites simulados.')+'</p>'+
    row('own',text,name,!own?money(prices[k]):icon('route'),()=>{
     if(!own)return trade(k,()=>vehicle(k));
+    if(!usable())return startRideHint();
+    if(!owns('license'))return permitDesk();
     if(driver){close();return notice(tr('Park first','Parkir dulu','Aparca primero'))}
     if(!available){follow(dest,goal);return}
     close();clear();
@@ -291,7 +335,7 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   // Wheel contact and giving way are handled together in rollingStep.
   return true
  }
- return {bookstoreShift:()=>shift('store-'+life.clock().dateKey),open:()=>usable()&&(here('bookstore')||here('stevenson','stevenson-desk')?tools():open()),rides,label,steer,stop,permit,usable,get driving(){return !!driver},
+ return {bookstoreShift:()=>shift('store-'+life.clock().dateKey),open(){backToLevels=null;return usable()&&(here('bookstore')||here('stevenson','stevenson-desk')?tools():open())},fromBoard(after){backToLevels=after;rides()},rides(){backToLevels=null;rides()},label,steer,stop,permit,usable,get driving(){return !!driver},
   debit:(n,kind)=>transact(-n/100,kind==='scooter'?'rent':'bike'),cents:()=>Math.round(wallet()*100),
   reset(){pending=null;driver=null},
   arrive(r){if(!usable())return;if(pending&&building(r.id)===pending)pending=null;if(arriveHere())notice(label()+' · '+tr('Use the wallet button','Pilih tombol dompet','Usa el botón de billetera'))},
