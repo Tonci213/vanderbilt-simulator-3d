@@ -4,7 +4,7 @@ import {icon} from './icons.js';
 // Curated in-game combinations. Only codes and known names are saved, never
 // form input, personal identifiers or sensitive documents.
 const peabody='Peabody College',arts='College of Arts and Science',computing='College of Connected Computing';
-const programs={
+export const programs={
  undergrad:[
   ['B.S.','Human and Organizational Development',peabody],
   ['B.A.','English',arts],
@@ -34,7 +34,7 @@ const roles={
  graduate:{label:'Graduate',level:'master',icon:'cap'},
  phd:{label:'PhD',level:'phd',icon:'spark'}
 };
-const backgrounds={international:'International Student',local:'Local Student',citizen:'US Citizen'};
+const backgrounds={international:'International Student',domestic:'Domestic Student'};
 const internationalTracks=['f','j','ext'];
 const incomingVisas=['pending','initial','transfer','active'];
 const fundingTypes=['self','scholarship','government','fulbright','ra','ta','other'];
@@ -47,8 +47,9 @@ function legacyRole(p){
 }
 export function backgroundOf(p){
  if(!p)return null;
+ if(['citizen','local'].includes(p.background))return 'domestic';
  return Object.hasOwn(backgrounds,p.background)?p.background:
-  p.track==='local'?'local':internationalTracks.includes(p.track)?'international':null
+  p.track==='local'?'domestic':internationalTracks.includes(p.track)?'international':null
 }
 export function profileParts(p,lang=0){
  const role=p&&(Object.hasOwn(roles,p.role)?p.role:legacyRole(p));
@@ -63,12 +64,12 @@ export function pickerState(saved={},stage){
  const degree=saved.entryStatus==='new'&&saved.role===null?null:Object.hasOwn(roles,saved.role)?saved.role:legacyRole(saved);
  const status=stage==='visit'?'prospective':['move','gradMove','phdMove'].includes(stage)?'new':
   ['undergrad','master','phd'].includes(stage)?degree:saved.entryStatus||(degree==='prospective'?'prospective':saved.status==='new'?'new':degree);
- return {entryStatus:Object.hasOwn(options,status)?status:null,role:degree,year:saved.year||1,background:backgroundOf(saved)}
+ return {entryStatus:Object.hasOwn(options,status)?status:null,role:degree,year:saved.year||1,background:backgroundOf(saved),visaTrack:internationalTracks.includes(saved.visaTrack)?saved.visaTrack:internationalTracks.includes(saved.track)?saved.track:'f'}
 }
 export function academicPicker({saved={},stage,locked,tr,change=()=>{}}){
  const state=pickerState(saved,stage);
  if(internationalTracks.includes(locked))state.background='international';
- if(locked==='local'&&!['citizen','local'].includes(state.background))state.background='local';
+ if(locked==='local')state.background='domestic';
  const allowed=k=>!locked||(locked==='local'?k!=='international':k==='international');
  const ready=()=>Boolean(state.entryStatus&&state.role&&state.background);
  function optionsFor(){
@@ -76,6 +77,7 @@ export function academicPicker({saved={},stage,locked,tr,change=()=>{}}){
   if(state.entryStatus==='new')groups.push(['degree',tr('New student program','Program mahasiswa baru','Programa de ingreso'),['undergrad','graduate','phd'],state.role,k=>roles[k].label]);
   if(Object.hasOwn(yearsFor,state.entryStatus))groups.push(['year',tr('Year of study','Tahun kuliah','Año de estudios'),Array.from({length:yearsFor[state.role]},(_,i)=>i+1),state.year,k=>String(k)]);
   groups.push(['background',tr('Student background','Latar mahasiswa','Procedencia'),Object.keys(backgrounds),state.background,k=>backgrounds[k]]);
+  if(state.background==='international'&&state.entryStatus!=='prospective')groups.push(['visaTrack',tr('Visa story','Jalur cerita visa','Historia de visado'),internationalTracks,state.visaTrack,k=>({f:'F-1',j:'J-1',ext:'J-1 · Fulbright / IIE'})[k]]);
   return groups
  }
  function html(){
@@ -102,7 +104,7 @@ export function academicPicker({saved={},stage,locked,tr,change=()=>{}}){
   const prev=programs[level]?.find(([,name])=>name===saved.program);
   const [degree,program,school]=prev||(degreeNames[level]?[degreeNames[level],'','Vanderbilt University']:programs[level][0]);
   const status=entryStatus==='prospective'?'prospect':entryStatus==='new'?'new':'continuing';
-  const track=background==='international'?(internationalTracks.includes(locked)?locked:internationalTracks.includes(saved.track)?saved.track:'f'):'local';
+  const track=background==='international'?(internationalTracks.includes(locked)?locked:state.visaTrack||'f'):'local';
   const visa=track==='local'?'local':incomingVisas.includes(saved.visa)&&track===saved.track?saved.visa:status==='prospect'?'pending':status==='continuing'?'active':'initial';
   const profile={role,background,entryStatus,status,year:entryStatus==='prospective'?null:Math.max(1,Math.min(yearsFor[role],Math.trunc(state.year)||1)),level,degree,program,school,track,visa,
    funding:fundingTypes.includes(saved.funding)&&saved.track===track?saved.funding:'self'};

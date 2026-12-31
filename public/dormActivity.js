@@ -1,36 +1,78 @@
-import {icon} from './icons.js';
-const objects=[
- ['bed','Bed|Kasur|Cama','Folded blanket|Selimut lipat|Manta','Make the bed|Rapikan ranjang|Hacer la cama','The bed is made.|Ranjang sudah rapi.|La cama está hecha.'],
- ['desk','Desk|Meja belajar|Escritorio','Course books|Buku kuliah|Libros','Shelve the books|Susun buku|Colocar los libros','Your books are ready for class.|Buku kuliahmu sudah tersusun.|Los libros están listos para clase.'],
- ['storage','Under the bed|Kolong ranjang|Bajo la cama','Suitcase|Koper|Maleta','Put away the suitcase|Simpan koper|Guardar la maleta','The door is clear now.|Jalan ke pintu sekarang lega.|Ya está despejada la puerta.']
-];
-const tourNotes=['You can bring linens that fit the bed.|Catat ukuran kasur sebelum membawa seprai.|Anota la medida de la cama antes de llevar sábanas.',
- 'Each desk has room for books and a lamp. Ask your roommate about quiet hours.|Ada tempat untuk buku dan lampu. Sepakati jam tenang dengan teman sekamar.|Hay espacio para libros y lámpara. Acuerda horas de silencio con tu compañero.',
- 'A small case can fit under the bed. Keep the entrance clear.|Koper kecil bisa masuk kolong ranjang. Sisakan jalan ke pintu.|Cabe una maleta pequeña. Deja libre la entrada.'];
-export function playDorm({mission,game,choice,show,tr,lang,save,valid,done,back}){
- const tour=mission.kind==='dormTour',key=[game.stage,game.profile?.year||0,game.step,game.home||'hank'].join('/');
- const stored=game.roomActivity;
- const visited=new Set(stored?.key===key&&Array.isArray(stored.items)?stored.items.filter(x=>objects.some(o=>o[0]===x)):[]);
- const word=s=>s.split('|')[lang()],order=choice?[0,1,2]:[1,0,2];
- let selected=tour?null:order.find(i=>!visited.has(objects[i][0])),message='',finished=false;
- function draw(focus){
-  const title=mission.title[lang()],complete=visited.size===3;
-  const spots=objects.map(([id,name],i)=>'<button type="button" id="roomSpot-'+id+'" class="spot-'+id+'"'+(visited.has(id)?' disabled':'')+'>'+icon(visited.has(id)?'check':'pin')+word(name)+'</button>').join('');
-  const items=order.map(i=>{const [id,,name]=objects[i];return '<button type="button" id="roomItem-'+id+'" aria-pressed="'+(i===selected)+'"'+(visited.has(id)?' disabled':'')+'>'+icon(visited.has(id)?'check':'box')+word(name)+'</button>'}).join('');
-  show('<section class="roomActivity"><h3>'+title+'</h3><div class="roomPhoto"><img src="'+mission.cover+'" alt="'+tr('Residence room','Kamar asrama','Habitación')+'">'+spots+'</div>'+
-   '<div class="roomWork"><b>'+tr('Room','Kamar','Habitación')+' · '+visited.size+'/3</b><p>'+ (complete?tr('Ready to finish.','Siap menyelesaikan misi.','Todo listo.'):tour?tr('Tap each area to explore the room.','Ketuk tiap area untuk melihat isi kamar.','Toca cada zona para conocerla.'):tr('Pick an item, then tap where it belongs.','Pilih barang, lalu ketuk tempatnya di kamar.','Elige un objeto y toca su lugar.'))+'</p>'+
-   (!tour?'<div class="roomItems">'+items+'</div>':'')+'<p aria-live="polite">'+message+'</p><div class="lifeButtons"><button id="roomBack" class="neutral">'+tr('Back','Kembali','Volver')+'</button>'+
-   (complete?'<button class="primary" id="roomDone">'+tr('Finish mission','Selesaikan misi','Completar misión')+'</button>':'')+'</div></div></section>','lifePanel');
-  const bind=(id,act)=>{const el=document.getElementById(id);if(el&&!el.disabled)el.onclick=()=>{if(!finished&&valid()&&document.getElementById(id)===el)act()}};
-  order.forEach(i=>{const [id]=objects[i];
-   if(!tour)bind('roomItem-'+id,()=>{selected=i;message='';draw('roomItem-'+id)});
-   bind('roomSpot-'+id,()=>{
-    if(!tour&&selected!==i){message=tr('Try another place for that item.','Coba tempat lain untuk barang itu.','Prueba otro lugar.');return draw('roomSpot-'+id)}
-    visited.add(id);game.roomActivity={key,items:[...visited]};save();
-    message=word(tour?tourNotes[i]:objects[i][4]);selected=order.find(n=>!visited.has(objects[n][0]));draw(visited.size===3?'roomDone':null)
-   })
-  });
-  bind('roomBack',back);bind('roomDone',()=>{if(visited.size===3){finished=true;done()}});if(focus)document.getElementById(focus)?.focus?.({preventScroll:true})
+// Interaction points use the open aisle alongside the modelled furniture.
+const labels={
+ lift:['Take the elevator to your room','Naik lift ke lantai kamar','Sube en ascensor a tu habitación'],
+ door:['Walk into the bedroom','Masuk lewat pintu kamar','Entra por la puerta de la habitación'],
+ bed:['Make the bed','Rapikan kasur','Haz la cama'],
+ desk:['Stack the books on the desk','Susun buku di meja','Ordena los libros en el escritorio'],
+ storage:['Put the suitcase away','Simpan koper','Guarda la maleta']
+};
+const chores=['bed','desk','storage'];
+const saveKey=(g)=>[g.stage,g.profile?.year||0,g.step,g.home||'hank'].join('/');
+const itemsFor=g=>g.roomActivity?.key===saveKey(g)?g.roomActivity.items||[]:[];
+export function dormLayout(key){
+ const corner=key.endsWith('-corner'),single=key.endsWith('-single');
+ const bed=corner?[-2.453,-1.439]:single?[-1.448,.126]:[-2.103,-.3];
+ const desk=corner?[-.004,-4.548]:single?[0,-3.465]:[-1.091,-3.446];
+ return {bed,desk,stands:{bed:[bed[0]+1.12,bed[1]],desk:[desk[0]+(single?-.26:.32),desk[1]+1.56],storage:[.12,1.55]}}
+}
+export function dormWaypoint(s,g,m,lang){
+ const r=s.room;
+ if(!r||r.id!==m.place)return null;
+ let id,spot;
+ if(r.dormKey!==m.roomKey){id='lift';spot=r.lift||r.exit}
+ else {
+  const items=itemsFor(g);
+  if(m.kind==='tidy')r.paintDorm?.(items);
+  if(s.z>=2.79){id='door';spot=[0,1.95]}
+  else if(m.kind==='tidy'){
+   id=chores.find(k=>!items.includes(k))||'storage';spot=dormLayout(m.roomKey).stands[id]
+  }else return null
  }
- draw()
+ const name=labels[id][lang];
+ return {name,clue:name,spot,x:spot[0],z:spot[1],via:true,door:true,dormTarget:true,dormObject:chores.includes(id)?id:null}
+}
+export function tidyItem(s,g,m,id){
+ if(m.kind!=='tidy'||s.room?.dormKey!==m.roomKey||s.room.id!==m.place||s.z>=2.79)return false;
+ const point=dormWaypoint(s,g,m,0);
+ if(point?.dormObject!==id||Math.hypot(s.x-point.x,s.z-point.z)>=1.22)return false;
+ const items=[...new Set([...itemsFor(g),id])];
+ g.roomActivity={key:saveKey(g),items};s.room.paintDorm?.(items);
+ return items.length===chores.length
+}
+// Both poses are real scene meshes; the same saved chore list repaints them on re-entry.
+export function furnishDorm(T,scene,key,keep){
+ const {bed:[bx,bz],desk:[dx,dz]}=dormLayout(key),group=new T.Group(),geom=keep(new T.BoxGeometry());
+ group.visible=false;scene.add(group);
+ const poses={};
+ function box(parent,color,x,y,z,w,h,d,tilt=0){
+  const mesh=new T.Mesh(geom,keep(new T.MeshStandardMaterial({color,roughness:.84})));
+  mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.rotation.y=tilt;parent.add(mesh);return mesh
+ }
+ for(const id of chores){
+  const loose=new T.Group(),neat=new T.Group();group.add(loose,neat);poses[id]=[loose,neat]
+ }
+ const [rumpled,folded]=poses.bed;
+ for(let i=0;i<5;i++){
+  const fold=box(rumpled,0xe0a247,bx-.25+i*.127,1.7+i%2*.065,bz+.39,.23,.15,.83,(i-2)*.13);fold.rotation.z=(i%2?1:-1)*.24
+ }
+ box(folded,0xe0a247,bx,1.685,bz+.66,.94,.105,.38);
+ for(let i=0;i<3;i++){
+  const c=[0x396f88,0xc45b42,0x527449][i];
+  box(poses.desk[0],c,dx+.63+i*.18,.12+i*.047,dz+1.32-i*.14,.34,.08,.49,(i-1)*.57);
+  box(poses.desk[1],c,dx+.26,.843+i*.082,dz+.15,.34,.08,.49,.06*i)
+ }
+ for(let i=0;i<2;i++){
+  const pack=poses.storage[i];pack.position.set(i?bx:.69,i?.22:.46,i?bz+.99:1.71);pack.rotation.z=i?Math.PI/2:0;
+  box(pack,0x267c78,0,0,0,.51,.72,.33);
+  for(const x of [-.18,.18]){
+   box(pack,0x154e55,x,0,.171,.037,.64,.025);
+   box(pack,0x31373d,x,-.388,.07,.065,.09,.09)
+  }
+  box(pack,0x354551,0,.407,0,.21,.084,.08)
+ }
+ let last=null;
+ return items=>{
+  const token=items.join('/');if(token===last)return;last=token;group.visible=true;
+  for(const id of chores){const done=items.includes(id);poses[id][0].visible=!done;poses[id][1].visible=done}
+ }
 }

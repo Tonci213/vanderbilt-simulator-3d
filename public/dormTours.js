@@ -40,6 +40,9 @@ export const dormFloors=Object.fromEntries(Object.keys(halls).map(id=>{
   return {id,key:id+'-'+style,level:i+2,style,label:label[style],url:fy?first:upper,tour:pano((fy?firstCodes:upperCodes)[code])}
  })]
 }));
+dormFloors.murray=[{...dormFloors.hank.find(r=>r.style==='corner'),id:'murray',key:'murray-corner'}];
+const roomImage=key=>'dorm-'+(key==='murray-corner'?'hank-corner':key)+'.webp';
+const hallName=id=>id==='murray'?'Murray House':halls[id][0];
 const roomByKey=Object.fromEntries(Object.values(dormFloors).flat().map(r=>[r.key,r]));
 const link=(url,text,extra='')=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'" class="'+extra+'">'+text+' <span aria-hidden="true">↗</span></a>';
 // The short walking route groups several residences under a single stop.
@@ -169,17 +172,17 @@ export function createDormTours({show,close,tr,lang,visit,narrator,inStory=()=>f
  }
  function spoken(key){
   const r=roomByKey[key];
-  return r?halls[r.id][0]+'. '+t(r.label)+'. '+t(descriptions[r.style]):''
+  return r?hallName(r.id)+'. '+t(r.label)+'. '+t(descriptions[r.style]):''
  }
  function details(roomKey,inside=false){
-  const r=roomByKey[roomKey]||roomByKey['hank-double'],[name,address]=halls[r.id],isFirst=r.id==='hank';
+  const r=roomByKey[roomKey]||roomByKey['hank-double'],[name,address]=halls[r.id]||['Murray House','The Ingram Commons'],isFirst=['hank','murray'].includes(r.id);
   remembered=r.key;
   const level=tr('Game floor ','Lantai gim ','Planta del juego ')+r.level;
   const progress=inside&&inStory()?'<div class="dormChecklist"><b>'+tr('Move-in day','Hari pindahan','Día de mudanza')+'</b>'+tasks.map((task,idx)=>'<span>'+(cleared.has(r.key+'|'+idx)?'✓ ':'○ ')+t(task.names)+' · '+[tr('Bed','Ranjang','Cama'),tr('Desk','Meja belajar','Escritorio'),tr('Hall noticeboard','Papan pengumuman koridor','Tablón del pasillo')][idx]+'</span>').join('')+'</div>':'';
   const option=!inside&&!isFirst?'<div class="dormHalls">'+Object.keys(halls).slice(1).map(id=>'<button data-d-key="'+id+'-'+r.style+'" aria-pressed="'+(r.id===id)+'">'+halls[id][0].replace(/College$/,'').replace('Nicholas S. ','').replace('Oliver C. ','')+'</button>').join('')+'</div>':'';
-  const controls=inside?'':'<div class="dormTypes">'+dormFloors[r.id].map(o=>'<button aria-pressed="'+(o.key===r.key)+'" data-d-key="'+o.key+'"><img src="dorm-'+o.key+'.webp" alt=""><span>'+t(o.label)+'</span></button>').join('')+'</div>';
+  const controls=inside?'':'<div class="dormTypes">'+dormFloors[r.id].map(o=>'<button aria-pressed="'+(o.key===r.key)+'" data-d-key="'+o.key+'"><img src="'+roomImage(o.key)+'" alt=""><span>'+t(o.label)+'</span></button>').join('')+'</div>';
   modal((inside?'<div class="eyebrow">'+tr('Room guide','Panduan kamar','Guía de la habitación')+'</div><h3>'+name+'</h3>':heading()+tabs(isFirst?0:1)+option)+
-   '<section class="dormBody"><div><figure><img src="dorm-'+r.key+'.webp" alt="'+t(r.label)+'"><figcaption>'+level+'</figcaption></figure>'+controls+'</div>'+
+   '<section class="dormBody"><div><figure><img src="'+roomImage(r.key)+'" alt="'+t(r.label)+'"><figcaption>'+level+'</figcaption></figure>'+controls+'</div>'+
    '<div class="dormText"><small>'+address+'</small><strong>'+(inside?t(r.label):name)+'</strong><p class="dormCopy">'+t(descriptions[r.style])+'</p>'+listenButton()+progress+(!inside?compareCard(r.id,lang(),false):'')+
    (inside?'':'<p class="dormNext">'+tr('Walk in from outside, then use the elevator to visit floor ','Mulai di luar, dekati pintu, lalu naik lift ke lantai ','Entra desde el exterior y sube en ascensor a la planta ')+r.level+'.</p>')+
    '<div class="dormActions">'+(inside?'<button id="dormGo" class="primary" data-close>'+tr('Keep exploring','Lanjut jelajah','Seguir explorando')+'</button>':'<button id="dormGo" class="primary">'+icon('walk')+tr('Walk to the door','Jelajahi asrama','Ir a la entrada')+'</button>')+
@@ -194,7 +197,7 @@ export function createDormTours({show,close,tr,lang,visit,narrator,inStory=()=>f
  function open(){details('hank-double')}
  function fact(key,idx){
   const [title,info]=roomFacts[idx],r=roomByKey[key];
-  modal('<div class="eyebrow">'+halls[r.id][0]+'</div><div class="dormQuestion"><img src="dorm-'+key+'.webp" alt="'+t(r.label)+'">'+
+  modal('<div class="eyebrow">'+hallName(r.id)+'</div><div class="dormQuestion"><img src="'+roomImage(key)+'" alt="'+t(r.label)+'">'+
    '<div><h3>'+t(title)+'</h3><p class="dormCopy">'+t(info)+'</p>'+listenButton()+
    '<button data-close class="primary">'+tr('Keep exploring','Lanjut jelajah','Seguir explorando')+'</button>'+
    link(tasks[idx].source,tr('Housing guide','Panduan asrama','Guía de residencias'),'dormLink')+'</div></div>');
@@ -204,8 +207,8 @@ export function createDormTours({show,close,tr,lang,visit,narrator,inStory=()=>f
   if(!inStory())return fact(key,idx);
   const task=tasks[idx],r=roomByKey[key],correct=feedback===task.ok,answered=feedback>=0;
   if(correct)cleared.add(key+'|'+idx);
-  modal('<div class="eyebrow">'+halls[r.id][0]+' · '+tr('Move-in day','Hari pindahan','Día de mudanza')+'</div>'+
-   '<div class="dormQuestion"><img src="dorm-'+key+'.webp" alt=""><div><h3>'+t(task.names)+'</h3><p class="dormCopy">'+t(task.q)+'</p>'+
+  modal('<div class="eyebrow">'+hallName(r.id)+' · '+tr('Move-in day','Hari pindahan','Día de mudanza')+'</div>'+
+   '<div class="dormQuestion"><img src="'+roomImage(key)+'" alt=""><div><h3>'+t(task.names)+'</h3><p class="dormCopy">'+t(task.q)+'</p>'+
    (answered?'<div class="dormAnswer '+(correct?'ok':'')+'">'+t(correct?task.done:task.hint)+'</div>':'')+
    (correct?'<button data-close class="primary">'+icon('check')+tr('Continue','Lanjut','Continuar')+'</button>':task.choices.map((choice,i)=>'<button class="neutral" data-pack="'+i+'">'+t(choice)+'</button>').join(''))+
    link(task.source,tr('Housing guide','Panduan asrama','Guía de residencias'),'dormLink')+'</div></div>');

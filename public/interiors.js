@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js';
 import {buildRecRoom,recBounds,welcomeRec} from './recInterior.js';
+import {furnishDorm} from './dormActivity.js';
 import {buildDorm} from './dormRooms.js';
 import {floors,upperFloor} from './floorCatalog.js';
 import {localClimate} from './climate.js';
@@ -42,6 +43,7 @@ const rooms = {
   peabodyadmin:['welcome','peabody',0x3c5857,'Academic Services · 215|Layanan akademik · 215|Servicios académicos · 215'],
   mayborn:['welcome','marble',0x475d76,'Entrance hall|Aula masuk|Vestíbulo'],
   cohen:['gallery','marble',0x4b746e,'Vanderbilt Museum of Art|Museum Seni Vanderbilt|Museo de Arte Vanderbilt'],
+  murray:['lounge','modern',0x526b74,'House lounge|Ruang bersama asrama|Sala común'],
   hank:['lounge','modern',0x6e5375,'House lounge|Ruang bersama asrama|Sala común'],
   feather:['lab','glass',0x31637b,'Design Studio · 131A|Studio desain · 131A|Estudio de diseño · 131A'],
   stevenson:['books','modern',0x36647f,'Science library entrance|Pintu perpustakaan sains|Entrada de la biblioteca de ciencias'],
@@ -77,7 +79,7 @@ const palettes={
   black:    [0x34333c,0x27262c,0x161921,0x804c3c,0x42444b,7.5]
 };
 export function createInterior(id,name,climate=localClimate(),level=null){
-  const hasDorm=['hank','ingram','carmichael','zeppos','rothschild'].includes(id);
+  const hasDorm=['murray','hank','ingram','carmichael','zeppos','rothschild'].includes(id);
   const dormKey=hasDorm&&typeof level==='string'&&level.startsWith(id+'-')?level:null;
   const upper=floors[id]?.find(item=>item.key===level);
   const bounds=id==='rec'?recBounds(upper?.kind):null;
@@ -991,5 +993,6 @@ export function createInterior(id,name,climate=localClimate(),level=null){
   }
   const seatSide=cafe?1.84:['books','class','lab','dine','lounge'].includes(program)?1.45:-1.34;
   const meet=[seatSide,-4.6];
-  return {scene,clear,bounds,setEntranceOpen,level:upper?.key||dormKey||null,lift:lift?[-3.1,10.2]:null,dormKey,spawn:[0,9.35],host:clear(...meet,.55)?meet:[1,-4.6],exit:[0,11.25],label:roomLabels[id]||roomLabels.kirkland,dispose}
+  const paintDorm=dormKey&&furnishDorm(T,scene,dormKey,keep);
+  return {paintDorm,scene,clear,bounds,setEntranceOpen,level:upper?.key||dormKey||null,lift:lift?[-3.1,10.2]:null,dormKey,spawn:[0,9.35],host:clear(...meet,.55)?meet:[1,-4.6],exit:[0,11.25],label:roomLabels[id]||roomLabels.kirkland,dispose}
 }

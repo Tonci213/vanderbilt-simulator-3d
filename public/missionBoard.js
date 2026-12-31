@@ -19,7 +19,7 @@ export function levelPoster({game,tr,pitch,caption,buttonId}){
  return '<section class="levelPoster"><header class="levelArt">'+
   '<div class="levelType">'+(stage?'<div class="levelStage">'+esc(stage)+'</div>':'')+
   '<div class="levelTitleRow"><h3>Student Life</h3><span class="levelRibbon">'+icon('gamepad')+
-  tr('10 missions per level','10 misi per level','10 misiones por nivel')+'</span></div></div></header>'+
+  tr('20 missions per level','20 misi per level','20 misiones por nivel')+'</span></div></div></header>'+
   '<div class="levelFoot"><p class="yearPitch">'+esc(pitch)+'</p>'+(buttonId?'<button id="'+buttonId+'" class="levelPlay">'+
   '<span>'+esc(caption)+'</span>'+icon('right')+'</button>':'')+'</div></section>'
 }
@@ -40,7 +40,7 @@ export function pathCards(game,lang,preview=false){
  const t=(...w)=>w[lang],options=nextFor(game),available=!preview&&game.step===missionCount;
  const status=profileParts(game.profile,lang)[1];
  const heading=options.length===2?t('Choose your next path','Pilih jalur berikutnya','Elige tu próximo camino'):t('Next level','Level berikutnya','Siguiente nivel');
- const instruction=available?t('Start level','Mulai level','Empezar nivel')+' '+(levelNumber(game)+1):t('Unlocks after mission 10','Terbuka setelah misi 10','Se abre tras la misión 10');
+ const instruction=available?t('Start level','Mulai level','Empezar nivel')+' '+(levelNumber(game)+1):t('Unlocks after mission 20','Terbuka setelah misi 20','Se abre tras la misión 20');
  return '<section class="pathSection"><h4>'+heading+'</h4><div class="pathGrid'+(options.length===1?' singlePath':'')+'">'+options.map(key=>{
   const [src,mark,summary]=paths[key];
   return '<button type="button" class="pathCard posterCard" id="path-'+key+'"'+(available?'':' disabled')+'>'+

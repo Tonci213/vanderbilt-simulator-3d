@@ -76,6 +76,7 @@ export function storyFor(p,lang=0){
  p=storyPoint(p);
  const chapter=chapterFor(p,lang);
  if(p.bridgeView)return {paragraphs:chapter?.paragraphs||corridor[lang],google:p.google,entry:stops[9],exact:false};
+ if(p.id==='murray')return {paragraphs:chapter.paragraphs,google:search(p.name),entry:stops[12],exact:false};
  if(!p.record&&chapter&&(p.id==='curb'||p.id==='wellness')){
   return {paragraphs:chapter.paragraphs,google:search(p.name),entry:stops[p.id==='curb'?9:16],exact:false}
  }

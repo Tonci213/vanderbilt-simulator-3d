@@ -28,7 +28,7 @@ export function createLevels({s,tr,lang,show,close,fx,life,rebuild,notice,create
   const r=s.room;
   if(!r||s.entry){tools.hidden=true;cache='';return}
   const showLift=!!all[r.id],available=life.active&&!life.sample;
-  const target=find(r.id,preferred);
+  const target=find(r.id,life.dormDestination?.()||preferred);
   const key=[lang(),r.id,r.level,s.entry,available,target?.key,shop.label()].join('|');
   if(cache!==key){
    cache=key;tools.hidden=false;
@@ -41,7 +41,7 @@ export function createLevels({s,tr,lang,show,close,fx,life,rebuild,notice,create
    // only trigger it when deliberately approaching its south-facing door.
    const atLanding=r.level!=='rec-track'||(s.z>9.64&&Math.cos(s.yaw)<-.68);
    const closeBy=atLanding&&Math.hypot(s.x-r.lift[0],s.z-r.lift[1])<1.35;
-   if(closeBy&&!menuLock&&s.speed>.1&&!$('modal').open){menuLock=true;open()}
+   if(closeBy&&!menuLock&&s.speed>.1&&!$('modal').open){menuLock=true;if(target&&r.level!==target.key&&life.dormDestination?.())ride(target,all[r.id]);else open()}
    if(!closeBy&&(!r.level||Math.abs(s.x)>1.5||s.z<8.82))menuLock=false
   }
   $('passport').textContent=title(r)
@@ -49,6 +49,7 @@ export function createLevels({s,tr,lang,show,close,fx,life,rebuild,notice,create
  function open(){
   const r=s.room;
   if(!r||!all[r.id]||s.liftRide)return;
+  if(find(r.id,life.dormDestination?.())&&Math.hypot(s.x-r.lift[0],s.z-r.lift[1])>1.6)return notice(tr('Walk to the elevator','Jalan ke lift','Camina hasta el ascensor'));
   const choices=[{key:'',level:lobby(r.id),label:roomLabels[r.id]},...all[r.id]].sort((a,b)=>heightOf(a.level)-heightOf(b.level));
   const current=choices.find(a=>a.key===(r.level||''))||choices[0];
   if(r.level)choices.unshift(choices.splice(choices.findIndex(a=>!a.key),1)[0]);
@@ -60,10 +61,10 @@ export function createLevels({s,tr,lang,show,close,fx,life,rebuild,notice,create
    return heading+'<button class="liftRow" data-level="'+row.key+'" '+(now?'disabled':'')+'><strong>'+row.level+'</strong><span>'+row.label[lang()]+(!row.key?' · '+tr('Entrance','Pintu masuk','Entrada'):'')+'<small>'+(now?tr('You are here','Kamu di sini','Estás aquí'):row.key===preferred?tr('Your tour','Tujuan turmu','Tu visita'):move)+'</small></span>'+icon(now?'check':'right')+'</button>'
   }).join('')+'</div><p class="roomFine">'+tr('Selected spaces only. The lift, layout and dorm floor numbers are simulated. Real access varies.','Hanya ruang pilihan yang dimodelkan. Lift, tata ruang, dan nomor lantai kamar asrama merupakan simulasi. Akses di kampus bisa berbeda.','Solo hay espacios seleccionados. El ascensor, la distribución y los pisos de los dormitorios son simulados. El acceso real varía.')+'</p>'+
   (current.url?'<div class="roomSources"><a href="'+current.url+'" target="_blank" rel="noopener noreferrer">'+tr('Official guide','Panduan resmi','Guía oficial')+' ↗</a></div>':'')+
-  (r.dormKey?'<button class="neutral wide" id="roomAbout">'+tr('Explore this room','Lihat detail kamar','Conoce la habitación')+'</button>':'')+
+  (r.dormKey&&r.id!=='murray'?'<button class="neutral wide" id="roomAbout">'+tr('Explore this room','Lihat detail kamar','Conoce la habitación')+'</button>':'')+
   '<button class="primary wide" data-close>'+tr('Stay here','Tetap di sini','Quedarme aquí')+'</button>','roomPanel');
   for(const el of document.querySelectorAll('[data-level]'))el.onclick=()=>ride(choices.find(item=>item.key===el.dataset.level),choices);
-  if(r.dormKey)$('roomAbout').onclick=()=>dorms.details(r.dormKey,true)
+  if(r.dormKey&&r.id!=='murray')$('roomAbout').onclick=()=>dorms.details(r.dormKey,true)
  }
  function ride(row,choices){
   if(!row||!s.room||s.liftRide||(s.room.level||'')===row.key)return;

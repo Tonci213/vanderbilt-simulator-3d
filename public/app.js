@@ -796,7 +796,7 @@ function hud(){
  if(autoTour.active)return;
  cartStop.label(engine);
  if(s.entry||s.liftRide||flight.active)return;
- levels.hud();dorms.hud(s.room?.dormKey,s);
+ levels.hud();dorms.hud(life.dormDestination()?null:s.room?.dormKey,s);
  const play=$('#recPlay');
  play.hidden=s.room?.id!=='rec'||!!s.entry;
  if(!play.hidden){
@@ -810,7 +810,8 @@ function hud(){
  const quest=life.active&&!care.pending?life.checkpoint()||life.partner():null;
  if(s.room){
   const walk=$('#roomWalk24');
-  const phrase=roomWalk.active?tr('Stop','Berhenti','Parar'):s.room.level?tr('Walk to lift','Jalan ke lift','Ir al ascensor'):tr('Walk to exit','Jalan ke pintu keluar','Ir a la salida');
+  const assigned=dormWalkGoal();
+  const phrase=roomWalk.active?tr('Stop','Berhenti','Parar'):assigned?assigned.label:s.room.level?tr('Walk to lift','Jalan ke lift','Ir al ascensor'):tr('Walk to exit','Jalan ke pintu keluar','Ir a la salida');
   if(walk.textContent!==phrase)walk.textContent=phrase;
   walk.setAttribute('aria-pressed',String(roomWalk.active));
   indoors.hud(engine,t,roomWalk.active?null:quest);
@@ -902,7 +903,7 @@ function advance(){
   const host=life.checkpoint()?null:life.partner(),friends=npcs.filter(life.knows);
   const next=!waypoint?.bus&&greetings.find(s,care.pending?null:host,friends,t,firstMove,waypoint);
   life.passing(next?.host?null:next,friends,t,firstMove,waypoint);
-  if(!care.pending&&(s.room?next?.indoorReady&&!s.steer&&!pan:attention.ready(next,s.speed,t,firstMove,s.steer||pan))&&life.arrived()){greetings.record(next,t);life.activity()}
+  if(!care.pending&&!life.checkpoint()?.dormObject&&(s.room?next?.indoorReady&&!s.steer&&!pan:attention.ready(next,s.speed,t,firstMove,s.steer||pan))&&life.arrived()){greetings.record(next,t);life.activity()}
  }else attention.reset()
 }
 function tick(){
@@ -1155,7 +1156,14 @@ const indoors=indoorUI({s,life,narrator,levels,clear,fx,tr,show,close,lang:()=>l
  }}
 });
 roomWalk=roomWalker({s,tr,notice,clear,actors:()=>npcs,open:levels.open,approach:()=>indoors.approach(1,false)});
-$('#roomWalk24').onclick=()=>{vy=0;roomWalk.start()};
+function dormWalkGoal(){
+ const key=life.dormDestination();
+ if(!key||!s.room||s.room.id!==life.targetRoom())return null;
+ const point=life.checkpoint()||life.partner(),[x,z]=point.spot;
+ const label=point.dormObject?tr('Walk to the item','Dekati barang','Acércate al objeto'):point.dormTarget?point.name:tr('Meet the resident','Temui penghuni kamar','Conoce al residente');
+ return {x,z,label,yaw:point.host?point.angle:undefined,done:s.room.dormKey!==key?levels.open:null}
+}
+$('#roomWalk24').onclick=()=>{vy=0;roomWalk.start(dormWalkGoal())};
 $('#roomsStart').onclick=()=>indoors.index();
 $('#tourMobility').onclick=()=>{
  const choices=['walk','cartTour','busTour','vandy','bike','scooter','heli','air'];
@@ -1219,7 +1227,7 @@ document.addEventListener('error',photoFallback,true);
 const album=(id='gate')=>openAlbum({show,lang:()=>lang,tr,narrator,initial:typeof id==='string'?id:'gate'});
 const welcome=createWelcome({family,album,rideCampus,s,tr,show,close,life,get,save,running:()=>running,begin:()=>start(),
  visit:id=>{const p=visitPoints.find(q=>q.id===id);if(p)profile(p,false,true)},route:()=>tour.go(1,true),map:()=>openMap(),
- rooms:()=>indoors.index(),closet:back=>closet.open(back,'person'),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
+ rooms:()=>indoors.index(),closet:(back,setup=false)=>closet.open(back,'person',setup),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
  guide:()=>{narrator.stop();openStudio({id:s.room?.id||activeStop?.id||activePlace?.id||(atBridge()?'bridge':'gate'),lang,done:()=>{insightKey=''}})},bridge:()=>lookout('west')});
 $('#start').onclick=()=>welcome.intro();
 window.addEventListener('resize',()=>engine?.resize());paintUI();
@@ -1235,7 +1243,7 @@ if(location.hash==='#my-card')pass.open();
 if(location.hash==='#vandyride')$('#busStart').click();
 if(location.hash==='#dorms')album('hank');
 if(location.hash==='#buildings')indoors.index();
-if(['#international','#student-life'].includes(location.hash))welcome.game();
+if(['#international','#student-life'].includes(location.hash))welcome.enterStudent();
 if(location.hash==='#avatar')closet.open();
 if(location.hash==='#tour')welcome.intro();
 // The two landmark links only change free exploration.

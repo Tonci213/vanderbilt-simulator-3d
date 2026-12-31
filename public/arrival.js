@@ -21,7 +21,9 @@ export function createArrival({state,lang,tr,save,show,fx}){
   return cached
  };
  const route=()=>itinerary().steps;
- const pending=()=>!!track()&&cursor(route(),record().steps)<route().length;
+ const visiting=()=>state().stage==='visit';
+ const betweenCards=()=>['move','gradMove','phdMove'].includes(state().stage)&&state().step===0&&rawCount()>=itinerary().split;
+ const pending=()=>!visiting()&&!!track()&&!betweenCards()&&cursor(route(),record().steps)<route().length;
  const kind=()=>track()?'ie':state().funding==='fws'?'fws':'ie';
  const key=k=>(track()||kind())+'-'+k;
  const app=k=>state().applications?.[key(k)];
@@ -29,7 +31,7 @@ export function createArrival({state,lang,tr,save,show,fx}){
  const hire=k=>hiring(k).steps;
  const card=()=>cardPlan(lang(),state().profile);
  const unfinished=()=>Object.keys(jobs).find(k=>app(k)?.steps?.length&&!app(k).approved);
- const needsCard=()=>!!track()&&!!record().worked&&cursor(card().steps,record().card)<2;
+ const needsCard=()=>!visiting()&&!!track()&&!!record().worked&&cursor(card().steps,record().card)<2;
  const approved=k=>!!(app(k)?.approved&&cursor(hire(k),app(k).steps)===hire(k).length);
  const ready=k=>chosen()&&!pending()&&!needsCard()&&approved(k);
  function worked(){if(track()){record().worked=true;save()}}
@@ -107,7 +109,7 @@ export function createArrival({state,lang,tr,save,show,fx}){
  };
  const displayCount=()=>groupIndex(itinerary(),rawCount());
  const displayTotal=()=>itinerary().groups?.length??route().length;
- const preflight=()=>!!track()&&rawCount()<itinerary().split;
+ const preflight=()=>!visiting()&&!!track()&&rawCount()<itinerary().split;
  function followup(back,done){
   if(!needsCard())return done();
   return walk(card(),record().card??=[],'Student Life · SSN',back,done)

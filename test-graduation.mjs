@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {setImmediate as tick} from 'node:timers/promises';
 import {createLife} from './public/campusLife.js';
+import {dormLayout} from './public/dormActivity.js';
 import {chooseProfile} from './public/enrollment.js';
 import {missionsFor,savedStage,startStage,nextStages,nextFor,advanceLevel,levelNumber} from './public/studentLevels.js';
 import {campaign,degreeLevels} from './public/academicPath.js';
@@ -59,7 +60,17 @@ function load(store,locale=1){
   s.room=null;
   if(room){
    const d=portal(building(room));
-   s.room={id:room,name:room,level:0,host:[1,-4],outside:[d.x,d.z,d.yaw??0],exit:[0,11],clear:()=>true,readers:[]}
+   s.room={id:room,name:room,level:0,lift:[-3.1,10.2],host:[1,-4],outside:[d.x,d.z,d.yaw??0],exit:[0,11],clear:()=>true,readers:[]}
+  }
+  const key=life.dormDestination(),m=missionsFor(life.state())[life.state().step];
+  if(key){
+   const stay=()=>{s.room.level=key;s.room.dormKey=key;s.z=7.2};
+   assert.equal(life.checkpoint().dormObject,null);assert(!life.arrived());
+   stay();assert.equal(life.checkpoint().spot[1],1.95);assert(!life.arrived());
+   if(m.kind==='tidy'){
+    return {custom:m.dialogue,person:life.partner(),buttons:()=>[{act:()=>{}}]}
+   }
+   s.z=1.1;
   }
   const person=life.partner();
   [s.x,s.z]=person.spot;s.yaw=person.angle;
@@ -70,14 +81,13 @@ function load(store,locale=1){
  return {s,life,click,select,answers,meet,visible:id=>!!elements[id],html:()=>markup}
 }
 
+function tidy(ui,m,id){
+ const [x,z]=dormLayout(m.roomKey).stands[id];Object.assign(ui.s,{x,z});
+ assert.equal(ui.life.checkpoint().dormObject,id);assert(ui.life.arrived());ui.life.activity()
+}
 function completeRoom(ui,m){
- if(!['tidy','dormTour'].includes(m.kind))return;
- assert(!ui.visible('roomDone'));
- for(const k of ['bed','desk','storage']){
-  if(m.kind==='tidy')ui.click('roomItem-'+k);
-  ui.click('roomSpot-'+k)
- }
- ui.click('roomDone')
+ if(m.kind==='tidy')for(const k of ['bed','desk','storage'])tidy(ui,m,k);
+ if(m.kind==='register'){ui.click('yesEnroll');assert(!ui.life.state().classSchedules?.[ui.life.state().stage]);ui.click('yesEnroll');assert(ui.life.state().classSchedules[ui.life.state().stage])}
 }
 const paths=[
  ['undergrad','new','local','local',0],
@@ -91,7 +101,7 @@ const paths=[
 const roles={prospective:'undergrad',undergrad:'undergrad',graduate:'master',phd:'phd'};
 const scenarios=[];
 for(const [role,level] of Object.entries(roles)){
- for(const [lang,background] of ['local','international','citizen'].entries()){
+ for(const [lang,background] of ['domestic','international'].entries()){
   const status=role==='prospective'?'prospect':'new';
   const track=background==='international'?'f':'local';
   const visa=track==='local'?'local':status==='prospect'?'pending':'initial';
@@ -100,7 +110,7 @@ for(const [role,level] of Object.entries(roles)){
 }
 for(const [level,status,track,visa,lang] of paths){
  const role=status==='prospect'?'prospective':level==='phd'||level==='undergrad'?level:'graduate';
- const background=track==='local'?'local':'international';
+ const background=track==='local'?'domestic':'international';
  scenarios.push({role,background,level,status,track,visa,lang,draft:{level,status,track,visa,application:'community'}})
 }
 for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
@@ -131,20 +141,20 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
   assert.equal(g.profile.visa,visa);
   assert.equal(g.profile.role,role);assert.equal(g.profile.background,background);
   if(draft&&status==='prospect')assert.equal(g.profile.application,'community');
-  assert.equal(plan.length,10);
+  assert.equal(plan.length,20);
   assert.equal(g.values[3],25);
   assert.equal(ui.life.arrival.pending(),intl);
   const lunch=level==='md'?1:0;
   if(lunch){assert(account(g,-25,'Supplies'));ui.life.saveGame()}
   const lunchBalance=lunch?0:18;
-  for(let i=0;i<10;i++){
+  for(let i=0;i<20;i++){
    const {life}=ui;
    const current=life.state();
    assert.equal(current.step,i);
    life.agenda();
    assert(!/\b\d+\s*\/\s*16\b/.test(ui.html()));
    const meeting=ui.meet();
-   assert.equal(meeting.custom.words[0][lang],plan[i].prompt[lang]);
+   assert.equal(meeting.custom.words[0][lang],plan[i].dialogue.words[0][lang]);
    assert.equal(meeting.person.variant,plan[i].variant);
    if(i===3)assert(life.arrival.ready('library'));
    const balance=current.values[3],energy=current.values[0];
@@ -155,7 +165,7 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
    if(!i&&intl)assert.equal(current.step,0);
    assert.equal(ui.answers(),i===0&&intl?(visa==='active'?1:2):0);
    assert.equal(current.step,i+1);
-   assert.equal(current.log[i],picked);
+   assert.equal(current.log[i],plan[i].kind==='tidy'?0:picked);
    assert.equal(life.arrival.pending(),false);
    assert.equal(current.values[3],i===1?lunchBalance:i===3?balance+12:balance);
    if([1,5].includes(i))assert(current.values[0]>energy);
@@ -168,7 +178,7 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
    }
    assert.match(ui.html(),/congrat|selamat|felicidad|enhorabuena/i);
    assert.equal(JSON.parse(store.campusLife1).step,i+1);
-   if(i===9)break;
+   if(i===19)break;
    ui.click('nextWalk');
    assert.equal(ui.answers(),i===2?3:i===3&&intl?1:0);
    if(i===2)ui.click('casePlay');
@@ -180,12 +190,12 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
    }
   }
   ui.life.suspend();ui=load(store,lang);await ui.life.play();
-  assert.equal(ui.life.state().step,10);
+  assert.equal(ui.life.state().step,20);
   const next=nextFor(ui.life.state())[0];assert(ui.visible('path-'+next));
   await ui.click('path-'+next);assert(ui.life.active);
   assert.equal(ui.life.state().step,0);assert.equal(ui.life.state().stage,next);
   assert.equal(ui.life.state().values[3],lunchBalance+12);
-  assert.equal(ui.life.state().completedLevels[0].log.length,10);
+  assert.equal(ui.life.state().completedLevels[0].log.length,20);
   assert.equal(ui.life.state().ledger.filter(r=>r.amount>0).length,1)
  })
 }
@@ -244,24 +254,24 @@ test('Reloading a half-completed check-in or work application resumes the pendin
  assert(!ui.life.arrival.needsCard());assert.equal(ui.life.state().values[3],30)
 });
 
-for(const role of ['prospective','undergrad','graduate','phd'])for(const background of ['international','local','citizen']){
+for(const role of ['prospective','undergrad','graduate','phd'])for(const background of ['international','domestic']){
  test('Mission cards, housing and level handoff · '+role+' / '+background,async()=>{
   const store={};let ui=load(store);
-  assert.equal((ui.life.board().match(/class="missionTile /g)||[]).length,10);
+  assert.equal((ui.life.board().match(/class="missionTile /g)||[]).length,20);
   await ui.life.play();
   if(role==='prospective')ui.click('enroll-role-prospective');
   else {ui.click('enroll-role-new');ui.click('enroll-degree-'+role)}
   ui.click('enroll-background-'+background);
   await ui.click('enrollConfirm');
-  assert(!ui.visible('startLevel'));assert(ui.visible('playBoardMission'));assert.equal((ui.html().match(/class="missionTile /g)||[]).length,10);
+  assert(!ui.visible('startLevel'));assert(ui.visible('playBoardMission'));assert.equal((ui.html().match(/class="missionTile /g)||[]).length,20);
   assert.match(ui.html(),/Pilih (?:kamar asramamu|asrama untuk tur)/);
   let current=ui.life.state();assert.equal(current.stage,startStage(current.profile));
   await ui.click('playBoardMission');ui.answers();await tick();assert(ui.life.active);
-  const count=role==='prospective'?(background==='local'?9:2):1;
+  const count=role==='prospective'?(background==='domestic'?9:2):1;
   for(let level=0;level<count;level++){
    current=ui.life.state();
    const stage=current.stage;
-   for(let i=0;i<10;i++){
+   for(let i=0;i<20;i++){
     assert.equal(current.step,i);
     const plan=missionsFor(current),m=plan[i];
     const meeting=ui.meet(),action=meeting.buttons(i%2)[0];
@@ -272,7 +282,7 @@ for(const role of ['prospective','undergrad','graduate','phd'])for(const backgro
      assert(['tidy','dormTour'].includes(missionsFor(current)[i+1].kind));
     }
     assert.match(ui.html(),/Selamat/);
-    if(i===9)break;
+    if(i===19)break;
     ui.click('nextWalk');ui.answers();if(ui.visible('casePlay'))ui.click('casePlay');
    }
    const balance=current.values[3],home=current.home;
@@ -280,12 +290,12 @@ for(const role of ['prospective','undergrad','graduate','phd'])for(const backgro
    if(background!=='citizen'){ui.life.suspend();ui=load(store);await ui.life.play()}
    const next=stage==='visit'&&background==='international'?'gradMove':nextFor(current)[0];
    assert(ui.visible('path-'+next));
-   const done=ui.life.state();assert.equal(done.step,10);
+   const done=ui.life.state();assert.equal(done.step,20);
    const selectPath=document.getElementById('path-'+next).onclick;
-   await selectPath();await selectPath();assert.equal(done.step,0);assert.equal(done.stage,next);
+   await selectPath();await selectPath();ui.answers();await tick();assert.equal(done.step,0);assert.equal(done.stage,next);
    assert.equal(done.values[3],balance);assert.equal(done.home,home);
-   assert.equal(levelNumber(done),level+2);assert.equal(done.completedLevels.at(-1).log.length,10);
-   assert.equal((ui.life.board().match(/class="missionTile /g)||[]).length,10);
+   assert.equal(levelNumber(done),level+2);assert.equal(done.completedLevels.at(-1).log.length,20);
+   assert.equal((ui.life.board().match(/class="missionTile /g)||[]).length,20);
    assert(ui.life.active);assert(!ui.visible('startLevel'));assert(!ui.visible('enrollConfirm'))
   }
  })
@@ -298,23 +308,23 @@ test('Existing profiles reopen the correct board without losing their completed 
   assert.equal(savedStage(ui.life.state()),step===0?'phdMove':'phd');
   assert.equal((ui.life.board().match(/missionTile done/g)||[]).length,step);
   assert.equal(ui.life.state().values[3],33);
-  if(step===10){await ui.life.play();await ui.click('path-alumni');assert.equal(ui.life.state().stage,'alumni')}
+  if(step===10){assert(!ui.life.state().graduated);assert.match(ui.life.board(),/id="playBoardMission"/);assert.equal(missionsFor(ui.life.state()).length,20)}
  }
 });
 
-for(const background of ['international','local','citizen'])for(const destination of ['move','gradMove']){
+for(const background of ['international','domestic'])for(const destination of ['move','gradMove']){
  test('Prospective path choice persists, '+background+' to '+destination,async()=>{
   const profile={role:'prospective',background,level:'undergrad',status:'prospect',degree:'Undergraduate',
    school:'Vanderbilt University',funding:'self',track:background==='international'?'f':'local',
    visa:background==='international'?'active':'local'};
-  const log=Array.from({length:10},(_,i)=>i%2);
-  const initial={profile,stage:'visit',step:10,log,home:'murray',values:[76,25,17,109],
+  const log=Array.from({length:20},(_,i)=>i%2);
+  const initial={profile,stage:'visit',missionEdition:20,step:20,log,home:'murray',values:[76,25,17,109],
    arrival:{track:profile.track,steps:profile.track==='f'?['status']:[],card:[]},bonds:{Maya:3},kit:{skate:true}};
   const store={campusLife1:JSON.stringify(initial)},ui=load(store);
   const old=ui.life.state(),before=JSON.stringify(old);
   for(const target of [undefined,'master','phd','visit'])assert(!advanceLevel(old,target));
   assert.equal(JSON.stringify(old),before);
-  for(let n=0;n<10;n++)assert(!advanceLevel({...old,step:n,log:log.slice(0,n)},destination));
+  for(let n=0;n<20;n++)assert(!advanceLevel({...old,step:n,log:log.slice(0,n)},destination));
   await ui.life.play();assert(ui.visible('path-move')&&ui.visible('path-gradMove'));
   await ui.click('path-'+destination);
   const after=ui.life.state();
@@ -326,31 +336,31 @@ for(const background of ['international','local','citizen'])for(const destinatio
   assert(!advanceLevel(after,destination));assert.equal(after.completedLevels.length,1);
   ui.life.suspend();const resumed=load(store);await resumed.life.play();
   const r=resumed.life.state();assert.equal(r.stage,destination);assert.equal(r.profile.background,background);
-  assert.equal(missionsFor(r).length,10);assert.equal(missionsFor(r)[8].background,background);
+  assert.equal(missionsFor(r).length,20);assert(missionsFor(r).some(m=>m.background===background));
   assert(!resumed.visible('enrollConfirm'));
  })
 }
 test('The active mission is the only playable card for every role and background',()=>{
  for(const role of ['prospective','undergrad','graduate','phd']){
   const personalMissions=new Set();
-  for(const background of ['international','local','citizen']){
+  for(const background of ['international','domestic']){
    const level={prospective:'undergrad',undergrad:'undergrad',graduate:'master',phd:'phd'}[role];
    const profile={role,level,background,status:role==='prospective'?'prospect':'new',funding:'self',track:background==='international'?'f':'local'};
-   for(const step of [0,1,8,9,10]){
-    const g={profile,stage:startStage(profile),step,log:Array(step).fill(1),values:[80,20,18,50],statusMission:true};
+   for(const step of [0,1,8,9,10,19,20]){
+    const g={profile,stage:startStage(profile),missionEdition:20,step,log:Array(step).fill(1),values:[80,20,18,50],statusMission:true};
     const ui=load({campusLife1:JSON.stringify(g)}),html=ui.life.board();
-    assert.equal((html.match(/id="playBoardMission"/g)||[]).length,step<10?1:0);
+    assert.equal((html.match(/id="playBoardMission"/g)||[]).length,step<20?1:0);
     assert.equal((html.match(/class="missionTile done"/g)||[]).length,step);
-    assert.equal((html.match(/class="missionTile later"/g)||[]).length,Math.max(9-step,0));
+    assert.equal((html.match(/class="missionTile later"/g)||[]).length,Math.max(19-step,0));
     for(const target of nextStages(g.stage)){
      const button=html.match(new RegExp('<button[^>]+id="path-'+target+'"[^>]*>'))[0];
-     assert.equal(button.includes(' disabled'),step<10)
+     assert.equal(button.includes(' disabled'),step<20)
     }
-    const special=missionsFor(g)[8];
+    const special=missionsFor(g).find(m=>m.background===background);
     assert.equal(special.background,background);assert(html.includes(special.title[1]));personalMissions.add(special.title[1])
    }
   }
-  assert.equal(personalMissions.size,3)
+  assert.equal(personalMissions.size,2)
  }
 });
 
@@ -358,13 +368,13 @@ test('Avatar switches and resumes years, including a partially tidied residence 
  const p={role:'undergrad',level:'undergrad',status:'continuing',entryStatus:'undergrad',year:3,background:'local',track:'local',degree:'Undergraduate',school:'Vanderbilt University'};
  const store={campusLife1:JSON.stringify({stage:'undergrad',profile:p,step:7,log:Array(7).fill(0),values:[80,42,49,70],arrival:{track:'local',steps:[],card:[]},home:'hank',editionFrom:0})};
  let ui=load(store);await ui.life.play();
- ui.meet().buttons(0)[0].act();ui.click('roomItem-desk');ui.click('roomSpot-bed');
- assert.equal(ui.life.state().roomActivity,undefined);assert(!ui.visible('roomDone'));
- ui.click('roomSpot-desk');assert.deepEqual(ui.life.state().roomActivity.items,['desk']);
+ const m=missionsFor(ui.life.state())[7];ui.meet();ui.s.x=0;ui.s.z=7;
+ assert(!ui.life.arrived());assert.equal(ui.life.state().roomActivity,undefined);
+ tidy(ui,m,'bed');assert.deepEqual(ui.life.state().roomActivity.items,['bed']);
  ui.life.suspend();ui=load(store);
  const master={...p,entryStatus:'graduate',role:'graduate',level:'master',year:2,degree:'Graduate'};
  ui.life.setStudent(master);assert.equal(ui.life.state().stage,'master');assert.equal(ui.life.state().step,0);
- ui.life.setStudent(p);assert.equal(ui.life.state().step,7);assert.deepEqual(ui.life.state().roomActivity.items,['desk']);
- await ui.life.play();ui.meet().buttons(1)[0].act();ui.click('roomItem-bed');ui.click('roomSpot-bed');ui.click('roomItem-storage');ui.click('roomSpot-storage');
- const finish=document.getElementById('roomDone').onclick;finish();finish();assert.equal(ui.life.state().step,8);assert.equal(ui.life.state().values[3],70)
+ ui.life.setStudent(p);assert.equal(ui.life.state().step,7);assert.deepEqual(ui.life.state().roomActivity.items,['bed']);
+ await ui.life.play();ui.meet();tidy(ui,m,'desk');tidy(ui,m,'storage');
+ assert.equal(ui.life.state().step,8);assert.equal(ui.life.state().values[3],70)
 });

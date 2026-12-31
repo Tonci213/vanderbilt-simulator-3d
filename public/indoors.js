@@ -124,11 +124,9 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
  function index(browseOnly=false){
   const list=buildings.slice().sort((a,b)=>roomName(a).localeCompare(roomName(b)));
   show('<div class="eyebrow">Vanderbilt · '+list.length+' '+tr('buildings','gedung','edificios')+(levels?.count?' · '+levels.count+' '+tr('playable spaces','ruang gim','espacios jugables'):'')+'</div><h3>'+(browseOnly?tr('Building guides','Panduan gedung','Guías de edificios'):tr('Step inside','Masuk gedung','Entra a explorar'))+'</h3>'+
-   (browseOnly?'':'<p>'+tr('Walk toward the marked door. Your avatar will tap the card and walk inside when the light turns green.','Ikuti titik emas dan berjalanlah ke arah pintu. Avatar akan menempelkan kartu ke pemindai dan masuk saat lampunya hijau.','Camina hacia la puerta marcada. Tu avatar acercará la tarjeta al lector y entrará cuando la luz se ponga verde.')+'</p>'+
-   '<button class="studyCover" id="practiceEli"><small>STUDENT LIFE &nbsp; / &nbsp; '+tr('Practice','Latihan','Práctica')+'</small><strong>Peabody Library</strong><span>'+tr('Find Eli and try a quiz','Cari Eli dan coba satu kuis','Busca a Eli y practica')+'</span></button>')+
+   (browseOnly?'':'<p>'+tr('Walk toward the marked door. Your avatar will tap the card and walk inside when the light turns green.','Ikuti titik emas dan berjalanlah ke arah pintu. Avatar akan menempelkan kartu ke pemindai dan masuk saat lampunya hijau.','Camina hacia la puerta marcada. Tu avatar acercará la tarjeta al lector y entrará cuando la luz se ponga verde.')+'</p>')+
    '<input id="searchRoom" type="search" placeholder="'+tr('Find a building','Cari gedung','Buscar edificio')+'">'+
    '<div class="buildingIndex">'+list.map(p=>'<button data-room="'+roomKey(p)+'"><img loading="lazy" alt="" src="rooms/'+roomKey(p)+'.webp"><span>'+roomName(p)+'<small>'+nameOf(roomKey(p))+'</small></span>'+icon(insideGuide[roomKey(p)].panorama?'sphere':'walk')+'</button>').join('')+'</div>','roomPanel');
-  if(!browseOnly)$('practiceEli').onclick=life.rehearse;
   const entries=[...document.querySelectorAll('[data-room]')];for(const b of entries)b.onclick=()=>panel(b.dataset.room,true,browseOnly);
   $('searchRoom').oninput=e=>{for(const b of entries)b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim())}
  }
@@ -163,7 +161,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   const [x,z,yaw]=resume?[saved.x,saved.z,saved.yaw]:[...room.spawn,0];
   Object.assign(s,{room,x,z,y:0,yaw,face:yaw,pitch:room.level==='rec-track'?-.36:-.115,zoom:room.bounds ? .82 : 1,first:false,speed:0,steer:0,mode:'walk',belowBridge:false,partner:null,viewPreset:null});
   toggle(room);
-  const msg=!room.level&&life.targetRoom()===q.id?life.partner().name+tr(' is here to meet you',' datang menyambutmu',' viene a saludarte')+' · '+label(room):label(room);
+  const msg=!room.level&&!life.dormDestination?.()&&life.targetRoom()===q.id?life.partner().name+tr(' is here to meet you',' datang menyambutmu',' viene a saludarte')+' · '+label(room):label(room);
   notice(msg);levels?.afterEnter?.(room)
  }
  function leave(silent=false,goal){
@@ -206,7 +204,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   if(!q)return;
   const room=s.room||makeRoom(q),npcs=[...room.readers];
   room.setEntranceOpen(true);
-  if(life.targetRoom()===room.id){
+  if(life.targetRoom()===room.id&&!life.dormDestination?.()){
    const [x,z]=room.host;
    npcs.push({...life.partner(),host:true,x,z,yaw:Math.PI,speed:0})
   }
@@ -272,10 +270,10 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
    return
   }
   $('area').textContent=r.name;$('passport').textContent=label(r);
-  const friend=quest?.host?quest:null,exit=!friend;
+  const friend=quest?.host||quest?.dormTarget?quest:null,exit=!friend;
   const [x,z]=exit?(r.level?r.lift:r.exit):[friend.x,friend.z],d=hypot(s.x-x,s.z-z);
   const bearing=Math.atan2(x-s.x,s.z-z)-s.yaw;
-  const pt=engine.project(x,exit?2.77:2.17,z),marker=$('marker');
+  const pt=engine.project(x,exit?2.77:quest?.dormTarget?1.35:2.17,z),marker=$('marker');
   marker.hidden=true;
   if(!exit||d>1.4){
    if(pt&&pt.x>20&&pt.x<innerWidth-20&&pt.y>64&&pt.y<innerHeight-80){

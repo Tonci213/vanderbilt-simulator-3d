@@ -226,6 +226,10 @@ export const insideGuide = {
     ],
     url: "https://www.vanderbilt.edu/art-museum/plan-your-visit/"
   },
+  murray: {
+    facts:['Take the lift to the sample student room and walk through its door.','Naik lift ke lantai contoh kamar mahasiswa lalu masuk lewat pintu kamarnya.','Sube en ascensor y entra en la habitación de muestra.'],
+    url:'https://www.vanderbilt.edu/student-affairs/housing/first-year-housing/'
+  },
   hank: {
     facts: [
       "First-year students at Hank Ingram House share double or triple rooms. The university tour shows an example, and layouts vary. A good first chat with roommates is about sleep and study schedules.",

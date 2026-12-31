@@ -12,7 +12,7 @@
 #enrollBody fieldset+fieldset{margin-top:22px}
 #enrollBody legend{font-size:14px;font-weight:680;color:#c8e2e4;margin-bottom:8px;padding:0}
 .enrollGrid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.enrollGrid.background{grid-template-columns:repeat(3,minmax(0,1fr))}
+.enrollGrid.background{grid-template-columns:repeat(2,minmax(0,1fr))}
 .enrollGrid button{min-height:48px;padding:8px 6px;line-height:1.25;gap:8px;border-radius:11px;font-weight:650;
  border:1px solid #60818e;background:#213f4f;color:#fff8eb}
 .enrollGrid button svg{width:17px;height:17px;color:#9ce6de;flex:none}

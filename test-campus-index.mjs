@@ -6,15 +6,15 @@ import {collides,bounds} from './public/geography.js';
 import {drawMap,pickMap} from './public/map.js';
 import {renderStory} from './public/placeStory.js';
 import {guideId,catalogue} from './public/audioStudio.js';
-assert.equal(mapPlaces.length,52);
-assert.equal(new Set(mapPlaces.map(p=>p.id)).size,52);
+assert.equal(mapPlaces.length,53);
+assert.equal(new Set(mapPlaces.map(p=>p.id)).size,53);
 for(const p of buildings){
  const dest=mapMatch(p);
  assert.equal(dest.id,roomKey(p));
  assert.deepEqual(arrivalPoint(dest),portal(p).spot);
 }
 const byNum=n=>mapPlaces.filter(p=>buildingNumbers(p).includes(matchNumber(n))).map(p=>p.id);
-for(const [code,id] of Object.entries({'23b':'zerfoss','89':'bcm','254':'schulman','130':'clinic','1':'rand','Gedung 121':'rand','SC 2':'stevenson','7':'admissions','20':'library','111':'wellness','152':'curb','531':'usn','280':'hank'})){
+for(const [code,id] of Object.entries({'23b':'zerfoss','89':'bcm','254':'schulman','130':'clinic','1':'rand','Gedung 121':'rand','SC 2':'stevenson','7':'admissions','20':'library','111':'wellness','152':'curb','531':'usn','280':'hank','282':'murray'})){
  assert.deepEqual(byNum(code),[id]);
 }
 assert.deepEqual(byNum('161'),['magnolia','sgs']);
@@ -63,4 +63,4 @@ for(const p of mapPlaces){
  drawMap(canvas,player,new Set(),null,true,p,4);
  assert.equal(pick(0,0)?.id,p.id);
 }
-console.log('52 pins at overview and 4×, 48 mapped buildings or complexes, 42 in-game entrances, 10 exterior approaches, 156 localized guides.');
+console.log('53 pins, 43 in-game entrances and 10 exterior approaches verified in three languages.');

@@ -71,7 +71,7 @@ for(const sign of plates){
    rays++;
  }
 }
-assert.equal(buildings.length,42);
+assert.equal(buildings.length,43);
 for(const p of buildings){
  const q=portal(p);
  assert.equal(doorNear({x:q.x,z:q.z})?.id,q.id);

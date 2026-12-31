@@ -103,7 +103,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
  let value,previous;
  try{value=normalizeLook(JSON.parse(get(key,'null')))}catch{value=normalizeLook()}
  const profile=()=>normalizeLook(value);
- function open(after=null,tab="characters"){
+ function open(after=null,tab="characters",setup=false){
   previous?.abort();
   const controller=new AbortController(),{signal}=controller;
   previous=controller;
@@ -193,14 +193,14 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
 
     '</div>'+
     '<div class="avFooter"><button type="button" class="avDice neutral">'+glyph('dice')+tr('Shuffle','Acak','Al azar')+'</button>'+
-    '<button type="submit" class="primary">'+icon('check')+tr('Save avatar','Simpan avatar','Guardar avatar')+'</button></div>'+
+    '<button type="submit" class="primary">'+icon('check')+(setup?tr('Continue to Life Missions','Lanjut ke Life Mission','Continuar a las misiones'):tr('Save avatar','Simpan avatar','Guardar avatar'))+'</button></div>'+
    '</form></div>', 'avatarDialog');
   const root=document.querySelector('.avStudio'),dialog=root.closest('dialog');
   const $=s=>root.querySelector(s);
   const surface=$('.avSurface'),canvas=$('canvas'),nickname=$('.avName input'),zoom=$('.avZoom');
   if(academic){
    const group=$('.avAcademic');
-   function drawAcademic(focus){group.innerHTML=academic.html();academic.bind(drawAcademic);if(focus)document.getElementById(focus)?.focus({preventScroll:true})}
+   function drawAcademic(focus){group.innerHTML=academic.html();if(setup)$('button[type="submit"]').disabled=!academic.ready();academic.bind(drawAcademic);if(focus)document.getElementById(focus)?.focus({preventScroll:true})}
    drawAcademic()
   }
   nickname.value=value.name;
@@ -329,15 +329,15 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
     nickname.setCustomValidity(tr('Enter one nickname with letters only, e.g. Rafael.','Tulis satu nama panggilan dengan huruf saja, misalnya Rafael.','Escribe un apodo solo con letras, por ejemplo Rafael.'));
     nickname.reportValidity();return
    }
-   if(academicChanged&&!academic.ready()){
+   if((setup||academicChanged)&&!academic.ready()){
     setTab('person');const field=$('.avAcademic fieldset:has(button):not(:has([aria-pressed=true])) button');
     field?.focus();return
    }
-   if(academicChanged)setStudent(academic.result());
+   if(academicChanged||setup&&!game.profile)setStudent(academic.result());
    value=normalizeLook({...draft,publicName,name:nickname.value,major:major.value});
    save(key,JSON.stringify(value));
    controller.abort();close();change?.(profile());
-   if(onSaved)onSaved(after);else if(typeof after==='function')after();
+   if(setup)after();else if(onSaved)onSaved(after);else if(typeof after==='function')after();
   };
   // The global modal is reused across screens, including when a user presses
   // Escape or reopens it on the same tick. Retire only this studio instance.

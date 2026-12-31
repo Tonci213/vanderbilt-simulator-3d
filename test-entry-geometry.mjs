@@ -152,6 +152,6 @@ for(const [i,p] of buildings.entries()){
  room.dispose();
  tests++
 }
-assert.equal(tests,42);
+assert.equal(tests,43);
 console.log(tests+' entry walls opened and restored. '+rays+' sight lines and '+steps+' frames passed.');
 console.log('Minimum distance from avatar centre to reader geometry '+minimumGap.toFixed(3)+' m.');

@@ -11,7 +11,7 @@ const hues={
  rothschild:[0x643848,0xc69360,0x9cafb1,0x334864],
  carmichael:[0x39675f,0xc89548,0xa2c5c7,0x9b4d4d]
 };
-const hallNames={hank:'Hank Ingram House',ingram:'E. Bronson Ingram College',zeppos:'Zeppos College',rothschild:'Rothschild College',carmichael:'Carmichael College'};
+const hallNames={murray:'Murray House',hank:'Hank Ingram House',ingram:'E. Bronson Ingram College',zeppos:'Zeppos College',rothschild:'Rothschild College',carmichael:'Carmichael College'};
 const rooms={single:'Single',double:'Double',corner:'Double · L',triple:'Triple',suite:'Suite'};
 const rgb=n=>'#'+n.toString(16).padStart(6,'0');
 

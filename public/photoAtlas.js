@@ -171,7 +171,7 @@ const atlas={
   "Ultimate Frisbee · Vanderbilt Rec Center"
  ]
 };
-const aliases={...same,lawn:3,statue:1,admissions:2,benson:8,science:16,studio:22,bookstore:21,westrow:24};
+const aliases={...same,murray:12,lawn:3,statue:1,admissions:2,benson:8,science:16,studio:22,bookstore:21,westrow:24};
 function local(id){
  const n=id==='gate'?2:Number(id.slice(2));
  return [...photos].reverse().find(a=>a.stop===n&&a.path)

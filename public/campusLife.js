@@ -1,6 +1,7 @@
-import {playDorm} from './dormActivity.js';
+import {registerClass} from './firstSemester.js';
+import {dormWaypoint,tidyItem} from './dormActivity.js';
 import {missionCount,contextFor,esc,enroll} from './academicPath.js';
-import {missionsFor,savedStage,startStage,academicStage,levelNumber,stageNames,stageLabel,nextFor,finalYear,trackKey,switchTrack,advanceLevel,housingOptions} from './studentLevels.js';
+import {missionsFor,savedStage,startStage,academicStage,levelNumber,stageNames,stageLabel,nextFor,finalYear,migrateLevel,trackKey,switchTrack,advanceLevel,housingOptions} from './studentLevels.js';
 import {boardMarkup,housingMarkup,pathCards,levelPoster} from './missionBoard.js';
 import {profileLabel} from './enrollment.js';
 import {createVitals} from './vitals.js';
@@ -13,7 +14,7 @@ import {cash,savedWallet} from './savedWallet.js';
 import {createFarewells} from './farewells.js';
 import {storyGuide} from './storyGuide.js';
 import {guideTip} from './yearbook.js';
-import {portal,roomKey,building} from './doors.js';
+import {portal,roomKey,building,roomName} from './doors.js';
 import {dateLabel,localClimate} from './climate.js';
 import {tasks as basicTasks,taskById as basicById,daily,aims,quizzes} from './errands.js';
 import {classmateLook} from './looks.js';
@@ -42,9 +43,9 @@ const $=s=>document.querySelector(s);
 const blank=()=>({...campusStart(),notes:{},invited:false,step:0,route:null,trips:{},history:[],cross:0,errand:null,meal:74,today:[],tests:0,dateKey:null,replies:[],values:[78,0,0,25],log:[],elapsed:0,rested:false,conversations:[],position:null});
 // The final meeting is on Alumni Lawn, distinct from the doors of Alumni Hall.
 const lawn={feature:'lawn',name:'Alumni Lawn',spawn:[9,-332],door:[9,-332],yaw:Math.atan2(46,43),x:9,z:-332,a:0,w:3,d:3};
-const location=a=>a.place==='admissions'?features.admissions:a.place==='alumni'?lawn:byId[a.place];
+const location=a=>a.place==='admissions'?features.admissions:a.place==='alumni'?lawn:byId[a.place]||building(a.place);
 const names={admissions:'Old Gym',alumni:'Alumni Lawn',ingram:'E. Bronson Ingram College',rand:'Sarratt Rand',library:'Central Library',rec:'Rec Center',commons:'The Commons Center',slc:'Student Life Center',stadium:'FirstBank Stadium',blair:'Blair School of Music'};
-const locName=a=>a.office||a.p?.name||names[a.place]||location(a).name;
+const locName=a=>a.office||a.p?.name||names[a.place]||roomName(location(a));
 const cap=(n,i)=>i===3?cash(n):Math.max(0,Math.min(100,n));
 export function updateValues(vals,delta){return vals.map((v,i)=>cap(v+delta[i],i))}
 export function restorePosition(s,game,enter){
@@ -106,11 +107,12 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  function partner(){
   if(!active||!act())return null;
   const seq=phase();
-  const inRoom=s.room?.level?'upper':s.room?.id;
+  const dorm=act()?.roomKey&&act().roomKey===s.room?.dormKey;
+  const inRoom=s.room?.level?s.room.id+'/'+s.room.level:s.room?.id;
   if(host?.seq!==seq||host?.place!==current()||host.inside!==inRoom){
    host={...findHost(seq,current(),act()?.variant),seq,place:current(),inside:inRoom};
-   if(inRoom&&inRoom===targetRoom()){
-    const [x,z]=s.room.host;
+   if(inRoom&&(inRoom===targetRoom()||dorm)){
+    const [x,z]=dorm?[0,-.55]:s.room.host;
     Object.assign(host,{x,z,spot:[x,z+1.85],angle:0,yaw:Math.PI,approach:0})
    }
   }
@@ -126,14 +128,14 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  const storageKey='campusLife1';
  try{
   const g=JSON.parse(get(storageKey,'null'));
-  if(g&&Array.isArray(g.log)&&g.log.every(i=>i===0||i===1)&&Array.isArray(g.values)&&Number.isInteger(g.step)&&g.step>=0&&g.step<=16&&g.values?.length===4&&g.values.every(Number.isFinite)&&g.log?.length===g.step)game={...blank(),...g}
+  if(g&&Array.isArray(g.log)&&g.log.every(i=>i===0||i===1)&&Array.isArray(g.values)&&Number.isInteger(g.step)&&g.step>=0&&g.step<=(g.profile?missionCount:16)&&g.values?.length===4&&g.values.every(Number.isFinite)&&g.log?.length===g.step)game={...blank(),...g}
  }catch{}
  if(game.profile&&game.step>missionCount){game.step=missionCount;game.log.length=missionCount}
  if(game.job&&!Object.hasOwn(duties,game.job))game.job=null;
  const wallet=savedWallet(get,save);
  wallet.load(game);
  if(game.profile){
-  game.stage=stage();
+  game.stage=stage();migrateLevel(game);
   // Keep a ninth mission already recorded in an older journal intact.
   game.statusMission??=game.step<9;game.editionFrom??=game.step
  }
@@ -186,7 +188,9 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  const vitals=createVitals({tr,lang,wallet:()=>phone.wallet(),rest:()=>phone.rest()});
  function meters(){const p=partner();return p?Math.hypot(s.x-p.x,s.z-p.z):0}
  function arrived(){
-  return active&&!game.clinicStage&&!!act()&&!checkpoint()&&canMeet(s,partner());
+  if(!active||game.clinicStage||!act())return false;
+  const via=checkpoint();
+  return via?.dormObject?Math.hypot(s.x-via.x,s.z-via.z)<1.22:!via&&canMeet(s,partner());
  }
  function statLine(){
   return '<div class="statLine">'+game.values.map((v,i)=>'<span title="'+stats()[i]+'" aria-label="'+stats()[i]+' '+v+'">'+icon(marks[i])+'<b>'+(i===3?'$':'')+v+'</b><small>'+stats()[i]+'</small>'+(i!==3?'<em><i style="width:'+v+'%"></i></em>':'')+'</span>').join('')+'</div>'
@@ -216,7 +220,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   if(!original&&chooseStudent&&!game.profile)return chooseStudent({game,tr,lang,show,back:backTo,
    saveDraft:p=>{game.profileDraft=p;saveGame()},
    done:p=>{
-    enroll(game,p);game.editionFrom=game.step;game.statusMission=game.step<9;game.stage=game.carried?savedStage(game):startStage(p);host=null;saveGame();
+    enroll(game,p);migrateLevel(game);game.editionFrom=game.step;game.statusMission=game.step<9;game.stage=game.carried?savedStage(game):startStage(p);host=null;saveGame();
     return showLevel(()=>launch(backTo))
    }});
   if(!original&&game.profile&&game.step===total())return finale();
@@ -248,7 +252,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   }
  }
  function chapter(){
-  if(game.profile)return levelTitle()+' · '+(game.step<total()?mission():'10/10');
+  if(game.profile)return levelTitle()+' · '+(game.step<total()?mission():total()+'/'+total());
   const i=Math.min(3,Math.floor(game.step/4));
   return game.step===total()?tr('Daily missions','Misi harian','Misiones diarias'):tr('Chapter ','Bab ','Capítulo ')+(i+1)+' / 4 · '+choose(chapters[i])
  }
@@ -292,7 +296,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  function storyScene(){
   if(!game.profile)return storyGuide(game.step,lang());
   const a=curriculum()[game.step];
-  return {title:choose(a.title),why:academicStage(stage())&&!['yearGoal','tidy','dormTour'].includes(a.kind)?contextFor(game,curriculum(),game.step,lang()):choose(a.prompt),question:choose(a.prompt),
+  return {title:choose(a.title),why:academicStage(stage())&&game.step<9&&!['yearGoal','tidy','dormTour'].includes(a.kind)?contextFor(game,curriculum(),game.step,lang()):choose(a.prompt),question:choose(a.prompt),
    goal:tr('Meet ','Temui ','Busca a ')+peer(game.step)+' · '+where(a),lesson:choose(a.outcomes)}
  }
  const mission=()=>tr('Mission ','Misi ','Misión ')+(game.step+1)+' / '+total();
@@ -345,7 +349,9 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   if(game.profile){
    const archive=game.carried?'<p>'+tr('Credit from your previous story','Progres dari cerita sebelumnya','Progreso anterior')+' · '+game.carried+' / '+total()+'</p>':'';
    const pages=curriculum().slice(0,game.step).map((m,i)=>i<game.carried?'':'<article><b>'+(i+1)+'</b><div><strong>'+choose(m.title)+'</strong><p>'+choose(m.choices[game.log[i]][0])+'</p><small>'+peer(i)+' · '+where(m)+'</small></div></article>').join('');
-   return '<details class="myGuide" '+(expand?'open':'')+'><summary>'+icon('book')+tr('My story','Ceritaku','Mi historia')+' <span>'+game.step+' / '+total()+'</span></summary>'+archive+pages+'</details>'+arrival.journal()
+   const schedule=game.classSchedules?.[stage()];
+   const enrolled=schedule?'<p>'+tr('My enrolled class','Kelas yang saya ambil','Mi clase inscrita')+' · '+esc(schedule)+'</p>':'';
+   return '<details class="myGuide" '+(expand?'open':'')+'><summary>'+icon('book')+tr('My story','Ceritaku','Mi historia')+' <span>'+game.step+' / '+total()+'</span></summary>'+enrolled+archive+pages+'</details>'+arrival.journal()
   }
   const pages=[];
   for(let j=0;j<game.step;j+=4)pages.push('<h4>'+choose(chapters[j/4])+'</h4>'+game.log.slice(j,j+4).map((_,k)=>guideEntry(j+k)).join(''));
@@ -387,7 +393,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  function setStudent(profile){
   if(original)return;
   if(!game.profile){
-   enroll(game,profile);game.stage=game.carried?savedStage(game):startStage(profile);
+   enroll(game,profile);migrateLevel(game);game.stage=game.carried?savedStage(game):startStage(profile);
    game.editionFrom=game.step;game.statusMission=game.step<9
   }else{
    const next=startStage(profile),old=trackKey(stage(),game.profile),requested=trackKey(next,profile);
@@ -445,7 +451,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
    return '<button class="storyCard" style="--tint:'+r.color+'" data-scenario="'+key+'"><span class="storySign">'+icon(r.icon)+'</span><small>'+(idx?tr('Continue · 2/2','Lanjut · 2/2','Seguir · 2/2'):done?tr('✓ Play again','✓ Main lagi','✓ Repetir'):tr('2 stops','2 lokasi','2 paradas'))+'</small><strong>'+choose(r.title)+'</strong><span>'+name+' · '+place+'</span></button>'
   }).join('');
   show('<div class="storiesHome"><div class="eyebrow">'+modeName()+' &nbsp; / &nbsp; Nashville · '+time(clock().hour)+'</div><h3>'+tr('Road to graduation','Perjalanan menuju wisuda','Camino a la graduación')+'</h3>'+
-    (game.profile?'':'<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('10 missions','10 misi','10 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose your role and background','Pilih peran dan latar mahasiswa','Elige tu rol y tu procedencia'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>')+
+    (game.profile?'':'<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('20 missions','20 misi','20 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose your role and background','Pilih peran dan latar mahasiswa','Elige tu rol y tu procedencia'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>')+
     (game.profile||buildingProfile?board():main?'<ol class="chapterTrail">'+chapterList+'</ol>'+briefCard(true):'')+(buildingProfile?'':journal())+
     '<details class="optionalRoutes" open><summary>'+tr('Optional stories','Cerita sampingan','Historias opcionales')+'</summary>'+
     '<div class="storyAlt">'+tr('Everyday life','Cerita sehari-hari','Vida cotidiana')+'</div><div class="storyGrid dayStories">'+makeCards(true)+'</div>'+
@@ -486,6 +492,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   if(!active||!act())return null;
   const id=targetRoom();
   if(s.room){
+   if(act().roomKey&&s.room.id===id)return dormWaypoint(s,game,act(),lang());
    if(s.room.level){
     const spot=s.room.lift||s.room.exit;
     return {spot,x:spot[0],z:spot[1],via:true,door:true,name:tr('Elevator','Lift','Ascensor'),clue:exitHint()}
@@ -698,6 +705,13 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   if(!original&&arrival.pending()&&(!atGate()||arrival.count()>10))return arrival.start(agenda,activity);
   if(!original&&arrival.needsCard())return arrival.followup(agenda,activity);
   if(game.job&&!focus()&&!['library','rec'].includes(game.job))return phone.shift();
+  if(a.kind==='tidy'&&a.roomKey){
+   const point=checkpoint();
+   if(!point?.dormObject)return;
+   const complete=tidyItem(s,game,a,point.dormObject);
+   saveGame();last='';if(complete)return finishMission(a,0);
+   fx('tap');notice(point.name+' ✓');return
+  }
   const goBack=()=>activity();
   let reply;
   const buttons=i=>{
@@ -786,7 +800,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   const list=[{
    label:arrival.pending()?tr('Continue to ISSS','Lanjut ke ISSS','Continuar a ISSS'):
     d[3]>0&&!arrival.ready(a.place)?tr('Apply and work','Lamar dan bekerja','Solicitar y trabajar'):
-    ['dormTour','tidy'].includes(a.kind)?tr('Enter the dorm room','Masuk ke kamar asrama','Entrar en la habitación'):a.kind==='graduate'?tr('Graduate','Rayakan wisuda','Graduarme'):choose(a.choices[i][0]),
+    a.kind==='dormTour'?tr('Finish the room tour','Selesaikan tur kamar','Terminar la visita'):a.kind==='graduate'?tr('Graduate','Rayakan wisuda','Graduarme'):choose(a.choices[i][0]),
    sub:change(d),disabled:short||tired,note:short?tr('Not enough money','Saldo kurang','Falta dinero'):tired?tr('Rest first','Istirahat dulu','Descansa primero'):'',
    act:()=>{
     if(act()!==a||!arrived()||short||tired)return;
@@ -794,7 +808,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
      game.mayaPlan=i;saveGame();return resumeMaya(agenda)
     }
     const commit=()=>{if(act()===a&&arrived())finish(i)};
-    if(a.kind==='tidy'||a.kind==='dormTour')return playDorm({mission:a,game,choice:i,show,tr,lang,save:saveGame,valid:()=>act()===a&&arrived(),done:commit,back:activity});
+    if(a.kind==='register')return registerClass({m:a,game,choice:i,show,tr,valid:()=>act()===a&&arrived(),done:commit,back:activity});
     if(d[3]>0&&!arrival.ready(a.place))return arrival.apply(a.place,commit,agenda);
     return commit()
    }
@@ -858,8 +872,8 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   return setRoute(null)
  }
  function levelComplete(){
-  present(backdrop('student-life.webp',levelTitle()+' · 10/10',tr('Congratulations!','Selamat!','¡Felicidades!'),'gradHero')+
-   '<div class="lifeBody">'+progressRibbon()+'<p>'+tr('All ten missions are complete.','Kesepuluh misi sudah selesai.','Completaste las diez misiones.')+'</p>'+
+  present(backdrop('student-life.webp',levelTitle()+' · '+total()+'/'+total(),tr('Congratulations!','Selamat!','¡Felicidades!'),'gradHero')+
+   '<div class="lifeBody">'+progressRibbon()+'<p>'+tr('All 20 missions are complete.','Semua 20 misi sudah selesai.','Completaste las 20 misiones.')+'</p>'+
    pathCards(game,lang())+'</div>');
   bindPaths()
  }
@@ -870,7 +884,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
    '<div class="lifeBody gradBody">'+progressRibbon()+
    '<section class="gradCard"><small>Student Life · '+tr('Class memories','Kenangan kuliah','Recuerdos de clase')+'</small><strong>'+esc(s.avatar?.name||tr('Graduate','Wisudawan','Graduado'))+'</strong><b>'+esc(g.program?g.degree+' · '+g.program:g.degree)+'</b><p>'+esc(g.school)+'</p></section>'+
    (!game.sawDiploma&&game.lastBonus?receipt(game.lastBonus):'')+
-   (game.carried<10||!game.carried?'<div class="outcome"><b>'+choose(curriculum()[9].choices[game.log[9]][0])+'</b></div>':'')+
+   (game.carried<total()||!game.carried?'<div class="outcome"><b>'+choose(curriculum().at(-1).choices[game.log.at(-1)][0])+'</b></div>':'')+
    '<p>'+tr('Your friends, jobs and daily activities are still here.','Teman, pekerjaan, dan kegiatan harianmu tetap tersedia.','Tus amigos, empleos y actividades diarias siguen aquí.')+'</p>'+journal()+
    pathCards(game,lang())+'<div class="lifeButtons"><button id="again" class="neutral">'+tr('New profile','Profil baru','Perfil nuevo')+'</button><button id="finishLife" class="primary">'+icon('home')+tr('Home','Beranda','Inicio')+'</button></div></div>');
   bindPaths();
@@ -954,7 +968,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   if(!active){el.hidden=true;return}
   const a=act(),here=arrived(),c=clock(),d=distance??Math.round(checkpoint()?Math.hypot(s.x-checkpoint().x,s.z-checkpoint().z):meters()),n=need(),p=partner();
   const via=checkpoint();
-  const key=[lang(),phase(),game.cross,game.route,s.room?.id,s.room?.level,game.invited,marked,game.meal,game.comfort,here?0:d,here,c.hour,c.dateKey,...game.values].join('/');
+  const key=[lang(),phase(),via?.dormObject,game.cross,game.route,s.room?.id,s.room?.level,game.invited,marked,game.meal,game.comfort,here?0:d,here,c.hour,c.dateKey,...game.values].join('/');
   el.hidden=false;if(last===key)return;last=key;
   $('#lifeOpen').innerHTML='<span class="lifeClock">'+icon(c.weather==='clear'?c.period:c.weather)+'<b>'+dateLabel(c,lang(),true)+' · '+time(c.hour)+'</b> · '+word(c.season)+' · '+c.degrees+'°C</span>'+
     '<span class="goalTitle">'+(a?(via?via.name:(original?'':onRoute()?(game.trips[game.route]+1)+'/2 · ':!focus()&&!game.job&&!club()?(game.step+1)+'/'+total()+' · ':'')+choose(a.title)):(game.practiceDone?tr('Quiz complete','Kuis selesai','Prueba terminada'):tr('All done today','Hari ini tuntas','Todo listo')))+'</span>'+
@@ -976,7 +990,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   const task=taskNow();
   if(task)$('#lifeOpen .goalTitle').textContent=arrival.pending()&&atGate()?'Maya · ISSS':task.title;
   const action=$('#lifeAct');
-  action.innerHTML=here?tr('Talk','Ngobrol','Hablar'):icon('agenda')+(mainScene()?tr('Mission','Misi','Misión'):tr('My day','Buka agenda','Agenda'));
+  action.innerHTML=here?(via?.dormObject?via.name:tr('Talk','Ngobrol','Hablar')):icon('agenda')+(mainScene()?tr('Mission','Misi','Misión'):tr('My day','Buka agenda','Agenda'));
   if(task&&!here)action.innerHTML=icon('agenda')+tr('Mission','Misi','Misión');
   action.classList.toggle('ready',here);
  }
@@ -1001,7 +1015,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  return {arrival,farewells,entry,board,bindBoard,setStudent,play:(backTo=welcome)=>active?agenda():launch(backTo),state:()=>game,knows,passing:greetings.passing,dismissGreeting:greetings.dismiss,get active(){return active},get complete(){return !act()},get sample(){return !!original},get sampleDone(){return !!original&&game.practiceDone},phone,partner,checkpoint,cheer(){
    if(!active||game.quests.includes('p2'+game.step))return;
    game.quests.push('p2'+game.step);game.values=updateValues(game.values,[4,0,2,0]);game.comfort=cap(game.comfort+3,0);beginScene()
-  },select,rehearse,targetRoom,destination:()=>act()?partner().name+' · '+where(act()):'',current,clock,step,hud,agenda,activity,arrived,talk,suspend,saveGame,healthVisit,welcome,
+  },select,rehearse,targetRoom,dormDestination:()=>active&&act()?.roomKey||null,destination:()=>act()?partner().name+' · '+where(act()):'',current,clock,step,hud,agenda,activity,arrived,talk,suspend,saveGame,healthVisit,welcome,
   paint(){ $('#studentStart strong').textContent=modeName();$('#studentStart small').textContent=!act()?total()+' / '+total():hasSave()?tr('Continue','Lanjutkan','Continuar')+' · '+game.step+'/'+total():tr('Today','Hari ini','Hoy');last=''; }
  };
 }

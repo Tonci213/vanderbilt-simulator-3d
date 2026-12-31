@@ -19,7 +19,7 @@ for(const p of communityStops){
  });
  chapters[p.id]=chapter
 }
-const aliases={...same,admissions:2,lawn:3,benson:8,science:16,bookstore:21,studio:22,westrow:24,statue:1};
+const aliases={...same,murray:12,admissions:2,lawn:3,benson:8,science:16,bookstore:21,studio:22,westrow:24,statue:1};
 // A passport index and a YouVisit index can point to entirely different places.
 // Keep narration, saved clips and chapter text on one stable subject ID.
 export function guideId(key=''){

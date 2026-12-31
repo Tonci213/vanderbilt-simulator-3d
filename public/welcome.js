@@ -22,7 +22,7 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
  function paint(){
   const card=(id,mark,name,phrase)=>{$(id).innerHTML='<span class="medal21">'+icon(mark)+'</span><span class="cardBody"><strong>'+name+'</strong><span>'+phrase+'</span></span><i aria-hidden="true">→</i>'};
   card('enterTour','route','Vanderbilt Tour',tr('Walk the campus in 3D','Jelajahi kampus dalam 3D','Recorre el campus en 3D'));
-  card('enterGame','gamepad','Student Life',tr('10 missions per level','10 misi per level','10 misiones por nivel'));
+  card('enterGame','gamepad','Student Life',tr('20 missions per level','20 misi per level','20 misiones por nivel'));
   $('enterGame').insertAdjacentHTML('afterbegin',summerSky());
   $('loading').classList.toggle('storyLoading',life.active);
   $('visitPlan').innerHTML=icon('route')+'<span>'+tr('My tour','Tur saya','Mi visita')+'</span>';
@@ -50,14 +50,14 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
   }
  }
  function game(){
+  if(!life.state?.()?.profile)return enterStudent();
   const {pitch,content,caption}=life.entry();
   show(levelPoster({game:life.state?.(),tr,pitch,caption,buttonId:life.state?.()?.profile?null:'begin21'})+(life.board?.()||'')+content+
    '<button class="under21 yearList" id="chooseStory21">'+icon('book')+tr('Chapters, guide & side stories','Bab, panduan, dan cerita sampingan','Capítulos, guía e historias opcionales')+'</button><div class="tileGrid21">'+
     tab('avatar21','shirt',tr('My avatar','Avatar saya','Mi avatar'),tr('Outfits & profile','Pakaian dan profil','Ropa y perfil'))+
     tab('pass21','studentid',tr('My card','Kartu saya','Mi tarjeta'),'Vanderbilt ID')+
-   '</div>'+
-   '<button class="under21" id="practice21">'+tr('Practice with Eli at Peabody Library','Latihan bersama Eli di Peabody Library','Practicar con Eli en Peabody Library')+'</button>','board21 game23');
-  life.bindBoard?.(game);if($('begin21'))$('begin21').onclick=()=>life.play(game);$('chooseStory21').onclick=life.welcome;$('practice21').onclick=()=>{life.rehearse()};
+   '</div>','board21 game23');
+  life.bindBoard?.(game);if($('begin21'))$('begin21').onclick=()=>life.play(game);$('chooseStory21').onclick=life.welcome;
   $('avatar21').onclick=()=>closet(game);$('pass21').onclick=()=>pass(game);
  }
  function plan(){
@@ -79,6 +79,7 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
   for(let i=0;i<3;i++)$('pick21'+i).onclick=()=>visit(plans[role][i]);
   for(const [id,action] of Object.entries({all:map,route,cart,album,door:rooms,bridge,official:guide,family:intro}))$(id+'21').onclick=()=>{close();action()}
  }
- $('studentStart').onclick=game;$('enterGame').onclick=game;$('enterTour').onclick=intro;$('visitPlan').onclick=plan;
- return {intro,game,plan,paint}
+ const enterStudent=()=>closet(game,true);
+ $('studentStart').onclick=enterStudent;$('enterGame').onclick=enterStudent;$('enterTour').onclick=intro;$('visitPlan').onclick=plan;
+ return {intro,game,enterStudent,plan,paint}
 }

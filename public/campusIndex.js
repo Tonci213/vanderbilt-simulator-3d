@@ -16,7 +16,7 @@ const index=new Map(mapPlaces.map(p=>[p.id,p]));
 export const mapMatch=p=>index.get(roomKey(p));
 // These public outlines carry a university number but do not have a
 // separately modelled core in the game.
-const byNumber={'23B':'zerfoss','89':'bcm','254':'schulman','130':'clinic',
+const byNumber={'282':'murray','23B':'zerfoss','89':'bcm','254':'schulman','130':'clinic',
  '531':'usn','111':'wellness','152':'curb'};
 export const footprintPlace=b=>index.get(b.key||byNumber[b.num]);
 const shared={benton:'divinity',sgs:'magnolia'};

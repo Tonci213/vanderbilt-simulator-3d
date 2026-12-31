@@ -13,7 +13,7 @@ export function streetDoor(b){
  if(Math.abs(area)<(b.num?32:42))return;
  // Two mission entrances occupy narrow, angled bays on the GIS footprints.
  // Prefer the wall seen from the playable threshold over a distant walkway.
- const key=b.num==='111'?'wellness':b.num==='152'?'curb':null;
+ const key=b.num==='282'?'murray':b.num==='111'?'wellness':b.num==='152'?'curb':null;
  const stop=communityStops.find(p=>p.num===b.num);
  if(stop)return stop.facade;
  const entry=key?portal(building(key)):null;
