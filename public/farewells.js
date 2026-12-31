@@ -1,5 +1,8 @@
 // The first hello comes from the visitor, before anyone has introduced themself.
 import {canAdvance,distanceFrom,walks,streets} from './geography.js';
+import {clipFor} from './speaker.js';
+import {classmateLook} from './looks.js';
+import {campusLines} from './campusVoice.js';
 import {floorOf} from './bridge.js';
 import {trafficBlocked} from './traffic.js';
 const {sin,cos,atan2,hypot,min,max,abs}=Math;
@@ -66,23 +69,26 @@ export function createFarewells({s,tr,notice,conversation,now=()=>0}){
   leaving.set(variant,{p,reader:person.reader?person:null,room:s.room||null,level:s.room?.level,age:0,seq,later,
    away:toward(s,p),retry:0,walked:0,said:false,answered:false,goal:null})
  }
+ const localized=(text,gender,fallback)=>{
+  const lang=tr(0,1,2);return clipFor({lang,gender,text})?text:campusLines[fallback][lang]
+ };
  function goodbye(a){
   const p=a.p;
   if(!a.said){
    a.said=true;
-   const mine=a.later?tr('See you in a bit!','Sampai nanti, ya!','¡Hasta luego!'):
+   const mine=localized(a.later?tr('See you in a bit!','Sampai nanti, ya!','¡Hasta luego!'):
     a.seq===15?tr('See you next year!','Sampai tahun depan!','¡Hasta el año que viene!'):
     p.variant%2?tr('Thanks! See you later!','Makasih, sampai nanti!','¡Gracias! ¡Hasta luego!'):
-    tr('I’ll see you around!','Sampai ketemu lagi!','¡Nos vemos pronto!');
+    tr('I’ll see you around!','Sampai ketemu lagi!','¡Nos vemos pronto!'),s.avatar?.gender,'goodbye');
    if(s.mode==='walk')s.waveUntil=max(s.waveUntil||0,now()+1.9);
    notice?.((s.avatar?.name||tr('You','Kamu','Tú'))+' · '+mine);
    conversation?.greet?.(p,mine,{me:true,done:()=>{a.finished=true}})
   }
   // The simulation clock pauses with menus. Never begin the response behind
   // a result screen or cut off the player's line in the middle of a word.
-  if(!a.answered&&a.age>=1.18&&(a.finished||a.age>=2.65)){
-   const line=a.later?tr('Sure, see you soon!','Boleh, sampai nanti!','¡Claro, nos vemos!'):
-    tr(...(goodbyes[a.seq]||casual[p.variant%casual.length]));
+  if(!a.answered&&a.age>=1.18&&(a.finished||a.age>=7)){
+   const line=localized(a.later?tr('Sure, see you soon!','Boleh, sampai nanti!','¡Claro, nos vemos!'):
+    tr(...(goodbyes[a.seq]||casual[p.variant%casual.length])),classmateLook(p.variant).gender,'bye');
    a.answered=true;a.answerTime=a.age;
    notice?.(p.name+' · '+line);
    conversation?.greet?.(p,line)

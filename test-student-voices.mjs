@@ -53,3 +53,42 @@ test('Web Audio resumes and replays the exact same segment on touch, cancels old
   assert.deepEqual(done,['ok','unavailable']);assert.equal(started.length,2);
  }finally{globalThis.fetch=old;stopSpeech()}
 });
+
+test('every academic mission and casual Yes/No path has a recording for each cast and language',async()=>{
+ const {chatScene}=await import('./public/chatScene.js');
+ const {missionsFor,stageNames}=await import('./public/studentLevels.js');
+ const checkedFiles=new Set();
+ for(const stage of Object.keys(stageNames))for(const track of ['local','f','j']){
+  const profile={year:1,track,level:stage.includes('phd')?'phd':stage.includes('gradMove')?'master':'undergrad',role:stage==='visit'?'prospective':'new'};
+  const missions=missionsFor({stage,profile,home:'hank',log:[],completedLevels:[],step:0});
+  for(const lang of [0,1,2])for(const avatar of ['female','male'])for(const friend of ['female','male']){
+   for(const [i,mission] of [...missions,null].entries()){
+    const scene=chatScene({mission,phase:mission?i:null,stage,custom:mission?.dialogue,lang,avatar,friend,route:true,canRoute:true,variant:i});
+    assert.equal(scene.answers.length,2);assert.match(scene.intro.at(-1)[1],/[?？]/);
+    for(const [me,text,recording] of [...scene.intro,...scene.answers.flat()]){
+     const clip=clipFor({text,recording,gender:me?avatar:friend,lang});assert.ok(clip,stage+' '+text);checkedFiles.add(clip[0])
+    }
+   }
+  }
+ }
+ for(const id of checkedFiles)assert.ok(existsSync('public/voices/'+id+'.mp3'),id);
+});
+test('nearby classmates take turns and release the audio channel on approach or dismissal',async()=>{
+ const {nearbyChat}=await import('./public/nearbyChat.js');
+ const heard=[],captions=[],s={x:0,z:0},a={variant:1,name:'Maya',companion:1,x:1,z:1},b={variant:2,name:'Eli',companion:-1,x:1,z:1.5};let stopped=0;
+ const chat=nearbyChat({s,language:()=>1,enabled:()=>true,caption:(...args)=>captions.push(args),play:args=>{heard.push(args);args.start();return ()=>stopped++}});
+ chat.tick([a],0,true);assert.equal(heard.length,0);
+ chat.tick([a,b],2,true);assert.equal(captions.at(-1)[0],'Maya');heard[0].done('ok');assert.equal(captions.at(-1)[0],'Eli');
+ assert.ok(heard.every(x=>x.volume<1&&clipFor(x)));
+ chat.tick([a,b],3,false);assert.equal(stopped,1);heard.at(-1).done('ok');assert.equal(heard.length,2);assert.equal(captions.at(-1)[0],null);
+});
+
+test('a resident and the avatar talk once while the move-in chores remain playable',async()=>{
+ const {nearbyChat}=await import('./public/nearbyChat.js');
+ const room={dormKey:'hank-double'},s={x:1,z:1,room,avatar:{name:'Ari',gender:'male'}};
+ const resident={variant:1,name:'Maya',x:0,z:0};const playing=[],heard=[];
+ const chat=nearbyChat({s,language:()=>1,enabled:()=>true,caption:(who,line)=>heard.push([who,line]),play:line=>{playing.push(line);line.start();return ()=>{}}});
+ chat.tick([resident],1,true,resident);assert.equal(heard[0][0],'Ari');assert.match(heard[0][1],/koper/);
+ playing[0].done('ok');assert.equal(heard[1][0],'Maya');assert.match(heard[1][1],/kasur/);assert.ok(playing.every(line=>clipFor(line)));
+ playing[1].done('ok');chat.tick([resident],2,true,resident);assert.equal(playing.length,2)
+});

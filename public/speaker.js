@@ -1,3 +1,4 @@
+import {campusClip} from './campusVoice.js';
 import {studentClip} from './studentDialogue.js';
 import {envelopes} from './envelopes.js';
 import {takes} from './dub.js';
@@ -18,7 +19,7 @@ export function clipFor({lang,gender,text,recording}){
  }
  // An avatar's typed name belongs to the on-screen greeting only.
  const line=text.replace(/^(Hello|Hai|¡Hola), [^!\n]+!(?= (?:How are you\?|Apa kabar\?|Gimana kabarmu\?|¿Cómo estás\?)$)/u,'$1!');
- return Object.hasOwn(bank,line)?bank[line]:null;
+ return Object.hasOwn(bank,line)?bank[line]:campusClip(line,lang,slot);
 }
 let context,version=0,current,timer;
 const cache=new Map();
@@ -39,7 +40,7 @@ function bufferFor(clip){
   return r.arrayBuffer();
  }).then(bytes=>ac.decodeAudioData(bytes));
  // Keep a bounded set of decoded clips. Retrying a network error is safe.
- if(cache.size>=3)cache.delete(cache.keys().next().value);
+ if(cache.size>=8)cache.delete(cache.keys().next().value);
  cache.set(clip,next);
  next.catch(()=>{if(cache.get(clip)===next)cache.delete(clip)});
  return next;
@@ -51,9 +52,9 @@ export function prime(line){
 export function stopSpeech(){
  version++;clearTimeout(timer);
  if(!current)return;
- const {src}=current;current=null;src.onended=null;
+ const {src,gain}=current;current=null;src.onended=null;
  try{src.stop()}catch{}
- src.disconnect();
+ src.disconnect();gain?.disconnect();
 }
 export function mouth(){
  if(!current||context.state!=='running')return;
@@ -70,7 +71,7 @@ export function mouth(){
  for(let n=Math.max(0,end-512);n<end;n+=4)power+=a[n]*a[n];
  return Math.min(1,Math.sqrt(power)*.6);
 }
-export function speak({enabled,start,done,...line}){
+export function speak({enabled,start,done,volume=1,...line}){
  stopSpeech();
  if(!enabled)return done('muted');
  const take=clipFor(line);
@@ -78,16 +79,26 @@ export function speak({enabled,start,done,...line}){
  const [clip,offset,duration]=take,token=version,ac=context;
  const complete=result=>{if(token!==version)return;stopSpeech();done(result)};
  const fail=()=>complete('unavailable');
- timer=setTimeout(fail,6500);
+ timer=setTimeout(fail,18000);
  Promise.all([bufferFor(clip),ac.state==='running'?null:ac.resume()]).then(([buffer])=>{
   if(token!==version)return;
   if(ac.state!=='running'||ac!==context||offset>=buffer.duration)return fail();
-  const src=ac.createBufferSource();src.buffer=buffer;src.connect(ac.destination);
-  const time=Math.min(duration??buffer.duration,buffer.duration-offset);
-  current={clip,src,offset,at:ac.currentTime};
+  const src=ac.createBufferSource();src.buffer=buffer;
+  const gain=volume===1?null:ac.createGain();
+  if(gain){gain.gain.value=volume;src.connect(gain);gain.connect(ac.destination)}else src.connect(ac.destination);
+  let time=Math.min(duration??buffer.duration,buffer.duration-offset);
+  if(clip.startsWith('campus-')){
+   // Timed takes include space between turns. Drop only trailing quiet frames.
+   const samples=buffer.getChannelData(0),rate=buffer.sampleRate;
+   const first=Math.floor(offset*rate);let last=Math.min(samples.length-1,Math.floor((offset+time)*rate)-1);
+   while(last>first&&Math.abs(samples[last])<.008)last--;
+   if(last>first)time=Math.min(time,(last-first)/rate+.16);
+  }
+  current={clip,src,gain,offset,at:ac.currentTime};
   src.onended=()=>complete('ok');
   src.start(0,offset,time);
   clearTimeout(timer);timer=setTimeout(fail,Math.ceil(time*1000)+3500);
   start();
  }).catch(fail);
+ return ()=>{if(token===version)stopSpeech()};
 }

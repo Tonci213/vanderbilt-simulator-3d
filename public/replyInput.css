@@ -43,3 +43,7 @@
 }
 @media(max-width:355px){.meetPanel .speechActions{grid-template-columns:1fr}.answerBar .answerMic svg{display:none}}
 @media(max-height:440px){.meetPanel .subtitles:has(#replyInput:not([hidden])){max-height:60dvh}.meetPanel .subtitles:has(#replyInput:focus-within){max-height:84dvh}}
+
+#answerTools{margin-top:.45rem;font-size:.83rem}#answerTools summary{cursor:pointer;color:#ace5dd}#answerTools[hidden]{display:none}
+
+#nearbyChatter{position:absolute;left:50%;bottom:max(17%,90px);transform:translateX(-50%);width:max-content;max-width:min(32rem,70vw);padding:.45rem .7rem;border-radius:.55rem;background:#102b37ed;color:#fff;font-size:.85rem;text-align:center;pointer-events:none}

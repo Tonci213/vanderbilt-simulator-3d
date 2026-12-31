@@ -47,6 +47,7 @@ import {loadStep} from './lobby.js';
 import {createRentals} from './rentals.js';
 import {guide,hint,remaining} from './navigate.js';
 import {openDirectory} from './directory.js';
+import {nearbyChat} from './nearbyChat.js';
 import {stopSpeech,warmVoices} from './speaker.js';
 import {bridgeXY,bridgeEast,bridgeWest,bridgeHeight,nearBridge} from './bridge.js';
 import {createCloset} from './closet.js';
@@ -106,11 +107,13 @@ function companion(s,dt){
 function populate(dt){
  if(!s.room){roomWalk?.cancel();crowd.update(s,t,dt);s.outdoorCrowd=crowd.people}
  const expected=life.active&&!tour.isOn()?life.partner():null;
- const friend=expected&&!life.checkpoint()?expected:null,second=companion(s,dt);
+ const stop=expected&&life.checkpoint();
+ const friend=expected&&(!stop||stop.dormObject)?expected:null,second=companion(s,dt);
  if(s.room)for(const p of s.room.readers)if(p.reader)p.name=studentNames[p.variant-1];
  npcs=s.room?s.room.readers.slice():crowd.people.filter(p=>p.variant!==expected?.variant&&!(friend&&hypot(p.x-friend.x,p.z-friend.z)<1.4)&&!(second&&p.variant===26));
  if(friend){
-  if(s.room)greetIndoors(s,friend,dt);else{
+  if(stop?.dormObject){friend.speed=0;friend.yaw=atan2(s.x-friend.x,friend.z-s.z)}
+  else if(s.room)greetIndoors(s,friend,dt);else{
   const x=s.x-friend.x,z=s.z-friend.z,d=hypot(x,z);
   friend.yaw=d<13?atan2(x,-z):friend.angle+PI;
   friend.waving=d>2.8&&d<13&&t%5<2.6;
@@ -231,7 +234,7 @@ function show(html,kind=''){
  roomWalk?.cancel();
  if(kind==='meetPanel'&&s.room&&s.meeting?.person?.host)settleGreeting(s.meeting.person);
  narrator.stop();attention.reset();
- if(life.active)life.dismissGreeting();
+ if(life.active){life.dismissGreeting();chatter.reset()}
  if(kind!=='meetPanel'){stopSpeech();s.meeting=null}
  clear();modal.className=kind;inside.innerHTML=html;$('#tip').hidden=true;$('#interact').hidden=true;
  if(!modal.open)modal.showModal();modal.scrollTop=0;
@@ -301,6 +304,7 @@ function pause(){
 }
 $('#pause').onclick=pause;
 function returnHome(){
+ chatter.reset();
  safety.reset();rec.stop();
  crosswalk.reset();
  autoTour.stop();campusSound.silent();
@@ -894,18 +898,21 @@ function advance(){
   const elapsed=frameStep(dt);t+=elapsed;if(life.active&&!tour.isOn())greetIndoors(s,life.partner(),elapsed);indoors.tick(elapsed);return
  }
  t+=dt;const slices=max(1,Math.ceil(dt/.025));for(let j=0;j<slices&&!s.entry&&!s.incident&&!modal.open;j++)step(dt/slices);
- if(s.incident)return;
- if(s.entry){narrator.stop();attention.reset();life.dismissGreeting();return}
- if(s.onBus){crowd.update(s,t,dt);npcs=crowd.people;return}
+ if(s.incident){chatter.reset();return}
+ if(s.entry){chatter.reset();narrator.stop();attention.reset();life.dismissGreeting();return}
+ if(s.onBus){chatter.reset();crowd.update(s,t,dt);npcs=crowd.people;return}
  if(!s.room&&life.active&&!care.pending&&!life.sample&&!tour.isOn())rental.tick(dt);
  if(life.active&&!tour.isOn())life.step(dt,t);
  s.climate=life.active?life.clock():climate.read();populate(dt);
  if(life.active&&!care.locked&&!tour.isOn()&&!modal.open&&!s.drone&&s.mode==='walk'){
-  const host=life.checkpoint()?null:life.partner(),friends=npcs.filter(life.knows);
+  const stop=life.checkpoint(),host=stop?null:life.partner(),friends=npcs.filter(life.knows);
   const next=!waypoint?.bus&&greetings.find(s,care.pending?null:host,friends,t,firstMove,waypoint);
   life.passing(next?.host?null:next,friends,t,firstMove,waypoint);
+  const resident=stop?.dormObject?life.partner():null;
+  const outdoors=!s.room&&(!host||hypot(s.x-host.x,s.z-host.z)>8);
+  chatter.tick(npcs,t,(resident||outdoors)&&!next&&!s.injured&&!s.incident&&!s.onBus&&!s.entry&&!$('#walkGreeting:not([hidden])'),resident);
   if(!care.pending&&!life.checkpoint()?.dormObject&&(s.room?next?.indoorReady&&!s.steer&&!pan:attention.ready(next,s.speed,t,firstMove,s.steer||pan))&&life.arrived()){greetings.record(next,t);life.activity()}
- }else attention.reset()
+ }else{attention.reset();chatter.reset()}
 }
 function tick(){
  if(!running)return;
@@ -1073,14 +1080,24 @@ $('#idStart').onclick=()=>pass.open();
 $('#editAvatar').onclick=()=>closet.open();
 $('#helpCampus').onclick=()=>support.open();
 let voiceOn=get('dialogueVoice','1')==='1';
+// Unlock in the input event itself, even when joining awaits a network call.
+for(const event of ['pointerdown','touchend','keydown'])document.addEventListener(event,()=>{
+ if(sound&&(!ac||ac.state!=='running'))audioOn();
+},{capture:true,passive:true});
 function routeTo(id){
  const place=id==='zerfoss'?clinicStop:byId[id];
  if(!place||!life.active||s.room||care.pending&&id!=='zerfoss')return;
  transit.cancel();life.dismissGreeting();waypoint=place;lastHud=0;
  notice(tr('Follow the gold dots','Ikuti titik emas','Sigue los puntos dorados')+' · '+place.name)
 }
-const dialogue=createConversation({s,tr,routeTo,lang:()=>lang,show,close,support,enabled:()=>voiceOn,toggle:()=>{voiceOn=!voiceOn;if(voiceOn){sound=true;save('sound','1');audioOn()}save('dialogueVoice',voiceOn?'1':'0')}});
-const conversation={...dialogue,open(options){
+const dialogue=createConversation({s,tr,routeTo,lang:()=>lang,show,close,support,enabled:()=>sound&&voiceOn,toggle:()=>{voiceOn=!(sound&&voiceOn);if(voiceOn){sound=true;save('sound','1');audioOn()}save('dialogueVoice',voiceOn?'1':'0');paintUI()}});
+let chatterCaption=null;
+const chatter=nearbyChat({s,language:()=>lang,enabled:()=>sound&&voiceOn,caption:(name,text)=>{
+ if(!name){if(chatterCaption)chatterCaption.hidden=true;return}
+ if(!chatterCaption){chatterCaption=document.createElement('aside');chatterCaption.id='nearbyChatter';$('#hud').append(chatterCaption)}
+ chatterCaption.textContent=name+' · '+text;chatterCaption.hidden=false
+}});
+const conversation={...dialogue,greet(person,text,options){chatter.reset();return dialogue.greet(person,text,options)},open(options){
  if(!life.active||tour.isOn()||!life.knows(options.person))return false;
  if(s.mode!=='walk'){notice(tr('Park before talking. Choose Walk (1).','Parkir dulu sebelum mengobrol. Pilih Jalan (1).','Aparca primero. Elige A pie (1).'));return false}
  const opened=dialogue.open(options);
@@ -1102,7 +1119,7 @@ const rec=createRecActivities({s,tr,show,close,fx,onFinish:({id,score,record})=>
  life.saveGame()
 }});
 $('#recPlay').onclick=()=>rec.open();
-const care=createCare({s,life,show,close,tr,btn,title,$,map:openMap,notice,
+const care=createCare({s,life,show,close,tr,btn,title,$,map:openMap,notice,readLines:dialogue.readLines,
  onRelease:()=>{rental.finish();safety.release();crosswalk.reset();attention.reset();greetings.reset();vy=lastHud=0;last=performance.now();paintUI()},
  route:p=>{if(waypoint!==p){waypoint=p;lastHud=0}},
  newDay:()=>careArrival(gateStart),deliverToClinic:careArrival

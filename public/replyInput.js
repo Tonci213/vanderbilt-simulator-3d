@@ -17,6 +17,10 @@ export function matchReply(text,options){
  const labels=options.map(b=>plain(b.label));
  const exact=labels.indexOf(q);
  if(exact!==-1)return !options[exact].disabled?exact:-1;
+ if(labels.length===2&&['yes','ya','si'].includes(labels[0])&&['no','tidak'].includes(labels[1])){
+  const answer=/^(yes|yeah|yep|ya|iya|si)$/.test(q)?0:/^(no|nope|tidak|enggak|nggak|gak)$/.test(q)?1:-1;
+  if(answer>=0)return options[answer].disabled?-1:answer
+ }
  const number=q.replace(/^(?:(?:saya|aku|mau|ambil|jawab|jawaban|pilih|pilihan|nomor|nomer|opsi|yang|ke|option|answer|number|choice|i|pick|choose|the|elijo|la|opcion|numero|respuesta) )+/,'').replace(/ (dong|aja|saja|ya|please|por favor)$/,'');
  const n=choices.findIndex(group=>group.includes(number));
  if(n!==-1)return options[n]&&!options[n].disabled?n:-1;
@@ -59,7 +63,8 @@ export function attachReply({root,options,select,lang,tr,hush,live}){
  const policy=document.permissionsPolicy||document.featurePolicy;
  const allowed=policy?.allowsFeature?.('microphone')!==false;
  const usable=!!api&&secure&&allowed;
- const label=tr('Number or keywords','Nomor atau kata kunci','Número o palabras clave');
+ const binary=options.length===2&&['Yes','Ya','Sí'].includes(options[0].label);
+ const label=binary?options.map(x=>x.label).join(' / '):tr('Number or keywords','Nomor atau kata kunci','Número o palabras clave');
  const speak=tr('Speak','Bicara','Hablar'),cancel=tr('Cancel','Batal','Cancelar');
  const submit=tr('Send','Kirim','Enviar');
  const keyboard=tr('Tap the text box to type or use keyboard dictation.','Ketuk kolom untuk mengetik atau gunakan dikte di papan ketik.','Toca el campo para escribir o dictar con el teclado.');
@@ -75,7 +80,7 @@ export function attachReply({root,options,select,lang,tr,hush,live}){
  const timeout=tr('Microphone did not start. Check site permissions and try again.','Mikrofon belum aktif. Periksa izin situs dan coba lagi.','El micrófono no se inició. Revisa los permisos del sitio e inténtalo de nuevo.');
  const processing=tr('Checking your reply…','Memeriksa jawaban…','Revisando tu respuesta…');
  const example=options.findIndex(x=>!x.disabled);
- const tip=tr('Tap Speak, say a number and pause. Check the reply before sending. Your browser may process audio online.','Tekan Bicara, sebut nomor, lalu diam sejenak. Cek jawaban sebelum mengirim. Browser bisa memproses suara secara online.','Pulsa Hablar, di un número y haz una pausa. Revisa antes de enviar. El navegador puede procesar audio en línea.');
+ const tip=binary?tr('Say yes or no. Check your reply before sending. Your browser may process audio online.','Ucapkan ya atau tidak. Periksa jawaban sebelum mengirim. Browser bisa memproses suara secara online.','Di sí o no. Revisa la respuesta antes de enviarla. El navegador puede procesar el audio en línea.'):tr('Tap Speak, say a number and pause. Check the reply before sending. Your browser may process audio online.','Tekan Bicara, sebut nomor, lalu diam sejenak. Cek jawaban sebelum mengirim. Browser bisa memproses suara secara online.','Pulsa Hablar, di un número y haz una pausa. Revisa antes de enviar. El navegador puede procesar audio en línea.');
  const picker='<select aria-label="'+chooseLanguage+'" title="'+chooseLanguage+'">'+locales.map((code,i)=>'<option value="'+code+'" lang="'+code+'" aria-label="'+localeName[i]+'"'+(i===lang()?' selected':'')+'>'+tags[i]+'</option>').join('')+'</select>';
  const explain=usable?tip:(!secure||!allowed?restricted:unsupported)+' '+keyboard;
  root.innerHTML='<div class="answerBar"><input type="text" aria-label="'+label+'" placeholder="'+label+'" autocomplete="off" enterkeyhint="send" spellcheck="false" maxlength="180" aria-describedby="answerHint">'+

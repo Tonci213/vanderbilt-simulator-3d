@@ -105,15 +105,11 @@ const open=()=>chat.open({person:friend,phase:0,place:'Old Gym',
  buttons:i=>{chosen=i;return [{label:'Siap!',act:close}]}
 });
 const reply=q=>{input.value=q;input.oninput();root.onsubmit(event)};
-assert(open());assert.equal(btns.length,4);btns[0].onclick();
-element('#skipStory').onclick();assert(view.includes('Kenapa gerbang ini?'));assert.equal(btns.length,4);
-reply('3');assert(element('#spokenLine').innerHTML.includes('Kenapa gerbang ini?'));assert(!view.includes('Kenapa gerbang ini?'));
-element('#skipLine').onclick();assert(element('#spokenLine').innerHTML.includes('Tandanya tampak dari jalan.'));assert.equal(btns.length,3);
-assert.equal(chosen,undefined);
-reply('2');assert.equal(chosen,1);
-element('#skipLine').onclick();assert.equal(btns.length,1);
-element('#chatReplay').onclick();assert.equal(btns.length,3);
-reply('1');assert.equal(chosen,0);
-element('#skipLine').onclick();reply('1');assert(!modal.open);
-assert(open());assert.equal(btns.length,4);btns[0].onclick();element('#skipStory').onclick();reply('empat');assert(later);assert(!modal.open);
-console.log('Clarification, both story branches, changed reply and defer-to-later confirmed.');
+assert(open());assert.equal(btns.length,2);assert(view.includes('>Ya<')&&view.includes('>Tidak<'));
+element('#skipStory').onclick();assert.match(element('#spokenLine').innerHTML,/Mau coba yang pertama/);
+const tools=element('#answerTools');tools.open=true;tools.ontoggle();reply('nggak');
+assert.equal(chosen,1);element('#skipLine').onclick();assert.equal(btns.length,1);
+element('#chatReplay').onclick();assert.equal(btns.length,2);element('#skipStory').onclick();
+tools.open=true;tools.ontoggle();reply('iya');assert.equal(chosen,0);
+element('#skipLine').onclick();btns[0].onclick();assert(!modal.open);assert(!later);
+console.log('Recorded polar question, two mapped branches, optional spoken or typed answers, and changing a reply verified.');

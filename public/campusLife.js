@@ -786,8 +786,9 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   }};
   const scene=mainScene();
   const intro=atGate()&&arrival.pending()&&game.profile?.visa!=='active'?tr('Maya reminds you to report your arrival online before heading to Rand.','Maya mengingatkanmu untuk lapor kedatangan secara daring sebelum pergi ke Rand.','Maya te recuerda registrar tu llegada en línea antes de ir a Rand.'):'';
-  const decision=scene&&game.profile?{question:tr('What do you choose?','Apa pilihanmu?','¿Qué eliges?'),labels:[]}:scene?{question:scene.question,labels:[0,1].map(i=>choose(a.choices[actionFor(i)][0]))}:null;
-  conversation.open({person,phase:phase(),custom:dialogue,mission:scene&&game.profile?a:null,game,place:where(a),buttons,decision,note:intro||(scene?scene.why:prior?'':note),
+  const labels=a.actions?a.actions.map(choose):a.choices?[0,1].map(i=>choose(a.choices[actionFor(i)][0])):[];
+  const decision={question:scene?.question,labels};
+  conversation.open({person,phase:phase(),custom:dialogue,activity:a,mission:scene&&game.profile?a:null,game,place:where(a),buttons,decision,note:intro||(scene?scene.why:prior?'':note),
    followup:scene&&game.profile?null:friendQuestion(phase(),a.id,lang()),later,
    onDismiss:()=>{if(active&&person===partner())farewells.leave(person,{later:true})}});
  }
@@ -955,7 +956,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   if(!active||!person||person.departing||person.family||person.partner||person.reader&&!s.room||person.online||!person.name)return false;
   if(person.reader)return !original&&!!s.room?.readers?.includes(person)&&studentNames[person.variant-1]===person.name;
   if(person.host)return person===partner()&&!checkpoint();
-  return !original&&studentNames[person.variant-1]===person.name&&game.bonds[person.name]>0
+  return !original&&studentNames[person.variant-1]===person.name
  }
  function talk(person,alreadyWaved=false){
   if(!knows(person)||person.host||s.entry||s.meeting||s.onBus||s.drone||s.mode!=='walk'||!canMeet(s,person))return;

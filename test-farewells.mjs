@@ -74,7 +74,7 @@ walk({...base,x:gate.spot[0],z:gate.spot[1],yaw:gate.angle},{...gate,host:false}
   if(i<10)assert(host.waving);
  }
  assert.deepEqual([host.x,host.z],[gate.x,gate.z]);assert(!host.waving);
- assert.equal(notes.length,2);assert.match(notes[0],/^Ana · See you/);assert.match(notes[1],/^Maya · Sure/);
+ assert.equal(notes.length,2);assert.match(notes[0],/^Ana · Thanks. See you later!/);assert.match(notes[1],/^Maya · Sure/);
 }
 const lawn=findHost(15,{spawn:[9,-332],yaw:Math.atan2(46,43)});
 walk({...base,x:lawn.spot[0],z:lawn.spot[1],yaw:lawn.angle},{...lawn,seq:15},.1);

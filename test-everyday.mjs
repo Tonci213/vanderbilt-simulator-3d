@@ -101,25 +101,16 @@ s.room={clear:()=>true};offer(person,6);s.room=null;
 assert(!elements.has('aside'));assert(!heard.length);
 offer(person,7);assert(!item('aside').hidden);
 assert.equal(heard.length,2);assert(person.waving);
-assert.match(heard[0],/Hai, Maya!/);assert.match(heard[1],/Pagi!/);
-assert.match(item('span').textContent,/Pagi!/);
-item('more').onclick();
-assert.equal(heard.length,4);assert(replies[0]);assert(s.waveUntil>0);
-assert.match(item('strong').textContent,/Janjian makan/);
-offer(person,10.5);assert.equal(heard.length,6);assert.match(item('strong').textContent,/Dadah!/);assert.match(item('span').textContent,/Sampai nanti/);
-offer(person,15);assert(item('aside').hidden);
-offer({...person,name:'Imani'},16);assert(item('aside').hidden);
-offer({...person},50);assert(item('aside').hidden); // same name after respawning
-offer({...person,name:'Imani'},64);assert(!item('aside').hidden);
-item('wave').onclick();assert(!replies[1]);assert.equal(heard.length,8);
-offer(person,72);
-offer(person,160);assert(!item('aside').hidden);
-item('chat').onclick();assert.deepEqual(chats,['Maya']);assert(item('aside').hidden);
-offer(person,320);assert(!item('aside').hidden);
-s.z=5;item('chat').onclick();assert.equal(chats.length,1);
-offer(person,321);assert.match(item('strong').textContent,/Dadah!/);offer(person,324);assert(item('aside').hidden);s.z=0;
-offer(person,500);assert(!item('aside').hidden);
-offer(person,509);assert(item('aside').hidden);assert.equal(heard.length,16);
+assert.match(heard[0],/Hai!/);assert.match(heard[1],/makan siang/);
+assert.equal(item('wave').textContent,'Ya');assert.equal(item('more').textContent,'Tidak');
+item('more').onclick();assert.equal(heard.length,4);assert.equal(replies.length,0);assert.equal(chats.length,0);
+assert.match(heard[2],/Enggak/);assert.match(heard[3],/Sampai nanti/);
+offer(person,15);assert(item('aside').hidden);offer(person,50);assert(item('aside').hidden);
+offer(person,64);assert(!item('aside').hidden);item('wave').onclick();
+assert.deepEqual(chats,['Maya']);assert.equal(replies.length,1);assert(item('aside').hidden);
+offer(person,160);assert(!item('aside').hidden);s.z=5;item('wave').onclick();assert.equal(chats.length,1);
+offer(person,161);assert(item('aside').hidden);s.z=0;
+offer(person,320);assert(!item('aside').hidden);offer(person,340);assert(item('aside').hidden);
 g.reset();
 for(let lang=0;lang<3;lang++){
  const distinct=new Set();
@@ -135,10 +126,11 @@ assert(!life.knows(person));
 life.talk(person);assert.equal(chats.length,1);
 life.welcome();await item('#playYear').onclick();
 assert(life.knows(person));
-for(const sample of [{...person,name:'Nico',variant:12},{...person,online:true},{...person,partner:true},{...person,reader:true},{...person,host:true},{...person,variant:8}]){
+assert(life.knows({...person,name:'Nico',variant:12}));
+for(const sample of [{...person,online:true},{...person,partner:true},{...person,reader:true},{...person,host:true},{...person,variant:8}]){
  assert(!life.knows(sample));life.talk(sample)
 }
 assert.equal(chats.length,1);
 life.talk(person);assert.equal(chats.length,2);
 life.suspend();assert(!life.knows(person));life.talk(person);assert.equal(chats.length,2);
-console.log('45 optional questions across 3 languages, deferring without progress loss, known-friend gating and voiced greetings and cooldowns verified.');
+console.log('45 optional questions across 3 languages, deferring without progress loss, named simulated students and voiced greetings and cooldowns verified.');
