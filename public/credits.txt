@@ -216,3 +216,8 @@ Exterior references: Vanderbilt Facilities campus building photographs (linked i
 https://www.google.com/maps/@?api=1&map_action=pano&pano=SoMPYzyRqFPtSmwabSMjcw&heading=306.05&pitch=-18.26
 https://fis-gls.app.vanderbilt.edu/arcgis/rest/services/WebMaps/Layers/MapServer/0
 https://peabody.vanderbilt.edu/susan-gray-school/about/
+
+Nashville free-roam map. Building outlines and heights (feet converted to metres), pavement, street centerlines, sidewalk and crosswalk inventories, park boundaries and trails, hydrography, and 2021 urban tree canopy: Metropolitan Government of Nashville and Davidson County, Tennessee. Heights missing from the survey are estimated. Facade materials, windows, storefront signs, tree crowns and Parthenon architectural details are illustrative.
+https://data.nashville.gov/
+https://maps.nashville.gov/arcgis/rest/services/Transportation/StreetCenterlines/MapServer/0
+https://www.nashville.gov/departments/parks/parks/centennial-park

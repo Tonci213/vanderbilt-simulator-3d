@@ -1,9 +1,10 @@
+import {cityStops} from './nashville.js';
 // Public buildings beyond the narrated tour. Pick a sidewalk viewpoint near
 // the footprint, preserving courtyards and the separate Student Life targets.
 import {sculptureStops} from './campusSculptures.js';
 import {cameras2026,views2026} from './streetSurvey2026.js';
 import {buildings,paths} from './campusData.js';
-import {bounds,collides} from './geography.js';
+import {campusBounds as bounds,collides} from './geography.js';
 import {exteriorViews} from './exteriorViews.js';
 import {mapPlaces,buildingNumbers,footprintPlace} from './campusIndex.js';
 import {stevensonCamera,stevensonSpawn} from './bridge.js';
@@ -77,7 +78,7 @@ const sculptures=sculptureStops.map(work=>{
  p.x=work.x;p.z=work.z;p.artist=work.artist;
  return p;
 });
-const extra=[gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,gardenWalk,playCourt,...sculptures,terraceCorner];
+const extra=[gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));

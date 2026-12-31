@@ -1,3 +1,5 @@
+import {addNashville} from './nashvilleWorld.js';
+import {retainedWing} from './nashville.js';
 import {architecturalY,lawnDatum,installLawnProjection} from './lawnRelief.js';
 import {magnoliaBankHeight} from './magnoliaBank.js';
 import {courtyardPaths,nursingGrade} from './nursingWalk.js';
@@ -221,7 +223,7 @@ function terrain(scene,quality,land){
  }`);
  };
  const ground=new T.Mesh(recLandscape(T),mat);ground.receiveShadow=true;scene.add(ground);
- const ext=new T.Mesh(new T.PlaneGeometry(3500,3500),getMat('#708446'));ext.rotation.x=-PI/2;ext.position.y=-2.2;scene.add(ext);
+ const ext=new T.Mesh(new T.PlaneGeometry(10000,10000),getMat('#708446'));ext.rotation.x=-PI/2;ext.position.y=-.055;scene.add(ext);
  return updateVerge;
 }
 function elevation(style){
@@ -280,25 +282,9 @@ function neighborhood(scene,glass){
     box(b,'#d5c5ab',s*(w*.5-1),h+2.5,0,1.5,.3,2.2);
   }
  }
- addSurroundings(g,background.filter(item=>item.key!=='alumni'&&item.num!=='261').map(cornerHeights),box,post,node);
+ addSurroundings(g,background.filter(item=>retainedWing(item)&&item.key!=='alumni'&&item.num!=='261').map(cornerHeights),box,post,node);
  flatten(scene,g,glass);
- const city=new T.Group();
- const colors=['#8f9fab','#758991','#bba693','#8d736b','#b0b3ab','#b69073'];
- for(let i=0;i<215;i++){
-  let a=i*2.39996, r=1030+rand()*360,x=-80+sin(a)*r,z=30+cos(a)*r;
-  if(x>-980&&x<850&&z<816&&z>-764)continue;
-  let w=19+rand()*28,d=20+rand()*25,h=12+rand()*(x>130&&z<0?104:42);
-  box(city,colors[floor(rand()*6)],x,h/2,z,w,h,d);
-  for(let l=6;l<h;l+=6)box(city,'#596776',x,l,z,w+.4,2.6,d+.4);
-  box(city,'#807f78',x,h+1,z,w*.67,3,d*.6);
- }
- box(city,'#66798b',800,65,-900,47,130,39);
- box(city,'#8999a1',800,130,-900,30,23,32);
- for(let i of [-1,1]){
-  box(city,'#536075',800+i*19,138,-900,8,40,23);
-  post(city,'#364855',800+i*19,167,-900,1.2,34)
- }
- flatten(scene,city,glass);
+
 }
 function grounds(scene,quality,glass){
  const trees=[],bushes=[],g=new T.Group();
@@ -454,6 +440,7 @@ export function build(canvasEl,quality,gl,profile=null){
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const updateVerge=terrain(scene,quality,land);neighborhood(scene,glass);
+ const updateCity=addNashville(T,scene);
  const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
@@ -726,6 +713,7 @@ export function build(canvasEl,quality,gl,profile=null){
     camera.rotation.set(chat.pitch,-chat.yaw,0,'YXZ');
   }
   if(!s.room)camera.position.y+=lawnDatum(camera.position.x,camera.position.z);
+  if(!s.room)updateCity(camera.position);
   updateVerge(camera.position,!s.room);
   sky.position.copy(camera.position);
   fillLight.position.copy(camera.position);fillLight.position.y+=1.2;

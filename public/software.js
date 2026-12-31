@@ -1,3 +1,5 @@
+import {retainedWing} from './nashville.js';
+import {cityLite} from './nashvilleLite.js';
 import {photographedFront,facingStyle} from './streetFronts.js';
 import {facadeLevels} from './buildingLevels.js';
 import {admissionsSign,oldGymLamps} from './oldGymCourt.js';
@@ -43,7 +45,7 @@ import {skinColors,hairColors,resolveWear,classmateLook,defaultLook} from './loo
 import {meetingLens,followDistance} from './meeting.js';
 // Canvas fallback for machines without WebGL2. Geometry uses the same coordinates
 // and collisions as the main world. Only leaves and moving people are sprites.
-import {places,lots,obstacles,edges,collides,bounds,localToWorld,toLocal,distanceToBuilding} from './geography.js';
+import {places,lots,obstacles,edges,collides,campusBounds as bounds,localToWorld,toLocal,distanceToBuilding} from './geography.js';
 import {stripes as crosswalks,intersection,lanePaint,gardenBeds} from './pavements.js';
 import {plantGardens,priorityGrove,approachLamps} from './streetscape.js';
 import {buildings,background,pave,roads} from './campusData.js';
@@ -185,6 +187,7 @@ export function software(canvas,quality=1) {
  }
 
  const updateVerge=liteVerge(g,quality,project);
+ const drawCity=cityLite();
  const surfaces=[],objects=[],clouds=[],stars=[],span=bridgeFaces().concat(schoolFaces());
  // Shared architecture also contains public art well beyond the crossing.
  // Index stationary faces once so distant pieces cost no draw calls.
@@ -954,7 +957,7 @@ export function software(canvas,quality=1) {
  const elevationColors=['#9f5240','#ad7751','#bdb7a9','#656970','#989389'];
  const roofColors=['#686666','#776f67','#868885','#666e73','#99938b'];
  const bayWidths=[3.62,3.55,3.35,3.14,5.65];
- for(const b of corridorWings(magnoliaWings(background.length?background:buildings.filter(b=>!b.key))).flatMap(b=>b.magnoliaShell?[b]:measuredWings(b))){
+ for(const b of corridorWings(magnoliaWings(background.length?background.filter(retainedWing):buildings.filter(b=>!b.key))).flatMap(b=>b.magnoliaShell?[b]:measuredWings(b))){
    if(b.key==='alumni')continue;
    if(b.works){worksLite(b,objects,flat);continue}
    const entrance=b.scienceShell||b.roofTier||b.magnoliaShell?null:streetDoor(b);
@@ -1130,7 +1133,7 @@ export function software(canvas,quality=1) {
      building({x,z,w:22.5,d:1.56,a:p.a,h:14,id:'scoreboard',name:p.name});
    }
  }
- const skyline=Array.from({length:83},(_,i)=>({a:.23+i*.016,v:.025+r()*.18,b:.01+r()*.015}));
+
  let n=0;
  plantGardens((x,z,h,habit)=>{objects.push({x,z,size:h,tree:true,index:treeIndex(habit,(n++)%3)});shade(x,z,h*.36)},
  (x,z,h)=>objects.push({x,z,size:h,shrub:images[5]}));
@@ -1172,23 +1175,6 @@ export function software(canvas,quality=1) {
      g.fill();
    }
    if(horizon>-20&&horizon<h+f*.42) {
-     for(const [i,block] of skyline.entries()) {
-       const u=skyPoint(block.a,i===42?.25:block.v);
-       if(!u)continue;
-       const [x,y]=u, b=block.b*f;
-       g.fillStyle=night?'#2b3550':dusk?'#b47c73':i%2?'#a1b5c3':'#98aebf';
-       g.fillRect(x-b,y,2*b,horizon-y+1);
-       if(i===42){
-         for(const k of [-1,1]){
-           g.fillRect(x+k*b*.82-2,y-.059*f,4,.066*f);
-           g.fillRect(x+k*b*.82-.7,y-.093*f,1.4,.06*f);
-         }
-       }
-       if(night) {
-         g.fillStyle='#ebc777';
-         for(let t=y+8;t<horizon;t+=12)g.fillRect(x,t,2,2);
-       }
-     }
      const start=Math.floor(yaw/.018);
      for(let i=start-68;i<=start+68;i++) {
        const p=skyPoint(i*.018,.022+sin(i*.7)*.007+sin(i*.14)*.01);
@@ -1766,6 +1752,7 @@ export function software(canvas,quality=1) {
      queue.push({o,dist,sort});
    }
    const slope=max(centerX,w-centerX)/f;
+   drawCity(X,Y,Z,polygon,queue,enqueue);
    for(const b of wings){
      const dx=b.x-X,dz=b.z-Z;
      if(dx*dx+dz*dz>(390+b.radius)**2)continue;
@@ -1825,6 +1812,7 @@ export function software(canvas,quality=1) {
         g.textAlign='center';g.textBaseline='middle';g.font='bold '+h*.86+'px Georgia';g.fillText(o.text,0,0,w*.95);g.restore();
        }
      }
+     else if(o.cityRoof){g.globalAlpha=1;polygon(o.cityRoof.pts,'#898780',o.cityRoof.holes)}
      else if(o.wall){g.globalAlpha=1;drawWall(o,dist)}
      else if(o.roof){
        g.globalAlpha=1;

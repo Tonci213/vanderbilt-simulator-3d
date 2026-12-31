@@ -1,3 +1,4 @@
+import {cityLabel} from './nashville.js';
 import {nursingArea} from './nursingWalk.js';
 import {startVisits} from './privateVisits.js';
 import {createMobileHud,isPhoneView} from './mobileHud.js';
@@ -523,11 +524,12 @@ function openMap(initial){
  const search=tr('Name, building no. or street','Nama, nomor gedung, atau jalan','Nombre, número o calle');
  const subtitle=p=>{
   if(p.id==='finan-playground')return 'One Magnolia Circle';
+  if(p.city)return p.address;
   if(p.survey)return tr('Building ','Gedung ','Edificio ')+p.num;
   const numbers=buildingNumbers(p);
   return (numbers.length?tr('Bldg. ','Gedung ','Edif. ')+numbers.join(' / ')+' · ':'')+at(p)
  };
- show(title(progressText(),tr('Campus map','Peta kampus','Mapa del campus'))+
+ show(title(progressText(),tr('Vanderbilt & Nashville','Vanderbilt & Nashville','Vanderbilt y Nashville'))+
  '<div class="bridgeTools">'+(life.active&&!life.sample?'<button id="mapCityBus">'+icon('bus')+'WeGo Central</button><button id="mapSignal">'+icon('walk')+tr('Old Gym crossing','Penyeberangan Old Gym','Cruce de Old Gym')+'</button>':'')+'<button id="mapClinic">'+icon('heart')+tr('Student Health','Klinik mahasiswa','Salud estudiantil')+'</button><button id="toCrossing">'+icon('walk')+bridgeEast.names[lang]+'</button><button id="fromStreet">'+tr('View from 21st Ave','Lihat dari 21st Ave','Ver desde 21st Ave')+'</button><button id="fromHall">'+icon('pin')+'Alumni Hall</button>'+link('https://www.vanderbilt.edu/map/',tr('Vanderbilt map','Peta Vanderbilt','Mapa Vanderbilt'))+link('https://www.google.com/maps/search/google+maps+vanderbilt/@36.1447034,-86.8053159,927m/data=!3m1!1e3!4m3!1m2!29m1!3sca7cca15-24a0-475f-8acf-7c98a8e2ce40?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D','Google Maps')+'</div><div class="maplayout"><div class="plan"><canvas id="bigmap" aria-label="'+L('map')+'" width="1500" height="1250"></canvas>'+
  '<div class="zoom"><button id="mapAerial" aria-pressed="false" aria-label="Satellite" title="Satellite">'+icon('globe')+'</button><button id="plus" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="minus" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
  '<div class="finder"><input id="search" type="search" aria-label="'+search+'" placeholder="'+search+'" autocomplete="off" spellcheck="false"><div class="destlist">'+
@@ -564,7 +566,7 @@ function openMap(initial){
  function filter(){
   const query=clean(searchBox.value),words=query.split(' '),number=matchNumber(query);
   for(const el of items){
-   const p=directoryPlaces[+el.dataset.place],tokens=clean([p.name,p.num||'',p.id==='finan-playground'?'taman bermain patio de juegos':'',campusTerms(p),residenceKeywords(p.id),...(p.survey?[]:districts[p.zone]),p.id==='wyatt'?'Peabody College':p.id==='magnolia'?'Kennedy Center':''].join(' '));
+   const p=directoryPlaces[+el.dataset.place],tokens=clean([p.name,p.address||'',p.id,p.num||'',p.id==='finan-playground'?'taman bermain patio de juegos':'',campusTerms(p),residenceKeywords(p.id),...(p.survey?[]:districts[p.zone]),p.id==='wyatt'?'Peabody College':p.id==='magnolia'?'Kennedy Center':''].join(' '));
    el.hidden=number?!(buildingNumbers(p).includes(number)||p.num===number):!words.every(w=>tokens.includes(w))
   }
   const first=items.find(b=>!b.hidden);$('.empty').hidden=!!first;$('.mapfoot').hidden=!first;
@@ -937,7 +939,7 @@ function hud(){
   const groundArea=nursingArea(s.x,s.z);
   const nursingName=groundArea==='steps'?tr('Library–Nursing steps','Tangga Library–Nursing','Escaleras Library–Nursing'):
    groundArea==='courtyard'?tr('Godchaux courtyard','Pelataran Godchaux','Patio Godchaux'):null;
-  $('#area').textContent=s.stopLabel||byId[viewCoordinates[s.viewPreset]?.id]?.name|| (s.viewPreset==='street'?'21st Ave S · Edgehill Ave':s.viewPreset==='hall'||s.viewPreset==='side'||s.viewPreset==='terrace'?'Alumni Hall':nursingName|| (nearBridge(s.x,s.z,5)?bridgeEast.names[lang]:atGate?gateStart.names[lang]:activeStop?activeStop.name:activePlace?placeName(activePlace):d<60?placeName(place):tr('Vanderbilt campus','Kampus Vanderbilt','Campus de Vanderbilt')));
+  $('#area').textContent=s.stopLabel||byId[viewCoordinates[s.viewPreset]?.id]?.name|| (s.viewPreset==='street'?'21st Ave S · Edgehill Ave':s.viewPreset==='hall'||s.viewPreset==='side'||s.viewPreset==='terrace'?'Alumni Hall':nursingName|| (nearBridge(s.x,s.z,5)?bridgeEast.names[lang]:atGate?gateStart.names[lang]:activeStop?activeStop.name:activePlace?placeName(activePlace):d<60?placeName(place):cityLabel(s.x,s.z)||tr('Vanderbilt campus','Kampus Vanderbilt','Campus de Vanderbilt')));
   $('#passport').textContent=progressText();
   drawMap($('#mini'),s,stamps,trip,false,null,1,lang);
   lastHud=t;

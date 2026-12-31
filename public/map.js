@@ -1,3 +1,5 @@
+import {cityMap} from './nashvilleMap.js';
+import {cityStops,cityRoads} from './nashville.js';
 import {drawAerial} from './campusOrtho.js';
 import {publicExterior} from './campusExteriors.js';
 import {workZones} from './campusWorks.js';
@@ -86,6 +88,7 @@ function terrain(c,x,y,k){
  c.fillStyle='#203f39';c.fillRect(0,0,a*2,b*2);
  c.translate(a,b);c.scale(k,k);c.translate(-x,-y);
  c.fillStyle='#325b4c';c.fillRect(west,north,east-west,south-north);
+ cityMap(c,x,y,a/k,b/k);
  paintCampusGrounds(c);
  c.lineJoin=c.lineCap='round';
  for(const {fill,edge,shapes} of surfaces){
@@ -141,7 +144,7 @@ export function drawTerrain(c,canvas,v){
 
 // Select long straight spans from the named FIS centerlines. Curved roads
 // use their longest locally straight portion rather than a misleading chord.
-const streetSpans=roads.flatMap(({name,points})=>{
+const streetSpans=[...roads,...cityRoads.filter(r=>r.kind===4||r.name==='ELLISTON PL').map(r=>({...r,points:[r.points[0],r.points.at(-1)]}))].flatMap(({name,points})=>{
  if(!name)return [];
  const spans=[];
  for(let i=0;i<points.length-1;i++){
@@ -415,12 +418,12 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
  const X=a=>w/2+(a-x)*k,Y=b=>h/2+(b-y)*k,unit=big?w/1500:w/320;
  const v={w,h,x,y,k,X,Y,unit,big,zoom};
  const pins=[];
- for(const p of route||mapPlaces){
+ for(const p of route||[...mapPlaces,...cityStops]){
   const anchor=route?p:pinCenter(p);
   const [mx,mz]=big||route?[anchor.x,anchor.z]:arrivalPoint(p);
   const px=X(mx),py=Y(mz);
   const active=big?p===selected:p.id===target?.id;
-  const r=big?max(17*unit,min((29+min(5,(zoom-1)*6))*unit,(route?p.spacing:spacing[p.i])*k*.45))+(active?4*unit:0):(active?14:8)*unit;
+  const r=big?max(17*unit,min((29+min(5,(zoom-1)*6))*unit,(route?p.spacing:spacing[p.i]??100)*k*.45))+(active?4*unit:0):(active?14:8)*unit;
   if(px<-r||px>w+r||py<-r||py>h+r||(!big&&hypot(px-w/2,py-h/2)+r>148*unit))continue;
   pins.push({p,x:px,y:py,active,r})
  }

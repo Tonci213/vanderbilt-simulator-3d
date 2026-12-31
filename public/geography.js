@@ -1,3 +1,4 @@
+import {cityBounds,cityObstaclesAt,groundKind,retainedWing} from './nashville.js';
 import {sculptureStops} from './campusSculptures.js';
 import {courtFences,gatePiers,admissionsSign,oldGymLamps,oldGymArrival} from './oldGymCourt.js';
 import {nursingWalls,nursingTop,nursingBottom} from './nursingWalk.js';
@@ -16,7 +17,8 @@ import {more} from './more.js';
 const data={...highlights,...extras,...more};
 const {sin,cos,abs,max,min,hypot,PI}=Math;
 export const xy=(u,v)=>[(u-1000)*1.248-14,(v-600)*1.248-14];
-export const bounds=[-950,845,-720,796];
+export const campusBounds=[-950,845,-720,796];
+export const bounds=cityBounds;
 const [xmin,xmax,zmin,zmax]=bounds;
 export const edges=(x,z)=>x<xmin||x>xmax||z<zmin||z>zmax;
 const E=PI/2;
@@ -200,7 +202,7 @@ for(const {x,z,yaw} of piers){
  const p=byId.wyatt;
  addBlock(p,...localToWorld(p,x,z),.79,.79,p.a+yaw,2.79);
 }
-for(const p of corridorWings(background)){
+for(const p of corridorWings(background.filter(retainedWing))){
  if(p.key==='alumni'||p.base||p.num==='261')continue; // stadium seating uses recFixtures
  const o=obstacle(p.rings,p.h,p.key);
  obstacles.push(o);
@@ -222,10 +224,12 @@ for(const k of ['drive','street','parking','sidewalk','brick','athletic'])for(co
  }
 }
 export function paved(x,z,usage='all'){
- return !!groundIndex.get(tile(x,z))?.some(o=>(usage==='all'||o.type!=='athletic'&&(usage!=='park'||o.type!=='street'))&&inside(o,x,z,0))
+ const local=groundIndex.get(tile(x,z))?.some(o=>(usage==='all'||o.type!=='athletic'&&(usage!=='park'||o.type!=='street'))&&inside(o,x,z,0));
+ if(local)return true;
+ const k=groundKind(x,z,inside);return k>=1&&k<=5&&(usage!=='park'||k!==3)
 }
 export function inStreet(x,z){
- return !!groundIndex.get(tile(x,z))?.some(o=>o.type==='street'&&inside(o,x,z,0))&&!paved(x,z,'park')
+ return (!!groundIndex.get(tile(x,z))?.some(o=>o.type==='street'&&inside(o,x,z,0))||groundKind(x,z,inside)===3)&&!paved(x,z,'park')
 }
 function segDist2(x,z,a,b,c,d){
  const u=c-a,v=d-b,t=min(1,max(0,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));
@@ -249,7 +253,7 @@ export function inside(o,x,z,r=0){
  return !o.rings||polyDistance(o.rings,x,z,r)===0;
 }
 export function collides(x,z,r=.48){
- if(edges(x,z))return true;
+ if(edges(x,z)||cityObstaclesAt(x,z).some(o=>inside(o,x,z,r)))return true;
  for(const o of obstacles){if(abs(x-o[0])>(o.radius||1)+r)continue;if(inside(o,x,z,r))return true}
  return false
 }

@@ -1,18 +1,26 @@
+import {cityRoads,cityWalks,cityObstacles} from './nashville.js';
 // Navigation uses metres in Vanderbilt GIS space, matching the campus renderers.
 // Build a reusable cost grid once, including the trees added by the active renderer.
 // Short segments are checked against actual contours before leaving the grid.
-import {bounds,edges,obstacles,inside,walks,streets,admissionsDrive,admissionsCircle} from './geography.js';
+import {bounds,campusBounds,edges,obstacles,inside,walks,streets,admissionsDrive,admissionsCircle} from './geography.js';
 import {stripes as crosswalks} from './pavements.js';
 import {bridgeTrail,bridgeRail,nearBridge,bridgeHeight,bridgeStep,bridgeXY,terraceEntry,terraceSidewalk,terraceStairs,onTerraceStairs} from './bridge.js';
 const {abs,min,max,round,ceil,floor,sqrt,hypot}=Math;
-const [L,R,T,B]=bounds,H=2,W=floor((R-L)/H)+3,Z=floor((B-T)/H)+3,N=W*Z;
+let L,R,T,B,H,W,Z,N,steps,land,wide;
+function configure(city){
+ if(wide===city)return;
+ wide=city;[L,R,T,B]=city?bounds:campusBounds;H=city?3:2;
+ W=floor((R-L)/H)+3;Z=floor((B-T)/H)+3;N=W*Z;
+ steps=[1,-1,W,-W,W+1,W-1,1-W,-1-W];
+ road=grid=null;land=new Uint16Array(N)
+}
 const X=i=>L+(i%W-1)*H,Y=i=>T+(floor(i/W)-1)*H;
 const index=(x,z)=>round((x-L)/H)+1+(round((z-T)/H)+1)*W;
 const at=i=>[X(i),Y(i)],distance=(a,b)=>hypot(b[0]-a[0],b[1]-a[1]);
-const steps=[1,-1,W,-W,W+1,W-1,1-W,-1-W];
+
 const bins=new Map(),key=(x,z)=>floor(x/16)*1000+floor(z/16);
 let lastObj,numObjects,road,grid,closed,score,prev,stamp=0,radius;
-const land=new Uint16Array(N);
+
 let mainland;
 const edgeCells=(x,z)=>bins.get(key(x,z));
 // Fill a thin strip around a segment. A disk sweep for long diagonal lines
@@ -34,8 +42,8 @@ function stroke(a,b,width,paint){
 function makeRoads(){
  road=new Uint8Array(N).fill(29);
  const paint=(lines,w,cb)=>{for(const line of lines)for(let j=1;j<line.length;j++)stroke(line[j-1],line[j],w,cb)};
- paint(streets,5,i=>road[i]=61);
- paint([...walks,...crosswalks,admissionsCircle,admissionsDrive],2.8,(i,d)=>road[i]=min(road[i],d<1.6?10:d<3.6?13:20));
+ paint([...streets,...cityRoads.map(r=>r.points)],5,i=>road[i]=61);
+ paint([...walks,...cityWalks,...crosswalks,admissionsCircle,admissionsDrive],2.8,(i,d)=>road[i]=min(road[i],d<1.6?10:d<3.6?13:20));
  score=new Float32Array(N);prev=new Int32Array(N);closed=new Int32Array(N);
 }
 // Even-odd scanlines preserve holes in interior courtyards. Expand each edge
@@ -77,10 +85,12 @@ function rebuild(r){
  numObjects=obstacles.length;lastObj=obstacles.at(-1);radius=r;grid=road.slice();bins.clear();
  grid.fill(0,0,W);grid.fill(0,N-W);
  for(let j=1;j<Z-1;j++)grid[j*W]=grid[j*W+W-1]=0;
- for(const o of obstacles){
+ for(const o of [...obstacles,...cityObstacles]){
   const reach=(o.radius||1)+3;
-  for(let i=floor((o[0]-reach)/16);i<=floor((o[0]+reach)/16);i++)
-   for(let j=floor((o[1]-reach)/16);j<=floor((o[1]+reach)/16);j++){
+  const rx=o.rings?o[2]/2+3:reach,rz=o.rings?o[3]/2+3:reach;
+  if(o[0]+rx<L||o[0]-rx>R||o[1]+rz<T||o[1]-rz>B)continue;
+  for(let i=floor((o[0]-rx)/16);i<=floor((o[0]+rx)/16);i++)
+   for(let j=floor((o[1]-rz)/16);j<=floor((o[1]+rz)/16);j++){
     const k=i*1000+j;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(o);
    }
   footprint(o);
@@ -101,7 +111,7 @@ function rebuild(r){
  }
 }
 function blocked(x,z,r=radius){
- if(edges(x,z))return true;
+ if(edges(x,z)||x<L||x>R||z<T||z>B)return true;
  const list=edgeCells(x,z);if(list)for(const o of list)if(inside(o,x,z,r))return true;
  return false;
 }
@@ -267,6 +277,7 @@ function join(...parts){
 export function routeTo(s,dest){
  if(!s||!dest||!Number.isFinite(s.x+s.z+dest[0]+dest[1]))return [];
  const a=[s.x,s.z],b=[dest[0],dest[1]];
+ configure([a,b].some(([x,z])=>x<campusBounds[0]+4||x>campusBounds[1]-4||z<campusBounds[2]+4||z>campusBounds[3]-4));
  rebuild(s.mode==='cart'?.89:.42);
  if(blocked(...a)||blocked(...b))return [];
  if(distance(a,b)<.05&&!s.belowBridge)return [a,b];
