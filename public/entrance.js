@@ -1,11 +1,11 @@
-import {oldGymBoundary} from './oldGymCourt.js';
+import {admissionsSign} from './oldGymCourt.js';
 import * as T from './three.module.min.js';
-import {features,oldGymGate} from './geography.js';
+import {features} from './geography.js';
 
 // All dimensions are metres. Both landmarks face local +Z.
 export function entrance(g,box,post,node,group){
  const {sin,cos,PI}=Math,around=2*PI;
- admissionsEntrance(g,box,post,node,group);
+ admissionsWayfinder(g,box,node,group);
  const {statue,admissions}=features;
  const memorial=group(g,statue.x,statue.z,statue.a);
  const gym=group(g,admissions.x,admissions.z,admissions.a+PI/2);
@@ -306,103 +306,22 @@ export function entrance(g,box,post,node,group){
  }
 }
 
-// West End approach beside the Old Gym. Keep the drive open to walkers and
-// carts. The return walls, plantings and lettering are fitted to the model.
-function admissionsEntrance(root,box,post,node,group){
- const gate=group(root,oldGymBoundary.x,oldGymBoundary.z,oldGymBoundary.a);
- const {PI,sin,cos}=Math;
- const stone=0xd2c7b4,cap=0xeaddc3,sill=0xc6ba9e,base=0x938a7b;
- const iron=0x242d2b,gold=0xc4a060,green=0x233a35;
- const tile=new T.PlaneGeometry(),coin=new T.CylinderGeometry(1,1,1,40),gem=new T.IcosahedronGeometry(1,0);
- const leaf=new T.IcosahedronGeometry(1,1);
- const block=(...v)=>box(gate,...v);
- function inscription(word,width,height,fg,bg,size,weight=500) {
-   const c=document.createElement('canvas');c.width=width;c.height=height;
-   const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
-   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=weight+' '+size+'px Georgia,serif';
-   ctx.fillStyle=fg;ctx.fillText(word,width/2,height*.542,width*.957);
-   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
-   return new T.MeshLambertMaterial({map});
- }
- const letters=inscription('V A N D E R B I L T',1536,180,'#453f36','#e8d9bd',129);
- const emblem=inscription('V',192,192,'#e3bf76','#202825',175,600);
- const wayfinding=inscription('Old Gym   ›',768,160,'#fff4dc','#223732',108);
- const arrivals=inscription('ADMISSIONS',768,142,'#eed296','#223732',87,600);
- let state=1972;
- function random(){state=state*16807%2147483647;return state/2147483647}
- function face(mat,x,y,z,w,h,k=1){
-  node(gate,tile,mat,x,y,z*k,w,h,1).rotation.y=k<0?PI:0;
- }
- function pillar(x,wide,height,main){
-  const layers=main?9:6;
-  block(base,x,.115,0,wide+.16,.23,wide+.16);
-  block(sill,x,.282,0,wide+.09,.128,wide+.09);
-  block(base,x,height*.5,0,wide-.036,height-.47,wide-.036);
-  const dh=(height-.687)/layers;
-  for(let k=0;k<layers;k++){
-   const c=[0xd6cbb7,0xd2c8b5,0xcfc5b1,0xdacfbf][k%4];
-   block(c,x,.352+(k+.5)*dh,0,wide,dh-.009,wide);
-  }
-  for(const [cy,h,b,c] of [[.344,.07,.07,sill],[.237,.156,.208,cap],[.126,.065,.133,stone],[.059,.077,.22,cap]]){
-   block(c,x,height-cy,0,wide+b,h,wide+b);
-  }
-  if (!main)return;
-  for(const k of [-1,1]){
-   const d=wide/2;
-   for(const [r,b,c] of [[.398,.038,iron],[.377,.063,gold],[.352,.074,0x202825]]){
-     node(gate,coin,c,x,2.21,k*(d+b),r,.04,r).rotation.x=PI/2;
-   }
-   face(emblem,x,2.21,d+.097,.48,.48,k);
-  }
- }
- for(const k of [-1,1]){
-  pillar(4.5*k,1.22,3.35,true);
-  pillar(11.5*k,1,2.4,false);
-  const x=k*8;
-  block(base,x,.156,0,6.03,.312,.84);
-  block(sill,x,.481,0,6.03,.338,.742);
-  block(stone,x,1.015,0,6.03,.746,.691);
-  block(sill,x,1.422,0,6.03,.088,.76);
-  block(cap,x,1.54,0,6.14,.158,.84);
-  for(const s of [-1,1]){
-   block(cap,x,1.017,.362*s,5.55,.695,.046);
-   face(letters,x,1.012,.397,5.49,.645,s);
-  }
-  for(let j=0;j<5;j++)block(base,k*(5.3+j*1.27),.462,.373,.02,.29,.012);
-  // Wrought-iron outer railings and upright finials.
-  block(sill,k*14.75,.099,0,5.5,.192,.35);
-  for(const y of [.285,1.29,1.44])block(iron,k*14.75,y,0,5.5,.056,.073);
-  for(let j=0;j<28;j++){
-   const u=k*(12.04+j*.2);
-   post(gate,iron,u,.859,0,.023,1.378);
-   node(gate,gem,iron,u,1.58,0,.052,.097,.052);
-  }
-  // Layered shrubs and a line of flowers in front of each engraved wall.
-  block(0x55483a,x,.05,1.14,6.04,.091,1.47);
-  for(let j=0;j<18;j++){
-   const u=k*(5.2+j*.33);
-   node(gate,leaf,j%3?0x435a2f:0x34542d,u,.243,.91,.46,.273+random()*.132,.491);
-   node(gate,leaf,0x637836,u,.135,1.521,.35,.175,.33);
-   for(let i=0;i<5;i++)node(gate,gem,[0xe6ab32,0xf1c44a,0xf7e7ce][i%3],u+.26*(random()-.5),.279+.091*random(),1.492+.388*(random()-.5),.065,.048,.063);
-  }
-  for(let j=0;j<8;j++)node(gate,leaf,j%2?0x475f2e:0x385732,k*(12.08+j*.69),.43,.72,.63,.79+random()*.32,.58);
-  // Delineate the drive and space the lamps clear of its centerline.
-  block(sill,k*2.78,.057,-11.6,.16,.11,23.4);
-  for(const v of [-11.5,-24.5]){
-   const u=k*4.97;
-   post(gate,iron,u,.415,v,.134,.83);
-   post(gate,iron,u,2.219,v,.054,3.254);
-   post(gate,iron,u,3.702,v,.222,.144);
-   post(gate,0xffedc3,u,4.019,v,.207,.557);
-   post(gate,iron,u,4.32,v,.268,.077);
-   node(gate,new T.ConeGeometry(.285,.221,8),iron,u,4.465,v,1,1,1);
-  }
- }
- // Small wayfinding sign on the Old Gym side of the road.
- const x=6.12,z=-12.4;
- for(const u of [-1.12,1.12])block(iron,x+u,1.02,z,.082,2.04,.082);
- block(green,x,1.53,z,2.76,1.29,.146);
- block(gold,x,2.172,z,2.76,.055,.163);
- face(arrivals,x,1.776,z+.081,2.61,.481);
- face(wayfinding,x,1.264,z+.081,2.56,.53);
+// The two-post Admissions marker faces arriving visitors from the planted
+// parking-side island in panorama TuSnZZ-IDGJXjJfD-DVx2A.
+function admissionsWayfinder(root,box,node,group){
+ const {x,z,a,w,d,h}=admissionsSign;
+ const sign=group(root,x,z,a);
+ sign.name='Old Gym Admissions sign';
+ for(const side of [-1,1])box(sign,0x534b43,side*w*.44,h*.49,0,.048,h*.98,.05);
+ box(sign,0x5f4c48,0,h-.51,0,w,1.02,d);
+ const canvas=document.createElement('canvas');canvas.width=448;canvas.height=448;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#665c4c';ctx.fillRect(0,0,448,448);
+ ctx.fillStyle='#724743';ctx.fillRect(0,152,448,296);
+ ctx.fillStyle='#fff4df';ctx.textAlign='center';
+ ctx.font='bold 48px Georgia';ctx.fillText('Vanderbilt',224,98);
+ ctx.font='36px Georgia';ctx.fillText('Undergraduate',224,236);
+ ctx.font='42px Georgia';ctx.fillText('Admissions',224,299);ctx.fillText('Old Gym',224,382);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+ node(sign,new T.PlaneGeometry(),new T.MeshLambertMaterial({map}),0,h-.51,d/2+.002,w,1.02,1);
 }

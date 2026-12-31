@@ -1,3 +1,4 @@
+import {oldGymVehicleStop} from './oldGymCourt.js';
 // A simulation circuit in the same metres as campusData. It links mapped
 // walks, drives and streets using a small, open-sided visitor shuttle. It
 // does not use the VandyRide schedule, the medical line or their stops.
@@ -83,8 +84,8 @@ const legs={
  carmichael:[[-118,-293.5],[-113,-292],[-102,-292],[-95,-303.5],[-88,-310],[-74.5,-318],[-62.5,-318],[-54,-321.5],[-37,-338.5],[-36.5,-350],[-32,-360],[-25.5,-368.5],[-15,-379],[-14,-385],[-11,-390.5],[-9,-397.5],[-8.5,-407.5],[-14.5,-414.5],[-15,-420.5],[-31.5,-439],[-36,-447],[-36,-455],[-42,-465]],
 };
 const order=Object.keys(legs);
-legs.gate[0]=gateStart.spawn;
-legs[order.at(-1)][legs[order.at(-1)].length-1]=gateStart.spawn;
+legs.gate[0]=oldGymVehicleStop;
+legs[order.at(-1)][legs[order.at(-1)].length-1]=oldGymVehicleStop;
 // The tour begins from the actual parked pickup beside the right of way.
 // Keep the first merge and the return to the central gate independent.
 const merge=localToWorld(oldGymGate,-1.7,2.6);
@@ -99,7 +100,7 @@ function supplemental(id,nearIndex,more){
   google:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+', Vanderbilt University, Nashville, TN')};
 }
 const arrival={...tourStops[1],id:'gate',name:gateStart.names[0],names:gateStart.names,summary:gateStart.summary,
- arrival:true,point:gateStart.spawn,aim:[oldGymGate.x,oldGymGate.z]};
+ arrival:true,point:oldGymVehicleStop,aim:[oldGymGate.x,oldGymGate.z]};
 const subjects={
  ...Object.fromEntries([...visitPoints,...tourStops].map(p=>[p.id,p])),
  gate:arrival,
@@ -183,7 +184,7 @@ export function tourLens(s,w,h){
 }
 export function createTourDrive(s,kind='vandy',pickup=null){
  const lines=routeList().slice();
- const start=pickup?[pickup.x,pickup.z]:gateStart.spawn;
+ const start=pickup?[pickup.x,pickup.z]:oldGymVehicleStop;
  if(pickup)lines[0]=roundLeg([start,merge,...legs.gate.slice(1)]);
  const stops=order.map((id,i)=>{
   const p=subjects[id],point=legs[id][0],place=subjects[same[id]]||p;

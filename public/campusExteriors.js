@@ -1,5 +1,7 @@
 // Public buildings beyond the narrated tour. Pick a sidewalk viewpoint near
 // the footprint, preserving courtyards and the separate Student Life targets.
+import {sculptureStops} from './campusSculptures.js';
+import {cameras2026,views2026} from './streetSurvey2026.js';
 import {buildings,paths} from './campusData.js';
 import {bounds,collides} from './geography.js';
 import {exteriorViews} from './exteriorViews.js';
@@ -50,7 +52,28 @@ eastWalk.zone=1;
 const scienceCourt=walkingView('stevenson-science-court','Stevenson Center · Math arcade','SC1',36.1455397444,-86.8015496904,'3qfvcsn42gJEUFrWGjQ88g',195,3);
 const libraryLawn=walkingView('library-lawn-approach','Library Lawn · approach to Nursing steps','239',36.1454263097,-86.8008994614,'EeM7r-QqEbz9dZAUB6b7qw',97,0);
 const oldGymLot=walkingView('old-gym-parking','Old Gym · parking court','7',36.1484398303,-86.8047570224,'3hsBIMS-EcshbRDHWS0zlw',309,0);
-const extra=[garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,oldGymLot,...others];
+// Keep the source camera for comparison but put the avatar on the adjoining sidewalk.
+function sidewalkView(place,spawn,yaw){
+ return {...place,x:spawn[0],z:spawn[1],spawn,door:spawn,yaw};
+}
+const gymSidewalk=sidewalkView(walkingView('old-gym-entrance','Old Gym · Admissions sign','7',
+ 36.1486881,-86.8044286,'TuSnZZ-IDGJXjJfD-DVx2A',224,0),[-45.13,-463.25],Math.atan2(-.97,-4.77));
+const biologyWalk=walkingView('stevenson-biology-passage','Stevenson · Molecular Biology passage','SC2',
+ 36.14498139,-86.80091594,'pcgaan56Nab8YUHNn3VMyw',279,0);
+const streetGallery=walkingView('mrb-gallery','MRB III · open gallery toward 21st Avenue','23C',
+ 36.14431016,-86.80011387,'SoMPYzyRqFPtSmwabSMjcw',0,0);
+const gardenWalk=walkingView('godchaux-colonnade','Godchaux · planted courtyard walk','23C',
+ 36.14470535,-86.80061136,'w3qZKeC-q2UmsxGDif-BjA',276,0);
+const playCourt=walkingView('magnolia-play-court','Magnolia Circle · playground from the bridge','',
+ 36.14394436,-86.79951375,'6fsQAaaqxohiSzXjwm4waQ',185,-3);
+playCourt.zone=1;
+const sculptures=sculptureStops.map(work=>{
+ const [lat,lon]=cameras2026[work.pano];
+ const p=walkingView(work.id,work.name,'',lat,lon,work.pano,work.heading,0);
+ p.x=work.x;p.z=work.z;p.artist=work.artist;
+ return p;
+});
+const extra=[gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,gardenWalk,playCourt,...sculptures];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));
@@ -59,15 +82,30 @@ export const geoPoint=(x,z)=>[(36.1445-z/111320).toFixed(6),(-86.804+x/(111320*M
 export function imagery(p){
  const ref=exteriorViews[p.num]||exteriorViews[buildingNumbers(p)[0]];
  const target=geoPoint(p.x,p.z),spawn=p.spawn||[p.x,p.z];
- const yaw=Math.atan2(p.x-spawn[0],spawn[1]-p.z)*180/Math.PI;
- const view=p.reference||(p===walkway?[stevensonCamera.lat,stevensonCamera.lon,stevensonCamera.heading]:
-  p===garden?[36.1431682,-86.79995,85]:ref?.[0]||[...geoPoint(...spawn),yaw]);
- const pano=p.panorama||ref?.[2];
- const street='https://www.google.com/maps/@?api=1&map_action=pano'+(pano?'&pano='+pano:'')+
-  (p===walkway||p.reference?'&pitch='+(p.referencePitch??stevensonCamera.pitch):'')+'&viewpoint='+view[0]+','+view[1]+'&heading='+Number(view[2]).toFixed(2);
- const other=ref?.[3];
- const alternate=other&&other[3]!==pano?'https://www.google.com/maps/@?api=1&map_action=pano&pano='+other[3]+
-  '&viewpoint='+other[0]+','+other[1]+'&heading='+other[2]:null;
- return {street,alternate,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
+ const nums=p.num?[p.num]:buildingNumbers(p);
+ const wings=nums.flatMap(n=>views2026[n]||[]).sort((a,b)=>
+  Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z));
+ const picks=wings[0]?.[2]||[];
+ const exact=p.panorama&&cameras2026[p.panorama];
+ // A dated photo from elsewhere on a long building cannot stand in for
+ // an old camera at a specific stair, garden or entrance.
+ const distance=([lat,lon])=>Math.hypot((lat-36.1445)*111320+spawn[1],
+  (lon+86.804)*111320*Math.cos(36.1445*Math.PI/180)-spawn[0]);
+ const accepted=p.panorama&&!exact?picks.filter(([id])=>distance(cameras2026[id])<38):picks;
+ const views=exact?[[p.panorama,p.heading],...accepted.filter(([id])=>id!==p.panorama)]:accepted;
+ const links=views.map(([id,heading])=>{
+  const [lat,lon,month]=cameras2026[id];
+  const coordinates=id===p.panorama&&p.reference?p.reference.slice(0,2):
+   id===stevensonCamera.pano?[stevensonCamera.lat,stevensonCamera.lon]:[lat,lon];
+  const pitch=id===p.panorama?(p.referencePitch??(p===walkway?stevensonCamera.pitch:0)):0;
+  return {url:'https://www.google.com/maps/@?api=1&map_action=pano&pano='+id+
+   '&pitch='+pitch+'&viewpoint='+coordinates+'&heading='+Number(heading).toFixed(2),month};
+ });
+ return {street:links[0]?.url,month:links[0]?.month,alternate:links[1]?.url,alternateMonth:links[1]?.month,
+  exact:!!exact,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
   photo:ref?.[1]&&!p.reference&&p!==garden&&p!==walkway?'https://vanderbilt.maps.arcgis.com/sharing/rest/content/items/'+ref[1]+'/data':null};
+}
+export function surveyDate(month,lang){
+ return new Intl.DateTimeFormat(['en-US','id-ID','es'][lang]||'en-US',{year:'numeric',month:'long',timeZone:'UTC'})
+  .format(new Date(Date.UTC(2026,month-1,1)));
 }

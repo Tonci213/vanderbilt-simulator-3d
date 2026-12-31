@@ -11,6 +11,7 @@ import {buildSchools} from './schoolFacades.js';
 // https://www.homes.com/school/nashville-tn/university-school-of-nashville-school/f2jggbnysv2x8/
 const roofline={'22':21.0,'23D':30.85,'531':16.4,'547':9.4};
 export function cornerHeights(record) {
+ if(record.base||record.undercroft||record.measured||record.scienceShell)return record;
  const h=roofline[record.num];
  return h ? {...record,h} : record;
 }
@@ -86,11 +87,12 @@ export function medicalCorner(g,T,{box,post,group,node,canvas}){
  bays(courtNorth,72.5,107.75,10.72,30.83,7,10,'#c5bdaf');
  for(const yy of [10.75,19.3,28.2,41.6])box(courtNorth,edge,90.13,yy,.43,35.34,.18,.65);
  // 21st Avenue elevation. White wraps around the projecting corner bays.
- strip(east,0,5.65,8.8,41.57,7,1.12,.86);
+ strip(east,0,5.65,10.92,41.57,7,1.12,.86);
  strip(east,5.65,27.11,32.7,41.56,2,1.18,.57);
  bays(east,5.65,27.11,10.65,22.05,5,8);
- box(east,shade,13.55,5.3,.052,27.12,10.6,.17);
- strip(east,0,27.05,.24,10.41,2,1.24,.19);
+ // The sidewalk-level glazing stops below the pedestrian deck. At eye
+ // height the public gallery looks east between the limestone piers.
+ strip(east,0,27.05,.24,5.52,1,1.24,.19);
  for(let j=0;j<7;j++){
   const xx=.4+j*4.375;
   box(east,pale,xx,5.27,.53,.82,10.54,1.16);

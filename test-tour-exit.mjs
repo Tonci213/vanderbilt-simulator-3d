@@ -1,3 +1,4 @@
+import {oldGymVehicleStop} from './public/oldGymCourt.js';
 import assert from 'node:assert/strict';
 import {createTourDrive} from './public/tourDrive.js';
 import {beginAlight} from './public/tourExit.js';
@@ -77,7 +78,7 @@ for(const kind of ['vandy','busTour']){
   }
   drive.tick(200)
  }
- assert.deepEqual([s.x,s.z],gateStart.spawn);
+ assert.deepEqual([s.x,s.z],oldGymVehicleStop);
  verify(s,kind,4,'full loop to gate',true);
  drive.dispose()
 }

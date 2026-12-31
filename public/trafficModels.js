@@ -1,3 +1,4 @@
+import {bankHeight} from './terrain.js';
 import {cityStops} from './cityBus.js';
 import {signalClock,signalPixels,crossingPoles,headPoint,westEndHeads} from './pedestrianLights.js';
 import {bridgeXY,angle} from './peabodyFrame.js';
@@ -143,7 +144,7 @@ export function vehicleMeshes(scene,T,quality,bays){
   exit.visible=!!c?.openDoor&&c.openDoor.angle>.01;
   if(exit.visible){
    const {side,angle}=c.openDoor;
-   exit.position.set(c.x-c.vz*side*.95+c.vx*.9,0,c.z+c.vx*side*.95+c.vz*.9);
+   exit.position.set(c.x-c.vz*side*.95+c.vx*.9,bankHeight(c.x,c.z),c.z+c.vx*side*.95+c.vz*.9);
    exit.rotation.y=-c.yaw;
    hinge.rotation.y=side*angle;
    door.material.color.setHex(paints[c.color]);
@@ -154,18 +155,18 @@ export function vehicleMeshes(scene,T,quality,bays){
   for(const mesh of all)mesh.count=0;
   function add(p,park){
     if(abs(p.x-s.x)>radius||abs(p.z-s.z)>radius)return;
-    const {x,z,kind,yaw}=p;
+    const {x,z,kind,yaw}=p,ground=bankHeight(x,z);
     if(park){
       for(const sign of [-1,1]){
-       dummy.position.set(x+sign*1.475*cos(yaw),.015,z+sign*1.475*sin(yaw));
+       dummy.position.set(x+sign*1.475*cos(yaw),ground+.015,z+sign*1.475*sin(yaw));
        dummy.scale.set(.103,.016,5.26);dummy.rotation.set(0,-yaw,0);
        put(stripes)
       }
       if(!p.occupied)return
     }
-    dummy.position.set(x,0,z);dummy.rotation.set(0,-yaw,0);dummy.scale.set(1,1,1);
+    dummy.position.set(x,ground,z);dummy.rotation.set(0,-yaw,0);dummy.scale.set(1,1,1);
     put(sets[kind][0],paints[p.color]);put(sets[kind][1]);
-    dummy.rotation.set(-PI/2,-yaw,0,'YXZ');dummy.scale.set(1.29,2.63,1);dummy.position.y=.035;
+    dummy.rotation.set(-PI/2,-yaw,0,'YXZ');dummy.scale.set(1.29,2.63,1);dummy.position.y=ground+.035;
     put(shadow);
     if(!park&&(night||p.brake)){
       dummy.rotation.set(0,-yaw,0);dummy.scale.set(.39,.148,.063);
@@ -173,7 +174,7 @@ export function vehicleMeshes(scene,T,quality,bays){
        if(dir===1&&!night)continue;
        const d=dir*(kind===0?2.29:kind===1?2.335:2.095);
        for(const sign of [-1,1]){
-        dummy.position.set(x+sin(yaw)*d+cos(yaw)*sign*.668,kind===1?.91:.781,z-cos(yaw)*d+sin(yaw)*sign*.668);
+        dummy.position.set(x+sin(yaw)*d+cos(yaw)*sign*.668,ground+(kind===1?.91:.781),z-cos(yaw)*d+sin(yaw)*sign*.668);
         put(lamps,dir>0?0xfff8c3:p.brake?0xff3219:0xed3028)
        }
       }

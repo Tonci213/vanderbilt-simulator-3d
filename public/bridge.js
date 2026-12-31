@@ -1,3 +1,4 @@
+import {sculptureDetails} from './campusSculptures.js';
 import {mathFront} from './stevensonQuad.js';
 import {parkingEnclosure} from './oldGymCourt.js';
 import {deckLevel} from './magnoliaBank.js';
@@ -264,7 +265,7 @@ export function bridgeParts(draw,sign,lite=false){
    }
    box(steelDark,p[0],h1+.528,p[1],.096,1.14,.096);
    if(!lite){
-    piece('#917b5b',[p[0],h1+1.133,p[1]],[q[0],h2+1.133,q[1]],.045,.077);
+    piece('#535854',[p[0],h1+1.133,p[1]],[q[0],h2+1.133,q[1]],.045,.077);
     for(let i=1;i<6;i++)box(steelDark,p[0]+(q[0]-p[0])*i/6,h1+.61+(h2-h1)*i/6,p[1]+(q[1]-p[1])*i/6,.023,.91,.023);
    }
   };
@@ -288,27 +289,23 @@ export function bridgeParts(draw,sign,lite=false){
    const v=plaza+W+(ramp-plaza-W)*i/16,w=plaza+W+(ramp-plaza-W)*(i+1)/16;
    box(slab,left,level-.13,(v+w)/2,2*W+.08,.26,w-v);
    if(!lite)box('#958b79',left,level+.005,v,W*2,.009,.021);
-   for(const k of (v> -56?[1]:[-1,1]))guards([left+k*W,v],[left+k*W,w],level,level);
-   if(v> -63&&i%2===0){
-    box('#8f897c',left,10.60,v,1.24,.17,.48);
-    box('#fce9ba',left,10.49,v,1.13,.083,.38);
-   }
+   for(const k of (v>=-64?[1]:[-1,1]))guards([left+k*W,v],[left+k*W,w],level,level);
   }
-  // In the covered portion the open east arcade faces a panelled west
-  // wall. Its grilles sit above the handrail. The camera remains on the deck.
-  for(let i=0;i<5;i++){
-   const v=-38-i*3.65,w=left-W-.33;
-   box('#cabba6',w,level+2.53,v,.36,5.06,3.64);
-   for(const h of [.31,1.43,3.76])box('#958e83',w+.19,level+h,v,.039,.026,3.59);
-   box('#918a81',w+.19,level+2.54,v+1.79,.038,4.99,.024);
-   box('#35434a',w+.20,level+2.57,v,.068,2.12,2.65);
-   for(let j=0;j<=7;j++)box('#849092',w+.26,level+1.53+j*.295,v,.072,.048,2.63);
-   for(let j=0;j<=9;j++)box('#77888b',w+.27,level+2.57,v-1.30+j*.289,.085,2.13,.043);
-   if(!lite)for(let j=0;j<9;j++)for(let k=0;k<7;k++){
-    const z=v-1.30+j*.289,h=level+1.53+k*.295;
-    piece('#66797e',[w+.27,h,z],[w+.28,h+.295,z+.289],.032,.038)
-   }
-   box('#b5a791',left,level+5.12,v,2*W+.7,.26,3.66);
+  // March 2026, facing north from SoMPYzyRqFPtSmwabSMjcw. The public
+  // passage has a continuous pale ceiling, screened bays on the west and
+  // open views toward the avenue between the piers on the east.
+  const bayLength=4.50,screen=left-W-.14;
+  for(let i=0;i<6;i++){
+   const v=-38.55-i*bayLength,w=screen;
+   box('#cfc7b8',w,level+2.46,v,.28,4.92,bayLength);
+   for(const h of [1.05,3.88])box('#9e978b',w+.148,level+h,v,.018,.027,bayLength);
+   box('#a29c91',w+.15,level+2.45,v+2.23,.02,4.89,.025);
+   box('#374444',w+.152,level+2.60,v,.045,2.35,3.38);
+   const rows=lite?6:13,cols=lite?8:16;
+   for(let j=0;j<=rows;j++)box('#687671',w+.19,level+1.45+j*2.30/rows,v,.042,.044,3.33);
+   for(let j=0;j<=cols;j++)box('#65726e',w+.19,level+2.60,v-1.65+j*3.30/cols,.042,2.34,.035);
+   box('#cfc7b9',left+.85,10.64,v,5.46,.22,bayLength+.025);
+   if(i%2===0)box('#495052',w+.22,level+3.70,v+1.93,.17,.38,.22);
   }
   // Stone risers, intermediate landing and two continuous handrails.
   for(const [i,{a,b,y}] of treads.entries()){
@@ -353,6 +350,15 @@ export function bridgeParts(draw,sign,lite=false){
   piece(iron,[a,level+.91,v],[b,level+.91,v],.047,.06);
   box(iron,a,level+.58,v,.06,.79,.06);
  }
+ // Low planted bed retained by the concrete lip north of the colonnade.
+ // Keep its inner edge and both ends clear of the two walking routes.
+ for(let i=0;i<9;i++){
+  const u=-94.9+i*2.98,v=plaza-5.28;
+  box('#706f54',u,level-.095,v,2.99,.13,4.78);
+  for(let j=0;j<3;j++)box(['#67764e','#778453','#59734b'][(j+i)%3],
+   u+Math.sin(i*3+j)*.28,level+.05+.055*Math.sin(j+i),v+(j-1)*1.38,
+   2.22+(i%3)*.16,.25+.085*((i+j)%3),1.21);
+ }
  // March 2026 walking panoramas looking along the MRB III north colonnade.
  // Its pale pier faces, overhead beams and recessed windows border the lawn.
  for(let i=0;i<8;i++){
@@ -362,13 +368,14 @@ export function bridgeParts(draw,sign,lite=false){
   for(const k of [-1,0,1])box('#a9aaa2',u+.2+k*1.04,level+2.14,front-.077,.061,2.17,.071);
   box('#bfb9ac',u+2.12,level+2.22,front-.46,.62,4.43,1.28);
   box('#d4ccbd',u,level+4.50,plaza+.57,4.57,.29,5.07);
-  box('#b3aa9d',u+2.12,level+4.20,plaza+.59,.60,.43,5.08);
+
  }
  // Each landing, riser and railing is shared by the two world renderers.
  const worldBeam=(col,a,b,h,d)=>{
   const local=([x,y,z])=>{const [u,v]=bridgeUV(x,z);return [u,y,v]};
   draw(col,local(a),local(b),h,d)
  };
+ sculptureDetails(worldBeam);
  nursingDetails(worldBeam,lite);parkingEnclosure(worldBeam,lite);mathFront(worldBeam);
  // The first sections adjoining both abutments have open sides, a dark
  // X-braced fascia, smaller floor beams and a separate inner picket railing.
@@ -437,6 +444,46 @@ export function bridgeParts(draw,sign,lite=false){
   box(brick,u,1.12,7,1.515,2.22,.46);
   box('#67634f',u,2.26,7,1.52,.12,.55);
   for(let j=0;j<5;j++)box('#545747',u+(j-2)*.29,2.47,7,.14,.4,.24);
+ }
+ // Exterior play court visible south of the Magnolia landing. March 2026
+ // pairs TdhELgGiaBN2Jhfuzp-FVg / ApG6oFz01e268gQ0PTrCaQ locate the
+ // blue platform and green shelter separately from the long Finan garden.
+ const playY=3.15,deckBlue='#524d9c',playTeal='#367c82';
+ box('#b59e7c',42.5,playY+.035,21.8,22.8,.075,17);
+ for(const v of [13.1,30.5]){
+  box('#985d48',42.5,playY+.48,v,23.1,.96,.32);
+  box('#a78366',42.5,playY+1.01,v,23.18,.10,.36);
+  for(let j=0;j<79;j++)box(j%4?'#827356':'#73664e',31.1+j*.29,playY+1.36,v,.26,.65,.12);
+ }
+ for(const u of [31,54]){
+  box('#975e49',u,playY+.47,21.8,.32,.94,17.4);
+  for(let j=0;j<55;j++)box(j%3?'#857659':'#74694e',u,playY+1.1,13.4+j*.31,.12,1.24,.29);
+ }
+ const sx=37.6,sz=22.5;
+ for(const x of [-1.4,1.4])for(const z of [-.93,.93]){
+  box(deckBlue,sx+x,playY+1.37,sz+z,.13,2.74,.13);
+ }
+ box('#595571',sx,playY+1.09,sz,3.01,.18,2.02);
+ for(let i=0;i<10;i++)box(deckBlue,sx-1.27+i*.28,playY+1.65,sz-.93,.06,1.10,.065);
+ box(deckBlue,sx,playY+2.19,sz-.93,2.90,.09,.10);
+ for(let j=0;j<4;j++){
+  const a=j/4,b=(j+1)/4;
+  piece(playTeal,[sx+1.39+3.13*a,playY+1.09-.9*a,sz+.22],[sx+1.39+3.13*b,playY+1.09-.9*b,sz+.22],.12,.70);
+ }
+ // Two neighbouring swing bays, on the sand inside the north fence.
+ for(const u of [34,37,40])box(deckBlue,u,playY+1.34,16.05,.11,2.68,.12);
+ box(deckBlue,37,playY+2.67,16.05,6.1,.12,.11);
+ for(const u of [35.5,38.5]){
+  for(const k of [-1,1])piece('#5c5b55',[u+k*.30,playY+2.62,16.05],[u+k*.28,playY+.54,16.05],.028,.028);
+  box('#874a42',u,playY+.52,16.05,.63,.07,.33);
+ }
+ // Pale-green four-sided shade. Its apex remains visible above the fence.
+ const ax=50.8,az=16.5;
+ for(const k of [-1,1])for(const m of [-1,1])
+  box('#5d6655',ax+2.4*k,playY+1.68,az+2.39*m,.12,3.36,.12);
+ for(let i=0;i<13;i++){
+  const f=(i+.5)/13,w=5.5*(1-f);
+  box(i%3===0?'#669c80':'#79ae90',ax,playY+3.26+1.37*f,az,w,.14,w);
  }
  // Feet, pier caps and bearings sit clear of the road below.
  for(const u of [-span,span]){
@@ -619,37 +666,7 @@ export function bridgeParts(draw,sign,lite=false){
    }
   }
  }
- // A small wayfinding sign on the inside of the west turn.
- box(iron,left-W,level+.856,0,.072,.418,1.85);
- sign('MRB III  ·  Stevenson  →',left-W+.052,level+.853,0,1.831,.402,PI/2,'direction');
- // Place signs across from turns so neither the support nor a column
- // projects into the walking corridor.
- function pointer(label,u,v,face,w=2.55){
-  const east=Math.abs(Math.sin(face))>.5;
-  box(iron,u,level+.93,v,east?.07:w,.47,east?w:.07);
-  sign(label,u+.042*Math.sin(face),level+.93,v+.042*Math.cos(face),w,.46,face,'direction');
- }
- pointer('←  Stevenson    21st Ave  →',left,plaza-W,0,3);
- pointer('←  Peabody Bridge',west,plaza+W,PI);
- pointer('Stevenson Center  →',west-W,plaza,PI/2);
- pointer('←  Peabody Bridge',left,W,PI);
- // Route panels are mounted on the north-side rail beside the east
- // landing. The previous plaque used the full deck height at ground level.
- const landing=right-.36,foot=surface(landing),edge=-W-.125;
- for(const [i,label] of ['←  USN   ·   Edgehill Ave','Susan Gray School  →','Magnolia Circle  →'].entries()){
-  const y=foot+1.95-i*.404;
-  box(iron,landing,y,edge-.89,.11,.40,2.26);
-  sign(label,landing-.064,y,edge-.89,2.23,.383,-PI/2,'direction');
- }
- box(iron,landing,foot+1.724,edge,.095,.93,.092);
- box(iron,landing,foot+1.074,edge-1.78,.096,2.148,.096);
- box(stone,landing,.101,edge-1.78,.394,.202,.391);
- // Above the stair entrance, visible approaching from Stevenson. The
- // southbound branch to Peabody is to the right when facing 21st.
- for(const k of [-1,1])box(iron,stairStart,level+1.975,plaza+k*W,.086,3.95,.086);
- box(iron,stairStart,level+3.64,plaza,.106,.58,2*W);
- sign('Peabody Bridge  →',stairStart-.06,level+3.64,plaza,3.15,.56,-PI/2,'direction');
- sign('↑  Stevenson  ·  Peabody  ←',stairStart+.06,level+3.64,plaza,3.15,.56,PI/2,'direction');
+
 }
 // This is batched together with the surrounding district, including a single
 // texture atlas for the university wordmark, column plaques and route signs.

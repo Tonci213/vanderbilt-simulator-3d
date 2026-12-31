@@ -26,6 +26,7 @@ for(const [family,numbers] of streetFamilies){
  for(const code of numbers.split(' '))byCode.set(code,family);
 }
 export function facade(record){
+ if(record.passageBase)return {type:0,wall:'#906e5d'};
  if(record.num==='205C')return {type:0,wall:'#994f3d',upper:'#d9d4c5'};
  if(record.scienceShell)return record.num==='SC7'?{type:2,wall:'#b6ada1'}:{type:2,wall:'#966456'};
  const found=byCode.get(record.num);

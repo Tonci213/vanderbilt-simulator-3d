@@ -260,7 +260,7 @@ export function grove(scene, trees, bushes, quality) {
   const trunks=[0x72543c,0x604939,0x79614f,0x735f4c];
   function plant(list,small) {
     const buckets=Array.from({length:small ? 2 : 5},()=>[]);
-    for (const {x,z,h,seed} of list) {
+    for (const {x,z,h,seed,habit} of list) {
       const r = random(seed);
       const bucket = buckets[Math.floor(r()*buckets.length)];
       const t = small ? shrubs : palette;
@@ -269,7 +269,7 @@ export function grove(scene, trees, bushes, quality) {
       const scale=h*(small ? .75+.52*r() : .94+.15*r());
       const transform=new THREE.Matrix4().makeRotationY(r()*TAU)
         .scale(new V(scale,h,scale*(.91+.16*r()))).setPosition(x,(nursingGrade(x,z)||magnoliaBankHeight(x,z)),z);
-      bucket.push({transform,color,wood});
+      bucket.push({transform,color,wood,habit:habit||0});
     }
     buckets.forEach((items,id)=>{
       if(!items.length) return;
@@ -281,7 +281,7 @@ export function grove(scene, trees, bushes, quality) {
           mesh.setMatrixAt(i,item.transform);
           mesh.setColorAt(i,material===bark ? item.wood : item.color);
         });
-        mesh.userData.botany={part,small};
+        mesh.userData.botany={part,small,habits:Uint8Array.from(items,t=>t.habit)};
         mesh.name = (small ? 'Shrub ' : 'Tree ')+part+' '+id;
         mesh.castShadow=mesh.receiveShadow=true;
         scene.add(mesh);
@@ -306,20 +306,21 @@ export function dressGrove(foliage,{season,snow}) {
   const tint=new THREE.Color(),frost=new THREE.Color(0xb8cad5);
   for(const batch of foliage) {
     const {o,mat,rgb}=batch;
-    const {part,small}=o.userData.botany;
+    const {part,small,habits}=o.userData.botany;
     const bare=season==='winter';
     o.visible=part!=='twig'||bare;
     if(part==='wood')continue;
     batch.skip=bare&&!small?new Uint8Array(mat.length/16):null;
     for(let i=0;i<mat.length/16;i++) {
       const n=Math.sin(mat[16*i+12]*17+mat[16*i+14]*31)*2117.3;
-      const seed=n-Math.floor(n),evergreen=seed<.18;
+      const seed=n-Math.floor(n),habit=habits?.[i]||0,evergreen=habit?habit===3:seed<.18;
       if(batch.skip)batch.skip[i]=part==='twig'?evergreen:!evergreen;
       if(part==='twig')continue;
       if(small) tint.fromArray(batch.original,i*3);
       else {
         const index=Math.floor((seed*11%1)*palette.length);
-        tint.set(palette[index]).multiplyScalar(.84+.28*(seed*17%1));
+        const shade=habit===3?palettes.winter[index%4]:season==='spring'&&habit===2?palette[seed>.5?2:6]:season==='spring'&&habit===1?palettes.summer[index%8]:palette[index];
+        tint.set(shade).multiplyScalar(.84+.28*(seed*17%1));
       }
       if(snow)tint.lerp(frost,small?.45:.25);
       tint.toArray(rgb,3*i);

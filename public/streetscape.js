@@ -1,3 +1,4 @@
+import {oldGymLamps} from './oldGymCourt.js';
 // Study area of the Edgehill intersection and the Alumni forecourt.
 // Place props in the same coordinate systems as the walkway and the building.
 import {bridgeXY} from './bridge.js';
@@ -33,7 +34,7 @@ export function plantGardens(tree,bush){
   }
   return true;
  };
- for(const [x,z,h] of arboretum)if(priorityGrove(x,z)&&clear(x,z,2.1))tree(x,z,h);
+ for(const [x,z,h,habit] of arboretum)if(priorityGrove(x,z)&&clear(x,z,2.1))tree(x,z,h,habit);
  for(const [x,z] of surveyedShrubs)if(clear(x,z,.6))bush(x,z,.85);
 }
 export function streetFurniture(parent,T,{box,post,node,group,canvas,lamp,bench}){
@@ -121,5 +122,5 @@ export function streetFurniture(parent,T,{box,post,node,group,canvas,lamp,bench}
  // Flank the path, keeping the central approach and both side exits open.
  const hall=byId.alumni;
  for(const side of [-1,1])bench(...localToWorld(hall,side*18.64,17.55),hall.a+PI);
- for(const pos of approachLamps)lamp(...pos);
+ for(const pos of [...oldGymLamps,...approachLamps])lamp(...pos);
 }

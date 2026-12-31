@@ -24,7 +24,7 @@ import {stripes as crosswalks,tiles,districtSurface} from './pavements.js';
 import {pave,background} from './campusData.js';
 import {addSurroundings} from './surroundings.js';
 import {skyConditions,precipitation,pathLights,litWindows} from './atmosphere.js';
-import {oldGymGate,paved} from './geography.js';
+import {paved} from './geography.js';
 import * as T from './three.module.min.js';
 import {landmark} from './architecture.js';
 import {secondary} from './secondary.js';
@@ -303,10 +303,10 @@ function neighborhood(scene,glass){
 function grounds(scene,quality,glass){
  const trees=[],bushes=[],g=new T.Group();
  let localSeed=745;
- const localPlant=list=>(x,z,h)=>list.push({x,z,h,seed:(localSeed=48271*localSeed%2147483647)/2147483647});
+ const localPlant=list=>(x,z,h,habit)=>list.push({x,z,h,habit,seed:(localSeed=48271*localSeed%2147483647)/2147483647});
  plantGardens(localPlant(trees),localPlant(bushes));
  for(const {x,y,z,w,h,d,a,color} of fieldProps)box(g,color,x,y,z,w,h,d).rotation.y=a;
- function tree(x,z,h){
+ function tree(x,z,h,habit){
   if(fleet.some(p=>Math.hypot(x-p.x,z-p.z)<4.4))return;
   if(keepOpen(x,z)||priorityGrove(x,z))return;
   if(clearView(x,z)||paved(x,z)||nearBridge(x,z,5.8)||tourLane(x,z,3.23))return;
@@ -318,12 +318,12 @@ function grounds(scene,quality,glass){
    const [u,v]=toLocal(p,x,z);
    return abs(u)<min(22,max(9,p.w*.365))&&v>0&&v<p.d/2+33
   }))return;
-  trees.push({x,z,h,seed:rand()});
+  trees.push({x,z,h,habit,seed:rand()});
  }
  const treeLimit=[930,1240,1470][quality];
- for(const [x,z,h] of arboretum){
+ for(const [x,z,h,habit] of arboretum){
   if(trees.length>=treeLimit)break;
-  tree(x,z,h)
+  tree(x,z,h,habit)
  }
  for(let t of trees)obstacles.push([t.x,t.z,.64,.64]);
  setTourTrees(trees);
@@ -345,7 +345,6 @@ function grounds(scene,quality,glass){
 
  const iron='#283236',wood='#8d4e2a';
  const lamps=[];
- for(const side of [-1,1])for(const v of [-11.5,-24.5])lamps.push(localToWorld(oldGymGate,side*4.97,v));
  function lamp(x,z){
   lamps.push([x,z]);
   const base=nursingGrade(x,z)||magnoliaBankHeight(x,z);

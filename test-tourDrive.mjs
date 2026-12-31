@@ -1,9 +1,10 @@
+import {oldGymVehicleStop} from './public/oldGymCourt.js';
 import assert from 'node:assert/strict';
 import {createTourDrive,tourLane,tourLens} from './public/tourDrive.js';
 import {makeRider} from './public/riders.js';
 import {visitPoints} from './public/visitPoints.js';
 import {stops} from './public/tourRoute.js';
-import {gateStart,collides,obstacles} from './public/geography.js';
+import {collides,obstacles} from './public/geography.js';
 import {floorOf} from './public/bridge.js';
 import {plantGardens} from './public/streetscape.js';
 import {vandyStops} from './public/rideRoute.js';
@@ -13,7 +14,7 @@ plantGardens(shrub,shrub);
 for(const p of vandyStops)obstacles.push([p.x,p.z,.28,.28]);
 
 const s={},drive=createTourDrive(s,'busTour');
-assert.deepEqual([s.x,s.z],gateStart.spawn);
+assert.deepEqual([s.x,s.z],oldGymVehicleStop);
 assert.equal(drive.current.id,'gate');
 for(const p of visitPoints)assert.ok(drive.stops.some(q=>q.place.id===p.id),p.name);
 for(const p of stops)assert.ok(drive.stops.some(q=>q.p.id===p.id),p.name);
@@ -62,7 +63,7 @@ for(const start of drive.stops){
  assert.ok(Math.abs(Math.sin(s.yaw-end.aimYaw)-1)<.001);
  assert.equal(s.face,face)
 }
-assert.deepEqual([s.x,s.z],gateStart.spawn);
+assert.deepEqual([s.x,s.z],oldGymVehicleStop);
 drive.dispose();
 assert.ok(steered);
 assert.equal(watching,false);

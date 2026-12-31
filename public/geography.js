@@ -1,4 +1,5 @@
-import {courtFences,oldGymBoundary} from './oldGymCourt.js';
+import {sculptureStops} from './campusSculptures.js';
+import {courtFences,gatePiers,admissionsSign,oldGymLamps,oldGymArrival} from './oldGymCourt.js';
 import {nursingWalls,nursingTop,nursingBottom} from './nursingWalk.js';
 import {gardenFixtures} from './finanGarden.js';
 import {sarrattCore} from './sarratt.js';
@@ -83,12 +84,12 @@ export const features=Object.fromEntries(lots.filter(p=>p.feature).map(p=>[p.fea
 export const oldGymGate={id:'oldGymGate',x:-36.44,z:-455.75,a:.54+PI,w:35,d:1,h:3.35};
 const gateAt=(u,v)=>localToWorld(oldGymGate,u,v);
 export const gateStart={
- name:'Old Gym',spawn:localToWorld(oldGymBoundary,0,2.8),yaw:PI-.54,
+ name:'Old Gym',spawn:oldGymArrival,yaw:PI-.54,
  names:['Old Gym entrance','Gerbang Old Gym','Entrada del Old Gym'],
  summary:[
-  'Follow the drive straight ahead. Old Gym is on your right and E. Bronson Ingram College is on your left.',
-  'Tekan ↑ untuk masuk. Old Gym ada di kanan dan E. Bronson Ingram College di kiri.',
-  'Avanza con ↑. El Old Gym queda a la derecha y E. Bronson Ingram College a la izquierda.'
+  'Follow the sidewalk toward Admissions Circle. Old Gym is on your right and E. Bronson Ingram College is on your left.',
+  'Ikuti trotoar menuju Admissions Circle. Old Gym ada di kanan dan E. Bronson Ingram College di kiri.',
+  'Sigue la acera hacia Admissions Circle. El Old Gym queda a la derecha y E. Bronson Ingram College a la izquierda.'
  ]
 };
 export function atOldGymGate(x,z){
@@ -109,6 +110,10 @@ function addBlock(p,x,z,w,d,a,h=p.h){
  const o=[x,z,w,d,a];o.id=p.id;o.h=h;o.c=cos(a);o.s=sin(a);o.radius=hypot(w,d)/2;obstacles.push(o)
 }
 for(const {x,z,w,d,a,h,floor} of fieldProps)if(floor)addBlock({id:'recFixtures'},x,z,w,d,a,h);
+for(const work of sculptureStops)addBlock({id:''},work.x,work.z,work.radius*1.5,work.radius*1.4,-work.angle,1.6);
+for(const [u,v,w,d] of [[42.5,13.1,23.1,.32],[42.5,30.5,23.1,.32],[31,21.8,.32,17.4],[54,21.8,.32,17.4],[37.6,22.5,3.1,2.1]]){
+ addBlock({id:''},...bridgeXY(u,v),w,d,-Math.atan2(2.3,19.4),1.7);
+}
 for(const wall of [...bridgeWalls,...nursingWalls,...gardenFixtures])addBlock({id:""},...wall);
 // The wall is beyond the east sidewalk. A gap at the pillar keeps the footpath open.
 addBlock({id:''},...bridgeXY(10.57,20.16),.56,33.02,-Math.atan2(2.3,19.4),1.27);
@@ -181,11 +186,9 @@ for(const [id,rows] of Object.entries(pillars)){
  addBlock(p,...localToWorld(p,0,p.d/2+.21*sz),4*sx,.48*sz,p.a,4);
 }
 for(const wall of terrainWalls)addBlock(wall,wall.x,wall.z,wall.w,wall.d,wall.a,wall.h);
-for(const s of [-1,1]){
- for (const [u,w,d,h] of [[4.5,1.22,1.22,3.35],[8,6,.7,1.62],[11.5,1,1,2.4],[14.75,5.5,.16,1.53]]){
-  addBlock(oldGymGate,...localToWorld(oldGymBoundary,u*s,0),w,d,oldGymBoundary.a,h);
- }
-}
+for(const [x,z] of gatePiers)addBlock(oldGymGate,x,z,.76,.76,0,2.36);
+for(const [x,z] of oldGymLamps)addBlock(oldGymGate,x,z,.44,.44,0,4.6);
+addBlock(oldGymGate,admissionsSign.x,admissionsSign.z,admissionsSign.w,admissionsSign.d,admissionsSign.a,admissionsSign.h);
 for(const wall of courtFences)addBlock(oldGymGate,wall.x,wall.z,wall.w,wall.d,wall.a,wall.h);
 function obstacle(rings,h,id){
  let x1=Infinity,z1=Infinity,x2=-Infinity,z2=-Infinity;

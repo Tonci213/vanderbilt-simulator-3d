@@ -1,3 +1,4 @@
+import {oldGymVehicleStop} from './public/oldGymCourt.js';
 import assert from 'node:assert/strict';
 import {createTourDrive} from './public/tourDrive.js';
 import {createCrowd} from './public/crowd.js';
@@ -66,7 +67,7 @@ for(const [kind,weather,dt] of [['busTour','clear',.063],['vandy','rain',.05]]){
   while(drive.moving)frame();
   assert.equal(s.tourYield,false)
  }
- assert(yielded);assert.deepEqual([s.x,s.z],gateStart.spawn);
+ assert(yielded);assert.deepEqual([s.x,s.z],oldGymVehicleStop);
  drive.dispose()
 }
 console.log('Braking, pedestrian clearance and automatic restart passed for manual cart, guided cart and bus.');

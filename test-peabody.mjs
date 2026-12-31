@@ -150,5 +150,6 @@ for(const letter of lettering){
  assert(hit?.object===letter,'obscured fascia at '+letter.position.toArray());
 }
 assert(names.has('Susan Gray School')&&names.has('University School of Nashville'));
-assert(names.has('Susan Gray School  →')&&names.has('←  USN   ·   Edgehill Ave'));
+// Wayfinding stays in the tour UI. The March 2026 landing has an open guardrail.
+assert(!names.has('Susan Gray School  →')&&!names.has('←  USN   ·   Edgehill Ave'));
 console.log('Verified bidirectional bridge, underpass, school walks, reader separation, '+meshes+' meshes and '+faces.length+' fallback faces.');

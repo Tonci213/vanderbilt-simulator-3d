@@ -1,3 +1,4 @@
+import {bankHeight} from './terrain.js';
 import {simulateTraffic,phaseAt} from './traffic.js';
 import {cityStops} from './cityBus.js';
 import {signalClock,signalPixels,crossingPoles,headPoint,westEndHeads} from './pedestrianLights.js';
@@ -51,7 +52,8 @@ export function drawTraffic(o,X,Y,Z,polygon,time,dist,project,g){
   return
  }
  const {x,z,vx,vz,kind}=o,body=colors[o.color];
- const p=(i,y,j)=>[x-vz*i+vx*j,y,z+vx*i+vz*j];
+ const ground=bankHeight(x,z);
+ const p=(i,y,j)=>[x-vz*i+vx*j,ground+y,z+vx*i+vz*j];
  const side=(X-x)*(-vz)+(Z-z)*vx>0?1:-1,dir=(X-x)*vx+(Z-z)*vz>0?1:-1;
  const H=kind===1?1.73:kind===2?1.55:1.46,z1=kind===2?2.045:2.25,y1=kind===1?1.07:.934;
  const lo=kind===1?-1.78:-1.56,hi=1.38,ft=kind===1?.92:.67,bk=kind===1?-1.58:-.97;
@@ -70,12 +72,12 @@ export function drawTraffic(o,X,Y,Z,polygon,time,dist,project,g){
   }
   panel(-.2,.44,.2,.59,z1*dir,'#e5ebe8')
  }
- if(Y>y1)polygon([p(-.93,y1,-z1),p(.93,y1,-z1),p(.93,y1,z1),p(-.93,y1,z1)],body);
+ if(Y>ground+y1)polygon([p(-.93,y1,-z1),p(.93,y1,-z1),p(.93,y1,z1),p(-.93,y1,z1)],body);
  const start=dir===1?hi:lo,end=dir===1?ft:bk;
  polygon([p(-.86,y1,start),p(.86,y1,start),p(.805,H,end),p(-.805,H,end)],'#43607a');
  polygon([p(side*.86,y1,lo),p(side*.86,y1,hi),p(side*.805,H,ft),p(side*.805,H,bk)],glass);
  if(dist<62)polygon([p(side*.86,y1,0),p(side*.86,y1,-.1),p(side*.805,H,-.1),p(side*.805,H,0)],dark);
- if(Y>H)polygon([p(-.82,H,bk),p(.82,H,bk),p(.82,H,ft),p(-.82,H,ft)],body);
+ if(Y>ground+H)polygon([p(-.82,H,bk),p(.82,H,bk),p(.82,H,ft),p(-.82,H,ft)],body);
  if(o.openDoor?.angle>0&&side===o.openDoor.side){
   const a=o.openDoor.angle;
   const edge=(d,h)=>p(side*(.955+d*Math.sin(a)),h,.9-d*Math.cos(a));

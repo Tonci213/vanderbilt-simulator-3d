@@ -1,3 +1,4 @@
+import {photographedFront,facingStyle} from './streetFronts.js';
 import {facadeLevels} from './buildingLevels.js';
 import {architecturalY,wingDatum} from './lawnRelief.js';
 import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
@@ -271,7 +272,7 @@ export function addSurroundings(g,records,box,post,node) {
     const beginnings=new Map([...groups.values()].map(batch=>[batch,batch.pos.length]));
     const firstChild=g.children.length;
     const holes=record.rings.slice(1).map(r=>orient(r,false)).filter(Boolean);
-    const {type,wall,upper}=facade(record);
+    const {type,wall,upper}=facade(record),observation=photographedFront(record);
     const gothic=['296','295A','295B','295C','304','305','306'].includes(record.num);
     const upperWalls=upper?batch('wall'+type+upper):null;
     const walls=batch(record.magnoliaShell?0x934e42:'wall'+(gothic?5:type)+(wall&&!gothic?wall:''));
@@ -322,16 +323,19 @@ export function addSurroundings(g,records,box,post,node) {
         const next=(i+1)%N,n=normals[i],a=ring[i],p=ring[next];
         const left=insets[i],right=insets[next];
         const edge=lengths[i];
-        const blank=edge<bay*.60||height<2.6;
+        const style=facingStyle(observation,(a.x+p.x)/2,(a.y+p.y)/2,n.x,n.y);
+        const spacing=style?.bay||bay;
+        const finish=style&&!gothic?batch('wall'+style.type+style.wall):walls;
+        const blank=record.passageBase||edge<spacing*.60||height<2.6;
         const u=(seed++%3)/3,v=(seed%2)/2;
-        side(base,a,p,n,low-.07,sill);
+        side(style?batch(parseInt(style.base.slice(1),16)):base,a,p,n,low-.07,sill);
         if(!record.magnoliaShell||!hasMagnoliaFacing(a.x,a.y,p.x,p.y)){
-          const leftU=blank?.001:u,rightU=blank?.007:u+Math.max(1,Math.round(edge/bay))/3;
+          const leftU=blank?.001:u,rightU=blank?.007:u+Math.max(1,Math.round(edge/spacing))/3;
           if(upperWalls&&floors>1){
             const split=sill+(height-cap-sill)/floors;
-            side(walls,a,p,n,sill,split,leftU,rightU,v,v+.5);
+            side(finish,a,p,n,sill,split,leftU,rightU,v,v+.5);
             side(upperWalls,a,p,n,split,height-cap,leftU,rightU,v+.5,v+floors/2);
-          }else side(walls,a,p,n,sill,height-cap,leftU,rightU,v,v+floors/2);
+          }else side(finish,a,p,n,sill,height-cap,leftU,rightU,v,v+floors/2);
         }
         side(coping,a,p,n,height-cap,height);
         if(gothic&&edge>4){

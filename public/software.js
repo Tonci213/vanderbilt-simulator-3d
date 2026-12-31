@@ -1,5 +1,6 @@
+import {photographedFront,facingStyle} from './streetFronts.js';
 import {facadeLevels} from './buildingLevels.js';
-import {oldGymBoundary} from './oldGymCourt.js';
+import {admissionsSign,oldGymLamps} from './oldGymCourt.js';
 import {architecturalY,wingDatum,lawnDatum} from './lawnRelief.js';
 import {magnoliaBankFaces,magnoliaBankHeight} from './magnoliaBank.js';
 import {nursingBanks,lawnBaseFaces,nursingGrade,onCourtyardPath} from './nursingWalk.js';
@@ -42,7 +43,7 @@ import {skinColors,hairColors,resolveWear,classmateLook,defaultLook} from './loo
 import {meetingLens,followDistance} from './meeting.js';
 // Canvas fallback for machines without WebGL2. Geometry uses the same coordinates
 // and collisions as the main world. Only leaves and moving people are sprites.
-import {oldGymGate,places,lots,obstacles,edges,collides,bounds,localToWorld,toLocal,distanceToBuilding} from './geography.js';
+import {places,lots,obstacles,edges,collides,bounds,localToWorld,toLocal,distanceToBuilding} from './geography.js';
 import {stripes as crosswalks,intersection,lanePaint,gardenBeds} from './pavements.js';
 import {plantGardens,priorityGrove,approachLamps} from './streetscape.js';
 import {buildings,background,pave,roads} from './campusData.js';
@@ -185,6 +186,15 @@ export function software(canvas,quality=1) {
 
  const updateVerge=liteVerge(g,quality,project);
  const surfaces=[],objects=[],clouds=[],stars=[],span=bridgeFaces().concat(schoolFaces());
+ // Shared architecture also contains public art well beyond the crossing.
+ // Index stationary faces once so distant pieces cost no draw calls.
+ const detailCells=new Map(),cellWidth=64;
+ for(const face of span){
+  const k=Math.floor(face.x/cellWidth)+','+Math.floor(face.z/cellWidth);
+  if(!detailCells.has(k))detailCells.set(k,[]);
+  detailCells.get(k).push(face);
+ }
+
  function flat(pts,c,range=500,holes) {
    // Include the whole segment in culling, even on long avenues.
    let x=0,z=0,r=0;
@@ -308,27 +318,30 @@ export function software(canvas,quality=1) {
  }
  for(const p of fields)if(p.id==='stadium')football(p);else baseball(p);
  const onField=(x,z)=>keepOpen(x,z)||paved(x,z)||fields.some(p=>distanceToBuilding(p,x,z)<4);
+ function treeIndex(habit,index){
+   if(habit===3)return 5;
+   if(habit===2)return index%2===0?0:4;
+   if(habit===1)return 1+index%3;
+   return index;
+ }
  function plant(x,z,height,index) {
    if(priorityGrove(x,z)||clearView(x,z)||nearBridge(x,z,5.6)||tourLane(x,z,3.23))return;
    objects.push({x,z,size:height,tree:true,index});
    shade(x-height*.17,z-height*.08,height*.42);
  }
  const planted=new Set();
- for(const [x,z,height] of arboretum){
+ for(const [x,z,height,habit] of arboretum){
    if(planted.size>=820)break;
    if(x<xmin||x>xmax||z<zmin||z>zmax||edges(x,z)||collides(x,z,1.2)||onField(x,z))continue;
    const tile=Math.floor(x/7)+','+Math.floor(z/7);
    if(planted.has(tile)||priorityGrove(x,z)||clearView(x,z)||nearBridge(x,z,5.6)||tourLane(x,z,3.23))continue;
-   planted.add(tile);plant(x,z,height,Math.floor(r()*6));
+   planted.add(tile);plant(x,z,height,treeIndex(habit,Math.floor(r()*6)));
  }
  for(let i=0;i<26;i++)clouds.push({a:r()*tau,v:.07+r()*.47,w:.06+r()*.15});
  for(let i=0;i<180;i++)stars.push({a:r()*tau,v:r()*1.5,size:.3+r()*1.2});
 
  // Only place a lamp in a lawn verge, well away from steps or a bus lane.
- const vergeLights=approachLamps.slice();
- for(const side of [-1,1])for(const depth of [-11.5,-24.5]){
-   vergeLights.push(localToWorld(oldGymGate,side*4.97,depth));
- }
+ const vergeLights=[...oldGymLamps,...approachLamps];
  for(const p of places){
    if(isField(p))continue;
    for(const k of [-1,1]){
@@ -446,54 +459,25 @@ export function software(canvas,quality=1) {
  }
  // West End approach. Sort the individual piers and fence wings separately
  // so the player can pass through the opening and look back at the gate.
- function oldGymGateway(gate) {
-   const iron='#27322f',gold='#d6ae62',limestone='#dbceba',cap='#f2e6ce';
-   function section(u,w,d,h,kind) {
-     const [x,z]=localToWorld(gate,u,0);
-     const footprint={x,z,a:gate.a,w,d},faces=[];
-     const P=(u,y,v)=>{const [x,z]=localToWorld(footprint,u,v);return [x,y,z]};
-     for(let k=0;k<4;k++) {
-       if(kind==='fence'&&k%2)continue;
-       const a=k*PI/2, dirx=sin(a+gate.a),dirz=cos(a+gate.a);
-       const half=(k%2?d:w)*.5,depth=(k%2?w:d)*.5;
-       const Q=(t,y)=>P(depth*sin(a)+t*cos(a),y,depth*cos(a)-t*sin(a));
-       const list=[],poly=(c,points,r=185)=>list.push([c,points.map(([t,y])=>Q(t,y)),r]);
-       const rect=(t,y,width,height,c,r)=>poly(c,[[t,y],[t+width,y],[t+width,y+height],[t,y+height]],r);
-       const band=(y,height,c,over=0)=>rect(-half-over,y,2*(half+over),height,c);
-       faces.push({dirx,dirz,center:Q(0,0),list});
-       if(kind==='fence'){
-         band(.12,.06,iron);band(h-.27,.07,iron);band(h-.13,.045,iron);
-         for(let t=-half+.08;t<half;t+=.17){
-           rect(t-.018,0,.036,h-.05,iron,95);
-           poly(iron,[[t-.052,h-.065],[t,h+.08],[t+.052,h-.065]],60);
-         }
-         continue;
-       }
-       band(0,h,limestone);band(0,.24,'#ad9c82',.05);band(.24,.082,cap,.035);
-       for(let j=.64;j<h-.24;j+=.37)band(j,.021,'#ad9c86');
-       band(h-.24,.12,'#ad9c86',.04);band(h-.12,.12,cap,.095);
-       if(k%2)continue;
-       if(kind==='wall'){
-         rect(-2.72,.51,5.44,.71,'#bcab8c');rect(-2.66,.57,5.32,.59,iron);
-         list.push(['label',[Q(-2.42,.86),Q(2.42,.86),Q(0,1.1)],115,'V A N D E R B I L T']);
-       } else if(kind==='inner'){
-         for(const radius of [.397,.36])poly(radius>.38?gold:iron,
-           Array.from({length:28},(_,i)=>[radius*cos(i*tau/28),2.26+radius*sin(i*tau/28)]));
-         poly(gold,[[-.23,2.46],[-.07,2.46],[-.11,2.42],[.01,2.16],[.12,2.42],
-           [.08,2.46],[.23,2.46],[.18,2.41],[.027,2.04],[-.03,2.04],[-.19,2.41]]);
+ function admissionsWayfinder(){
+   const marker=admissionsSign,{x,z,a,w,d,h}=marker;
+   const P=(u,y,v)=>{const [X,Z]=localToWorld(marker,u,v);return [X,y,Z]};
+   const rect=(col,l,b,r,t,v)=>[col,[P(l,b,v),P(r,b,v),P(r,t,v),P(l,t,v)],120];
+   const faces=[1,-1].map(side=>{
+     const v=side*d/2,list=[];
+     for(const k of [-1,1])list.push(rect('#534b43',k*w*.44-.024,0,k*w*.44+.024,h,0));
+     list.push(rect('#724743',-w/2,h-1.02,w/2,h,v));
+     if(side===1){
+       list.push(rect('#665c4c',-w/2,h-.35,w/2,h,v+.002));
+       for(const [line,y] of [['Vanderbilt',h-.17],['Undergraduate',h-.53],['Admissions',h-.69],['Old Gym',h-.9]]){
+         list.push(['label',[P(-w*.46,y,v+.004),P(w*.46,y,v+.004),P(0,y+.062,v+.004)],85,line]);
        }
      }
-     if(kind!=='fence')faces.push({top:h,roof:[[-1,1],[1,1],[1,-1],[-1,-1]].map(([i,j])=>P(i*(w*.5+.095),h,j*(d*.5+.095)))});
-     objects.push({x,z,faces,low:faces,footprint,size:Math.hypot(w*.5,d*.5,h),H:h,top:h});
-   }
-   for(const side of [-1,1]){
-     section(side*14.75,5.5,.08,1.85,'fence');
-     section(side*8,6,.74,1.62,'wall');
-     section(side*11.5,1,1,2.4,'outer');
-     section(side*4.5,1.2,1.2,3.3,'inner');
-   }
+     return {dirx:side*sin(a),dirz:side*cos(a),center:P(0,h/2,v),list};
+   });
+   objects.push({x,z,faces,low:faces,footprint:marker,size:1.6,H:h,top:h});
  }
- oldGymGateway(oldGymBoundary);
+ admissionsWayfinder();
  // Bake elevations as local polygons. Each face can be culled as one unit.
  function building(p) {
   if(p.id==='stevenson')return;
@@ -998,7 +982,7 @@ export function software(canvas,quality=1) {
    const outer=b.rings[0],anchor=wingDatum(outer);
    if(!outer||outer.length<3)continue;
    const H=b.h>0?cornerHeights(b).h:12;
-   const {type,wall:wallColor,upper}=facade(b);
+   const {type,wall:wallColor,upper}=facade(b),observation=photographedFront(b);
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
    const walls=[];
    for(const [index,ring] of b.rings.entries()){
@@ -1014,12 +998,13 @@ export function software(canvas,quality=1) {
        if(len<.05||b.magnoliaShell&&hasMagnoliaFacing(x,z,a,d))continue;
        // Split long walls on bay boundaries so their nearer end does not
        // hide foreground objects farther along the street, such as gate posts.
-       const count=max(1,Math.round(len/bayWidths[type])),step=max(1,Math.round(8/bayWidths[type]));
        const nx=sign*(d-z)/len,nz=sign*(x-a)/len;
+       const style=facingStyle(observation,(x+a)/2,(z+d)/2,nx,nz),bay=style?.bay||bayWidths[type];
+       const count=max(1,Math.round(len/bay)),step=max(1,Math.round(8/bay));
        for(let j=0;j<count;j+=step){
          const end=min(j+step,count),u=x+(a-x)*j/count,v=z+(d-z)*j/count;
          const c=x+(a-x)*end/count,f=z+(d-z)*end/count;
-         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor,upper,plain:b.magnoliaShell,nx,nz,column:j,
+         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type:style?.type??type,bay,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor:style?.wall||wallColor,baseColor:style?.base,upper,plain:b.magnoliaShell||b.passageBase,nx,nz,column:j,
            base:b.base||0,wall:[[u,b.base||0,v],[c,b.base||0,f],[c,H,f],[u,H,v]]});
        }
      }
@@ -1049,9 +1034,9 @@ export function software(canvas,quality=1) {
    const box=(u,y,w,h)=>[point(u,y),point(u+w,y),point(u+w,y+h),point(u,y+h)];
    const trim=min(.28,H*.09),sill=min(.79,H*.057);
    const panes=[],lit=[],sills=[];
-   const details=[['#e0d2bb',[box(-len/2,H-trim,len,trim)]],['#b2a18c',[box(-len/2,0,len,sill)]],
+   const details=[['#e0d2bb',[box(-len/2,H-trim,len,trim)]],[o.baseColor||'#b2a18c',[box(-len/2,0,len,sill)]],
      [type===4?'#263039':'#3b5260',panes],['light',lit],['#dfcdb4',sills,58]];
-   const bay=bayWidths[type];
+   const bay=o.bay||bayWidths[type];
    if(len<bay*.6||H<2.6)return details;
    const floors=max(1,o.storeys);
    const columns=max(1,Math.round(len/bay)),du=len/columns,dy=(H-sill-trim)/floors;
@@ -1147,7 +1132,7 @@ export function software(canvas,quality=1) {
  }
  const skyline=Array.from({length:83},(_,i)=>({a:.23+i*.016,v:.025+r()*.18,b:.01+r()*.015}));
  let n=0;
- plantGardens((x,z,h)=>{objects.push({x,z,size:h,tree:true,index:(n++)%3});shade(x,z,h*.36)},
+ plantGardens((x,z,h,habit)=>{objects.push({x,z,size:h,tree:true,index:treeIndex(habit,(n++)%3)});shade(x,z,h*.36)},
  (x,z,h)=>objects.push({x,z,size:h,shrub:images[5]}));
  setTourTrees(objects.filter(o=>o.tree));
  grid=null;mask.width=mask.height=0;
@@ -1802,7 +1787,9 @@ export function software(canvas,quality=1) {
        queue.push({o:b,dist,sort:dist-.01});
      }
    }
-   if(nearBridge(X,Z,198)||Math.hypot(X-223,Z+93)<160||Math.hypot(X+83,Z+444)<146)for(const o of span){
+   for(let i=Math.floor((X-205)/cellWidth);i<=Math.floor((X+205)/cellWidth);i++)
+   for(let j=Math.floor((Z-205)/cellWidth);j<=Math.floor((Z+205)/cellWidth);j++)
+   for(const o of detailCells.get(i+','+j)||[]){
     const dx=o.x-X,dz=o.z-Z,d2=dx*dx+dz*dz;
     if(d2>(o.detail?105**2:205**2)||(dx*s-dz*co)<-12)continue;
     const dist=Math.sqrt(d2);
@@ -1904,5 +1891,5 @@ export function software(canvas,quality=1) {
     g.restore()
    }
  }
- return {resize,render,releaseRoom:clearEntry,project:(x,y,z)=>project(x,y+(interior?0:bridgeHeight(x,z)||walkingTerrain(x,z)),z),dispose(){clearEntry();interior=null;syncFleet(false);span.length=0;wings.length=0;objects.length=0;surfaces.length=0;for(const arr of Object.values(seasons))arr.length=0}};
+ return {resize,render,releaseRoom:clearEntry,project:(x,y,z)=>project(x,y+(interior?0:bridgeHeight(x,z)||walkingTerrain(x,z)),z),dispose(){clearEntry();interior=null;syncFleet(false);detailCells.clear();span.length=0;wings.length=0;objects.length=0;surfaces.length=0;for(const arr of Object.values(seasons))arr.length=0}};
 }

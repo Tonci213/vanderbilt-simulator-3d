@@ -16,7 +16,7 @@ for(const end of [[120,119],[-45,-475],[375,58],[234,317]]){
 assert.equal(bridgeHeight(...bridgeXY(30)),bridgeHeight(...bridgeXY(18)));
 assert(directoryPlaces.some(p=>p.id==='finan-playground'));
 assert(directoryPlaces.length>230);
-for(const p of directoryPlaces){assert(Number.isFinite(p.x+p.z));assert(!!imagery(p).street.match(/viewpoint=[0-9.-]+,[0-9.-]+&heading=[0-9.-]+$/))}
+for(const p of directoryPlaces){assert(Number.isFinite(p.x+p.z));const view=imagery(p);assert(view.aerial);if(view.street){assert(view.month>=1&&view.month<=12);assert.match(view.street,/pano=[^&]+.*viewpoint=[0-9.-]+,[0-9.-]+&heading=[0-9.-]+$/)}}
 for(const id of ['zerfoss','ed-reception']){
  const room=createInterior(id,'Reception');assert(room.label.length===3&&room.clear(0,-1));room.dispose();
 }

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {tourFamily,guestVariants} from './public/party.js';
+import {oldGymVehicleStop} from './public/oldGymCourt.js';
 import {ridingSurface} from './public/bikeSafety.js';
-import {gateStart,admissionsDrive,admissionsCircle,canAdvance,collides} from './public/geography.js';
+import {admissionsDrive,admissionsCircle,canAdvance,collides} from './public/geography.js';
 import {bridgeWest,bridgeEast,bridgeTrail,bridgeXY,floorOf} from './public/bridge.js';
 import {createCrowd} from './public/crowd.js';
 import {familyLook,familyRoles} from './public/looks.js';
@@ -17,10 +18,10 @@ for(const [i,role] of familyRoles.entries()){
  assert.equal(rider.group.getObjectByProperty('isSkinnedMesh',true).userData.outfit,'rain')
 }
 const paths=[
- [gateStart.spawn,admissionsDrive[1],admissionsDrive[2],...admissionsCircle.slice(31),...admissionsCircle.slice(1,31)],
+ [oldGymVehicleStop,admissionsDrive[1],admissionsDrive[2],...admissionsCircle.slice(31),...admissionsCircle.slice(1,31)],
  [bridgeWest.spawn,bridgeEast.spawn],
  [bridgeXY(-97.5,-106),...bridgeTrail.slice(1,-1),bridgeXY(50,0)],
- [gateStart.spawn,admissionsDrive[1],gateStart.spawn]
+ [oldGymVehicleStop,admissionsDrive[1],oldGymVehicleStop]
 ];
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 let frames=0;
@@ -35,6 +36,8 @@ for(const [start,...path] of paths){
  assert.equal(walkers.length,4);
  s.mode='bike';
  let riders=tourFamily(s,0,true,crowd.people);
+ // On a narrow entrance sidewalk, a companion on the verge must first walk to a paved mounting spot.
+ for(let steps=0;steps<100&&riders.some(g=>g.mode!=='bike');steps++)riders=tourFamily(s,dt,true,crowd.people);
  assert.deepEqual(riders.map(g=>g.familyRole),s.familyRoles);
  assert(riders.every(g=>g.mode==='bike'));
  assert.equal(new Set(riders.map(g=>g.rentalColor)).size,4);
