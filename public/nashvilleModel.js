@@ -9,18 +9,29 @@ function face(color,...p){templeFaces.push({color,pts:p.map(q=>at(...q))})}
 function box(a,b,y,h,c){
  const q=[[-a,-b],[a,-b],[a,b],[-a,b]];
  face(c,...q.map(([x,z])=>[x,h,z]));
- for(let i=0;i<4;i++){const [x,z]=q[i],[u,v]=q[(i+1)%4];face(c,[x,y,z],[u,y,v],[u,h,v],[x,h,z])}
+ // Short strips let the Canvas depth sorter interleave the wall correctly
+ // with columns along the entire flank.
+ for(let i=0;i<4;i++){
+  const [x,z]=q[i],[u,v]=q[(i+1)%4],n=Math.ceil(Math.hypot(u-x,v-z)/3);
+  const point=(t,Y)=>[x+(u-x)*t,Y,z+(v-z)*t];
+  for(let j=0;j<n;j++)face(c,point(j/n,y),point((j+1)/n,y),point((j+1)/n,h),point(j/n,h))
+ }
 }
 const A=L/2,B=W/2;
 for(let i=0;i<4;i++)box(A-i*.38,B-i*.38,i*.32,(i+1)*.32,i%2?'#c3ac88':'#d0ba97');
-box(A-6.4,B-5.25,1.28,13.3,'#b7a183');
+// The park views show a deep shadow
+// behind the freestanding columns. Bake the sheltered stone tone into the
+// cella so phones without dynamic shadows retain the depth of the portico.
+box(A-6.4,B-5.25,1.28,13.3,'#776347');
 const ax=A-2.6,az=B-2.55;
 function column(x,z){
  // Alternating ridges and inset flute centres run the full shaft height.
  const point=(j,y,r)=>[x+r*Math.cos(j*Math.PI/12),y,z+r*Math.sin(j*Math.PI/12)];
  for(let j=0;j<24;j++){
   const r=j%2?.90:.98,R=j%2?.705:.765,r2=j%2?.98:.90,R2=j%2?.765:.705;
-  face(j%2?'#c5ae8e':'#b49d7e',point(j,1.28,r),point(j+1,1.28,r2),point(j+1,11.98,R2),point(j,11.98,R))
+  const lit=Math.sin(j*Math.PI/12-.82);
+  const shaft=lit>.32?(j%2?'#e4d1ac':'#d2bc99'):lit<-.32?(j%2?'#b69e7f':'#a48d70'):(j%2?'#d3bb96':'#c2aa89');
+  face(shaft,point(j,1.28,r),point(j+1,1.28,r2),point(j+1,11.98,R2),point(j,11.98,R))
  }
  for(let i=0;i<12;i++){
   const a=2*i,b=a+2;
@@ -32,7 +43,8 @@ function column(x,z){
 }
 for(const v of [-az,az])for(let i=0;i<17;i++)column(-ax+2*ax*i/16,v);
 for(const u of [-ax,ax])for(let i=1;i<7;i++)column(u,-az+2*az*i/7);
-box(ax+1.16,az+1.18,12.65,14.8,'#c9b493');
+box(ax+1.16,az+1.18,12.65,14.8,'#cfba97');
+face('#8a7558',[-ax-1.14,12.65,-az-1.16],[-ax-1.14,12.65,az+1.16],[ax+1.14,12.65,az+1.16],[ax+1.14,12.65,-az-1.16]);
 box(ax+1.24,az+1.25,13.37,13.60,'#ddc9a9');
 box(ax+1.45,az+1.45,14.8,15.45,'#d8c3a3');
 // Triglyphs alternate with recessed stone panels around the entablature.
@@ -46,11 +58,26 @@ for(const end of [false,true])for(const sign of [-1,1]){
  }
 }
 for(const s of [-1,1]){
- const u=s*(ax+1.4);face('#c7b092',[u,15.45,-az-1.4],[u,19.6,0],[u,15.45,az+1.4]);
+ const u=s*(ax+1.4),half=az+1.4;
+ const top=v=>15.45+4.15*(1-Math.abs(v)/half);
+ for(let i=-12;i<12;i++){
+  const v=half*i/12,V=half*(i+1)/12;
+  face('#99836a',[u,15.45,v],[u,15.45,V],[u,top(V),V],[u,top(v),v])
+ }
  const e=az+1.43,g=s*(ax+1.51);
  for(const side of [-1,1]){
   face('#e2cda9',[g,15.30,side*e],[g,15.63,side*e],[g,19.91,0],[g,19.55,0]);
   face('#a79174',[g,15.52,side*(e-.65)],[g,15.70,side*(e-.65)],[g,19.55,0],[g,19.38,0])
+ }
+ // Model shallow folds and irregular highlights in each sculpted tympanum.
+ const relief=(v,y,depth)=>[s*(ax+1.42+depth),y,v];
+ for(let i=-10;i<=10;i++){
+  const v=i*1.24,r=.61,span=3.48*(1-Math.abs(v)/(az+1.2));
+  const y=15.55,lean=Math.sin(i*2.04)*.22;
+  face('#c0ab88',relief(v-r,y,.03),relief(v+.42,y,.04),relief(v+.30+lean,y+span*.68,.16),relief(v-.18+lean,y+span*.78,.19));
+  face('#dcc4a1',relief(v-r,y,.04),relief(v-.21+lean,y+span*.81,.21),relief(v-.03+lean,y+span*.65,.22));
+  const h=y+span*.82,rr=Math.min(.24,span*.15),m=v+lean;
+  face('#d6be99',relief(m-rr,h,.15),relief(m-rr*.7,h+rr,.17),relief(m+.04,h+rr*1.35,.19),relief(m+rr,h+.03,.16),relief(m+.02,h-rr*.64,.17))
  }
  const door=s*(A-6.38);
  face('#554a3b',[door,1.28,-2.15],[door,1.28,2.15],[door,9.15,2.15],[door,9.15,-2.15]);
