@@ -96,6 +96,10 @@ for(const sign of [-1,1]){
 }
 // At the March 2026 camera the promenade stays level west of the divider.
 const stairCamera=directoryPlaces.find(p=>p.id==='mrb-gallery-stairs');
+const terraceCorner=directoryPlaces.find(p=>p.id==='mrb-terrace-corner');
+assert.equal(new URL(imagery(terraceCorner).street).searchParams.get('pano'),'nU6mZO6pze1JdSIJ8LvymA');
+assert(!collides(...terraceCorner.spawn,.42));
+walk([stairCamera.spawn,terraceCorner.spawn,bridgeXY(-27.35,-71.5),bridgeXY(-37,-71.5)]);
 assert.equal(new URL(imagery(stairCamera).street).searchParams.get('pano'),'qV3UIghCQPDMCqm9Hnhd4w');
 const [head,foot]=terraceStairs;
 const [hu,hv]=bridgeUV(...head),[fu,fv]=bridgeUV(...foot);
@@ -156,6 +160,24 @@ function node(parent,geo,m,x,y,z,w,h,d){const o=new T.Mesh(geo,m);o.position.set
 const box=(g,...args)=>node(g,cube,...args),post=(g,c,x,y,z,r,h)=>node(g,cylinder,c,x,y,z,r,h,r);
 for(const builder of [buildBridge,medicalCorner])builder(scene,T,{group,canvas,box,node,post});
 scene.updateMatrixWorld(true);
+// Probe below the coping on both faces, particularly the previously
+// empty section between the end of the front rail and the first side post.
+const cornerProbes=[
+ ...[-34.7,-32.8,-30.6,-28.5,-26.3].map(u=>[bridgeXY(u,-72.45),bridgeXY(u,-73.85)]),
+ ...[-72.8,-71.6,-70.2,-68.4,-65.4,-63.5].map(v=>[bridgeXY(-26.45,v),bridgeXY(-24.4,v)])
+];
+for(const [from,to] of cornerProbes){
+ assert(!canAdvance(at(from),...to));
+ const direction=new T.Vector3(to[0]-from[0],0,to[1]-from[1]);
+ const distance=direction.length();
+ direction.normalize();
+ for(const aboveDeck of [.24,.60,.96,1.28]){
+  const origin=new T.Vector3(from[0],bridgeHeight(...terraceCorner.spawn)+aboveDeck,from[1]);
+  const ray=new T.Raycaster(origin,direction,0,distance);
+  assert.equal(ray.intersectObject(scene.children[0],true).length>0,aboveDeck<1.04,
+   'parapet face or open view above it at '+from+' height '+aboveDeck);
+ }
+}
 let meshes=0;
 scene.traverse(o=>{
  if(!o.isMesh)return;

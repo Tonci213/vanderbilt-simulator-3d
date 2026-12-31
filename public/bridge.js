@@ -112,25 +112,36 @@ export function floorOf(actor){
 }
 // Use separate lower and upper navigation surfaces at the actual overpass.
 // Never let a student leave the deck through a guardrail, even at a corner.
+// March 2026 panorama nU6mZO6pze1JdSIJ8LvymA, facing north.
+// Stone panels replace the last stretch of metal railing and return
+// along the exposed east side to the end wall of the covered gallery.
+const parapetStart=inner-9.7,parapetThickness=.30,parapetHeight=1.04;
+const parapetEdges=[
+ [parapetStart,plaza-W,inner,plaza-W],[inner,plaza-W,inner,landingHead]
+];
 const terraceEdges=[
- [-68,plaza-W,inner,plaza-W],[-68,plaza+W,left-W,plaza+W],
- [inner,plaza-W,inner,landingHead],[inner,stairHead,inner,-W],
+ [-68,plaza-W,parapetStart,plaza-W],[-68,plaza+W,left-W,plaza+W],
+ ...parapetEdges,[inner,stairHead,inner,-W],
  [left-W,plaza+W,left-W,W],
  [inner,landingHead,outer,landingHead],[outer,landingHead,outer,stairFoot]
 ];
 const edges=[...terraceEdges,[inner,-W,right,-W],[left-W,W,right,W]];
 // Split at the survey stations. The solids, visible pickets and height
 // surface use the same open side entrance from the level promenade.
-function edgeWall(a,b,e,f){
+function edgeSections([a,b,e,f]){
+ if(b===f)return [[a,b,e,f]];
+ const cuts=[b,...stations.map(p=>p[1]).filter(v=>v>b&&v<f),f];
+ return cuts.slice(1).map((v,i)=>[a,cuts[i],e,v]);
+}
+function edgeWall([a,b,e,f],width,top){
  const start=galleryPoint(a,b),end=galleryPoint(e,f);
  const dx=end[0]-start[0],dz=end[1]-start[1];
- return [(start[0]+end[0])/2,(start[1]+end[1])/2,.13,hypot(dx,dz),atan2(dx,dz),level+.5];
+ return [(start[0]+end[0])/2,(start[1]+end[1])/2,width,hypot(dx,dz),atan2(dx,dz),top];
 }
 export const bridgeWalls=[
- ...terraceEdges.flatMap(([a,b,e,f])=>{
-  if(b===f)return [edgeWall(a,b,e,f)];
-  const cuts=[b,...stations.map(p=>p[1]).filter(v=>v>b&&v<f),f];
-  return cuts.slice(1).map((v,i)=>edgeWall(a,cuts[i],e,v));
+ ...terraceEdges.flatMap(edge=>{
+  const stone=parapetEdges.includes(edge);
+  return edgeSections(edge).map(section=>edgeWall(section,stone?parapetThickness+.03:.13,level+(stone?parapetHeight:.5)));
  }),
  ...[
   [(inner-span)/2,-W,-span-inner,.17],[((left-W)-span)/2,W,-span-(left-W),.17],
@@ -294,10 +305,10 @@ export function bridgeParts(draw,sign,lite=false){
   const front=west-W,end=left+W;
   for(let i=0;i<32;i++){
    const a=front+(end-front)*i/32,b=front+(end-front)*(i+1)/32;
-   box(slab,(a+b)/2,level-.13,plaza,b-a,.26,2*W+.08);
+   box(b>parapetStart?galleryStone:slab,(a+b)/2,level-.13,plaza,b-a,.26,2*W+.08);
    if(!lite)box('#958b79',a,level+.005,plaza,.021,.009,2*W);
    for(const k of [-1,1]){
-    const l=max(a,-68),r=k>0?min(b,left-W):b;
+    const l=max(a,-68),r=min(b,k>0?left-W:parapetStart);
     if(r>l)guards([l,plaza+k*W],[r,plaza+k*W],level,level);
    }
   }
@@ -309,8 +320,22 @@ export function bridgeParts(draw,sign,lite=false){
    box('#969287',left,level+.003,v,W*2,.006,.016);
    piece('#969287',[left+.25,level+.003,v],[left+.25,level+.003,w],.006,.014);
    if(v< -64)guards([left-W,v],[left-W,min(w,-64)],level,level);
-   for(const [a,b] of [[v,min(w,landingHead)],[max(v,stairHead),w]]){
-    if(b>a)guards([inner,a],[inner,b],level,level);
+   if(w>stairHead)guards([inner,max(v,stairHead)],[inner,w],level,level);
+  }
+  // A continuous core closes the joints between the full stone panels.
+  // The coping and the two wall faces meet flush at the outside corner.
+  for(const [a,b,e,f] of parapetEdges.flatMap(edgeSections)){
+   const across=b===f,half=parapetThickness/2;
+   const start=across?a:b===plaza-W?b+half:b;
+   const end=across?e+half:f;
+   const point=(t,h)=>across?[t,level+h,b]:[a,level+h,t];
+   const panels=Math.max(1,Math.round((end-start)/1.45));
+   for(let i=0;i<panels;i++){
+    const lo=start+(end-start)*i/panels,hi=start+(end-start)*(i+1)/panels;
+    piece('#89857e',point(lo,.38),point(hi,.38),1.10,parapetThickness-.018);
+    piece(['#a6a299','#aaa59b','#a39f96'][i%3],point(lo+.009,.39),point(hi-.009,.39),1.02,parapetThickness);
+    piece('#777570',point(lo,.955),point(hi,.955),.148,parapetThickness+.014);
+    piece('#a39f96',point(lo+.008,.974),point(hi-.008,.974),2*(parapetHeight-.974),parapetThickness+.03);
    }
   }
   // March 2026, facing north from SoMPYzyRqFPtSmwabSMjcw. The public
@@ -388,7 +413,11 @@ export function bridgeParts(draw,sign,lite=false){
     if(x===west&&k===-1||x===left&&k===1)continue;
     column(x,plaza+k*1.19,0,level-.54,.61);
    }
-   box(steelDark,x,level-.38,plaza,.74,.25,3.32);
+   // The middle of the crossbeam is hidden directly under the slab.
+   // Canvas sorts polygons by distance, so keep only its exposed ends there.
+   if(lite){
+    for(const k of [-1,1])box(steelDark,x,level-.38,plaza+k*1.63,.74,.25,.06);
+   }else box(steelDark,x,level-.38,plaza,.74,.25,3.32);
   }
  }
  terrace();
