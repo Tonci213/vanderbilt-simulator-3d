@@ -1,3 +1,4 @@
+import {pixelRatio} from './renderResolution.js';
 import {enqueueFurniture,drawRoadFixture} from './roadRender.js';
 import {retainedWing} from './nashville.js';
 import {cityLite} from './nashvilleLite.js';
@@ -115,7 +116,7 @@ export function software(canvas,quality=1) {
  let w,h,f,s,co,sp,cp,X,Y,Z,night,dusk,now,centerX,centerY,climate,canopy;
  const resize=()=>{
    w=innerWidth;h=innerHeight;
-   const scale=min(window.devicePixelRatio||1,[1,1.35,1.75][quality],1700/max(w,h));
+   const scale=pixelRatio(w,h,window.devicePixelRatio,quality);
    canvas.width=Math.round(w*scale); canvas.height=Math.round(h*scale);
    g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
    f=h/(2*Math.tan((w<h?80:71)*PI/360));
@@ -610,6 +611,20 @@ export function software(canvas,quality=1) {
      }
      for(let j=-len;j<len;j+=2.15)box(j,10,.12,32,base);
      continue;
+    }
+    if(id==='stand'&&p.natchezStand&&k===3){
+      end(0,top,'#545d60');end(0,1.36,'#945f50');
+      end(1.34,.14,'#b9b9ae');
+      const bays=Math.max(1,Math.round(len*2/7.2)),span=2*len/bays;
+      for(let i=0;i<bays;i++){
+        const l=-len+i*span,r=l+span;
+        poly('#9da9ad',[[l,1.48],[l+.19,1.48],[r,top-.2],[r-.19,top-.2]]);
+        poly('#b6c1c4',[[l,top-.2],[l+.19,top-.2],[r,1.48],[r-.19,1.48]]);
+        box(l,1.44,.19,top-1.44,'#c0c7c8');
+        for(let j=1;j<9;j++)box(l+j*span/9,1.46,.05,1.21,'#9da3a1')
+      }
+      for(const y of [2.66,5.51,top-.18])end(y,.14,'#bdc7c9');
+      continue
     }
     if(id==='stand'){
       end(.7,top-1.4,'#8b5544');
@@ -1149,7 +1164,7 @@ export function software(canvas,quality=1) {
      const [x,z,w,d,a=0]=row;
      if(p.id==='stadium'){
        const [u,v]=toLocal(p,x,z);
-       building({x,z,w,d,a,h:12,id:'stand',name:u<0?p.name:'VANDERBILT',signSide:v>p.d/4?1:undefined,offset:-Math.sign(u)});
+       building({x,z,w,d,a,h:12,id:'stand',natchezStand:d>p.w*.72&&w<p.d*.23,name:u<0?p.name:'VANDERBILT',signSide:v>p.d/4?1:undefined,offset:-Math.sign(u)});
      }else{
        const id=d>5&&w>5?'stand':w<10&&d<2?'gate':'fence';
        building({x,z,w,d,a,h:row.h,id});

@@ -1,6 +1,7 @@
 import {corridorBuildings} from './corridorFacades.js';
 import entries from './nashvilleDoors.json' with {type:'json'};
 import {setSurveyHeights} from './nashvilleMeasured.js';
+import {westDetailCells} from './westLandscape.js';
 import {streetObstacles} from './nashvilleStreet.js';
 // Metro Nashville geography in the campus metre grid. Ring coordinates are stored
 // as half-metre delta pairs to keep the mobile download small.
@@ -82,6 +83,12 @@ for(const b of [...background].sort((a,b)=>additions(a)-additions(b))){
 for(const tile of cityTiles.values()){
  setSurveyHeights(tile);
  tile.houses.forEach((house,i)=>{house.entries=house.realigned?undefined:entries[tile.i+'/'+tile.j+'/'+i]})
+}
+// Some athletic blocks belong entirely to the campus renderer. Make their
+// separately surveyed street furnishings available to both renderers as well.
+for(const [i,j] of westDetailCells){
+ const id=key(i,j);
+ if(!cityTiles.has(id))cityTiles.set(id,{i,j,houses:[],trees:[],markings:[],lanes:[],ground:[]})
 }
 for(const rings of streetObstacles())obstacle(fromRings(rings));
 for(const rings of survey.water)if(rings.length)obstacle(polygon(rings));

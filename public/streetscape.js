@@ -26,6 +26,13 @@ export function priorityGrove(x,z){
  return plannedGarden(x,z)||(x>360&&x<425&&z>103&&z<200);
 }
 export function plantGardens(tree,bush){
+ // Street-level and overhead views locate the mature deciduous canopies in
+ // the apartment forecourt and the tree between the field house and gear store.
+ for(const [x,z,h] of [
+  [-1423.83,674.35,12.6],[-1441.19,688.82,13.5],[-1446.49,700.39,12.0],
+  [-1450.83,714.38,12.5],[-1463.37,722.09,13.7],[-1465.78,735.6,12.0],
+  [-379.8,560.53,8.8]
+ ])tree(x,z,h,1);
  const clear=(x,z,r)=>{
   if(collides(x,z,r)||paved(x,z)||approachLamps.some(([a,b])=>hypot(x-a,z-b)<r+1.4))return false;
   for(let i=0;i<8;i++){

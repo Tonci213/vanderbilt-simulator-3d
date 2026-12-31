@@ -144,9 +144,29 @@ export function stadium(){
     }
     for(let i=0;i<15;i++){
       const height=1.754+i*.56,front=-.35-i*run;
-      box(part,cement,0,height*.5,front-run/2,span,height,run);
+      if(x<0)box(part,cement,0,height-.17,front-run/2,span,.34,run);
+      else box(part,cement,0,height*.5,front-run/2,span,height,run);
       box(part,steel,0,height+.092,front-run*.28,span,.167,run*.52);
       panel(part,seats,0,height+.256,front-run*.51,span,.48,0,0,bays);
+    }
+    if(x<0){
+      // Viewed from Natchez Trace the rear of the west stand exposes its
+      // steel cross-bracing above a low brick sill.
+      const rear=-depth,units=18,width=fullSpan/units,h=8.6;
+      box(part,brick,0,.69,rear+.10,fullSpan,1.38,.36);
+      box(part,cement,0,1.42,rear+.10,fullSpan,.10,.43);
+      for(let i=0;i<=units;i++){
+        const x=fullSpan*(i/units-.5);
+        box(part,silver,x,h/2+1.45,rear,.16,h,.19);
+        if(i===units)break;
+        for(const sign of [-1,1]){
+          const member=box(part,silver,x+width/2,h/2+1.45,rear+.39,.10,Math.hypot(h,width),.12);
+          member.rotation.z=sign*Math.atan2(width,h)
+        }
+        for(let k=1;k<8;k++)box(part,steel,x+width*k/8,2.12,rear-.09,.037,1.22,.038)
+      }
+      for(const y of [2.73,5.45,9.96])box(part,silver,0,y,rear,fullSpan,.13,.22);
+      return part
     }
     box(part,brick,0,5.243,-depth+.514,fullSpan,10.486,1.025);
     box(part,cream,0,10.458,-depth+.456,fullSpan,.368,1.409);
@@ -181,7 +201,7 @@ export function stadium(){
       const x=(i/n-.5)*(span-.32);
       box(parent,cream,x,13.1,z,.172,2.883,7.077);
     }
-    panel(parent,arena,0,12.908,z-3.598,21,2.585,PI);
+    if(parent!==home)panel(parent,arena,0,12.908,z-3.598,21,2.585,PI);
   }
   pavilion(home,-12.54,43);
   pavilion(south,-10.59,51);

@@ -2,7 +2,7 @@
 // Each observation selects the finish of that wall independently of its neighbours.
 import survey from './nashvilleCorridor.json' with {type:'json'};
 export const corridorBuildings=survey.buildings;
-const masonry=new Set(['sash','arched','cornice','boarded']);
+const masonry=new Set(['sash','arched','cornice','boarded','recband','stand']);
 export function corridorFace(building,index){
  const seen=building.profile?.faces?.[index];
  if(!seen)return;
@@ -26,9 +26,60 @@ function retailBand(frame,s,h,face){
  }
 }
 
+// Natchez Trace has an open steel concourse over a brick plinth. The diagonal
+// members sit behind the front columns, so the layers separate at an angle.
+function stand(frame,s,h,face){
+ const w=frame.length,left=-w/2,plinth=Math.min(1.45,h*.22),top=h-.22;
+ s.panel(left,.03,w,plinth,.05,face.wall,'brick');
+ s.panel(left,plinth,w,top-plinth,.055,'#515960');
+ const count=Math.max(1,Math.round(w/4.6)),bay=w/count;
+ for(let i=0;i<count;i++){
+  const a=left+i*bay,b=a+bay;
+  s.poly([[a,plinth,.13],[a+.16,plinth,.13],[b,top,.13],[b-.16,top,.13]],'#aab6b9');
+  s.poly([[a,top,.15],[a+.16,top,.15],[b,plinth,.15],[b-.16,plinth,.15]],'#91a0a7');
+  s.box(a,plinth,.16,top-plinth,.16,.34,face.trim);
+  for(let k=1;k<8;k++)s.panel(a+bay*k/8,plinth,.045,1.15,.40,'#777e7c')
+ }
+ for(const y of [plinth+1.17,h*.56,top])s.box(left,y,w,.12,.11,.42,face.trim)
+}
+function veranda(frame,s,h,face){
+ const w=frame.length,left=-w/2,bays=Math.min(8,Math.max(2,Math.round(w/3.5))),step=w/bays;
+ const levels=Math.max(1,face.levels||2),story=h/levels,porch=Math.min(2.75,story*.88);
+ for(let k=0;k<levels;k++)for(let i=0;i<bays;i++){
+  const door=k===0&&i===Math.floor(bays/2),sill=door?.14:.78;
+  s.window(left+(i+.21)*step,k*story+sill,step*.55,Math.max(.8,story-sill-.45),{trim:face.trim,glass:face.glass});
+ }
+ s.box(left+.10,.05,w-.2,.17,.02,1.49,'#a59d8e');
+ s.awning(left+.06,porch,w-.12,1.61,'#64706c');
+ for(let i=0;i<=bays;i++)s.box(left+.13+(w-.42)*i/bays,.22,.16,porch-.22,1.23,1.42,face.trim);
+ for(let i=0;i<bays;i++)if(i!==Math.floor(bays/2)){
+  const x=left+i*step+.16;
+  s.box(x,.91,step-.22,.072,1.24,1.38,face.trim);
+  for(let n=1;n<7;n++)s.box(x+n*(step-.22)/7,.22,.048,.7,1.26,1.32,face.trim)
+ }
+}
+function stripShop(frame,s,h,face){
+ const w=frame.length,u=-w/2,header=Math.min(h*.69,3.45),n=Math.max(1,Math.round(w/3.35)),bay=w/n;
+ for(let i=0;i<n;i++){
+  const x=u+i*bay,y=i===Math.floor(n/2)?.10:.56;
+  s.window(x+.22,y,bay-.44,header-y-.25,{trim:face.trim,glass:face.glass,split:false});
+  s.panel(x+.28,header-.78,bay-.56,.063,.13,face.trim);
+  s.box(x+.045,.06,.16,header-.06,.015,.22,face.trim)
+ }
+ s.box(u,header,w,.28,.02,.84,face.trim);
+ s.box(u,h-.20,w,.19,.02,.25,face.trim);
+ if(face.label)s.label(face.label,0,(header+h)/2,Math.min(w*.72,12),Math.min(1.04,(h-header)*.72),.29,face.wall,face.kind==='ribbonshop'?'#eee5d4':'#ffe4bb')
+}
 export function corridorElevation(frame,s,h,face){
  const {kind,wall,trim,glass}=face,w=frame.length,u=-w/2;
  if(w<1||h<.9)return;
+ if(kind==='stand'){stand(frame,s,h,face);return}
+ if(kind==='veranda'){veranda(frame,s,h,face);return}
+ if(kind==='ribbonshop'){stripShop(frame,s,h,face);return}
+ if(kind==='recband'){
+  s.box(u,h*.63,w,.35,.015,.17,trim);
+  s.box(u,h-.22,w,.22,.015,.24,trim);return
+ }
  if(kind==='retailband'){retailBand(frame,s,h,face);return}
  if(kind==='ellistonShops'){
   const roof=h-.30,signY=Math.min(3.48,h*.74);

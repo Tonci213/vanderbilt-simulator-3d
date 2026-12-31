@@ -8,6 +8,8 @@ for(const [key,record] of Object.entries(corridorBuildings)){
  const existing=references.fronts[key],profile={...existing,faces:record.faces,addedToCorridor:!existing};
  if(!existing)Object.assign(profile,{form:record.model||'corridor',view:record.view||'route-e8'});
  if(record.height)profile.height=record.height;
+ if(record.roofUnits)profile.roofUnits=record.roofUnits;
+ if(record.roofPlanes)profile.roofPlanes=record.roofPlanes;
  const first=record.faces&&Object.keys(record.faces)[0];
  profile.wall=existing?.wall||corridorFace({profile},first)?.wall||'#b2a18c';
  observedFronts[key]=profile
@@ -109,6 +111,17 @@ function surface(frame,list){
   const inner=outline(w/2-.15,y+.12,y+h-rise-.06,rise-.13);poly(inner.map(([a,b,c])=>[a,b,c+.026]),fill)
  }
  return {poly,panel,box,window,label,awning,arch,blade}
+}
+// Exterior-only buildings in the Vanderbilt inventory keep their campus mesh,
+ // entrance and number. Paint the photographed wall in the same metre grid.
+export function campusWallFaces(ring,index,height,record){
+ const f=exteriorFrames({rings:[ring]})[index];
+ if(!f||f.length<1.3)return [];
+ const seen=corridorFace({profile:{faces:{[index]:record}}},index);
+ const original=f.at;f.at=(u,y,d=0)=>original(u,y,.084+d);
+ const faces=[],s=surface(f,faces);
+ s.panel(-f.length/2,.06,f.length,height-.12,0,seen.wall,seen.finish);
+ corridorElevation(f,s,height,seen);return faces
 }
 const entryCache=new WeakMap();
 export function entryFaces(o){

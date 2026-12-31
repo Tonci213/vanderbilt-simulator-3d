@@ -1092,7 +1092,7 @@ async function start(loadingLabel=''){
     if(engine){engine.dispose?.();renewCanvas();obstacles.splice(obstacleCount)}
     let canvas=$('#world');
     try{
-     const gl=canvas.getContext('webgl2',{antialias:q===2,powerPreference:'high-performance',alpha:false});
+     const gl=canvas.getContext('webgl2',{antialias:q>0,powerPreference:'high-performance',alpha:false});
      await loadStep(30);
      if(!gl){await loadStep(55);engine=await lite()}
      else{

@@ -154,7 +154,7 @@ export function addNashville(T,scene){
   }
   const geo=new T.BufferGeometry();for(const [name,data] of [['position',pos],['color',color],['facade',facade]])geo.setAttribute(name,new T.Float32BufferAttribute(data,3));
   geo.setIndex(index);geo.computeVertexNormals();geo.computeBoundingSphere();
-  const mesh=new T.Mesh(geo,cityMaterial);mesh.receiveShadow=true;group.add(mesh);group.userData.streetDetail=detailed;group.userData.roofRevision=tile.roofRevision||0;scene.add(group);return group
+  const mesh=new T.Mesh(geo,cityMaterial);mesh.receiveShadow=true;mesh.castShadow=detailed;group.add(mesh);group.userData.streetDetail=detailed;group.userData.roofRevision=tile.roofRevision||0;scene.add(group);return group
  }
  function remove(tile,group){
   scene.remove(group);

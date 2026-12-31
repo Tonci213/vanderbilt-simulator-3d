@@ -246,3 +246,9 @@ https://github.com/Tonci213/vanderbilt-simulator-3d/blob/main/public/nashvilleCo
 1401 Church Street: the 26-story first tower, public passage and two street-facing retail volumes are modeled at the construction stage. Heights and setbacks are approximate.
 https://properties.ipbgroup.com/the-motley
 https://citynownext.com/2025/06/23/26-story-tower-brings-15000-sf-of-retail-to-church-st-in-midtown-nashville/
+
+Children’s Way, Natchez Trace, Centennial Park and West End Avenue to The Continental
+The west route uses 59 street-level observation points. Capture dates range from December 2022 to August 2026. The opposite-direction links lead to the dated Google Maps panoramas. Models and surface colors are interpretations of the visible architecture.
+Metro Nashville GIS and Vanderbilt Campus Viewer provide the base footprints. Eleven fitted outlines, mapped park furniture and the park boundary use OpenStreetMap data © OpenStreetMap contributors under ODbL 1.0.
+https://github.com/Tonci213/vanderbilt-simulator-3d/blob/main/public/nashvilleCorridor.json
+https://www.openstreetmap.org/copyright

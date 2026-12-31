@@ -1,3 +1,4 @@
+import {pixelRatio,adaptiveResolution} from './renderResolution.js';
 import {addRoadRender} from './roadRender.js';
 import {addNashville} from './nashvilleWorld.js';
 import {retainedWing} from './nashville.js';
@@ -431,7 +432,7 @@ function skyDome(scene){
 export function build(canvasEl,quality,gl,profile=null){
  seed=1379;
  const count=obstacles.length;
- const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:quality===2,alpha:false,powerPreference:'high-performance'});
+ const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:quality>0,alpha:false,powerPreference:'high-performance'});
  renderer.shadowMap.enabled=quality>0;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.09,1800),glass=new Set();
  const {sky,uniforms}=skyDome(scene);
@@ -592,11 +593,12 @@ export function build(canvasEl,quality,gl,profile=null){
    animateWeather(c,t);
  }
  const v=new T.Vector3(),skyVec=new T.Vector3();
- let scale=1,slow=0,prev=0,offset=null;
+ const resolution=adaptiveResolution();
+ let offset=null;
  function resize(){
    offset=null;const aspect=innerWidth/innerHeight;
    camera.aspect=aspect;camera.fov=aspect<1?80:71;camera.updateProjectionMatrix();
-   renderer.setPixelRatio(scale*Math.min(devicePixelRatio,[.8,1.1,1.65][quality],Math.sqrt([950000,1650000,2950000][quality]/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)
+   renderer.setPixelRatio(pixelRatio(innerWidth,innerHeight,devicePixelRatio,quality,resolution.scale));renderer.setSize(innerWidth,innerHeight,false)
  }
  resize();
  const transitScene=createTransitScene(scene);
@@ -663,9 +665,7 @@ export function build(canvasEl,quality,gl,profile=null){
   if(shot)s={...s,...shot,first:true};
   const {x,y,z,yaw,mode,pitch}=s;
   const now=performance.now();
-  if(prev>0&&now-prev>90&&now-prev<1800)slow++;else slow=max(0,slow-1);
-  if(slow>=6&&scale>.82){scale=.82;slow=0;resize()}
-  prev=now;
+  if(!exterior&&resolution.sample(now))resize();
   if(s.avatar)changePlayer(s.avatar);
   const chat=s.meeting, lens=chat?meetingLens(chat,innerWidth,innerHeight):null;
   const ride=tourLens(s,innerWidth,innerHeight);

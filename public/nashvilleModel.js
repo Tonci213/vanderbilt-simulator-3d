@@ -90,6 +90,25 @@ for(const s of [-1,1]){
 export function roofModel(o){
  if(o.roofSamples)return measuredRoof(o);
  const shape=observedShape(o),form=o.profile?.form;
+ if(o.profile?.roofPlanes||o.profile?.roofUnits){
+  const eave=o.profile.height||o.h,faces=[];
+  for(const [slope,vertices] of o.profile.roofPlanes||[]){
+   faces.push({color:['#686c6d','#787b78','#858780','#727774'][slope],pts:vertices.map(([x,y,z])=>[x,eave+y,z])})
+  }
+  for(const [x,z] of o.profile.roofUnits||[]){
+   const ring=o.rings[0],edges=ring.map(([a,b],i)=>[ring[(i+1)%ring.length][0]-a,ring[(i+1)%ring.length][1]-b]);
+   const [dx,dz]=edges.reduce((l,r)=>Math.hypot(...l)>Math.hypot(...r)?l:r),len=Math.hypot(dx,dz)||1;
+   const at=(u,y,v)=>[x+(u*dx-v*dz)/len,eave+y,z+(u*dz+v*dx)/len];
+   const corners=[[-1.06,-.65],[1.06,-.65],[1.06,.65],[-1.06,.65]];
+   for(let j=0;j<4;j++){
+    const [a,b]=corners[j],[c,d]=corners[(j+1)%4];
+    faces.push({color:j%2?'#9ca09c':'#898d89',pts:[at(a,0,b),at(c,0,d),at(c,.79,d),at(a,.79,b)]});
+   }
+   faces.push({color:'#bdbfb6',pts:corners.map(([u,v])=>at(u,.79,v))});
+   for(const u of [-.5,.5])faces.push({color:'#727a78',pts:Array.from({length:8},(_,i)=>at(u+.33*Math.cos(Math.PI*i/4),.81,.33*Math.sin(Math.PI*i/4)))})
+  }
+  return {eave,faces}
+ }
  if(form==='motley')return motleyRoof(o);
  if(form==='spire')return arenaTower(o);
  if(form==='continental'){

@@ -1,3 +1,4 @@
+import {westObstacles,westStreetDetails} from './westLandscape.js';
 import {approaches} from './roadControls.js';
 import {fixtureFootings} from './roadFurniture.js';
 // Public sidewalk / road boundaries and crosswalk clearances from Metro's
@@ -34,7 +35,7 @@ export function streetGrade(x,z){
  return 0
 }
 export function streetObstacles(){
- const a=forecourts[0],out=[];
+ const a=forecourts[0],out=[...westObstacles];
  for(const [l,r] of [[-a[4]/2+2,-2],[1.1,a[4]/2-3.3]]){
   const ring=[[l,27.75],[r,27.75],[r,28.21],[l,28.21]].map(([u,d])=>{const [x,,z]=local(a,u,0,d);return [x,z]});
   out.push([ring])
@@ -122,7 +123,7 @@ function forecourt(out,a){
  }
 }
 export function streetDetails(tile){
- const out=[],data=streetTile(tile.i,tile.j);
+ const out=westStreetDetails(tile.i,tile.j),data=streetTile(tile.i,tile.j);
  if(data){
   for(const [x,z,a,b,nx,nz] of data.curbs){
    const p=(X,Z,h,d)=>[X+nx*d,h,Z+nz*d];

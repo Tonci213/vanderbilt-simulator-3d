@@ -146,7 +146,12 @@ export function recExterior(root,w,d,{box,wall,plane,put,sash,slope,hip,pediment
     slope(white,0,eave+rise+.08,i*(half+.43),eave,.52,.36,.44);
     box(silver,i*half,11.81,.42,.37,7.54,.54);
    }
-   plane(crest,0,14.16,.46,5.56,5.56);
+   if(north)plane(crest,0,14.16,.46,5.56,5.56);
+   else{
+    box(0x93594d,-12.4,1.10,.17,1.20,2.12,.12);
+    for(let j=0;j<8;j++)box(0xb7b8b0,-.7,.26+j*.26,.32,12.5,.12,.31);
+    for(const x of [-6.6,-.7,5.2])box(0x73776f,x,1.17,.53,.095,2.12,.085)
+   }
   });
   // #236 lies directly across Children's Way from Field 1. Keep its
   // south entry on the mapped wall, in the gap between the storefronts.

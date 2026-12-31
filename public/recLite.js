@@ -96,7 +96,12 @@ export function recLite(p,objects,flat){
   for(let i=-20;i<=20;i++)box(i*r/20,8.39,.11,12.89-abs(i)*5.93/20,steel,248);
   for(let i=1;i<=8;i++)box(0,8.36+1.49*i,2*r*(1-Math.max(0,1.49*i-6.99)/5.93),.106,steel,224);
   poly(trim,[[-r,15.35],[0,21.28],[r,15.35],[r,15.01],[0,20.94],[-r,15.01]]);
-  star(0,14.27,3.05);
+  if(k===0)star(0,14.27,3.05);
+  else{
+   box(-12.4,.08,1.2,2.1,'#93594d');
+   for(let j=0;j<8;j++)box(-.7,.26+j*.26,12.5,.12,'#b7b8b0',150,.24);
+   for(const u of [-6.6,-.7,5.2])box(u,.12,.095,2.18,'#73776f',118,.27)
+  }
  },true);
  // Rear gear center and track store, facing the two southern fields.
  section(-58.48,-116.56,31.21,.23,9.13,({k,r,box,poly})=>{
