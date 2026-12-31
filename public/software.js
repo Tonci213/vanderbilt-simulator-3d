@@ -1,3 +1,4 @@
+import {nursingBanks,nursingGrade,onCourtyardPath} from './nursingWalk.js';
 import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
 import {facade} from './exteriorMaterials.js';
 import {arboretum} from './arboretum.js';
@@ -26,7 +27,7 @@ import {groundPolygons,keepOpen,groundsFaces} from './grounds21.js';
 import {exteriorFrame} from './entryMotion.js';
 import {liteEntry,bakeCabin} from './liteEntry.js';
 import {liteTransit,liteWindow,cameraState} from './transitScene.js';
-import {flights,recess,terrainWalls,stairHeight,eyeFloor} from './terrain.js';
+import {flights,recess,terrainWalls,stairHeight,walkingTerrain,eyeFloor} from './terrain.js';
 import {fleet,syncFleet,vehicleFaces} from './rentals.js';
 import {alumniLite} from './alumniLite.js';
 import {corridorWings} from './hyphens.js';
@@ -242,6 +243,10 @@ export function software(canvas,quality=1) {
  }
  for(const road of roads)if(/^(West End Ave|21st Ave S|Natchez Trace|Blakemore Ave|31st Ave S|Wedgewood Ave)$/.test(road.name))markings(road.points,false);
  for(const line of crosswalks)markings(line,true);
+ nursingBanks(pts=>{
+  const x=pts.reduce((s,p)=>s+p[0],0)/4,z=pts.reduce((s,p)=>s+p[2],0)/4;
+  flat(pts,paved(x,z)||onCourtyardPath(x,z)?'#c4b5a3':'#71874d',170);
+ });
  const addPavement=(p,c)=>flat(p.map(([x,z])=>[x,.006,z]),c,115);
  lanePaint(addPavement);gardenBeds(addPavement);
  const stone='#e4ceac',cream='#fff0ce',trim='#b29c81',pane='#2f414b';
@@ -1828,17 +1833,17 @@ export function software(canvas,quality=1) {
      else if(o.rental)drawVehicle(o,dist);
      else if(o.lamp)lamppost(o);
      else if(o.shrub) {
-       const p=project(o.x,.47*o.size,o.z);
+       const base=nursingGrade(o.x,o.z),p=project(o.x,base+.47*o.size,o.z);
        if(!p)continue;
-       const v=o.size*f/((o.x-X)*s*cp-(o.z-Z)*co*cp+(.47*o.size-Y)*sp);
+       const v=o.size*f/((o.x-X)*s*cp-(o.z-Z)*co*cp+(base+.47*o.size-Y)*sp);
        if(v>0&&v<h*.97)g.drawImage(o.shrub,0,0,384,311,p.x-.77*v,p.y-v*.57,v*1.54,v);
      }
      else if(o.tree){
-       const p=project(o.x,.45*o.size,o.z);
+       const base=nursingGrade(o.x,o.z),p=project(o.x,base+.45*o.size,o.z);
        if(!p||dist<.85)continue;
        const d=(o.x-X)*s-(o.z-Z)*co;
-       const scale=o.size*f/(d*cp+(.45*o.size-Y)*sp);
-       const b=project(o.x,0,o.z),a=project(o.x,o.size,o.z);
+       const scale=o.size*f/(d*cp+(base+.45*o.size-Y)*sp);
+       const b=project(o.x,base,o.z),a=project(o.x,base+o.size,o.z);
        if(!b||!a||scale<.1)continue;
        const v=max(scale*.78,b.y-a.y);
        g.drawImage(canopy[o.index],p.x-scale*.44,(b.y+a.y-v)*.5,scale*.88,v);
@@ -1870,5 +1875,5 @@ export function software(canvas,quality=1) {
     g.restore()
    }
  }
- return {resize,render,releaseRoom:clearEntry,project:(x,y,z)=>project(x,y+(interior?0:bridgeHeight(x,z)||stairHeight(x,z)),z),dispose(){clearEntry();interior=null;syncFleet(false);span.length=0;wings.length=0;objects.length=0;surfaces.length=0;for(const arr of Object.values(seasons))arr.length=0}};
+ return {resize,render,releaseRoom:clearEntry,project:(x,y,z)=>project(x,y+(interior?0:bridgeHeight(x,z)||walkingTerrain(x,z)),z),dispose(){clearEntry();interior=null;syncFleet(false);span.length=0;wings.length=0;objects.length=0;surfaces.length=0;for(const arr of Object.values(seasons))arr.length=0}};
 }

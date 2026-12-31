@@ -1,3 +1,4 @@
+import {nursingArea} from './nursingWalk.js';
 import {startVisits} from './privateVisits.js';
 import {createMobileHud,isPhoneView} from './mobileHud.js';
 import {directoryPlaces,imagery} from './campusExteriors.js';
@@ -933,7 +934,10 @@ function hud(){
  trip=dest?{door:dest,trail,name:waypoint?.name||(life.active?life.destination():''),id:waypoint?.id||(life.active?life.current()?.id:''),meters:remaining()}:null;life.hud(!waypoint?remaining():null,waypoint?.name);care.hud(trip?.meters);
  if(t-lastHud>.075||lastHud===0){
   updateAudioGate();
-  $('#area').textContent=s.stopLabel||byId[viewCoordinates[s.viewPreset]?.id]?.name|| (s.viewPreset==='street'?'21st Ave S · Edgehill Ave':s.viewPreset==='hall'||s.viewPreset==='side'||s.viewPreset==='terrace'?'Alumni Hall':nearBridge(s.x,s.z,5)?bridgeEast.names[lang]:atGate?gateStart.names[lang]:activeStop?activeStop.name:activePlace?placeName(activePlace):d<60?placeName(place):tr('Vanderbilt campus','Kampus Vanderbilt','Campus de Vanderbilt'));
+  const groundArea=nursingArea(s.x,s.z);
+  const nursingName=groundArea==='steps'?tr('Library–Nursing steps','Tangga Library–Nursing','Escaleras Library–Nursing'):
+   groundArea==='courtyard'?tr('Godchaux courtyard','Pelataran Godchaux','Patio Godchaux'):null;
+  $('#area').textContent=s.stopLabel||byId[viewCoordinates[s.viewPreset]?.id]?.name|| (s.viewPreset==='street'?'21st Ave S · Edgehill Ave':s.viewPreset==='hall'||s.viewPreset==='side'||s.viewPreset==='terrace'?'Alumni Hall':nursingName|| (nearBridge(s.x,s.z,5)?bridgeEast.names[lang]:atGate?gateStart.names[lang]:activeStop?activeStop.name:activePlace?placeName(activePlace):d<60?placeName(place):tr('Vanderbilt campus','Kampus Vanderbilt','Campus de Vanderbilt')));
   $('#passport').textContent=progressText();
   drawMap($('#mini'),s,stamps,trip,false,null,1,lang);
   lastHud=t;
@@ -1390,7 +1394,7 @@ if(location.hash==='#tour')welcome.intro();
 if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
- if(!['#finan-playground','#stevenson-walkway','#one-magnolia','#21st-avenue'].includes(key)||life.active||s.room||s.onBus)return;
+ if(!['#finan-playground','#stevenson-walkway','#library-nursing-steps','#nursing-courtyard','#one-magnolia','#21st-avenue'].includes(key)||life.active||s.room||s.onBus)return;
  if(running&&modal.open)close();
  if(!running)await start();
  if(!running||key!==location.hash)return;

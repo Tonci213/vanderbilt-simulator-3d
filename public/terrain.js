@@ -1,3 +1,4 @@
+import {nursingGrade,nursingSteps} from './nursingWalk.js';
 import {magnoliaPiers,magnoliaRails,magnoliaRamp} from './magnoliaExterior.js';
 import {recGrade} from './recGrade.js';
 import {kirklandBounds,kirklandFloor} from './kirklandSteps.js';
@@ -226,7 +227,10 @@ export function stairHeight(x,z){
   if(t.n)f=max(0,min(t.n-1,Math.floor(f*t.n)))/t.n;
   height=max(height,t.base+t.rise*(1-f));
  }
- return height || recGrade(x,z);
+ return height || (nursingSteps(x,z)?nursingGrade(x,z):recGrade(x,z));
+}
+export function walkingTerrain(x,z){
+ return nursingGrade(x,z)||stairHeight(x,z);
 }
 // A short moving footprint keeps the eye line steady over individual risers.
 // The character and its shadow still stand on the physical tread.
@@ -235,7 +239,7 @@ export function eyeFloor(actor,floor){
  if(!floor||!stairHeight(x,z))return floor;
  let h=floor*2;
  for(const [dx,dz] of [[-.165,0],[.165,0],[0,-.165],[0,.165]]){
-  const y=stairHeight(x+dx,z+dz);h+=abs(y-floor)>.24?floor:y;
+  const y=walkingTerrain(x+dx,z+dz);h+=abs(y-floor)>.24?floor:y;
  }
  return h/6;
 }

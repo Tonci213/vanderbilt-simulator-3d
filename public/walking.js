@@ -252,8 +252,8 @@ function span(a,b){
  // the handrails at its southern corner.
  const sa=onTerraceStairs(...a),sb=onTerraceStairs(...b);
  if(sa&&sb)return [a,b];
- if(sa)return join([a],span(bridgeTrail[2],b));
- if(sb)return join(span(a,bridgeTrail[2]),[b]);
+ if(sa)return join([a],span(terraceStairs[0],b));
+ if(sb)return join(span(a,terraceStairs[0]),[b]);
  const A=snap(a),B=snap(b);
  if(B.order<A.order)return span(b,a).reverse();
  return [a,A.point,...deck.filter((_,i)=>i>A.order&&i<B.order),B.point,b];

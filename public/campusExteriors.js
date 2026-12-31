@@ -38,7 +38,14 @@ const walkway={id:'stevenson-walkway',name:'Stevenson walkway · Peabody Bridge'
  x:stevensonSpawn[0],z:stevensonSpawn[1],spawn:stevensonSpawn,door:stevensonSpawn,
  yaw:stevensonCamera.heading*Math.PI/180,pitch:stevensonCamera.pitch*Math.PI/180,
  panorama:stevensonCamera.pano,heading:stevensonCamera.heading,zone:0,survey:true,outside:true};
-const extra=[garden,walkway,...others];
+function walkingView(id,name,num,lat,lon,panorama,heading,pitch){
+ const spawn=[(lon+86.804)*111320*Math.cos(36.1445*Math.PI/180),(36.1445-lat)*111320];
+ return {id,name,num,x:spawn[0],z:spawn[1],spawn,door:spawn,yaw:heading*Math.PI/180,
+  pitch:pitch*Math.PI/180,panorama,heading,reference:[lat,lon,heading],referencePitch:pitch,zone:0,survey:true,outside:true};
+}
+const court=walkingView('nursing-courtyard','Godchaux courtyard · MRB III', '131',36.1451246,-86.8007922,'agxv3hOg5aiMG4Xq5Am5pQ',173,1);
+const stairs=walkingView('library-nursing-steps','Central Library · Nursing steps','239',36.1453965,-86.8007552,'bPtFQcWsxiIFlxtZ35eiVg',97,-5);
+const extra=[garden,walkway,court,stairs,...others];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));
@@ -48,11 +55,11 @@ export function imagery(p){
  const ref=exteriorViews[p.num]||exteriorViews[buildingNumbers(p)[0]];
  const target=geoPoint(p.x,p.z),spawn=p.spawn||[p.x,p.z];
  const yaw=Math.atan2(p.x-spawn[0],spawn[1]-p.z)*180/Math.PI;
- const view=p===walkway?[stevensonCamera.lat,stevensonCamera.lon,stevensonCamera.heading]:
-  p===garden?[36.1431682,-86.79995,85]:ref?.[0]||[...geoPoint(...spawn),yaw];
+ const view=p.reference||(p===walkway?[stevensonCamera.lat,stevensonCamera.lon,stevensonCamera.heading]:
+  p===garden?[36.1431682,-86.79995,85]:ref?.[0]||[...geoPoint(...spawn),yaw]);
  const pano=p.panorama||ref?.[2];
  const street='https://www.google.com/maps/@?api=1&map_action=pano'+(pano?'&pano='+pano:'')+
-  (p===walkway?'&pitch='+stevensonCamera.pitch:'')+'&viewpoint='+view[0]+','+view[1]+'&heading='+Number(view[2]).toFixed(2);
+  (p===walkway||p.reference?'&pitch='+(p.referencePitch??stevensonCamera.pitch):'')+'&viewpoint='+view[0]+','+view[1]+'&heading='+Number(view[2]).toFixed(2);
  return {street,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
-  photo:ref?.[1]&&p!==garden&&p!==walkway?'https://vanderbilt.maps.arcgis.com/sharing/rest/content/items/'+ref[1]+'/data':null};
+  photo:ref?.[1]&&!p.reference&&p!==garden&&p!==walkway?'https://vanderbilt.maps.arcgis.com/sharing/rest/content/items/'+ref[1]+'/data':null};
 }

@@ -7,7 +7,7 @@ import {building,buildings,portal,roomName} from './doors.js';
 // Positions are illustrative for buildings without modelled tours. Stay
 // on the wall, not out on the pavement, and avoid party walls.
 export function streetDoor(b){
- if(b.base||b.works||b.undercroft||b.key||b.h<3)return;
+ if(b.num==='131'||b.base||b.works||b.undercroft||b.key||b.h<3)return;
  const ring=b.rings[0];
  const area=ring.reduce((a,[x,z],i)=>a+x*ring[(i+1)%ring.length][1]-z*ring[(i+1)%ring.length][0],0);
  if(Math.abs(area)<(b.num?32:42))return;

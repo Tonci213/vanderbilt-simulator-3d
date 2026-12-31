@@ -1,3 +1,5 @@
+import {nursingTop,nursingBottom,nursingPoint,nursingArea} from './public/nursingWalk.js';
+import {terraceWings} from './public/arcades.js';
 // Run with node test-peabody.mjs. Use the real survey, pathfinder, camera
 // endpoints and collision hulls along the entire bridge and both school walks.
 import assert from 'node:assert/strict';
@@ -27,6 +29,25 @@ function walk(route,mode='walk'){
 for(const mode of ['walk','cart']){
  walk(bridgeTrail,mode);walk(bridgeTrail.slice().reverse(),mode);
 }
+// The red-brick tunnel in the old courtyard came from extruding an underground footprint.
+assert.deepEqual(terraceWings({num:'131'}),[]);
+const court=directoryPlaces.find(p=>p.id==='nursing-courtyard');
+const steps=directoryPlaces.find(p=>p.id==='library-nursing-steps');
+assert.equal(nursingArea(...court.spawn),'courtyard');
+assert.equal(nursingArea(...steps.spawn),'steps');
+assert.equal(new URL(imagery(steps).street).searchParams.get('pano'),'bPtFQcWsxiIFlxtZ35eiVg');
+walk([steps.spawn,nursingTop,nursingBottom]);walk([nursingBottom,nursingTop,...bridgeTrail]);
+const height=p=>floorOf(at(p));
+assert(height(nursingTop)-height(nursingBottom)>8);
+let last=height(nursingTop),drops=0;
+for(let u=295.02;u<381.3;u+=.02){
+ const y=height(nursingPoint(u));assert(y<=last+.000001&&last-y<.18);
+ if(last-y>.1)drops++;
+ last=y;
+}
+assert.equal(drops,27);
+assert(!canAdvance(at(nursingPoint(299)),...nursingPoint(299,2)));
+assert(Math.abs(height(bridgeXY(-97.5,-106))-height(bridgeXY(-97.5,-83)))<.13);
 const gallery=directoryPlaces.find(p=>p.id==='stevenson-walkway');
 assert.deepEqual(gallery.spawn,stevensonSpawn);
 assert(bridgeTrail.some(p=>Math.hypot(p[0]-gallery.x,p[1]-gallery.z)<.01));

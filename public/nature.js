@@ -1,3 +1,4 @@
+import {nursingGrade} from './nursingWalk.js';
 import * as THREE from './three.module.min.js';
 
 // Unit-size tree prototypes, shared across the arboretum. All variation is seeded
@@ -239,7 +240,7 @@ function shadows(scene,trees,bushes) {
   for(const list of [trees,bushes]) {
     for (const {x,z,h} of list) {
       const d=list===trees ? h*.98 : h*2.1, off=list===trees ? h*.13 : 0;
-      m.setMatrixAt(i++,matrix.makeScale(d,1,d*.92).setPosition(x-off,.021,z-off*.7));
+      m.setMatrixAt(i++,matrix.makeScale(d,1,d*.92).setPosition(x-off,.021+nursingGrade(x-off,z-off*.7),z-off*.7));
     }
   }
   m.name = 'Canopy shade';
@@ -266,7 +267,7 @@ export function grove(scene, trees, bushes, quality) {
       const wood=new THREE.Color(trunks[Math.floor(r()*trunks.length)]);
       const scale=h*(small ? .75+.52*r() : .94+.15*r());
       const transform=new THREE.Matrix4().makeRotationY(r()*TAU)
-        .scale(new V(scale,h,scale*(.91+.16*r()))).setPosition(x,0,z);
+        .scale(new V(scale,h,scale*(.91+.16*r()))).setPosition(x,nursingGrade(x,z),z);
       bucket.push({transform,color,wood});
     }
     buckets.forEach((items,id)=>{

@@ -1,3 +1,4 @@
+import {courtyardPaths,nursingGrade} from './nursingWalk.js';
 import {arboretum} from './arboretum.js';
 import {surveyGround} from './surveyGround.js';
 import {jointShader,installVerge} from './walkFinish.js';
@@ -10,7 +11,7 @@ import {vacantCart} from './tourCart.js';
 import {exteriorFrame} from './entryMotion.js';
 import {createThreshold} from './threshold.js';
 import {createTransitScene,cameraState,reader3D,colors} from './transitScene.js';
-import {stairHeight,eyeFloor} from './terrain.js';
+import {stairHeight,walkingTerrain,eyeFloor} from './terrain.js';
 import {buildBridge,nearBridge,bridgeHeight,floorOf} from './bridge.js';
 import {meetingLens,followDistance} from './meeting.js';
 import {createFleet,fleet,syncFleet} from './rentals.js';
@@ -158,6 +159,7 @@ function terrain(scene,quality,land){
     c.stroke();c.fill('evenodd');
    }
   }
+  stroke(courtyardPaths,4.4,'#bcac97');
   stroke(streets,.23,'#e7ca85',[4.5,3]);
   c.lineCap='butt';c.setLineDash([.57,.63]);c.strokeStyle='#eeeadd';c.lineWidth=2.6;
   for(const line of crosswalks){
@@ -341,12 +343,13 @@ function grounds(scene,quality,glass){
  for(const side of [-1,1])for(const v of [-11.5,-24.5])lamps.push(localToWorld(oldGymGate,side*4.97,v));
  function lamp(x,z){
   lamps.push([x,z]);
-  post(g,iron,x,1.95,z,.068,3.9);post(g,iron,x,.36,z,.14,.72);post(g,iron,x,.11,z,.22,.21);
-  post(g,iron,x,3.69,z,.28,.16);post(g,'#ffefbe',x,4.04,z,.24,.63);post(g,iron,x,4.38,z,.34,.11);
-  node(g,new T.ConeGeometry(.35,.34,8),iron,x,4.58,z,1,1,1)
+  const base=nursingGrade(x,z);
+  post(g,iron,x,base+1.95,z,.068,3.9);post(g,iron,x,base+.36,z,.14,.72);post(g,iron,x,base+.11,z,.22,.21);
+  post(g,iron,x,base+3.69,z,.28,.16);post(g,'#ffefbe',x,base+4.04,z,.24,.63);post(g,iron,x,base+4.38,z,.34,.11);
+  node(g,new T.ConeGeometry(.35,.34,8),iron,x,base+4.58,z,1,1,1)
  }
  function bench(x,z,a){
-  let b=group(g,x,z,a);
+  let b=group(g,x,z,a);b.position.y=nursingGrade(x,z);
   for(let j=0;j<4;j++)box(b,wood,0,.53,.15*j-.21,2.44,.09,.13);
   for(let j=0;j<3;j++)box(b,wood,0,.76+.14*j,-.28,2.44,.12,.065);
   for(let s of [-1,1]){
@@ -515,7 +518,7 @@ export function build(canvasEl,quality,gl,profile=null){
    const {x,z}=actor,c=cos(face),s=sin(face);
    return (u,v)=>{
      const a=x+c*u-s*v,b=z+s*u+c*v;
-     const y=(bridgeHeight(a,b)||stairHeight(a,b))-ground;
+     const y=(bridgeHeight(a,b)||walkingTerrain(a,b))-ground;
      return y<-.36||y>.48?0:y;
    };
  }
@@ -776,7 +779,7 @@ export function build(canvasEl,quality,gl,profile=null){
   }else renderer.render(stage,camera)
  }
  function project(x,y,z){
-   v.set(x,y+(bridgeHeight(x,z)||stairHeight(x,z)),z).project(camera);
+   v.set(x,y+(bridgeHeight(x,z)||walkingTerrain(x,z)),z).project(camera);
    if(v.z>1||v.z< -1)return null;
    return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2};
  }

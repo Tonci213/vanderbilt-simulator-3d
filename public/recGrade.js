@@ -1,3 +1,4 @@
+import {nursingBanks} from './nursingWalk.js';
 // North of the Rec, the playing surface sits below the arrival walk.
 // Campus Viewer positions and building 261 supply the plan. Depth, seat
 // modules and rises are visual estimates, not a survey or an accessible route.
@@ -48,7 +49,7 @@ export function recLandscape(T){
   const j=(i+1)%4;
   quad([world[i],world[j],lip[j],lip[i]])
  }
- fieldBanks(quad);quad(turf);
+ fieldBanks(quad);quad(turf);nursingBanks(quad);
  const mesh=new T.BufferGeometry();
  mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));

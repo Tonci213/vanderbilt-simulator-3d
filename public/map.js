@@ -71,7 +71,7 @@ let background;
 function getBackground(){
  if(!background){
   const surfaces=layers.map(([key,fill,edge])=>({fill,edge,shapes:pave[key].map(pathFor)}));
-  const outlines=[...buildings,...workZones].map(b=>{
+  const outlines=[...buildings.filter(b=>b.num!=='131'),...workZones].map(b=>{
    const shape=pathFor(b.rings);
    return {...shape,b,place:footprintPlace(b),area:(shape.x1-shape.x0)*(shape.z1-shape.z0)}
   }).sort((a,b)=>b.area-a.area);

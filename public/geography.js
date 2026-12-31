@@ -1,8 +1,9 @@
+import {nursingWalls,nursingTop,nursingBottom} from './nursingWalk.js';
 import {gardenFixtures} from './finanGarden.js';
 import {sarrattCore} from './sarratt.js';
 import {fieldProps,recEntrance} from './grounds21.js';
 import {bridgeStep} from './bridge.js';
-import {stairHeight,terrainWalls,recess} from './terrain.js';
+import {walkingTerrain,terrainWalls,recess} from './terrain.js';
 import {bridgeXY,bridgeHeight,bridgeTrail,bridgeWalls} from './bridge.js';
 import {corridorWings,piers} from './hyphens.js';
 // Vanderbilt's Campus Viewer, in metres. East +x and south +z.
@@ -107,7 +108,7 @@ function addBlock(p,x,z,w,d,a,h=p.h){
  const o=[x,z,w,d,a];o.id=p.id;o.h=h;o.c=cos(a);o.s=sin(a);o.radius=hypot(w,d)/2;obstacles.push(o)
 }
 for(const {x,z,w,d,a,h,floor} of fieldProps)if(floor)addBlock({id:'recFixtures'},x,z,w,d,a,h);
-for(const wall of [...bridgeWalls,...gardenFixtures])addBlock({id:""},...wall);
+for(const wall of [...bridgeWalls,...nursingWalls,...gardenFixtures])addBlock({id:""},...wall);
 // The wall is beyond the east sidewalk. A gap at the pillar keeps the footpath open.
 addBlock({id:''},...bridgeXY(10.57,20.16),.56,33.02,-Math.atan2(2.3,19.4),1.27);
 for(const p of lots){
@@ -279,9 +280,9 @@ export const streets=roads.map(r=>r.points);
 // sidewalks independent so that pedestrians use both ramps, never a sheer drop.
 export const walks=paths.filter(line=>!line.some(p=>bridgeHeight(...p)>0)&&
  !(line[0][0]===350.4&&line[0][1]===39.7&&line[1][0]===357.4));
-walks.push([bridgeXY(-97.9,-136.8),...bridgeTrail,bridgeXY(61.2,.4),bridgeXY(61.2,5.9)],
+walks.push([nursingTop,nursingBottom],[nursingTop,bridgeXY(-98.8,-136.8),...bridgeTrail,bridgeXY(61.2,.4),bridgeXY(61.2,5.9)],
  [[354.5,130.6],[363.3,60.4]],[[383,62.7],[376.7,104.4],[367.3,182]],
- [bridgeTrail[2],bridgeXY(-9.4,-71.5)]);
+ [bridgeXY(-27.35,-71.5),bridgeXY(-9.4,-71.5)]);
 const lookup=new WeakMap();
 // Distance checks use at most a 12 m threshold. Index nearby line segments once.
 function index(lines){
@@ -344,11 +345,11 @@ export function canAdvance(actor,x,z,r=.42){
  const dx=x-actor.x,dz=z-actor.z,n=max(1,Math.ceil(hypot(dx,dz)/.10));
  if(!Number.isFinite(n)||n>10000)return false;
  const probe={x:actor.x,z:actor.z,belowBridge:actor.belowBridge};
- let h=stairHeight(probe.x,probe.z);
+ let h=walkingTerrain(probe.x,probe.z);
  for(let i=1;i<=n;i++){
   const u=actor.x+dx*i/n,v=actor.z+dz*i/n;
   if(collides(u,v,r)||!bridgeStep(probe,u,v,r))return false;
-  const next=stairHeight(u,v);
+  const next=walkingTerrain(u,v);
   if(abs(next-h)>.255||(actor.mode==='cart'&&next>h+.08))return false;
   h=next;probe.x=u;probe.z=v;
  }

@@ -1,11 +1,13 @@
 import {canAdvance,paved} from './geography.js';
-import {floorOf} from './bridge.js';
+import {nursingGrade,onCourtyardPath} from './nursingWalk.js';
+import {bridgeHeight,floorOf} from './bridge.js';
 import {stairHeight} from './terrain.js';
 
 // Bicycle, scooter and skateboard wheels must stay on a path or the paved apron.
 // A pedestrian can still get to outdoor quests on the lawn.
 export function ridingSurface(s,x,z){
  if(Math.abs(stairHeight(x,z))>.075)return false;
+ if(nursingGrade(x,z)>0)return !!bridgeHeight(x,z)||onCourtyardPath(x,z)||paved(x,z,'ride');
  if(floorOf({...s,x,z})>.02)return true;
  return paved(x,z,'ride')
 }

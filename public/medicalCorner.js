@@ -9,7 +9,7 @@ import {buildSchools} from './schoolFacades.js';
 // MRB III in the university's east-facing-campus aerial. Keep FIS plan geometry.
 // https://www.vanderbilt.edu/150/wp-content/uploads/2023/04/vumc-buildings-01.jpg
 // https://www.homes.com/school/nashville-tn/university-school-of-nashville-school/f2jggbnysv2x8/
-const roofline={'23D':30.85,'531':16.4,'547':9.4};
+const roofline={'22':21.0,'23D':30.85,'531':16.4,'547':9.4};
 export function cornerHeights(record) {
  const h=roofline[record.num];
  return h ? {...record,h} : record;
@@ -80,6 +80,11 @@ export function medicalCorner(g,T,{box,post,group,node,canvas}){
  }
  box(south,pale,-27.05,11.01,.61,10.21,.63,1.65);
  box(south,edge,-27.05,11.38,.66,10.32,.16,1.73);
+ // North elevation across the open Godchaux lawn. The upper laboratories
+ // project over the lower colonnade; bays end at the two mapped setbacks.
+ const courtNorth=group(frame,0,-76.20,PI);
+ bays(courtNorth,72.5,107.75,10.72,30.83,7,10,'#c5bdaf');
+ for(const yy of [10.75,19.3,28.2,41.6])box(courtNorth,edge,90.13,yy,.43,35.34,.18,.65);
  // 21st Avenue elevation. White wraps around the projecting corner bays.
  strip(east,0,5.65,8.8,41.57,7,1.12,.86);
  strip(east,5.65,27.11,32.7,41.56,2,1.18,.57);
