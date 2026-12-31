@@ -112,7 +112,7 @@ export function academicPicker({saved={},stage,locked,tr,change=()=>{}}){
   if(status==='prospect'&&saved.application==='community')profile.application='community';
   return profile
  }
- return {html,bind,ready,result}
+ return {html,bind,ready,result,studyRole:()=>state.role}
 }
 export function chooseProfile({game,tr,show,back,done,saveDraft}){
  const locked=game.arrival?.track, picker=academicPicker({tr,saved:game.profileDraft||{},locked,change:saveDraft});

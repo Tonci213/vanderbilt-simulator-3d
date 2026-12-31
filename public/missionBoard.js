@@ -1,6 +1,6 @@
 import {profileParts} from './enrollment.js';
-import {esc,missionCount} from './academicPath.js';
-import {stageNames,savedStage,stageLabel,nextFor,levelNumber,housingOptions,residence} from './studentLevels.js';
+import {esc,missionCount,journeyLength} from './academicPath.js';
+import {journeyOutline,journeyLabel,stageNames,savedStage,stageLabel,nextFor,levelNumber,housingOptions,residence} from './studentLevels.js';
 import {icon} from './icons.js';
 
 const paths={
@@ -19,7 +19,7 @@ export function levelPoster({game,tr,pitch,caption,buttonId}){
  return '<section class="levelPoster"><header class="levelArt">'+
   '<div class="levelType">'+(stage?'<div class="levelStage">'+esc(stage)+'</div>':'')+
   '<div class="levelTitleRow"><h3>Student Life</h3><span class="levelRibbon">'+icon('gamepad')+
-  tr('20 missions per level','20 misi per level','20 misiones por nivel')+'</span></div></div></header>'+
+  tr('20 levels · 10 missions each','20 level · 10 misi per level','20 niveles · 10 misiones por nivel')+'</span></div></div></header>'+
   '<div class="levelFoot"><p class="yearPitch">'+esc(pitch)+'</p>'+(buttonId?'<button id="'+buttonId+'" class="levelPlay">'+
   '<span>'+esc(caption)+'</span>'+icon('right')+'</button>':'')+'</div></section>'
 }
@@ -39,8 +39,9 @@ function missionPhoto(a){
 export function pathCards(game,lang,preview=false){
  const t=(...w)=>w[lang],options=nextFor(game),available=!preview&&game.step===missionCount;
  const status=profileParts(game.profile,lang)[1];
+ if(!options.length)return '<p>'+t('All 20 levels complete','Semua 20 level selesai','Has completado los 20 niveles')+'</p>';
  const heading=options.length===2?t('Choose your next path','Pilih jalur berikutnya','Elige tu próximo camino'):t('Next level','Level berikutnya','Siguiente nivel');
- const instruction=available?t('Start level','Mulai level','Empezar nivel')+' '+(levelNumber(game)+1):t('Unlocks after mission 20','Terbuka setelah misi 20','Se abre tras la misión 20');
+ const instruction=available?t('Start level','Mulai level','Empezar nivel')+' '+(levelNumber(game)+1):t('Unlocks after mission 10','Terbuka setelah misi 10','Se abre tras la misión 10');
  return '<section class="pathSection"><h4>'+heading+'</h4><div class="pathGrid'+(options.length===1?' singlePath':'')+'">'+options.map(key=>{
   const [src,mark,summary]=paths[key];
   return '<button type="button" class="pathCard posterCard" id="path-'+key+'"'+(available?'':' disabled')+'>'+
@@ -50,6 +51,19 @@ export function pathCards(game,lang,preview=false){
    '<span class="posterSummary">'+summary.split('|')[lang]+'</span>'+
    '<span class="posterAction">'+instruction+icon(available?'right':'lock')+'</span></span></button>'
  }).join('')+'</div></section>'
+}
+function levelGrid(game,lang,preview){
+ const t=(...w)=>w[lang],now=levelNumber(game);
+ const tiles=journeyOutline(game).map((row,i)=>{
+  const n=i+1,done=n<now||n===now&&game.step===missionCount,live=n===now;
+  const opening=n===now+1&&game.step===missionCount;
+  const note=done?t('Completed','Selesai','Completado'):live?(game.step||0)+'/'+missionCount:opening?t('Choose path','Pilih jalur','Elige camino'):t('After level ','Setelah level ','Tras nivel ')+(n-1);
+  const src=row.stage==='visit'?'old-gym.webp':paths[row.stage]?.[0]||'campus-friends.webp';
+  return '<li class="missionTile levelTile '+(live?'current':done?'done':'later')+'"><button type="button" class="posterCard" data-journey="'+n+'"'+(preview||(!live&&!done&&!opening)?' disabled':'')+'>'+
+   '<span class="posterTop">'+photo(src)+'<span class="posterChip">'+t('Level','Level','Nivel')+' '+n+'</span><strong class="posterTitle">'+esc(journeyLabel(row,lang))+'</strong></span>'+
+   '<span class="posterBody"><small class="posterPlace">'+missionCount+' '+t('missions','misi','misiones')+'</small><span class="levelState">'+icon(done?'check':live||opening?'right':'lock')+esc(note)+'</span></span></button></li>'
+ }).join('');
+ return '<section class="missionBoard journeyBoard"><header><span>Student Life</span><h3>'+t('Choose a level','Pilih level','Elige un nivel')+'</h3></header><ol>'+tiles+'</ol></section>'
 }
 export function boardMarkup({game,missions,lang,place,preview=false}){
  const stage=savedStage(game),n=levelNumber(game),t=(...words)=>words[lang],step=game.step||0;
@@ -66,7 +80,7 @@ export function boardMarkup({game,missions,lang,place,preview=false}){
    '<strong class="posterTitle">'+esc(a.title[lang])+'</strong></span><span class="posterBody"><span class="posterPlace">'+icon('pin')+esc(place(a))+'</span>'+
    (a.background&&status?'<small class="posterStatus">'+esc(status)+'</small>':'')+(badge?'<span class="posterAction"><span class="missionActionLabel">'+badge+'</span>'+icon(live?'right':i<step?'check':'lock')+'</span>':'')+'</span></button></li>'
  }).join('');
- return '<section class="missionBoard"><header><span>'+t('Level','Level','Nivel')+' '+n+(preview?' · '+t('Preview','Pratinjau','Vista previa'):' · '+step+'/'+missionCount)+'</span><h3>'+esc(stageLabel(game,lang))+'</h3></header>'+profile+(step===missionCount?pathCards(game,lang,preview):'')+'<ol>'+cards+'</ol>'+
+ return levelGrid(game,lang,preview)+'<section class="missionBoard journeyDetail" hidden><button type="button" id="allLevels" class="neutral">'+icon('left')+t('All levels','Semua level','Todos los niveles')+'</button><header><span>'+t('Level','Level','Nivel')+' '+n+(preview?' · '+t('Preview','Pratinjau','Vista previa'):' · '+step+'/'+missionCount)+'</span><h3>'+esc(stageLabel(game,lang))+'</h3></header>'+profile+(step===missionCount?pathCards(game,lang,preview):'')+'<ol>'+cards+'</ol>'+
   (preview?'':'<button class="homeTile" id="chooseResidence">'+icon('home')+'<span><strong>'+t('My housing','Tempat tinggalku','Mi alojamiento')+'</strong><small>'+(home?esc(home.name[lang]):t('Choose housing','Pilih tempat tinggal','Elegir alojamiento'))+'</small></span>'+icon('right')+'</button>')+
   (step===missionCount?'':pathCards(game,lang,preview))+'</section>'
 }

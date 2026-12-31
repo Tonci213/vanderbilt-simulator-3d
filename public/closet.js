@@ -1,4 +1,4 @@
-import {bindStudyPicker} from './studyPrograms.js';
+import {bindStudyPicker,studyProgram} from './studyPrograms.js';
 import {displayName,skinColors,hairColors,outfitColors,normalizeLook,majors,resolveWear,outfitFor,gearFor} from './looks.js';
 import {seasons,label} from './climate.js';
 import {campusStyles,tryStyle} from './campusStyles.js';
@@ -112,8 +112,8 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   const state={draft:profile(),season:seasons.includes(current)?current:'fall',zoom:false,angle:0,revision:0};
   const {draft}=state;
   const game=studentState?.();
-  let academicChanged=false;
-  const academic=game&&academicPicker({saved:game.profile||game.profileDraft||{},stage:game.profile?game.stage:null,tr,change:()=>{academicChanged=true}});
+  let academicChanged=false,study;
+  const academic=game&&academicPicker({saved:game.profile||game.profileDraft||{},stage:game.profile?game.stage:null,tr,change:state=>{academicChanged=true;study?.setRole(state.role)}});
   const wardrobe=createWardrobe({state,tr,lang,current:state.season});
   const genders=[['female',tr('Female','Perempuan','Mujer')],['male',tr('Male','Laki-laki','Hombre')]];
   const cuts={female:3,male:0,[draft.gender]:draft.hair};
@@ -211,7 +211,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
   const publish=$('#avPublic');publish.checked=!!value.publicName;
   nickname.oninput=()=>nickname.setCustomValidity('');
   publish.onchange=()=>nickname.setCustomValidity('');
-  const selectedMajor=bindStudyPicker(root,value.major,majors,tr);
+  study=bindStudyPicker(root,game?.profile?.studyKey??value.major,majors,tr,academic?.studyRole());
   nickname.setAttribute('aria-describedby','avIdentityHelp');
   let selectedTab;
   const matchPose=appearance=>Object.keys(appearance).every(k=>['wardrobe','outfit','gear','shoe','pack','bag'].includes(k)||draft[k]===appearance[k]);
@@ -337,8 +337,12 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
     setTab('person');const field=$('.avAcademic fieldset:has(button):not(:has([aria-pressed=true])) button');
     field?.focus();return
    }
-   if(academicChanged||setup&&!game.profile)setStudent(academic.result());
-   value=normalizeLook({...draft,publicName,name:nickname.value,major:selectedMajor()});
+   const studyKey=study.value(),field=studyProgram(studyKey);
+   if(academic&&(academicChanged||setup||game.profile&&studyKey!==game.profile.studyKey)){
+    const profile=academicChanged||!game.profile?academic.result():{...game.profile};
+    if(profile)setStudent({...profile,studyKey,program:field?.program.name||'',school:field?.program.schools[0]||'Vanderbilt University'})
+   }
+   value=normalizeLook({...draft,publicName,name:nickname.value,major:studyKey});
    save(key,JSON.stringify(value));
    if(setup)setOnline?.($('#avJoinOnline').checked);
    controller.abort();close();change?.(profile());

@@ -184,3 +184,10 @@
 #modal .roomItems button{border:1px solid #83a5a7;background:#244f60;color:#f8faf5;border-radius:9px;padding:7px 9px}
 #modal .roomItems button[aria-pressed=true]{background:#ffe3a1;color:#143443}
 .roomWork button:disabled,.roomPhoto button:disabled{opacity:.65}
+
+.journeyBoard[hidden],.journeyDetail[hidden]{display:none!important}
+.journeyBoard .levelState{display:flex;align-items:center;gap:4px;font-weight:650;color:#cce0dc;font-size:.75rem}
+.journeyBoard .levelState svg{width:13px;height:13px;flex:none}
+.journeyBoard .current .levelState{color:#ffe0a5}
+.journeyDetail #allLevels{margin-bottom:10px;min-height:36px}
+@media(max-width:600px){.journeyBoard .levelState{font-size:.65rem;line-height:1.18;overflow-wrap:anywhere}.journeyBoard .levelState svg{width:10px}}

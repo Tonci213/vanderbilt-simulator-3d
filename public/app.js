@@ -1,4 +1,4 @@
-import {missionCount} from './academicPath.js';
+import {journeyLength,missionCount} from './academicPath.js';
 import {chooseProfile} from './enrollment.js';
 import {recover as recoverEnergy} from './energy.js';
 import {updateRideMini} from './routeMap.js';
@@ -124,7 +124,7 @@ function populate(dt){
 function progressText(){
  if(life.active){
   if(life.sample)return tr('Practice with Eli','Latihan bersama Eli','Práctica con Eli');
-  return tr('Level','Level','Nivel')+' '+((life.state().completedLevels?.length||0)+1)+' · '+tr('Missions completed','Misi selesai','Misiones completadas')+' '+life.state().step+'/'+missionCount
+  return tr('Level','Level','Nivel')+' '+Math.min(journeyLength,(life.state().completedLevels?.length||0)+1)+' · '+tr('Missions completed','Misi selesai','Misiones completadas')+' '+life.state().step+'/'+missionCount
  }
  return tr('Tour stamps','Stempel tur','Sellos de la visita')+' '+stamps.size+'/'+places.length
 }
@@ -161,7 +161,7 @@ function paintUI(){
  for(let [selector,word] of [['#cam','cam'],['#pause','pause'],['#jump','up'],['#minimap','map'],['.close','close']])describe($(selector),L(word));
  const vehicleNames={walk:L('walk'),bus:'VandyRide',vandy:tr('Drive cart','Setir cart','Conducir'),cartTour:'Vandy Cart',busTour:tr('Bus Tour','Bus Tour','Tour en bus'),scooter:tr('Scooter','Skuter','Patinete'),bike:tr('Bike','Sepeda','Bici'),own:tr('My ride','Kendaraanku','Mi vehículo'),air:tr('Drone','Drone','Dron'),heli:tr('Helicopter','Helikopter','Helicóptero')};
  const modeList=life.sample?['walk','bus','bike','scooter']:life.active?['walk','bus','bike','scooter','own']:['walk','cartTour','busTour','bike','scooter','vandy','heli','air'];
- const activeMode=flight.type||s.rentalKind||(s.mode==='cart'||s.mode==='skate'?'own':s.mode);
+ const activeMode=flight.type||s.rentalKind||(s.mode==='cart'||s.mode==='skate'||s.mode==='scooter'&&!s.rentalKind&&life.active?'own':s.mode);
  const cardTitle=tr('My card','Kartuku','Mi tarjeta');
  $('#modes').hidden=false;
  $('#modes').innerHTML=modeList.map((m,i)=>'<button data-mode="'+m+'" aria-label="'+vehicleNames[m]+'" aria-pressed="'+(activeMode===m)+'"><small>'+({walk:1,bus:2,cartTour:2,busTour:'B',bike:3,scooter:6,own:5,vandy:5,heli:'V',air:'D'})[m]+'</small>'+icon(m==='own'&&s.mode==='skate'?'skate':m==='busTour'?'bus':m==='cartTour'||m==='vandy'?'cart':m)+'<span>'+vehicleNames[m]+'</span></button>').join('')+

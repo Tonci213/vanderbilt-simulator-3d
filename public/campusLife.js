@@ -1,5 +1,6 @@
 import {registerClass} from './firstSemester.js';
 import {dormWaypoint,tidyItem} from './dormActivity.js';
+import {fieldForRole,studyProgram} from './studyPrograms.js';
 import {missionCount,contextFor,esc,enroll} from './academicPath.js';
 import {missionsFor,savedStage,startStage,academicStage,levelNumber,stageNames,stageLabel,nextFor,finalYear,migrateLevel,trackKey,switchTrack,advanceLevel,housingOptions} from './studentLevels.js';
 import {boardMarkup,housingMarkup,pathCards,levelPoster} from './missionBoard.js';
@@ -128,14 +129,17 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  const storageKey='campusLife1';
  try{
   const g=JSON.parse(get(storageKey,'null'));
-  if(g&&Array.isArray(g.log)&&g.log.every(i=>i===0||i===1)&&Array.isArray(g.values)&&Number.isInteger(g.step)&&g.step>=0&&g.step<=(g.profile?missionCount:16)&&g.values?.length===4&&g.values.every(Number.isFinite)&&g.log?.length===g.step)game={...blank(),...g}
+  if(g&&Array.isArray(g.log)&&g.log.every(i=>i===0||i===1)&&Array.isArray(g.values)&&Number.isInteger(g.step)&&g.step>=0&&g.step<=(g.profile?20:16)&&g.values?.length===4&&g.values.every(Number.isFinite)&&g.log?.length===g.step)game={...blank(),...g}
  }catch{}
- if(game.profile&&game.step>missionCount){game.step=missionCount;game.log.length=missionCount}
  if(game.job&&!Object.hasOwn(duties,game.job))game.job=null;
  const wallet=savedWallet(get,save);
  wallet.load(game);
  if(game.profile){
   game.stage=stage();migrateLevel(game);
+  if(!game.profile.studyKey&&s.avatar?.major?.startsWith('vu-')){
+   const key=fieldForRole(s.avatar.major,game.profile.role),field=studyProgram(key);
+   if(field)Object.assign(game.profile,{studyKey:key,program:field.program.name,school:field.program.schools[0]})
+  }
   // Keep a ninth mission already recorded in an older journal intact.
   game.statusMission??=game.step<9;game.editionFrom??=game.step
  }
@@ -373,6 +377,21 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  }
  function bindBoard(after){
   if(!game.profile)return;
+  const grid=document.querySelector('.journeyBoard'),detail=document.querySelector('.journeyDetail');
+  const reveal=on=>{if(grid&&detail){grid.hidden=on;detail.hidden=!on;(on?detail:grid).scrollIntoView?.({block:'start'})}};
+  const backLevels=document.getElementById('allLevels');
+  if(backLevels)backLevels.onclick=()=>{reveal(false);grid?.querySelector?.('[data-journey="'+levelNumber(game)+'"]')?.focus?.({preventScroll:true})};
+  for(const el of document.querySelectorAll('[data-journey]'))el.onclick=()=>{
+   const n=Number(el.dataset.journey),current=levelNumber(game);
+   if(el.disabled)return;
+   if(n>=current){reveal(true);if(n>current)detail?.querySelector?.('.pathCard:enabled')?.focus?.();return}
+   const record=game.completedLevels[n-1];
+   if(!record)return;
+   const titles=record.titles;
+   present('<div class="lifeBody"><h3>'+tr('Level','Level','Nivel')+' '+n+' · '+esc(stageLabel(record,lang()))+'</h3><p>'+tr('Completed','Selesai','Completado')+'</p>'+
+    (titles?'<ol>'+titles.map(label=>'<li>'+esc(choose(label))+'</li>').join('')+'</ol>':'')+'<button id="returnLevels" class="primary">'+tr('All levels','Semua level','Todos los niveles')+'</button></div>');
+   $('#returnLevels').onclick=after
+  };
   bindPaths();
   const currentButton=document.getElementById('playBoardMission'),step=game.step;
   if(currentButton)currentButton.onclick=()=>{
@@ -451,7 +470,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
    return '<button class="storyCard" style="--tint:'+r.color+'" data-scenario="'+key+'"><span class="storySign">'+icon(r.icon)+'</span><small>'+(idx?tr('Continue · 2/2','Lanjut · 2/2','Seguir · 2/2'):done?tr('✓ Play again','✓ Main lagi','✓ Repetir'):tr('2 stops','2 lokasi','2 paradas'))+'</small><strong>'+choose(r.title)+'</strong><span>'+name+' · '+place+'</span></button>'
   }).join('');
   show('<div class="storiesHome"><div class="eyebrow">'+modeName()+' &nbsp; / &nbsp; Nashville · '+time(clock().hour)+'</div><h3>'+tr('Road to graduation','Perjalanan menuju wisuda','Camino a la graduación')+'</h3>'+
-    (game.profile?'':'<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('20 missions','20 misi','20 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose your role and background','Pilih peran dan latar mahasiswa','Elige tu rol y tu procedencia'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>')+
+    (game.profile?'':'<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('10 missions','10 misi','10 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose your role and background','Pilih peran dan latar mahasiswa','Elige tu rol y tu procedencia'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>')+
     (game.profile||buildingProfile?board():main?'<ol class="chapterTrail">'+chapterList+'</ol>'+briefCard(true):'')+(buildingProfile?'':journal())+
     '<details class="optionalRoutes" open><summary>'+tr('Optional stories','Cerita sampingan','Historias opcionales')+'</summary>'+
     '<div class="storyAlt">'+tr('Everyday life','Cerita sehari-hari','Vida cotidiana')+'</div><div class="storyGrid dayStories">'+makeCards(true)+'</div>'+
@@ -837,6 +856,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   record(game,d[3],locName(a));
   game.values=updateValues(before,d);game.replies[game.step]=index;
   if(a.housingKeys)game.home=a.housingKeys[index];
+  if(a.studyKey)game.touredStudyKey=a.studyKey;
   game.log.push(index);game.step++;game.elapsed=0;delete game.mayaPlan;delete game.roomActivity;
   const diff=game.values.map((v,i)=>v-before[i]);
   if(game.step===total()){game.graduated=academicStage(stage())&&finalYear(game);game.lastBonus=diff}
@@ -873,8 +893,9 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  }
  function levelComplete(){
   present(backdrop('student-life.webp',levelTitle()+' · '+total()+'/'+total(),tr('Congratulations!','Selamat!','¡Felicidades!'),'gradHero')+
-   '<div class="lifeBody">'+progressRibbon()+'<p>'+tr('All 20 missions are complete.','Semua 20 misi sudah selesai.','Completaste las 20 misiones.')+'</p>'+
-   pathCards(game,lang())+'</div>');
+   '<div class="lifeBody">'+progressRibbon()+'<p>'+tr('All 10 missions are complete.','Semua 10 misi sudah selesai.','Completaste las 10 misiones.')+'</p>'+
+   pathCards(game,lang())+(!nextFor(game).length?'<button id="journeyHome" class="primary">'+tr('My levels','Level saya','Mis niveles')+'</button>':'')+'</div>');
+  if(!nextFor(game).length)$('#journeyHome').onclick=welcome;
   bindPaths()
  }
  function diploma(){

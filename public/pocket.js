@@ -73,7 +73,7 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   const g=game();
   const energyBefore=g.values[0];
   if(k==='meal'){recover(g);g.meal=Math.min(100,g.meal+52);g.values[0]=Math.min(100,g.values[0]+24)}
-  else bag()[k]=true;
+  else {bag()[k]=true;if(k==='scooter')bag().registered=true}
   reason=word(k)+' · −'+money(prices[k]);
   if(k==='meal')reason+=' · '+tr('Energy','Energi','Energía')+' +'+(g.values[0]-energyBefore);
   save();next()
@@ -156,7 +156,9 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
   panel(tr('My transportation','Kendaraanku','Mis vehículos'),
    (here?row('walk',tr('Park & walk','Parkir dan jalan','Aparcar y caminar'),'',icon('walk'),()=>{close();walk()}):'')+
    owned('skate','skate',owns('skate')?decks[deckId(bag().skateFinish)].name[lang()]+' · '+tr('Owned','Milikmu','En propiedad'):tr('Personal · 3 designs · No rental fees','Pribadi · 3 desain · Bebas biaya sewa','Personal · 3 diseños · Sin alquiler'))+
-   owned('scooter','bike',tr('Personal · Register before riding','Pribadi · Daftarkan sebelum dipakai','Personal · Registra antes de usar'))+
+   (owns('scooter')?row('scooter',word('scooter'),tr('Owned · My Ride','Milikmu · MyRide','En propiedad · Mis vehículos'),
+    s.mode==='scooter'&&!s.rentalKind?tr('Park','Parkir','Aparcar'):tr('Ride','Pakai','Usar'),rideScooter):
+    owned('scooter','scooter',tr('Personal scooter','Skuter pribadi','Patinete personal')))+
    owned('car','own',tr('Own a car · Street circuit','Mobil sendiri · Sirkuit jalan raya','Coche propio · Circuito urbano'))+
    '<p>'+tr('Need more funds? Work a shift from your phone.','Saldo kurang? Buka Ponsel dan ambil giliran kerja.','¿Falta saldo? Trabaja un turno desde el móvil.')+'</p>')
  }
@@ -210,34 +212,41 @@ export function createPocket({s,life,beforeSkate,lang,tr,show,close,notice,route
    skateboard(i)
   }
  }
+ function rideScooter(){
+  if(!usable()||!owns('scooter'))return;
+  if(s.mode==='scooter'&&!s.rentalKind){close();walk();return}
+  if(room()||s.drone||s.onBus||s.entry||s.liftRide||s.incident||driver||s.rentalKind||s.y>.01){
+   notice(tr('Start on foot outdoors. Your scooter is saved in My Ride.','Mulai dengan berjalan kaki di luar. Skutermu tersimpan di MyRide.','Empieza a pie al aire libre. Tu patinete está guardado.'));return
+  }
+  if(!ridingSurface(s,s.x,s.z)){notice(tr('Find a paved path to ride.','Cari jalur beraspal atau berpaving untuk berkendara.','Busca un camino pavimentado para empezar.'));return}
+  if(!owns('registered')){bag().registered=true;life.saveGame()}
+  close();clear();beforeSkate?.();
+  Object.assign(s,{mode:'scooter',first:false,speed:0,steer:0,y:0,pitch:-.16,zoom:1,viewPreset:null});
+  repaint();fx('tap')
+ }
  function vehicle(k){
   if(k==='skate')return skateboard();
-  const car=k==='car',own=owns(k);
+  if(k==='scooter'){
+   if(owns(k))return rideScooter();
+   return panel(word(k),rules()+row('scooter',tr('Buy','Beli','Comprar'),tr('Saved to My Ride','Tersimpan di MyRide','Se guarda en Mis vehículos'),money(prices[k]),()=>trade(k,rides)),link(policy,'Vanderbilt · Mobility'))
+  }
+  const own=owns('car');
   const st=closestStop(s),point=sidewalk(st);
-  const available=!room()&&s.mode==='walk'&&!s.onBus&&(car?Math.hypot(s.x-point[0],s.z-point[1])<7.2:true);
-  const name=car?st.name:tr('Personal','Pribadi','Personal');
+  const available=!room()&&s.mode==='walk'&&!s.onBus&&Math.hypot(s.x-point[0],s.z-point[1])<7.2;
+  const name=st.name;
   const dest={id:'parking-'+st.id,name:st.name,x:point[0],z:point[1],door:point,spawn:point};
-  const register=k==='scooter'&&own&&!owns('registered');
   const goal=tr('Follow the dots, then open My transportation here.','Ikuti titik emas, lalu buka Kendaraanku di sini.','Sigue los puntos y abre Mis vehículos allí.');
-  const text=!own?tr('Buy','Beli','Comprar'):!car&&own&&!available?tr('Walk outdoors','Berjalan di luar','Camina afuera'):register?tr('Register in game','Daftarkan dalam gim','Registrar en el juego'):available?tr('Ride','Mulai perjalanan','Conducir'):tr('Walk to pickup','Berjalan ke lokasi','Ir a recogerlo');
-  const policyLinks=link(policy,'Vanderbilt · Mobility')+link('https://www.vanderbilt.edu/movevu/scooter/','MoveVU');
-  panel(word(k),(car?'<p>'+tr('Drive the street loop using ↑ and ↓. Park at a marked stop. Stop for red lights and pedestrians. Keep a safe distance. This circuit and its speed limits are simulated.','Gunakan ↑ dan ↓ untuk mengemudi di sirkuit jalan raya. Parkir dekat pemberhentian. Berhenti saat lampu merah. Dahulukan pejalan kaki dan jaga jarak. Rute dan batas kecepatan hanya simulasi.','Conduce con ↑ y ↓ en el circuito. Aparca junto a una parada. Respeta el semáforo, cede el paso y guarda distancia. Circuito y límites simulados.')+'</p>':rules())+
-   row(car?'own':'bike',text,name,!own?money(prices[k]):icon('route'),()=>{
+  const text=!own?tr('Buy','Beli','Comprar'):available?tr('Ride','Mulai perjalanan','Conducir'):tr('Walk to pickup','Berjalan ke lokasi','Ir a recogerlo');
+  panel(word(k),'<p>'+tr('Drive the street loop using ↑ and ↓. Park at a marked stop. Stop for red lights and pedestrians. Keep a safe distance. This circuit and its speed limits are simulated.','Gunakan ↑ dan ↓ untuk mengemudi di sirkuit jalan raya. Parkir dekat pemberhentian. Berhenti saat lampu merah. Dahulukan pejalan kaki dan jaga jarak. Rute dan batas kecepatan hanya simulasi.','Conduce con ↑ y ↓ en el circuito. Aparca junto a una parada. Respeta el semáforo, cede el paso y guarda distancia. Circuito y límites simulados.')+'</p>'+
+   row('own',text,name,!own?money(prices[k]):icon('route'),()=>{
     if(!own)return trade(k,()=>vehicle(k));
-    if(!car&&!available){close();notice(tr('Select Walk outdoors first.','Pilih Jalan di luar gedung dulu.','Primero elige A pie al aire libre.'));return}
-    if(!car&&!ridingSurface(s,s.x,s.z)){close();notice(tr('Find a paved path to start your ride.','Cari jalur beraspal atau berpaving untuk mulai berkendara.','Busca un camino pavimentado para empezar.'));return}
-    if(register){bag().registered=true;save();vehicle(k);return}
     if(driver){close();return notice(tr('Park first','Parkir dulu','Aparca primero'))}
     if(!available){follow(dest,goal);return}
     close();clear();
-    if(car){
-     const m=driveMark(st);
-     driver={m};
-     position()
-    }
-    Object.assign(s,{mode:car?'cart':'scooter',first:false,speed:0,y:0,pitch:-.16,zoom:1,viewPreset:null});
+    driver={m:driveMark(st)};position();
+    Object.assign(s,{mode:'cart',first:false,speed:0,y:0,pitch:-.16,zoom:1,viewPreset:null});
     repaint();fx('tap')
-   }),car?'':policyLinks)
+   }))
  }
  function position(){
   const {m}=driver,p=driveAt(m);

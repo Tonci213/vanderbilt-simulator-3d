@@ -18,13 +18,33 @@ const entries=programs.flatMap(program=>Object.entries(program.degrees).map(([le
 }));
 export const programLabels=Object.fromEntries(entries.map(e=>[e.key,e.labels]));
 
-export function bindStudyPicker(root,initial,legacy,tr){
+const byKey=new Map(entries.map(e=>[e.key,e]));
+export const studyProgram=key=>byKey.get(key);
+const professionalDoctorates=new Set([1045,1009,1013,1068,1056,1057,1211,1061,144]);
+function eligible(entry,role){
+ if(role==='phd')return entry.level==='doctoral'&&!professionalDoctorates.has(entry.program.id);
+ if(role==='graduate')return entry.level==='masters';
+ if(role==='undergrad')return entry.level==='bachelors';
+ return true
+}
+export function fieldForRole(key,role,legacy){
+ const entry=studyProgram(key);
+ if(entry&&eligible(entry,role))return key;
+ const name=entry?.program.name||legacy?.[key]?.[0];
+ if(name){
+  const match=entries.find(e=>eligible(e,role)&&e.program.name.toLowerCase()===name.toLowerCase());
+  if(match)return match.key
+ }
+ return !entry&&legacy?.[key]&&(!role||role==='prospective')?key:'undecided'
+}
+
+export function bindStudyPicker(root,initial,legacy,tr,initialRole){
  const search=root.querySelector('#studySearch'),select=root.querySelector('#studySelection');
  const detail=root.querySelector('#studyDetail'),link=root.querySelector('#studySource');
- let chosen=initial;
+ let role=initialRole,chosen=fieldForRole(initial,role,legacy);
  function render(){
   const words=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches=entries.filter(e=>words.every(w=>e.keywords.includes(w)));
+  const matches=entries.filter(e=>eligible(e,role)&&words.every(w=>e.keywords.includes(w)));
   select.replaceChildren();
   if(!words.length){
    select.add(new Option(tr(...legacy.undecided),'undecided'));
@@ -51,5 +71,8 @@ export function bindStudyPicker(root,initial,legacy,tr){
  search.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();select.focus()}};
  select.onchange=()=>{if(select.value){chosen=select.value;search.value='';render()}};
  render();
- return ()=>chosen;
+ return {value:()=>chosen,setRole(next){
+  if(next===role)return;
+  role=next;chosen=fieldForRole(chosen,role,legacy);search.value='';render()
+ }};
 }

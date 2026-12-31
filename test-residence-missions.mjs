@@ -39,10 +39,10 @@ test('All residence choices have a walkable door, actual bedroom and three reach
   room.dispose()
  }
 });
-test('Every stage, origin and continuing year offers 20 different missions',()=>{
+test('Every stage, origin and continuing year offers 10 different missions',()=>{
  for(const stage of Object.keys(stageNames))for(const track of ['local','f','j','ext'])for(const year of [1,2,4,6]){
   const g={stage,profile:{...profile,track,background:track==='local'?'domestic':'international',year,level:stage==='phd'?'phd':stage==='master'?'master':'undergrad'},statusMission:true};
-  const plan=missionsFor(g);assert.equal(plan.length,20);assert.equal(new Set(plan.map(m=>m.title[0])).size,20,stage+'/'+track+'/'+year);
+  const plan=missionsFor(g);assert.equal(plan.length,10);assert.equal(new Set(plan.map(m=>m.title[0])).size,10,stage+'/'+track+'/'+year);
   if(stage==='visit')assert(plan.some(m=>m.kind==='dormTour')&&!plan.some(m=>m.kind==='tidy'||m.kind==='register'));
   if(['move','gradMove','phdMove'].includes(stage)){
    assert(plan.some(m=>m.kind==='register')&&plan.some(m=>m.kind==='tidy'));
@@ -50,10 +50,10 @@ test('Every stage, origin and continuing year offers 20 different missions',()=>
   }
  }
 });
-test('Old ten-mission histories reopen at mission eleven with their choices and wallet',()=>{
+test('Old ten-mission histories open the next level with their choices and wallet',()=>{
  const log=Array.from({length:10},(_,i)=>i%2),g={profile,stage:'visit',step:10,log,graduated:true,values:[79,20,40,90]};
  migrateLevel(g);migrateLevel(g);assert.equal(g.step,10);assert.equal(g.graduated,false);assert.equal(g.values[3],90);
- assert.equal(g.log,log);assert.equal(missionsFor(g).length,20)
+ assert.deepEqual(g.log,log);assert.equal(missionsFor(g).length,10)
 });
 test('Prospective, visa and class-registration conversations have playable recorded turns in both student voices',()=>{
  for(const m of [{kind:'dormTour'},{kind:'register'},{conversationKey:'visa'},{conversationKey:'program'}]){

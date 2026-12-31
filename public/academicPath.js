@@ -141,7 +141,8 @@ const replies=[
  'I remember our first walk here. I’m glad we made it together.|Aku ingat pertama kali kita jalan di sini. Senang kita bisa sampai di titik ini bersama.|Recuerdo nuestro primer paseo. Me alegra que llegáramos juntos.'
 ].map(split);
 const flags=['admit','lunch','topic','shift','practice','care','test','club','final','graduate'];
-export const missionCount=20;
+export const missionCount=10;
+export const journeyLength=20;
 export const degreeLevels=Object.keys(arc);
 export const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export const termIndex=i=>i<3?0:i<5?1:i<8?2:3;

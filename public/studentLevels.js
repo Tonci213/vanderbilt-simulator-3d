@@ -1,6 +1,7 @@
+import {studyProgram,fieldForRole} from './studyPrograms.js';
 import {fairMissions,arrivalMissions} from './firstSemester.js';
 import {extraMissions} from './extraStudentMissions.js';
-import {campaign,missionCount} from './academicPath.js';
+import {campaign,missionCount,journeyLength} from './academicPath.js';
 import {backgroundOf} from './enrollment.js';
 import {yearMilestone,yearLimits} from './studentYears.js';
 import {everyday} from './everyday.js';
@@ -31,7 +32,7 @@ export function savedStage(g){
  return g.profile.level==='phd'?'phd':g.profile.level==='undergrad'?'undergrad':'master'
 }
 export const finalYear=g=>!g.profile?.year||g.profile.year>=yearLimits[savedStage(g)];
-export function nextFor(g){const k=savedStage(g);return academicStage(k)&&!finalYear(g)?[k]:nextStages(k)}
+export function nextFor(g){if(levelNumber(g)>=journeyLength)return [];const k=savedStage(g);return academicStage(k)&&!finalYear(g)?[k]:nextStages(k)}
 export function stageLabel(g,lang){
  const k=savedStage(g),y=g.profile?.year;
  if(academicStage(k)&&y)return (k==='undergrad'?'Undergrad':k==='master'?'Master':'PhD')+' · '+['Year ','Tahun ','Año '][lang]+y;
@@ -42,7 +43,39 @@ const successors={
  master:['phdMove'],phdMove:['phd'],phd:['alumni'],alumni:['alumni']
 };
 export const nextStages=stage=>successors[stage]||[];
-export const levelNumber=g=>(g.completedLevels?.length||0)+1;
+export const levelNumber=g=>Math.min(journeyLength,(g.completedLevels?.length||0)+1);
+
+// Project the route using the selected field until the player chooses the next branch.
+export function journeyOutline(g){
+ let community=0;
+ const rows=(g.completedLevels||[]).slice(0,journeyLength-1).map(r=>({stage:r.stage,profile:r.profile,community:r.stage==='alumni'?community++:0}));
+ let stage=savedStage(g),profile={...g.profile};
+ while(rows.length<journeyLength){
+  rows.push({stage,profile,community:stage==='alumni'?community++:0});
+  if(academicStage(stage)&&profile.year&&profile.year<yearLimits[stage]){
+   profile={...profile,year:profile.year+1};continue
+  }
+  const options=nextStages(stage);
+  stage=stage==='visit'&&['masters','doctoral'].includes(studyProgram(profile.studyKey)?.level)?'gradMove':options[0];
+  if(academicStage(stage))profile={...profile,year:1}
+ }
+ return rows
+}
+const communityThemes=[
+ 'Welcome new students|Sambut mahasiswa baru|Recibe a nuevos estudiantes','Campus mentoring|Dampingi mahasiswa|Mentoría en el campus',
+ 'Life after graduation|Kehidupan setelah wisuda|Vida después de graduarse','Learning together|Belajar bersama|Aprender juntos',
+ 'A campus reunion|Reuni kampus|Reencuentro en el campus','Peer support|Dukungan teman sebaya|Apoyo entre compañeros',
+ 'Community service|Pengabdian masyarakat|Servicio comunitario','Student partnerships|Kemitraan mahasiswa|Colaboración estudiantil',
+ 'Library days|Kegiatan perpustakaan|Días de biblioteca','The research community|Komunitas peneliti|Comunidad investigadora',
+ 'Teaching on campus|Mengajar di kampus|Enseñanza en el campus','Student organizations|Organisasi mahasiswa|Organizaciones estudiantiles',
+ 'Community projects|Proyek komunitas|Proyectos comunitarios','Return to the classroom|Kembali ke kelas|Regreso al aula',
+ 'Alumni connections|Jejaring alumni|Red de egresados','Your campus story|Kisah kampusmu|Tu historia universitaria',
+ 'Passing it on|Berbagi pengalaman|Compartir experiencias','A new generation|Generasi berikutnya|La próxima generación',
+ 'Campus memories|Kenangan kampus|Recuerdos del campus','The next chapter|Bab berikutnya|El siguiente capítulo'
+].map(t);
+export function journeyLabel(row,lang){
+ return row.stage==='alumni'?communityThemes[(row.community||0)%communityThemes.length][lang]:stageLabel(row,lang)
+}
 
 const residences={
  hank:{name:t('Hank Ingram House|Hank Ingram House|Hank Ingram House'),place:'hank',pic:'dorm-hank-double.webp'},
@@ -181,10 +214,13 @@ function baseMissions(g){
  const housing=[housingMission(k,updated(1)),housingVisit(k,g.home,updated(2))];
  if(k==='visit')return [visits[0],...housing,visits[1],dailyMission('invite'),dailyMission('picnic'),visits[2],visits[3],statusMission(g,k,dailyMission('ask')),visits[4]];
  if(k==='alumni'){
-  const pairs=['invite','picnic','flight','advisor','roommate','break','ask','coach','lateDraft','teamPlan','nightCall','quietPlan','emptyPocket','deskPlan','fastTalk','takeTurn'];
-  const offset=2*(g.completedLevels||[]).filter(v=>v.stage==='alumni').length;
-  const pool=pairs.filter(id=>backgroundOf(g.profile)==='international'||!['flight','advisor'].includes(id));
-  return Array.from({length:10},(_,i)=>dailyMission(pool[(i+offset)%pool.length]))
+  const index=(g.completedLevels||[]).filter(v=>v.stage==='alumni').length;
+  const pool=everyday.filter(m=>backgroundOf(g.profile)==='international'||!['flight','advisor'].includes(m.id));
+  const theme=communityThemes[index%communityThemes.length];
+  const kickoff=scene(['slc','library','commons','alumni'][index%4],theme.map((v,i)=>['Plan: ','Rencanakan: ','Planifica: '][i]+v).join('|'),
+   'Our alumni group has one afternoon to help. What should we do first?|Kelompok alumni punya satu sore untuk membantu. Kita mulai dari mana?|Nuestro grupo tiene una tarde para ayudar. ¿Por dónde empezamos?',
+   'Meet the student organizers|Temui pengurus mahasiswa|Reunirnos con estudiantes','Review requests from students|Baca permintaan mahasiswa|Revisar propuestas estudiantiles','We agreed on a plan for the week.|Kami menyepakati rencana pekan ini.|Acordamos el plan de la semana.');
+  return [kickoff,...Array.from({length:9},(_,i)=>dailyMission(pool[(index*3+i)%pool.length].id))]
  }
  const everydayIds={move:['invite','picnic','emptyPocket','deskPlan','coach'],gradMove:['ask','coach','lateDraft','teamPlan','quietPlan'],phdMove:['fastTalk','takeTurn','lateDraft','teamPlan','nightCall']}[k];
  const routines=everydayIds.map(dailyMission);
@@ -195,7 +231,7 @@ function baseMissions(g){
   ...routines,
   scene(endSite,endTitle,'What will you take into your next semester?|Apa yang ingin kamu siapkan untuk semester berikutnya?|¿Qué prepararás para el próximo semestre?',endA,endB,'Your next level is open.|Level berikutnya terbuka.|El siguiente nivel está disponible.','plan',4)]
 }
-export function missionsFor(g){
+function formerMissions(g){
  const stage=savedStage(g),base=baseMissions(g);
  const more=extraMissions(stage,base,backgroundOf(g.profile),scene,dailyMission,everyday.map(m=>m.id));
  if(stage==='visit'){
@@ -213,13 +249,57 @@ export function missionsFor(g){
  }
  return g.legacyTen?[...base,...more]:[...base.slice(0,-1),...more,base.at(-1)]
 }
-export function migrateLevel(g){
- if(!g||g.missionEdition===20)return;
- if(g.step>0&&g.step<=10)g.legacyPrefix=g.step;
- if(g.step===10&&g.log?.length===10){g.legacyTen=true;g.graduated=false;g.sawDiploma=false}
- g.missionEdition=20
+// Meeting points are playable campus locations, not department office addresses.
+function programVisit(g,fallback){
+ const entry=studyProgram(g.touredStudyKey||g.profile?.studyKey);
+ if(!entry)return fallback;
+ const program=entry.program, name=program.name;
+ const school=program.schools.find(s=>s!=='Graduate School');
+ const sites={'Blair School of Music':'blair','College of Connected Computing':'feather','School of Engineering':'feather',
+  'Peabody College of Education and Human Development':'peabodyadmin','School of Medicine':'science',
+  'School of Nursing':'science','Law School':'law','Divinity School':'divinity','Owen Graduate School of Management':'owen'};
+ const site=sites[school]||(/chem|biolog|physics|math|neuro|science/i.test(name)?'stevenson':'buttrick');
+ const m=scene(site,'Visit '+name+'|Kunjungan program '+name+'|Visita a '+name,
+  'Welcome to our '+name+' tour stop. I brought a student project. Would you like to see how it started or hear what a typical week is like?|Selamat datang di tur '+name+'. Aku membawa proyek mahasiswa. Mau lihat bagaimana proyek ini dimulai atau dengar seperti apa kegiatan kami selama seminggu?|Bienvenido a nuestra visita de '+name+'. Traje un proyecto estudiantil. ¿Quieres ver cómo empezó o saber cómo es una semana de clases?',
+  'Look through the project|Lihat proses pengerjaan proyek|Ver el proyecto','Ask about a typical week|Tanyakan kegiatan dalam seminggu|Preguntar por una semana típica',
+  'I wrote down a question for the program team.|Aku mencatat pertanyaan untuk tim program.|Anoté una pregunta para el equipo del programa.','programVisit',2);
+ return {...m,conversationKey:'program',studyKey:entry.key}
 }
-const progressFields=['legacyPrefix','legacyTen','missionEdition','stage','step','log','replies','home','roomActivity','graduated','sawDiploma','lastBonus','completedLevels','mayaPlan','carried','editionFrom','statusMission'];
+function shortMissions(g){
+ const stage=savedStage(g),base=baseMissions(g);
+ if(stage==='visit')return [base[0],programVisit(g,base[3]),base[1],base[2],base[6],base[4],base[5],base[7],base[8],base[9]];
+ if(['move','gradMove','phdMove'].includes(stage)){
+  const more=extraMissions(stage,base,backgroundOf(g.profile),scene,dailyMission,everyday.map(m=>m.id));
+  const route=arrivalMissions(stage,g.profile,base,more,scene);
+  return [route[0],route[1],route[2],route[3],route[4],route[8],route[10],route[12],route[17],route[19]]
+ }
+ return base
+}
+export function missionsFor(g){
+ const fresh=shortMissions(g),count=g.previousMissionRun?Math.min(g.previousMissionRun.log.length,missionCount):0;
+ if(!count)return fresh;
+ const old=formerMissions(g).slice(0,count),titles=new Set(old.map(m=>m.title[0]));
+ const slots=missionCount-count;
+ if(!slots)return old;
+ const remain=fresh.filter(m=>!titles.has(m.title[0]));
+ const tour=remain.find(m=>m.kind==='programVisit');
+ const tail=remain.filter(m=>m!==tour);
+ const room=slots-(tour?1:0);
+ return [...old,...(tour?[tour]:[]),...(room>0?tail.slice(-room):[])]
+}
+export function migrateLevel(g){
+ if(!g||g.missionEdition==='10x20')return;
+ if(g.step>0&&g.log?.length===g.step){
+  if(g.missionEdition!==20)g.legacyPrefix=Math.min(g.step,10);
+  g.previousMissionRun={log:[...g.log],replies:[...(g.replies||[])]};
+  g.step=Math.min(g.step,missionCount);
+  g.log=g.log.slice(0,g.step);g.replies=(g.replies||[]).slice(0,g.step);
+  if(g.carried)g.carried=Math.min(g.carried,g.step);
+  if(g.step===missionCount&&g.profile)g.graduated=academicStage(savedStage(g))&&finalYear(g)
+ }
+ g.missionEdition='10x20'
+}
+const progressFields=['touredStudyKey','previousMissionRun','legacyPrefix','legacyTen','missionEdition','stage','step','log','replies','home','roomActivity','graduated','sawDiploma','lastBonus','completedLevels','mayaPlan','carried','editionFrom','statusMission'];
 export const trackKey=(stage,profile)=>stage+'-'+(academicStage(stage)?profile.year||1:0);
 export function archiveTrack(g){
  const tracks=g.studentPaths??={};
@@ -237,14 +317,16 @@ export function advanceLevel(g,next){
  const stage=savedStage(g);
  if(!g.profile||g.step!==missionCount||g.log?.length!==missionCount||!nextFor(g).includes(next))return false;
  archiveTrack(g);
- (g.completedLevels??=[]).push({stage,log:[...g.log],home:g.home||null,profile:{...g.profile}});
+ (g.completedLevels??=[]).push({stage,log:[...g.log],home:g.home||null,profile:{...g.profile},titles:missionsFor(g).map(m=>m.title),...(g.previousMissionRun?{previousMissionRun:g.previousMissionRun}:{})});
  const role=next==='move'?'undergrad':next==='gradMove'?'graduate':next==='phdMove'?'phd':null;
  if(role){
   const level={undergrad:'undergrad',graduate:'master',phd:'phd'}[role];
-  g.profile={...g.profile,visa:g.profile.visa==='pending'?'initial':g.profile.visa,role,level,entryStatus:'new',year:1,status:'new',degree:{undergrad:'Undergraduate',master:'Graduate',phd:'PhD'}[level],program:'',school:'Vanderbilt University'}
+  const studyKey=fieldForRole(g.profile.studyKey,role),field=studyProgram(studyKey);
+  g.profile={...g.profile,studyKey,visa:g.profile.visa==='pending'?'initial':g.profile.visa,role,level,entryStatus:'new',year:1,status:'new',degree:{undergrad:'Undergraduate',master:'Graduate',phd:'PhD'}[level],program:field?.program.name||'',school:field?.program.schools[0]||'Vanderbilt University'}
  }
  if(academicStage(next))g.profile={...g.profile,status:'continuing',entryStatus:g.profile.role,year:next===stage?(g.profile.year||1)+1:1};
- Object.assign(g,{legacyPrefix:0,legacyTen:false,missionEdition:20,editionFrom:0,roomActivity:null,stage:next,statusMission:true,step:0,log:[],replies:[],elapsed:0,carried:0,graduated:false,sawDiploma:false,lastBonus:null});
+ delete g.previousMissionRun;delete g.touredStudyKey;
+ Object.assign(g,{legacyPrefix:0,legacyTen:false,missionEdition:'10x20',editionFrom:0,roomActivity:null,stage:next,statusMission:true,step:0,log:[],replies:[],elapsed:0,carried:0,graduated:false,sawDiploma:false,lastBonus:null});
  delete g.mayaPlan;
  const prior=g.studentPaths[trackKey(next,g.profile)];
  if(prior&&next!=='alumni'){
