@@ -1,3 +1,4 @@
+import {corridorFace} from './corridorFacades.js';
 import {requestMeasuredRoofs} from './nashvilleMeasured.js';
 import {entryFaces,frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
 import {streetDetails,streetTile} from './nashvilleStreet.js';
@@ -40,8 +41,9 @@ export function cityLite(){
     for(let i=0;i<ring.length;i++){
      const [x,z]=ring[i],[a,endZ]=ring[(i+1)%ring.length],len=Math.hypot(a-x,endZ-z);
      if(!len)continue;
+     const seen=!k&&corridorFace(b,i);
      walls.push({x:(a+x)/2,z:(endZ+z)/2,nx:sign*(endZ-z)/len,nz:sign*(x-a)/len,len,H:h,base:0,anchor:0,
-      type:Math.min(4,style),storeys:Math.max(1,Math.round(h/3.65)),column:0,bay:style===5?4.9:3.7,finish:b.profile?faceFinish(b):style<2?'brick':style===2?'stone':null,wallColor:b.profile?.wall||wallColors[style],
+      type:Math.min(4,style),storeys:Math.max(1,Math.round(h/3.65)),column:0,bay:style===5?4.9:3.7,finish:seen?.finish||(b.profile?faceFinish(b):style<2?'brick':style===2?'stone':null),wallColor:seen?.wall||b.profile?.wall||wallColors[style],
       surveyed:k?null:doors?.[i]?.length?[...(fronts?.[i]||[]),...doors[i]]:fronts?.[i],plain:!!fronts,
       wall:[[x,0,z],[a,0,endZ],[a,h,endZ],[x,h,z]]});
     }

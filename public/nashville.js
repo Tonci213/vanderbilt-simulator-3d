@@ -1,3 +1,4 @@
+import {corridorBuildings} from './corridorFacades.js';
 import entries from './nashvilleDoors.json' with {type:'json'};
 import {setSurveyHeights} from './nashvilleMeasured.js';
 import {streetObstacles} from './nashvilleStreet.js';
@@ -57,22 +58,30 @@ function obstacle(o){
  }
 }
 const frontageKey=ring=>ring[0].join(',')+';'+ring[1].join(',');
+function fitOutline(original){
+ const key=frontageKey(original.rings[0]),record=corridorBuildings[key];
+ const o=record?.rings?fromRings(record.rings):original;
+ o.profile=observedFronts[key];o.realigned=!!record?.rings;
+ return o
+}
 for(const [i,j,records,ground,trees,markings=[],lanes=[]] of survey.tiles){
- const houses=records.map(([h,style,rings,roofType=0])=>Object.assign(polygon(rings),{h,style,roofType}));
- for(const o of houses){o.profile=observedFronts[frontageKey(o.rings[0])];obstacle(o)}
+ const houses=records.map(([h,style,rings,roofType=0])=>Object.assign(fitOutline(polygon(rings)),{h,style,roofType}));
+ for(const o of houses)obstacle(o)
  cityTiles.set(key(i,j),{i,j,houses,trees,markings,lanes,ground:ground.map(([kind,rings])=>Object.assign(polygon(rings),{kind})).sort((a,b)=>surfaceHeight[a.kind]-surfaceHeight[b.kind])});
 }
 // Hand the same outline and collision contour to the detailed city renderer.
-for(const b of background){
+// Keep the original tile indices stable for the entry and roof survey packs.
+const additions=b=>observedFronts[frontageKey(b.rings[0])]?.addedToCorridor?1:0;
+for(const b of [...background].sort((a,b)=>additions(a)-additions(b))){
  const id=b.rings[0][0].join(','),profile=observedFronts[frontageKey(b.rings[0])];
  if(!profile||b.num||b.key||replace.has(id))continue;
- const o=Object.assign(fromRings(b.rings),{h:b.h||8,style:b.t||0,roofType:0,profile});
+ const o=Object.assign(fitOutline(fromRings(b.rings)),{h:b.h||8,style:b.t||0,roofType:0,profile});
  const i=floor(o[0]/cellSize),j=floor(o[1]/cellSize),tile=cityTiles.get(key(i,j));
  if(tile){tile.houses.push(o);obstacle(o);replace.add(id)}
 }
 for(const tile of cityTiles.values()){
  setSurveyHeights(tile);
- tile.houses.forEach((house,i)=>{house.entries=entries[tile.i+'/'+tile.j+'/'+i]})
+ tile.houses.forEach((house,i)=>{house.entries=house.realigned?undefined:entries[tile.i+'/'+tile.j+'/'+i]})
 }
 for(const rings of streetObstacles())obstacle(fromRings(rings));
 for(const rings of survey.water)if(rings.length)obstacle(polygon(rings));

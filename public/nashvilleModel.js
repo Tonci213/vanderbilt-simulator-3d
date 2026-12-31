@@ -1,3 +1,4 @@
+import {motleyRoof} from './corridorFacades.js';
 import {measuredRoof} from './nashvilleMeasured.js';
 import {observedShape} from './nashvilleElevations.js';
 import {temple} from './nashville.js';
@@ -89,6 +90,7 @@ for(const s of [-1,1]){
 export function roofModel(o){
  if(o.roofSamples)return measuredRoof(o);
  const shape=observedShape(o),form=o.profile?.form;
+ if(form==='motley')return motleyRoof(o);
  if(form==='spire')return arenaTower(o);
  if(form==='continental'){
   const eave=o.h,faces=[],ox=-1416.6,oz=728.1,dx=.637,dz=-.771;

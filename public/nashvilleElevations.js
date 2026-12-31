@@ -2,7 +2,16 @@
 // A frame looks at the facade from the street. Its local u axis runs to the
 // viewer's right, and positive depth projects out from the surveyed footprint.
 import references from './nashvilleFronts.json' with {type:'json'};
-export const observedFronts=references.fronts;
+import {corridorBuildings,corridorFace,corridorElevation} from './corridorFacades.js';
+export const observedFronts={...references.fronts};
+for(const [key,record] of Object.entries(corridorBuildings)){
+ const existing=references.fronts[key],profile={...existing,faces:record.faces,addedToCorridor:!existing};
+ if(!existing)Object.assign(profile,{form:record.model||'corridor',view:record.view||'route-e8'});
+ if(record.height)profile.height=record.height;
+ const first=record.faces&&Object.keys(record.faces)[0];
+ profile.wall=existing?.wall||corridorFace({profile},first)?.wall||'#b2a18c';
+ observedFronts[key]=profile
+}
 export const streetStops=references.streetStops;
 function panorama(entry){
  const [key,heading]=entry,[pano,year,month,lat,lon]=references.views[key];
@@ -11,6 +20,7 @@ function panorama(entry){
 export function cityView(id){
  const entry=references.stops[id];if(!entry)return;
  const main=panorama(entry),alt=references.alternates[id];
+ main.corridor=references.corridorLinks?.[id];
  if(alt){
   const other=panorama(alt);
   main.alternate=other.street;main.alternateMonth=other.month;main.alternateYear=other.year
@@ -388,7 +398,7 @@ export function frontageModel(o,h){
  const addressFace=p.address||{ryman:[2269.25,-1853],soda:[61.5,-820.75],pizzeria:[-178.25,-425.25]}[p.form]||(p.view==='old-gym-west-end-alt1'?[-18.45,-519.8]:null);
  const atAddress=addressFace&&frames.find(f=>Math.hypot(f.cx-addressFace[0],f.cz-addressFace[1])<1);
  const main=atAddress||frames.reduce((best,f)=>score(f)>score(best)?f:best);
- return frames.map(f=>{
+ return frames.map((f,index)=>{
   const list=[],s=surface(f,list),w=f.length,front=f===main;
   if(w<1.3)return list;
   if(p.apron&&front){
@@ -409,6 +419,13 @@ export function frontageModel(o,h){
     }
    }
   }
+  const seen=corridorFace(o,index);
+  if(seen){
+   const first=o.rings[0][index];
+   // Tenant positions follow the digitized edge, which can run either way.
+   seen.reverse=(first[0]-f.cx)*f.nz-(first[1]-f.cz)*f.nx>0;
+   corridorElevation(f,s,h,seen);return list
+  }
   switch(p.form){
    case 'honkytonk':broadwayFront(f,s,h,p,front);break;
    case 'continental':residential(f,s,h);break;
@@ -425,6 +442,7 @@ export function frontageModel(o,h){
     if(front){s.box(-w/2,2.95,w,.19,.03,1.0,'#45443d');for(let i=0;i<4;i++)s.box(-w/2+.1+i*(w-.42)/3,.08,.21,2.87,.76,.98,'#cccfbe');s.panel(-w/2,3.82,w,.065,1,'#373c38')}
     break
    }
+   case 'motley':case 'corridor':observedRow(f,s,h,{...p,form:'brick'},false);break;
    case 'spire':case 'arena':break;
    default:observedRow(f,s,h,p,front||score(f)>1.9)
   }

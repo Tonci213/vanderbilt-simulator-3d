@@ -4,7 +4,7 @@ const [heights,regions]=survey,requests=new Map(),models=new WeakMap();
 export function setSurveyHeights(tile){
  const key=tile.i+','+tile.j;
  for(const [idx,h] of heights[key]||[]){
-  const b=tile.houses[idx];if(!b||b.profile?.form==='honkytonk')continue;
+  const b=tile.houses[idx];if(!b||b.realigned||b.profile?.form==='honkytonk')continue;
   b.h=h;b.roofType=0;b.measuredHeight=true
  }
  tile.roofFile=regions[key]

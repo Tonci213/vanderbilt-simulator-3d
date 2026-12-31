@@ -61,7 +61,13 @@ const observations={
  "242/-227.9,308.2":[-153.57,360.7,"deck"],
  "547/396.9,-2":[369.89,-16.65,"brickGlass"]
 };
+const westEndCameras={
+ '42':[[-131.51,-442.62,'admissionsBrick'],[-79.58,-473.50,'admissionsBrick']],
+ '296':[[-36.57,-497.10,'ingramBrick'],[15.65,-528.70,'ingramBrick'],[58.66,-554.81,'ingramBrick']]
+};
 const styles={
+ admissionsBrick:{type:0,wall:'#935d4b',bay:3.24,base:'#a19a89'},
+ ingramBrick:{type:0,gothic:true,wall:'#a26d57',bay:3.35,base:'#bca991'},
  stoneSill:{type:0,wall:'#945e4e',bay:3.18,base:'#b6aa99'},
  balcony:{type:2,wall:'#9b6957',bay:4.19,base:'#aa9c89'},
  lowBrick:{type:0,wall:'#a06951',bay:4.18,base:'#a18f7e'},
@@ -71,10 +77,13 @@ const styles={
 };
 export function photographedFront(b){
  if(b.base||b.undercroft||b.works||b.scienceShell||b.magnoliaShell)return;
- return observations[b.num+'/'+b.rings[0][0].join(',')];
+ return westEndCameras[b.num]||observations[b.num+'/'+b.rings[0][0].join(',')];
 }
 export function facingStyle(obs,x,z,nx,nz){
  if(!obs)return;
- const dx=obs[0]-x,dz=obs[1]-z,d=Math.hypot(dx,dz);
- if(d<=54&&dx*nx+dz*nz>d*.36)return styles[obs[2]];
+ const cams=Array.isArray(obs[0])?obs:[obs];
+ for(const [cx,cz,family] of cams){
+  const dx=cx-x,dz=cz-z,d=Math.hypot(dx,dz);
+  if(d<=54&&dx*nx+dz*nz>d*.36)return styles[family]
+ }
 }

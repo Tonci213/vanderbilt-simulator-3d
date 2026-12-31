@@ -1,3 +1,4 @@
+import {corridorBuildings} from './corridorFacades.js';
 import {cityMap} from './nashvilleMap.js';
 import {cityStops,cityRoads} from './nashville.js';
 import {drawAerial} from './campusOrtho.js';
@@ -74,7 +75,8 @@ function getBackground(){
  if(!background){
   const surfaces=layers.map(([key,fill,edge])=>({fill,edge,shapes:pave[key].map(pathFor)}));
   const outlines=[...buildings.filter(b=>b.num!=='131'),...workZones].map(b=>{
-   const shape=pathFor(b.rings);
+   const key=b.rings[0].slice(0,2).map(p=>p.join(',')).join(';');
+   const shape=pathFor(corridorBuildings[key]?.rings||b.rings);
    return {...shape,b,place:footprintPlace(b),area:(shape.x1-shape.x0)*(shape.z1-shape.z0)}
   }).sort((a,b)=>b.area-a.area);
   background={surfaces,outlines};

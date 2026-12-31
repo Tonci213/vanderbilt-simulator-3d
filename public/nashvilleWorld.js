@@ -1,3 +1,4 @@
+import {corridorFace} from './corridorFacades.js';
 import {cityAtlas} from './campusOrtho.js';
 import {requestMeasuredRoofs} from './nashvilleMeasured.js';
 import {entryFaces,frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
@@ -123,10 +124,11 @@ export function addNashville(T,scene){
    for(const ring of o.rings)for(let i=0;i<ring.length;i++){
     const [x,z]=ring[i],[a,b]=ring[(i+1)%ring.length],w=Math.max(1,Math.round(Math.hypot(x-a,z-b)/(k===5?4.9:3.65))),floors=Math.max(1,Math.round(h/(k===5?3.52:3.7)));
     const pts=[[x,0,z],[a,0,b],[a,h,b],[x,h,z]];
+    const seen=ring===o.rings[0]&&corridorFace(o,i);
     if(fronts){
-     detail({pts,color:o.profile.wall,finish});
+     detail({pts,color:seen?.wall||o.profile.wall,finish:seen?.finish||finish});
      if(ring===o.rings[0])for(const f of fronts[i])detail(f);
-    }else face(pts,o.profile?.wall||wallColors[k],[[0,0,k],[w,0,k],[w,floors,k],[0,floors,k]]);
+    }else face(pts,seen?.wall||o.profile?.wall||wallColors[k],[[0,0,k],[w,0,k],[w,floors,k],[0,floors,k]]);
     if(entries&&ring===o.rings[0])for(const f of entries[i])detail(f)
    }
   }

@@ -33,7 +33,7 @@ function elevation(type,color) {
   function fill(color,x,y,w,h){
     c.fillStyle=color;c.fillRect(x,y,w,h);
   }
-  fill(gothic?'#954a37':color||wall,0,0,768,512);
+  fill(color||(gothic?'#954a37':wall),0,0,768,512);
   const bw=[16,16,64,64,128][type],bh=[6,6,32,32,64][type];
   for(let y=0;y<512;y+=bh){
     for(let x=-(y/bh%2)*bw/2;x<768;x+=bw){
@@ -325,7 +325,7 @@ export function addSurroundings(g,records,box,post,node) {
         const edge=lengths[i];
         const style=facingStyle(observation,(a.x+p.x)/2,(a.y+p.y)/2,n.x,n.y);
         const spacing=style?.bay||bay;
-        const finish=style&&!gothic?batch('wall'+style.type+style.wall):walls;
+        const finish=style&&(!gothic||style.gothic)?batch('wall'+(gothic?5:style.type)+style.wall):walls;
         const blank=record.passageBase||edge<spacing*.60||height<2.6;
         const u=(seed++%3)/3,v=(seed%2)/2;
         side(style?batch(parseInt(style.base.slice(1),16)):base,a,p,n,low-.07,sill);
