@@ -174,7 +174,10 @@ globalThis.Audio=class{
   if(denied&&!this.muted)return Promise.reject(new Error('Playback needs a tap'));
   if(!this.muted)assert(this.paused,'Never start narration over the previous clip');
   this.paused=false;
-  if(!this.muted)heard.push([this.src,this.currentTime]);
+  if(this.src.startsWith('data:audio/wav;base64,')){
+   const pcm=Buffer.from(this.src.split(',')[1],'base64');
+   assert(pcm.subarray(44).length>0&&pcm.subarray(44).every(sample=>sample===128),'activation contains only silent PCM')
+  }else if(!this.muted)heard.push([this.src,this.currentTime]);
   this.onloadedmetadata?.();this.onplay?.();
   return Promise.resolve()
  }

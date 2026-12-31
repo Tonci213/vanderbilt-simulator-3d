@@ -1,7 +1,7 @@
 const phoneQuery='(max-width: 600px), (orientation: landscape) and (max-height: 540px) and (max-width: 1100px)';
 export const isPhoneView=()=>globalThis.matchMedia?.(phoneQuery)?.matches??false;
 
-export function createMobileHud({game,$,tr,icon,get,save,show,close}){
+export function createMobileHud({game,$,tr,icon,get,save,show,close,audioControls}){
  const menu=$('#mobileTools'),travel=$('#mobileTravel'),inside=$('#inside');
  const prefs=[
   {key:'phoneMinimap',defaultOn:false,name:()=>tr('Mini-map','Peta mini','Minimapa')},
@@ -57,6 +57,7 @@ export function createMobileHud({game,$,tr,icon,get,save,show,close}){
    }
   }
   addAction(quick,$('#cam'),'camera');addAction(quick,$('#playLang'),'globe');addAction(quick,$('#pause'),'pause');
+  quick.insertAdjacentHTML('beforeend',audioControls());
   body.append(quick);
   for(const [button,target] of actions)button.onclick=()=>{close();target.click()};
   inside.closest('dialog').scrollTop=0

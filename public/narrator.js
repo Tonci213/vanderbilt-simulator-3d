@@ -1,3 +1,4 @@
+import {primeMedia} from './audioActivation.js';
 import {autoGuide,guideControls,attachGuide} from './fullGuide.js';
 import {guideId,personalClip,warmLibrary,catalogue} from './audioStudio.js';
 import {recording} from './stopVoice.js';
@@ -57,7 +58,7 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
  }
 
  let a=null,serial=0,current='',paused=false,control=null,nearKey='',arrival=0,read=false;
- let advance=null,finished='',ui,boundKey='',boundLang=-1,automatic=false;
+ let advance=null,finished='',ui,boundKey='',boundLang=-1,automatic=false,retry=null,resumePage=null;
  const source=id=>personalClip(id,lang())?'personal':recording(id)?'recording':'external';
  const isPlaying=key=>!!current&&!paused&&(!key||current===key);
  const panel=key=>key===boundKey&&boundLang===lang()?ui:null;
@@ -72,7 +73,7 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
  function stop(mode='ready'){
   const host=panel(current);
   finished=mode==='ended'?current:'';
-  serial++;current='';paused=automatic=false;
+  serial++;retry=resumePage=null;current='';paused=automatic=false;
   control?.setAttribute?.('aria-pressed','false');control=null;
   if(a){a.onended=a.onerror=a.onloadedmetadata=a.ontimeupdate=null;a.pause()}
   host?.status(mode)
@@ -103,12 +104,9 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
   if(current===key){ui.status(paused?'paused':'speaking');report(key)}
  }
  function prime(){
-  if(typeof Audio==='undefined'||!enabled()||current||!autoGuide())return;
-  a??=new Audio();
-  const n=++serial;
-  a.muted=true;a.src=recording('gate');
-  const end=()=>{if(serial===n){a.pause();a.muted=false}};
-  try{a.play()?.then(end,end)}catch{end()}
+  if(typeof Audio==='undefined'||!enabled()||!canPlay()||globalThis.document?.hidden)return;
+  if(retry){const playAgain=retry;retry=null;playAgain();return}
+  if(!current&&autoGuide())primeMedia(a??=new Audio());
  }
  function play(key,line,{auto=false,button,onUnavailable,resume=false,ready=false}={}){
   if(!key||!canPlay()||auto&&!autoGuide())return false;
@@ -144,7 +142,14 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
    update();stop('ended');
    if(complete&&autoGuide()&&!globalThis.document?.hidden)complete()
   };
-  const fail=()=>{if(token===serial&&!paused){stop('error');if(!host&&!auto)onUnavailable?.()}};
+  const fail=error=>{
+   if(token!==serial||paused)return;
+   stop('error');
+   if(error?.name==='NotAllowedError'){
+    const originalLang=lang();
+    retry=()=>{if(lang()===originalLang)play(key,line,{auto,button,onUnavailable,ready:true})}
+   }else if(!host&&!auto)onUnavailable?.()
+  };
   a.onerror=fail;
   if(!keep)a.src=src;
   host?.status(mine?'personal':'speaking');update();
@@ -154,7 +159,7 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
  function near(key,line,t,opts){
   const k=key?guideId(key)+'/'+lang():'';
   if(nearKey!==k){
-   const previous=nearKey;nearKey=k;arrival=t;read=false;
+   const previous=nearKey;nearKey=k;arrival=t;read=false;retry=null;
    if(current&&(!key||guideId(current)!==guideId(key)||previous&&previous!==k))stop();
    if(current)read=true
   }
@@ -163,6 +168,13 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
   const token=serial;
   warmLibrary().then(()=>{if(token===serial&&nearKey===k)play(key,line,{...opts,auto:true,ready:true})})
  }
- return {text,play,stop,prime,bindFull,reset(){stop();nearKey='';read=false},near,isPlaying,
+ function suspend(){
+  if(!isPlaying(current))return;
+  const key=current,auto=automatic,target=control;
+  pause(key);
+  resumePage=()=>{if(paused&&current===key)play(key,'',{auto,button:target,resume:true,ready:true})}
+ }
+ function restore(){const pending=resumePage;resumePage=null;if(enabled()&&canPlay())pending?.()}
+ return {text,play,stop,prime,suspend,restore,get blocked(){return !!retry},bindFull,reset(){stop();nearKey='';read=false},near,isPlaying,
   replay:(key,line,t,opts)=>play(key,line,opts)}
 }

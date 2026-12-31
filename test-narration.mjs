@@ -31,3 +31,21 @@ assert(!pause.ready({},0,5,true));assert(!pause.ready(person,4,6,true));
 assert(!pause.ready(person,0,7.2,true));assert(!pause.ready(null,0,7.6,true));
 assert(!pause.ready(person,0,8,true));assert(!pause.ready(person,0,8.3,true));assert(pause.ready(person,0,8.62,true));
 console.log('English guide gesture, mode boundary, proximity, locale, and mission eye contact passed.');
+
+// A deep link may reach the building before the browser permits media playback.
+{
+ let allow=false,attempts=0,src;
+ globalThis.Audio=class{
+  pause(){}
+  play(){if(this.src?.startsWith('data:'))return Promise.resolve();src=this.src;attempts++;
+   return allow?Promise.resolve():Promise.reject(Object.assign(new Error('tap required'),{name:'NotAllowedError'}))}
+ };
+ const tour=createNarrator({lang:()=>0,canPlay:()=>true});
+ tour.play('gate','',{auto:true});await Promise.resolve();assert(tour.blocked);
+ allow=true;tour.prime();await Promise.resolve();
+ assert.equal(attempts,2);assert.equal(src,'guide26/gate.mp3');assert(tour.isPlaying('gate'));
+ tour.suspend();assert(!tour.isPlaying('gate'));tour.restore();assert(tour.isPlaying('gate'));
+ allow=false;tour.play('gate','',{auto:true});await Promise.resolve();assert(tour.blocked);
+ tour.stop();allow=true;tour.prime();await Promise.resolve();
+ assert(!tour.isPlaying('gate'));assert(!tour.blocked);
+}

@@ -2,7 +2,7 @@
 
 @media(max-width:600px),(orientation:landscape) and (max-height:540px) and (max-width:1100px){
  #game #hud{
-  --dial:clamp(82px,21vmin,98px);
+  --dial:clamp(110px,32vmin,144px);
   --stack:calc(var(--t) + 51px);
   --mapSize:clamp(64px,18vmin,82px);
  }
@@ -81,10 +81,31 @@
  #game.phoneTravelHidden #hud :is(#doorAction,#busAction,#interact,#dormPrompt,#wave){bottom:calc(var(--b) + 59px)}
 }
 @media(orientation:landscape) and (max-height:540px) and (max-width:1100px){
- #game #hud{--controlY:calc(var(--b) + 4px);--dial:clamp(76px,21vmin,92px)}
+ #game #hud{--controlY:calc(var(--b) + 4px);--dial:clamp(100px,29vmin,130px)}
  #game #hud #modes:not(.studentTravel),#game.living:not(.guided,.riding) #hud #modes.studentTravel{max-width:calc(100% - var(--l) - var(--r) - 2 * var(--dial) - 18px)}
  #game.living:not(.indoors) #hud :is(#doorAction,#busAction,#interact,#dormPrompt,#wave){bottom:calc(var(--b) + 60px)}
  #game #hud #insight:not(.fold){max-height:calc(100dvh - var(--stack) - var(--b) - 66px)}
  #modal.hudMenu{inset:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) auto;margin:0;width:min(360px,56vw);height:fit-content;max-height:calc(100dvh - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)));border:1px solid #61838b;border-radius:18px}
  #modal.hudMenu .panel{padding:16px}
 }
+
+
+@media(pointer:coarse),(any-pointer:coarse){
+ #game #hud #stick i{width:45%}
+}
+@media(min-width:601px) and (min-height:541px) and (any-pointer:coarse){
+ #game #hud{--dial:clamp(150px,23vmin,180px)}
+}
+@media(pointer:coarse),(max-width:600px),(max-height:540px){
+ #game.guided #hud #stick{width:var(--dial);height:var(--dial)}
+}
+
+#soundGate:not([hidden]){
+ position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 52px);
+ z-index:12;min-height:44px;padding:8px 12px;gap:6px;border-radius:13px;color:#ffe3a2;font-size:.83rem
+}
+#game:has(#soundGate:not([hidden])) #insight.fold{visibility:hidden}
+.audioCheck{display:flex;align-items:center;gap:10px;margin:10px 0}
+.audioCheck button{min-height:44px;padding:7px 12px;gap:8px;border:1px solid #59737b;border-radius:10px}
+[data-audio-status]:empty{display:none}
+#phoneMenuBody [data-audio-status]{align-self:center;font-size:.8rem;color:#d1e7d9}

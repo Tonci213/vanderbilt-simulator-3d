@@ -3,8 +3,15 @@ import {vector,makeStick} from './public/thumbstick.js';
 for(let d=0;d<360;d+=5)for(const r of [1,3,5,14,25,40,69,185]){
  const a=Math.PI*d/180,v=vector(Math.cos(a)*r,Math.sin(a)*r,40);
  assert(Math.hypot(v.x,v.y)<=1.00001);
- if(r<=4)assert.equal(Math.hypot(v.x,v.y),0);
+ if(r<=1.5)assert.equal(Math.hypot(v.x,v.y),0);
  else assert(Math.abs(v.x*Math.sin(a)+v.y*Math.cos(a))<1e-6)
+}
+// A 10px drag is useful immediately, even on the largest tablet joystick.
+for(const r of [30,39,53]){
+ assert.equal(vector(.8,.5,r).x,0);
+ assert(vector(0,-10,r).y>.4);
+ assert.equal(vector(0,-22,r).y,1);
+ assert(vector(0,-4,r).y<vector(0,-10,r).y)
 }
 const callbacks={};
 globalThis.window=globalThis.document={addEventListener(k,f){callbacks[k]=f}};

@@ -1,8 +1,10 @@
 // Continuous movement relative to the camera. The other hand can orbit independently.
 export function vector(dx,dy,r){
  const d=Math.hypot(dx,dy);
- if(!(r>0&&d>r*.1))return {x:0,y:0};
- const speed=Math.min(1,(d/r-.1)/.9);
+ // Keep the thumb travel comfortable even when the touch target grows on tablets.
+ const fullTravel=Math.min(22,r*.8),deadZone=Math.min(1.5,fullTravel*.07);
+ if(!(fullTravel>0&&d>deadZone))return {x:0,y:0};
+ const speed=Math.min(1,(d-deadZone)/(fullTravel-deadZone));
  return {x:dx/d*speed,y:-dy/d*speed};
 }
 export function makeStick(el,{admit,advance,turn}){

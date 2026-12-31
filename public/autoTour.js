@@ -1,3 +1,4 @@
+import {primeMedia} from './audioActivation.js';
 import {isPhoneView} from './mobileHud.js';
 import {photoAt} from './photoAtlas.js';
 import {autoGuide,guideControls,attachGuide} from './fullGuide.js';
@@ -28,7 +29,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
  let playStarted=0,lastPosition=0,localOwn=false,loading=false,resumeVoice=false,serial=0;
  // A narrated stop advances only on the current clip's ended event. The
  // separate reading clock is for silent visits and browsers without audio.
- let mediaClock=false,departing=false;
+ let mediaClock=false,departing=false,blockedAt=-1;
  let boarding=null,vehicleKind='',localSrc='',local=null,orbit=true,fullUI,voiceState='ready';
  const channel=()=>local??=(typeof Audio!=='undefined'?new Audio():null);
  const playing=()=>!!(localSrc&&local&&(loading||!local.paused&&!local.ended));
@@ -60,9 +61,10 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
   playStarted=performance.now();lastPosition=resume?a.currentTime:0;
   mediaClock=loading=true;resumeVoice=false;
   const valid=()=>!!root&&expected===serial;
-  function fail(){
+  function fail(error){
    if(!valid())return;
-   audioFailed()
+   audioFailed();
+   if(error?.name==='NotAllowedError')blockedAt=serial
   }
   const sync=()=>{
    if(!valid())return;
@@ -317,11 +319,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
    warmLibrary();
    // Use the original gesture for the same audio element, silently loading
    // the first narration without requiring another tap after boarding.
-   if(sound()&&autoGuide()&&channel()){
-    local.src=kind==='vandy'?cartWelcome:'guide26/gate.mp3';local.muted=true;
-    try{local.play()?.catch(()=>{})}catch{}
-    local.pause();local.muted=false
-   }
+   if(sound()&&autoGuide())primeMedia(channel());
   }
   root=document.createElement('section');root.id='tourBoard';
   root.innerHTML=icon(kind==='busTour'?'bus':'cart')+'<span>'+tr('Boarding','Naik kendaraan','Subiendo')+' <b id="seats" aria-live="polite">0 / '+plan.total+'</b></span><button id="boardCancel">'+tr('Cancel','Batal','Cancelar')+'</button>';
@@ -448,5 +446,7 @@ export function createAutoTour({s,tr,lang,fx,refresh,finish,stamp,unmute,compani
  if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>{
   if(document.hidden&&drive&&!exit&&!paused)hold(true)
  });
- return {start,tick,get speaking(){return playing()},get active(){return !!(drive||boarding)},get passengers(){return boarding?.people??exit?.people},stop,key}
+ return {start,tick,unlock(){
+  if(blockedAt===serial&&drive&&!paused&&!exit&&sound()&&autoGuide()){blockedAt=-1;readStop()}
+ },get speaking(){return playing()},get active(){return !!(drive||boarding)},get passengers(){return boarding?.people??exit?.people},stop,key}
 }

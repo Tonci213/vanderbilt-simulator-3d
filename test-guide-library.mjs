@@ -82,7 +82,7 @@ globalThis.window={open:()=>assert.fail('Tour must not force an external guide t
 let player;
 globalThis.Audio=class{
  constructor(){player=this}
- play(){if(!this.muted)plays.push(this.src);this.paused=false;this.onplay?.();return Promise.resolve()}
+ play(){if(!this.muted&&!this.src.startsWith('data:audio/wav;base64,'))plays.push(this.src);this.paused=false;this.onplay?.();return Promise.resolve()}
  load(){}
  pause(){this.paused=true}
  removeAttribute(k){delete this[k]}

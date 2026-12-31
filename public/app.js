@@ -53,7 +53,9 @@ import {createRentals} from './rentals.js';
 import {guide,hint,remaining} from './navigate.js';
 import {openDirectory} from './directory.js';
 import {nearbyChat} from './nearbyChat.js';
-import {stopSpeech,warmVoices} from './speaker.js';
+import {speak,stopSpeech,warmVoices} from './speaker.js';
+import {campusLines} from './campusVoice.js';
+import {playbackSession} from './audioActivation.js';
 import {bridgeXY,bridgeEast,bridgeWest,bridgeHeight,nearBridge} from './bridge.js';
 import {createCloset} from './closet.js';
 import {createSupport} from './support.js';
@@ -146,9 +148,10 @@ function highlightArrows(){
 let stick;
 function clear(){stick?.reset();keys.clear();held.clear();pan=null;highlightArrows();}
 function describe(el,name){el.title=name;el.setAttribute('aria-label',name)}
-const mobileHud=createMobileHud({game,$,tr,icon,get,save,show,close});
+const mobileHud=createMobileHud({game,$,tr,icon,get,save,show,close,audioControls});
 function paintUI(){
  mobileHud.paint();
+ $('#soundGate span').textContent=tr('Tap for sound','Ketuk untuk suara','Toca para oír');
  $('#joinHome').innerHTML=icon("friends")+"<span>"+tr("Join online","Gabung online","Unirse en línea")+"</span>";
  welcome.paint();s.rentalsEnabled=life.active&&!life.sample;
  $('#roomsStart span').textContent=tr('Enter buildings','Masuk gedung','Entrar a edificios');
@@ -201,14 +204,42 @@ function paintUI(){
  tour.paint(startAt);describe($('#help'),L('help'));
 }
 let ac,noise;
+const soundGate=$('#soundGate');
+function updateAudioGate(){
+ soundGate.hidden=!sound||document.hidden||(ac?.state==='running'&&!narrator.blocked);
+}
 function audioOn(){
- if(!sound)return;
+ if(!sound||document.hidden)return;
+ playbackSession(true);
  try{
-   if(!ac){
-    ac=new (window.AudioContext||window.webkitAudioContext)();noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
-    let a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
-   }warmVoices(ac);campusSound.init(ac)
- }catch{sound=false}
+  if(!ac||ac.state==='closed'){
+   ac=new (window.AudioContext||window.webkitAudioContext)();
+   ac.onstatechange=updateAudioGate;
+   noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+   const samples=noise.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  }
+  warmVoices(ac);campusSound.init(ac)
+ }catch{/* A failed activation can be retried on the next tap. */}
+ updateAudioGate()
+}
+function audioControls(){
+ return '<button type="button" data-test-audio class="phoneAction">'+icon('sound')+tr('Test sound','Coba suara','Probar sonido')+'</button><small data-audio-status role="status"></small>'
+}
+function setSound(on){
+ sound=voiceOn=on;save('sound',on?'1':'0');save('dialogueVoice',on?'1':'0');
+ if(on)audioOn();
+ else {narrator.stop();stopSpeech();campusSound.silent();playbackSession(false);updateAudioGate()}
+ paintUI()
+}
+function testAudio(button){
+ if(!sound)setSound(true);else audioOn();
+ const status=button.parentElement.querySelector('[data-audio-status]');
+ status.textContent=tr('Loading voice…','Memuat suara…','Cargando voz…');
+ speak({enabled:true,lang,gender:'female',text:campusLines.hello[lang],
+  start:()=>{status.textContent=tr('Playing voice…','Memutar suara…','Reproduciendo voz…')},
+  done:result=>{status.textContent=result==='ok'?tr('Finished','Selesai','Listo'):tr('Tap to try again','Ketuk untuk mencoba lagi','Toca para volver a intentar')}
+ })
 }
 function fx(kind){
  if(!sound||!ac)return;
@@ -234,7 +265,8 @@ function languageMenu(after){
 $('#lang').onclick=$('#playLang').onclick=()=>languageMenu();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.hasAttribute('data-sound')){sound=!sound;if(!sound){narrator.stop();stopSpeech();campusSound.silent()}voiceOn=sound;save('dialogueVoice',voiceOn?'1':'0');save('sound',sound?'1':'0');audioOn();paintUI()}
+ if(b.hasAttribute('data-sound'))setSound(!sound);
+ if(b.hasAttribute('data-test-audio'))testAudio(b);
  if(b.hasAttribute('data-full')&&document.fullscreenEnabled){
   (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})
  }
@@ -300,7 +332,7 @@ $('#help').onclick=$('#gamehelp').onclick=help;
 function pause(){
  const guides=(life.active&&!life.sample?
   btn(icon('gamepad')+'Rec Center','id="pauseRec"',false)+btn(icon('phone')+tr('Call VUPD (simulation)','Telepon VUPD (simulasi)','Llamar a VUPD (simulación)'),'id="pausePolice"',false)+btn(tr('Safety log','Catatan keselamatan','Registro de seguridad'),'id="pauseSafety"',false):'')+(life.active?btn(icon('heart')+tr('Find Zerfoss Student Health','Cari klinik mahasiswa Zerfoss','Buscar la clínica Zerfoss'),'id="pauseClinic"',false):'')+btn(icon('sound')+tr('Building guides','Panduan gedung','Guías de edificios'),'id="pauseGuides"',false);
- show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div>'+guides+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+progressText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
+ show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div><div class="audioCheck">'+audioControls()+'</div>'+guides+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+progressText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
  paintUI();
  if(!life.active)family.bind('tour',true);
  $('#pauseLook').onclick=()=>closet.open(pause);$('#pauseCare').onclick=()=>support.open(null,pause);
@@ -712,7 +744,14 @@ window.addEventListener('keyup',e=>{
  if(isArrow)highlightArrows();
 });
 window.addEventListener('blur',clear);
-document.addEventListener('visibilitychange',()=>{narrator.stop();campusSound.silent();attention.reset();clear();last=performance.now()});
+function restoreAudio(){
+ if(!document.hidden&&sound&&ac){audioOn();narrator.restore()}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){narrator.suspend();campusSound.silent()}else restoreAudio();
+ attention.reset();clear();last=performance.now()
+});
+window.addEventListener('pageshow',restoreAudio);
 function pointer(canvas){
  canvas.onwheel=e=>{if(tour.isOn()&&!modal.open){s.zoom=min(2.2,max(.75,s.zoom*Math.exp(-e.deltaY*.001)));e.preventDefault()}};
  canvas.onpointerdown=e=>{
@@ -891,6 +930,7 @@ function hud(){
  const dest=arrivalPoint(waypoint)||quest?.spot,trail=guide({s,engine,lang,target:waypoint||quest,point:dest,active:!!dest&&!tour.isOn()&&(!life.arrived()||!!waypoint),t});
  trip=dest?{door:dest,trail,name:waypoint?.name||(life.active?life.destination():''),id:waypoint?.id||(life.active?life.current()?.id:''),meters:remaining()}:null;life.hud(!waypoint?remaining():null,waypoint?.name);care.hud(trip?.meters);
  if(t-lastHud>.075||lastHud===0){
+  updateAudioGate();
   $('#area').textContent=s.stopLabel||byId[viewCoordinates[s.viewPreset]?.id]?.name|| (s.viewPreset==='street'?'21st Ave S · Edgehill Ave':s.viewPreset==='hall'||s.viewPreset==='side'||s.viewPreset==='terrace'?'Alumni Hall':nearBridge(s.x,s.z,5)?bridgeEast.names[lang]:atGate?gateStart.names[lang]:activeStop?activeStop.name:activePlace?placeName(activePlace):d<60?placeName(place):tr('Vanderbilt campus','Kampus Vanderbilt','Campus de Vanderbilt'));
   $('#passport').textContent=progressText();
   drawMap($('#mini'),s,stamps,trip,false,null,1,lang);
@@ -1061,7 +1101,6 @@ function stampStop(p){
  collectStamp(q)
 }
 function unmuteGuide(){
- if(sound)return;
  sound=true;save('sound','1');audioOn();paintUI()
 }
 const narrator=createNarrator({unmute:unmuteGuide,lang:()=>lang,canPlay:()=>!life.active||modal.open&&modal.classList.contains('manualGuide'),enabled:()=>sound,guide:openGuide});
@@ -1140,10 +1179,16 @@ $('#idStart').onclick=()=>pass.open();
 $('#editAvatar').onclick=()=>closet.open();
 $('#helpCampus').onclick=()=>support.open();
 let voiceOn=get('dialogueVoice','1')==='1';
-// Unlock in the input event itself, even when joining awaits a network call.
-for(const event of ['pointerdown','touchend','keydown'])document.addEventListener(event,()=>{
- if(sound&&(!ac||ac.state!=='running'))audioOn();
+// Perform activation before a tap can open a dialog or start an asynchronous load.
+function activateAudio(){
+ if(!sound||document.hidden)return;
+ if(!ac||ac.state!=='running')audioOn();
+ narrator.prime();autoTour.unlock();updateAudioGate()
+}
+for(const event of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(event,e=>{
+ if(e.isTrusted)activateAudio();
 },{capture:true,passive:true});
+soundGate.onclick=activateAudio;
 function routeTo(id){
  const place=id==='zerfoss'?clinicStop:byId[id];
  if(!place||!life.active||s.room||care.pending&&id!=='zerfoss')return;

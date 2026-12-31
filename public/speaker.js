@@ -32,10 +32,8 @@ const cache=new Map();
 export function warmVoices(ac=context){
  if(!ac)return;
  if(context!==ac){cache.clear();context=ac}
- if(ac.state!=='running')ac.resume?.().catch(()=>{});
+ if(ac.state!=='running'&&ac.state!=='closed')ac.resume?.()?.catch(()=>{});
 }
-// A mobile browser may suspend the context when returning from another app.
-for(const event of ['pointerup','keydown'])globalThis.document?.addEventListener?.(event,()=>warmVoices(),{passive:true});
 function bufferFor(clip){
  if(cache.has(clip)){
   const hit=cache.get(clip);cache.delete(clip);cache.set(clip,hit);return hit;
