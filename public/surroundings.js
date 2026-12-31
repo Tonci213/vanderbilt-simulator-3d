@@ -1,3 +1,5 @@
+import {facadeLevels} from './buildingLevels.js';
+import {architecturalY,wingDatum} from './lawnRelief.js';
 import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
 import {facade} from './exteriorMaterials.js';
 import {roofAtlas,roofUV} from './campusOrtho.js';
@@ -265,9 +267,13 @@ export function addSurroundings(g,records,box,post,node) {
     if(!record.rings?.length)continue;
     const outline=orient(record.rings[0],true);
     if(!outline)continue;
+    const relief=wingDatum(record.rings[0]);
+    const beginnings=new Map([...groups.values()].map(batch=>[batch,batch.pos.length]));
+    const firstChild=g.children.length;
     const holes=record.rings.slice(1).map(r=>orient(r,false)).filter(Boolean);
-    const {type,wall}=facade(record);
+    const {type,wall,upper}=facade(record);
     const gothic=['296','295A','295B','295C','304','305','306'].includes(record.num);
+    const upperWalls=upper?batch('wall'+type+upper):null;
     const walls=batch(record.magnoliaShell?0x934e42:'wall'+(gothic?5:type)+(wall&&!gothic?wall:''));
     let hash=0;
     for(const ch of String(record.num||record.name||Math.round(outline[0].x)))hash=(hash*31+ch.charCodeAt(0))>>>0;
@@ -286,7 +292,7 @@ export function addSurroundings(g,records,box,post,node) {
     const height=Number.isFinite(record.h)&&record.h>0?record.h:12;
     const low=record.base||0;
     const cap=Math.min(.245,height*.09),sill=low+Math.min(.79,(height-low)*.057);
-    const floors=Math.max(1,Math.round((height-sill-cap)/story));
+    const floors=facadeLevels(record,story);
     const deck=height-cap*.82;
     // Triangulate the original rings before adding the edging. An offset
     // polygon can self-intersect on the narrow alcoves of historic buildings.
@@ -319,7 +325,14 @@ export function addSurroundings(g,records,box,post,node) {
         const blank=edge<bay*.60||height<2.6;
         const u=(seed++%3)/3,v=(seed%2)/2;
         side(base,a,p,n,low-.07,sill);
-        if(!record.magnoliaShell||!hasMagnoliaFacing(a.x,a.y,p.x,p.y))side(walls,a,p,n,sill,height-cap,blank ? .001 : u,blank ? .007 : u+Math.max(1,Math.round(edge/bay))/3,v,v+floors/2);
+        if(!record.magnoliaShell||!hasMagnoliaFacing(a.x,a.y,p.x,p.y)){
+          const leftU=blank?.001:u,rightU=blank?.007:u+Math.max(1,Math.round(edge/bay))/3;
+          if(upperWalls&&floors>1){
+            const split=sill+(height-cap-sill)/floors;
+            side(walls,a,p,n,sill,split,leftU,rightU,v,v+.5);
+            side(upperWalls,a,p,n,split,height-cap,leftU,rightU,v+.5,v+floors/2);
+          }else side(walls,a,p,n,sill,height-cap,leftU,rightU,v,v+floors/2);
+        }
         side(coping,a,p,n,height-cap,height);
         if(gothic&&edge>4){
           const angle=Math.atan2(a.y-p.y,p.x-a.x),mx=(a.x+p.x)/2,mz=(a.y+p.y)/2;
@@ -383,6 +396,17 @@ export function addSurroundings(g,records,box,post,node) {
       // Pitched planes meet along ridges computed independently for each footprint.
       const [verts,faces]=record.hip,b=batch('orthophoto');
       const points=verts.map(([x,z,rise])=>new T.Vector3(x,height+rise,z));
+      if(record.eaveEdges){
+        const ends=batch(wall?Number.parseInt(wall.slice(1),16):0x958c81);
+        for(const [i,j] of record.eaveEdges){
+          const a=points[i],b=points[j];if(Math.max(a.y,b.y)<height+.08)continue;
+          const offset=ends.pos.length/3;
+          ends.pos.push(a.x,height,a.z,b.x,height,b.z,b.x,b.y,b.z,a.x,a.y,a.z);
+          const norm=new T.Vector2(b.z-a.z,a.x-b.x).normalize();
+          for(let n=0;n<4;n++)ends.norm.push(norm.x,0,norm.y);
+          ends.ids.push(offset,offset+2,offset+1,offset,offset+3,offset+2);
+        }
+      }
       for(const [i,j,k] of faces){
         let a=points[i],d=points[j],e=points[k];
         const n=new T.Vector3().crossVectors(d.clone().sub(a),e.clone().sub(a)).normalize();
@@ -409,6 +433,12 @@ export function addSurroundings(g,records,box,post,node) {
         rooftopUnit(site,axis,roofLevel,glazed,!glazed&&site.r>2.4);
       });
     }
+    for(const batch of groups.values()){
+      for(let i=beginnings.get(batch)||0;i<batch.pos.length;i+=3){
+        const a=batch.pos;a[i+1]=architecturalY(a[i],a[i+1],a[i+2],relief);
+      }
+    }
+    for(let i=firstChild;i<g.children.length;i++)g.children[i].userData.lawnBase=relief;
   }
   for(const [key,b] of groups){
     if(!b.ids.length)continue;

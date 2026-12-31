@@ -1,3 +1,4 @@
+import {courtFences,oldGymBoundary} from './oldGymCourt.js';
 import {nursingWalls,nursingTop,nursingBottom} from './nursingWalk.js';
 import {gardenFixtures} from './finanGarden.js';
 import {sarrattCore} from './sarratt.js';
@@ -82,7 +83,7 @@ export const features=Object.fromEntries(lots.filter(p=>p.feature).map(p=>[p.fea
 export const oldGymGate={id:'oldGymGate',x:-36.44,z:-455.75,a:.54+PI,w:35,d:1,h:3.35};
 const gateAt=(u,v)=>localToWorld(oldGymGate,u,v);
 export const gateStart={
- name:'Old Gym',spawn:gateAt(0,10.9),yaw:PI-.54,
+ name:'Old Gym',spawn:localToWorld(oldGymBoundary,0,2.8),yaw:PI-.54,
  names:['Old Gym entrance','Gerbang Old Gym','Entrada del Old Gym'],
  summary:[
   'Follow the drive straight ahead. Old Gym is on your right and E. Bronson Ingram College is on your left.',
@@ -137,6 +138,8 @@ for(const p of lots){
   }
  }else if(p.feature==='admissions'){
   obstacles.push(obstacle(buildings.find(q=>q.num==='7').rings,p.h,'admissions'));
+ }else if(p.id==='stevenson'){
+  p.blocks=[]; // The numbered wings below supply the separate courtyard walls.
  }else if(p.id==='rand'){
   // Preserve the open court between the two halls. Ignore the upper
   // ribbon over the terrace so pedestrians can walk underneath it.
@@ -180,9 +183,10 @@ for(const [id,rows] of Object.entries(pillars)){
 for(const wall of terrainWalls)addBlock(wall,wall.x,wall.z,wall.w,wall.d,wall.a,wall.h);
 for(const s of [-1,1]){
  for (const [u,w,d,h] of [[4.5,1.22,1.22,3.35],[8,6,.7,1.62],[11.5,1,1,2.4],[14.75,5.5,.16,1.53]]){
-  addBlock(oldGymGate,...gateAt(u*s,0),w,d,oldGymGate.a,h);
+  addBlock(oldGymGate,...localToWorld(oldGymBoundary,u*s,0),w,d,oldGymBoundary.a,h);
  }
 }
+for(const wall of courtFences)addBlock(oldGymGate,wall.x,wall.z,wall.w,wall.d,wall.a,wall.h);
 function obstacle(rings,h,id){
  let x1=Infinity,z1=Infinity,x2=-Infinity,z2=-Infinity;
  for(const [x,z] of rings[0]){x1=min(x,x1);z1=min(z,z1);x2=max(x,x2);z2=max(z,z2)}

@@ -1,3 +1,4 @@
+import {lawnDatum} from './public/lawnRelief.js';
 import {nursingTop,nursingBottom,nursingPoint,nursingArea} from './public/nursingWalk.js';
 import {terraceWings} from './public/arcades.js';
 // Run with node test-peabody.mjs. Use the real survey, pathfinder, camera
@@ -37,7 +38,11 @@ assert.equal(nursingArea(...court.spawn),'courtyard');
 assert.equal(nursingArea(...steps.spawn),'steps');
 assert.equal(new URL(imagery(steps).street).searchParams.get('pano'),'bPtFQcWsxiIFlxtZ35eiVg');
 walk([steps.spawn,nursingTop,nursingBottom]);walk([nursingBottom,nursingTop,...bridgeTrail]);
-const height=p=>floorOf(at(p));
+const height=p=>floorOf(at(p))+lawnDatum(...p);
+// From the public Lawn panorama through the upper landing the grade is level.
+for(let u=253;u<=298.1;u+=.25)for(const v of [-3,0,3]){
+ assert(Math.abs(height(nursingPoint(u,v))-8.3)<.025,'raised ridge before first stair at '+[u,v]);
+}
 assert(height(nursingTop)-height(nursingBottom)>8);
 let last=height(nursingTop),drops=0;
 for(let u=295.02;u<381.3;u+=.02){

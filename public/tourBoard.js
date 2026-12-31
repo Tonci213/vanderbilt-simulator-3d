@@ -21,7 +21,7 @@ function local(v,p){
 }
 export const isPickupArea=s=>dist(s,pickupCart)<=14;
 function* choices(s,manual){
- if(!manual||dist(s,pickupCart)<8)yield pickupCart;
+ if(!manual||isPickupArea(s))yield pickupCart;
  if(!manual)return;
  // Try the closest paved strips first. Several of the scenic starting
  // points deliberately stand back from the paths, on the edge of a lawn.

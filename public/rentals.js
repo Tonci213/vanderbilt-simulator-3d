@@ -56,10 +56,10 @@ function clear(x,z,spacing){
 // a separate unobstructed walk-up point. Only the Old Gym arrival has a pair.
 // test-rentals verifies clearance, wheel positions and walking routes.
 for(const spot of [
- ["Old Gym", "bike", -39.75802, -465.05862, -2.171593, [-41.28818, -464.12974]],
- ["Old Gym", "scooter", -43.08593, -463.06377, -3.031593, [-41.54549, -463.9755]],
- ["Old Gym", "bike", -50.09932, -463.41125, 0.544083, [-50.86542, -464.67754]],
- ["Old Gym", "scooter", -35.77897, -471.15498, 1.063698, [-37.07272, -471.87373]],
+ ["Old Gym", "bike", -42.78, -469.43, -2.171593, [-44.69, -469.51]],
+ ["Old Gym", "scooter", -45.61, -467.74, -3.031593, [-44.69, -469.51]],
+ ["Old Gym", "bike", -52.03, -457.26, 0.544083, [-51.12, -455.87]],
+ ["Old Gym", "scooter", -35.78, -460.46, 1.063698, [-37.07, -461.18]],
  ["E. Bronson Ingram", "bike", 24.65042, -400.56465, 3.690142, [25.42217, -399.30179]],
  ["E. Bronson Ingram", "scooter", 35.56575, -396.79713, 1.277609, [34.14891, -397.22486]],
  ["Alumni Lawn", "bike", 19.49706, -366.67982, 2.175395, [18.27942, -365.83854]],

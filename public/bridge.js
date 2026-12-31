@@ -1,3 +1,5 @@
+import {mathFront} from './stevensonQuad.js';
+import {parkingEnclosure} from './oldGymCourt.js';
 import {deckLevel} from './magnoliaBank.js';
 import {nursingDetails} from './nursingWalk.js';
 import {walkingTerrain} from './terrain.js';
@@ -363,10 +365,11 @@ export function bridgeParts(draw,sign,lite=false){
   box('#b3aa9d',u+2.12,level+4.20,plaza+.59,.60,.43,5.08);
  }
  // Each landing, riser and railing is shared by the two world renderers.
- nursingDetails((col,a,b,h,d)=>{
+ const worldBeam=(col,a,b,h,d)=>{
   const local=([x,y,z])=>{const [u,v]=bridgeUV(x,z);return [u,y,v]};
   draw(col,local(a),local(b),h,d)
- },lite);
+ };
+ nursingDetails(worldBeam,lite);parkingEnclosure(worldBeam,lite);mathFront(worldBeam);
  // The first sections adjoining both abutments have open sides, a dark
  // X-braced fascia, smaller floor beams and a separate inner picket railing.
  function rampSection(a,b,north){

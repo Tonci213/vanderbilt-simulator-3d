@@ -47,7 +47,10 @@ const court=walkingView('nursing-courtyard','Godchaux courtyard · MRB III', '13
 const stairs=walkingView('library-nursing-steps','Central Library · Nursing steps','239',36.1453965,-86.8007552,'bPtFQcWsxiIFlxtZ35eiVg',97,-5);
 const eastWalk=walkingView('magnolia-bridge','Magnolia Circle · Peabody Bridge','293',36.1439274,-86.7992779,'ApG6oFz01e268gQ0PTrCaQ',276,0);
 eastWalk.zone=1;
-const extra=[garden,walkway,court,stairs,eastWalk,...others];
+const scienceCourt=walkingView('stevenson-science-court','Stevenson Center · Math arcade','SC1',36.1455397444,-86.8015496904,'3qfvcsn42gJEUFrWGjQ88g',195,3);
+const libraryLawn=walkingView('library-lawn-approach','Library Lawn · approach to Nursing steps','239',36.1454263097,-86.8008994614,'EeM7r-QqEbz9dZAUB6b7qw',97,0);
+const oldGymLot=walkingView('old-gym-parking','Old Gym · parking court','7',36.1484398303,-86.8047570224,'3hsBIMS-EcshbRDHWS0zlw',309,0);
+const extra=[garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,oldGymLot,...others];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));
@@ -62,6 +65,9 @@ export function imagery(p){
  const pano=p.panorama||ref?.[2];
  const street='https://www.google.com/maps/@?api=1&map_action=pano'+(pano?'&pano='+pano:'')+
   (p===walkway||p.reference?'&pitch='+(p.referencePitch??stevensonCamera.pitch):'')+'&viewpoint='+view[0]+','+view[1]+'&heading='+Number(view[2]).toFixed(2);
- return {street,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
+ const other=ref?.[3];
+ const alternate=other&&other[3]!==pano?'https://www.google.com/maps/@?api=1&map_action=pano&pano='+other[3]+
+  '&viewpoint='+other[0]+','+other[1]+'&heading='+other[2]:null;
+ return {street,alternate,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
   photo:ref?.[1]&&!p.reference&&p!==garden&&p!==walkway?'https://vanderbilt.maps.arcgis.com/sharing/rest/content/items/'+ref[1]+'/data':null};
 }

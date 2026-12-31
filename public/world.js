@@ -1,3 +1,4 @@
+import {architecturalY,lawnDatum,installLawnProjection} from './lawnRelief.js';
 import {magnoliaBankHeight} from './magnoliaBank.js';
 import {courtyardPaths,nursingGrade} from './nursingWalk.js';
 import {arboretum} from './arboretum.js';
@@ -108,9 +109,12 @@ function flatten(scene,root,glass){
   }
   const b=buckets.get(k),a=o.geometry.attributes,idx=o.geometry.index;
   const start=b.pos.length/3;nm.getNormalMatrix(o.matrixWorld);
+  let frame=o;
+  while(frame&&frame.userData.lawnBase===undefined)frame=frame.parent;
+  const anchor=frame?.userData.lawnBase;
   for(let i=0;i<a.position.count;i++){
    v.fromBufferAttribute(a.position,i).applyMatrix4(o.matrixWorld);
-   b.pos.push(v.x,v.y,v.z);
+   b.pos.push(v.x,anchor===undefined?v.y:architecturalY(v.x,v.y,v.z,anchor),v.z);
    if(a.normal)n.fromBufferAttribute(a.normal,i).applyNormalMatrix(nm);else n.set(0,1,0);
    b.normals.push(n.x,n.y,n.z);
    if(map)b.uv.push(a.uv?.getX(i)||0,a.uv?.getY(i)||0);
@@ -250,8 +254,8 @@ function neighborhood(scene,glass){
  medicalCorner(g,T,{box,post,group,node,canvas});
  for(const lot of lots.slice(10)){
   const p={...lot,w:lot.modelW,d:lot.modelD};
-  if(p.feature==='statue'||p.feature==='admissions'||p.id==='magnolia')continue;
-  let {x,z,w,h,d,t,a}=p;let b=group(g,x,z,a);b.scale.set(lot.w/p.w,1,lot.d/p.d);
+  if(p.feature==='statue'||p.feature==='admissions'||p.id==='magnolia'||p.id==='stevenson')continue;
+  let {x,z,w,h,d,t,a}=p;let b=group(g,x,z,a);b.userData.lawnBase=lawnDatum(x,z);b.scale.set(lot.w/p.w,1,lot.d/p.d);
   if(p.id==='hawkins'){decorate(b,p,box,post,node);continue}
   if(p.id&&customHall(b,p,box,post,node))continue;
   if(['benson','science','studio','westrow','bookstore'].includes(p.feature)){tourBuilding(b,p,box,post,node);continue}
@@ -462,11 +466,12 @@ export function build(canvasEl,quality,gl,profile=null){
   }else{
    model.scale.set(p.w/w,1,p.d/d);model.rotation.y=p.a
   }
-  model.position.set(p.x,0,p.z);flatten(scene,model,glass)
+  model.userData.lawnBase=lawnDatum(p.x,p.z);model.position.set(p.x,0,p.z);flatten(scene,model,glass)
  }
  const {fallen,lamps}=grounds(scene,quality,glass);
  const pathGlow=pathLights(T,scene,lamps,power);
  litWindows(scene,power);
+ const disposeLawn=installLawnProjection(T,scene);
  const animateWeather=precipitation(T,scene,quality);
  const shade=scene.getObjectByName('Canopy shade');
  // Retain all nearby shadow casters, trim distant tree instances outside the view.
@@ -721,6 +726,7 @@ export function build(canvasEl,quality,gl,profile=null){
     camera.position.set(chat.x,floor+chat.head,chat.z);
     camera.rotation.set(chat.pitch,-chat.yaw,0,'YXZ');
   }
+  if(!s.room)camera.position.y+=lawnDatum(camera.position.x,camera.position.z);
   updateVerge(camera.position,!s.room);
   sky.position.copy(camera.position);
   fillLight.position.copy(camera.position);fillLight.position.y+=1.2;
@@ -780,12 +786,12 @@ export function build(canvasEl,quality,gl,profile=null){
   }else renderer.render(stage,camera)
  }
  function project(x,y,z){
-   v.set(x,y+(bridgeHeight(x,z)||walkingTerrain(x,z)),z).project(camera);
+   v.set(x,y+lawnDatum(x,z)+(bridgeHeight(x,z)||walkingTerrain(x,z)),z).project(camera);
    if(v.z>1||v.z< -1)return null;
    return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2};
  }
  function dispose(){
-  disposeEntrance();syncFleet(false);obstacles.splice(count);
+  disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
   scene.traverse(o=>{o.skeleton?.dispose();if(o.geometry)o.geometry.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}});
   uniforms.clouds.value.dispose();
   sun.shadow.dispose();renderer.dispose()

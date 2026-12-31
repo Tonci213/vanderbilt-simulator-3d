@@ -1,3 +1,4 @@
+import {oldGymBoundary} from './oldGymCourt.js';
 import * as T from './three.module.min.js';
 import {features,oldGymGate} from './geography.js';
 
@@ -308,7 +309,7 @@ export function entrance(g,box,post,node,group){
 // West End approach beside the Old Gym. Keep the drive open to walkers and
 // carts. The return walls, plantings and lettering are fitted to the model.
 function admissionsEntrance(root,box,post,node,group){
- const gate=group(root,oldGymGate.x,oldGymGate.z,oldGymGate.a);
+ const gate=group(root,oldGymBoundary.x,oldGymBoundary.z,oldGymBoundary.a);
  const {PI,sin,cos}=Math;
  const stone=0xd2c7b4,cap=0xeaddc3,sill=0xc6ba9e,base=0x938a7b;
  const iron=0x242d2b,gold=0xc4a060,green=0x233a35;

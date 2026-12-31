@@ -10,8 +10,24 @@ const families={
  brickDeck:{type:4,wall:'#9b6d60',codes:'242'},
  concreteDeck:{type:4,wall:'#a59f93',codes:'195 195A 209 209A 233C 238'}
 };
+// Additional numbered exteriors seen from public street panoramas. Keep the
+// parking openings and the low residential window pattern distinct.
+const streetFamilies=[
+ [families.red,'29 35 53A 53B 53C 53D 53E 62 65 89 98 99 150A 151A 169 187 190 237 258 265 273 276 277 278 279 282 307A 309 322 323 326 329 332 341'],
+ [families.brickBands,'23B 45A 45B 79 151B 205A 241 269 321 531'],
+ [families.pale,'60 83 189 213 244 311 343'],
+ [families.buff,'88 205B 315 316 319 331'],
+ [families.limestone,'23A 139 500 507 682'],
+ [families.concreteDeck,'129 206A 287 507A'],
+ [families.brickDeck,'205D']
+];
 const byCode=new Map(Object.values(families).flatMap(f=>f.codes.split(' ').map(code=>[code,f])));
+for(const [family,numbers] of streetFamilies){
+ for(const code of numbers.split(' '))byCode.set(code,family);
+}
 export function facade(record){
+ if(record.num==='205C')return {type:0,wall:'#994f3d',upper:'#d9d4c5'};
+ if(record.scienceShell)return record.num==='SC7'?{type:2,wall:'#b6ada1'}:{type:2,wall:'#966456'};
  const found=byCode.get(record.num);
  const garage=/\b(?:garage|parking (?:structure|deck))\b/i.test(record.name||'');
  const type=garage?4:found?.type??(Number.isInteger(record.t)&&record.t>=0&&record.t<=3?record.t:0);

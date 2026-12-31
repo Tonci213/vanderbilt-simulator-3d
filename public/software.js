@@ -1,5 +1,8 @@
+import {facadeLevels} from './buildingLevels.js';
+import {oldGymBoundary} from './oldGymCourt.js';
+import {architecturalY,wingDatum,lawnDatum} from './lawnRelief.js';
 import {magnoliaBankFaces,magnoliaBankHeight} from './magnoliaBank.js';
-import {nursingBanks,nursingGrade,onCourtyardPath} from './nursingWalk.js';
+import {nursingBanks,lawnBaseFaces,nursingGrade,onCourtyardPath} from './nursingWalk.js';
 import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
 import {facade} from './exteriorMaterials.js';
 import {arboretum} from './arboretum.js';
@@ -114,7 +117,9 @@ export function software(canvas,quality=1) {
    f=h/(2*Math.tan((w<h?80:71)*PI/360));
  };
  resize();
+ let outdoorLawn=false;
  function project(x,y,z) {
+   if(outdoorLawn)y+=lawnDatum(x,z);
    const dx=x-X,dz=z-Z,d=dx*s-dz*co,dy=y-Y;
    const t=d*cp+dy*sp;
    return t<.09 ? null : {x:centerX+(dx*co+dz*s)*f/t,y:centerY-(dy*cp-d*sp)*f/t};
@@ -125,7 +130,7 @@ export function software(canvas,quality=1) {
    const n=pts.length;
    let inside=0,flags=15;
    for(let i=0;i<n;i++){
-     const p=pts[i],x=p[0]-X,y=p[1]-Y,z=p[2]-Z,d=x*s-z*co;
+     const p=pts[i],x=p[0]-X,y=p[1]-Y+(outdoorLawn?lawnDatum(p[0],p[2]):0),z=p[2]-Z,d=x*s-z*co;
      U[i]=(x*co+z*s)*f;V[i]=(d*sp-y*cp)*f;D[i]=d*cp+y*sp;
      if(D[i]>.11)inside++;
      const a=centerX*D[i],b=centerY*D[i];
@@ -204,6 +209,7 @@ export function software(canvas,quality=1) {
  ctx.setTransform(.5,0,0,.5,-xmin*.5,-zmin*.5);
  ctx.lineWidth=1.2;ctx.lineJoin='round';
  const lift=y=>ring=>ring.map(([x,z])=>[x,y,z]);
+ lawnBaseFaces(quad=>flat(quad,'#73894f',240));
  for(const [color,rings] of surveyGround){const [r,...holes]=rings.map(lift(.008));flat(r,color,130,holes)}
  const colors={athletic:'#548454',parking:'#8c8983',drive:'#857e74',street:'#64666a',sidewalk:'#d9c9af',brick:'#b7795c'};
  for(const [kind,c] of Object.entries(colors)){
@@ -487,9 +493,10 @@ export function software(canvas,quality=1) {
      section(side*4.5,1.2,1.2,3.3,'inner');
    }
  }
- oldGymGateway(oldGymGate);
+ oldGymGateway(oldGymBoundary);
  // Bake elevations as local polygons. Each face can be culled as one unit.
  function building(p) {
+  if(p.id==='stevenson')return;
   if(p.id==='rand')return terraceLite(p,objects,flat);
   if(p.id==='rec')return recLite(p,objects,flat);
   if(p.id==='alumni')return alumniLite(p,objects,flat);
@@ -966,7 +973,7 @@ export function software(canvas,quality=1) {
  for(const b of corridorWings(magnoliaWings(background.length?background:buildings.filter(b=>!b.key))).flatMap(b=>b.magnoliaShell?[b]:measuredWings(b))){
    if(b.key==='alumni')continue;
    if(b.works){worksLite(b,objects,flat);continue}
-   const entrance=b.roofTier||b.magnoliaShell?null:streetDoor(b);
+   const entrance=b.scienceShell||b.roofTier||b.magnoliaShell?null:streetDoor(b);
    if(entrance){
      const {x,z,nx,nz,height,name,width}=entrance;
      const P=(u,y)=>[x+nz*u*width/2.8+nx*.114,y,z-nx*u*width/2.8+nz*.114];
@@ -988,10 +995,10 @@ export function software(canvas,quality=1) {
      objects.push({x,z,H:height,top:height,size:3,faces,low:faces,lot:{x,z,d:depth,a:Math.atan2(nx,nz),w:2.8}});
    }
    if(b.num==='261')continue; // the bleachers replace the opaque GIS roof
-   const outer=b.rings[0];
+   const outer=b.rings[0],anchor=wingDatum(outer);
    if(!outer||outer.length<3)continue;
    const H=b.h>0?cornerHeights(b).h:12;
-   const {type,wall:wallColor}=facade(b);
+   const {type,wall:wallColor,upper}=facade(b);
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
    const walls=[];
    for(const [index,ring] of b.rings.entries()){
@@ -1012,14 +1019,25 @@ export function software(canvas,quality=1) {
        for(let j=0;j<count;j+=step){
          const end=min(j+step,count),u=x+(a-x)*j/count,v=z+(d-z)*j/count;
          const c=x+(a-x)*end/count,f=z+(d-z)*end/count;
-         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type,wallColor,plain:b.magnoliaShell,nx,nz,column:j,
+         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor,upper,plain:b.magnoliaShell,nx,nz,column:j,
            base:b.base||0,wall:[[u,b.base||0,v],[c,b.base||0,f],[c,H,f],[u,H,v]]});
        }
      }
    }
    const x=(x0+x1)/2,z=(z0+z1)/2,radius=hypot(x1-x0,z1-z0)/2;
-   const [roof,...holes]=b.rings.map(lift(H));
-   wings.push({x,z,radius,walls,H,roof,holes,type});
+   const raised=(x,y,z)=>[x,architecturalY(x,y,z,anchor),z];
+   const [roof,...holes]=b.rings.map(ring=>ring.map(([u,v])=>raised(u,H,v)));
+   for(const w of walls)w.wall=w.wall.map(p=>raised(...p));
+   const planes=[];
+   if(b.hip){
+     const [vertices,triangles]=b.hip,points=vertices.map(([u,v,rise])=>raised(u,H+rise,v));
+     for(const face of triangles)planes.push(face.map(i=>points[i]));
+     for(const [i,j] of b.eaveEdges||[]){
+       const [a,d]=[vertices[i],vertices[j]];
+       if(Math.max(a[2],d[2])>.08)planes.push([raised(a[0],H,a[1]),raised(d[0],H,d[1]),points[j],points[i]]);
+     }
+   }
+   wings.push({x,z,radius,walls,H,roof,holes,type,planes,anchor});
    const [shadow,...courts]=b.rings.map(r=>r.map(([x,z])=>[x-3.5,0,z-1.8]));
    flat(shadow,'#29373d45',135,courts);
  }
@@ -1027,7 +1045,7 @@ export function software(canvas,quality=1) {
  // have no windows. Distant façades use one flat silhouette each.
  function detailWall(o){
    const {type,len,nx,nz,x,z,base}=o,H=o.H-base;
-   const point=(u,y)=>[x+nz*u,y+base,z-nx*u];
+   const point=(u,y)=>{const X=x+nz*u,Z=z-nx*u;return [X,architecturalY(X,y+base,Z,o.anchor),Z]};
    const box=(u,y,w,h)=>[point(u,y),point(u+w,y),point(u+w,y+h),point(u,y+h)];
    const trim=min(.28,H*.09),sill=min(.79,H*.057);
    const panes=[],lit=[],sills=[];
@@ -1035,8 +1053,9 @@ export function software(canvas,quality=1) {
      [type===4?'#263039':'#3b5260',panes],['light',lit],['#dfcdb4',sills,58]];
    const bay=bayWidths[type];
    if(len<bay*.6||H<2.6)return details;
-   const floors=max(1,Math.round((H-sill-trim)/[3.92,3.86,4.03,4.25,3.33][type]));
+   const floors=max(1,o.storeys);
    const columns=max(1,Math.round(len/bay)),du=len/columns,dy=(H-sill-trim)/floors;
+   if(o.upper&&floors>1)details.unshift([o.upper,[box(-len/2,sill+dy,len,H-trim-sill-dy)]]);
    const width=du*[.43,.48,.72,.88,.88][type];
    for(let i=0;i<columns;i++)for(let j=0;j<floors;j++){
      const u=du*(i+.5)-len/2-width/2,y=sill+dy*(j+.21);
@@ -1681,6 +1700,7 @@ export function software(canvas,quality=1) {
  }
  const transport=liteTransit(),traffic=liteTraffic();
  function render(state,npcs,time,day) {
+   outdoorLawn=false;
    const cab=state.liftRide?.cabin;
    if(cab){
      const c=cab.view;
@@ -1736,7 +1756,7 @@ export function software(canvas,quality=1) {
    }
    pitch=max(-1.51,min(1.51,pitch));sp=sin(pitch);cp=cos(pitch);
    if(state.room)return indoor(state,npcs,chat,follow,back);
-   interior=null;
+   interior=null;outdoorLawn=true;Y+=lawnDatum(X,Z);
    skyBackground(state.boardCamera?.yaw??approach?.camera?.yaw??chat?.yaw??state.yaw);
    for (const floor of surfaces) {
      const dx=floor.x-X,dz=floor.z-Z;
@@ -1777,12 +1797,12 @@ export function software(canvas,quality=1) {
        closest=min(closest,dist);
        queue.push({o,dist,sort:dist});
      }
-     if(Y>b.H){
+     if(Y>b.H+b.anchor||(b.planes.length&&closest<180)){
        const dist=min(closest,hypot(dx,dz));
        queue.push({o:b,dist,sort:dist-.01});
      }
    }
-   if(nearBridge(X,Z,198))for(const o of span){
+   if(nearBridge(X,Z,198)||Math.hypot(X-223,Z+93)<160||Math.hypot(X+83,Z+444)<146)for(const o of span){
     const dx=o.x-X,dz=o.z-Z,d2=dx*dx+dz*dz;
     if(d2>(o.detail?105**2:205**2)||(dx*s-dz*co)<-12)continue;
     const dist=Math.sqrt(d2);
@@ -1824,6 +1844,13 @@ export function software(canvas,quality=1) {
        const level=min(13,max(0,Math.floor((dist-34)/17)));
        polygon(o.roof,tint(roofColors[o.type],level),o.holes);
        if(dist<210)roofPhoto(o);
+       if(o.planes.length&&dist<180){
+         for(const face of o.planes){
+           const [a,b,c]=face,nx=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]);
+           const brightness=Math.max(0,Math.min(6,Math.round(2+nx/Math.max(2,Math.hypot(c[0]-a[0],c[2]-a[2]))*.18)));
+           polygon(face,tint(roofColors[o.type],Math.min(13,level+brightness)));
+         }
+       }
      }
      else if(o.faces){g.globalAlpha=1;architecture(o,dist)}
      else if(o.patch){

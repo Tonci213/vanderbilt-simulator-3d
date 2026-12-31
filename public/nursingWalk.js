@@ -1,3 +1,4 @@
+import {lawnDatum} from './lawnRelief.js';
 // Public Library–Nursing walk, facing east from Library Lawn. Riser positions
 // come from Vanderbilt FIS Site Amenity Lines (24680–93, 26483–91). Relative
 // grades use Davidson County 2022 ground returns, tied to the game road datum.
@@ -44,7 +45,8 @@ function terrain(u,v,walk=false){
  // Preserve the separate Library side-entry flights to the north.
  const north=-10-20*smooth((u-312)/26);
  const west=237+41*smooth((-v-3)/14);
- return y*smooth((u-west)/(289-west))*smooth((v-north)/(-north-3))*(1-smooth((v-82)/28));
+ const [x,z]=nursingPoint(u,v);
+ return Math.max(0,y-lawnDatum(x,z))*smooth((u-west)/(289-west))*smooth((v-north)/(-north-3))*(1-smooth((v-82)/28));
 }
 export function nursingSteps(x,z){
  if(x<296||x>381||z< -104||z> -87)return false;
@@ -58,10 +60,18 @@ export function nursingGrade(x,z){
 export const nursingTop=nursingPoint(295);
 export const nursingBottom=nursingPoint(381.3);
 const halfWidth=u=>u<314?1.35:u<348?1.35+(u-314)*.033:2.47;
-const breaks=[...new Set([237,247,257,267,277,281,285,289,294,296,298,301,304,307.6,
+const breaks=[...new Set([237,247,257,267,277,281,285,289,291,292,293,294,295,296,298,301,304,307.6,
  311.5,314,318,325,332,337,342,348,353,356,365,371,376,378,380.4,382.5,385,...cuts])].sort((a,b)=>a-b);
 const bankColumns=breaks.filter((u,i)=>!cuts.includes(u)||i===0);
-const offsets=[-30,-25,-18,-20,-12,-6,-3.4,0,3.4,6,10,16,23,31,38,47,57,67,78,82,90,100,110];
+const offsets=[-30,-25,-20,-18,-12,-6,-3.4,0,3.4,6,10,16,23,31,38,47,57,67,78,82,90,100,110];
+export function lawnBaseFaces(quad){
+ const cols=[60,80,100,120,140,160,180,200,220,231,255,278,289,291,294,297,300,303,306,310,314,317,319,324];
+ const rows=[-215,-195,-175,-155,-135,-115,-95,-75,-54,-32,-15,-3,3,8,20,32,45,60,75];
+ for(let i=1;i<cols.length;i++)for(let j=1;j<rows.length;j++){
+  const point=(u,v)=>{const [x,z]=nursingPoint(u,v);return [x,-.012,z]};
+  quad([point(cols[i-1],rows[j-1]),point(cols[i-1],rows[j]),point(cols[i],rows[j]),point(cols[i],rows[j-1])]);
+ }
+}
 export function nursingBanks(quad){
  // The shared ground texture carries the mapped beds, lawns and paving up
  // the bank. Set the substrate under the separate treads just below the nosings.

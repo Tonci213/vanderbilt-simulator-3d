@@ -83,7 +83,8 @@ try{rent.open('bike');assert(!action['#veloTap']);assert(action['#veloRoute'])}f
 balance=130;rent.open('bike');action['#veloTap'].onclick();assert(wallet);assert(!rent.active);
 balance=150;rent.open('bike');action['#veloTap'].onclick();assert(rent.active);assert.equal(s.mode,'bike');assert.equal(balance,5);
 // Near a path edge, a steering correction can be made without buying another ride.
-const [gx,gz]=gateStart.spawn;
+// Cross the edge of the admissions drive inside the gate. The arrival point is on the West End sidewalk.
+const [gx,gz]=[-42.044,-465.099];
 const angle=gateStart.yaw+Math.PI*.5,dx=Math.sin(angle)*.1,dz=-Math.cos(angle)*.1;
 const edge=(i)=>[gx+i*dx,gz+i*dz];
 let k=0;

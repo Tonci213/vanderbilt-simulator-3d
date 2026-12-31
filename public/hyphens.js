@@ -1,3 +1,4 @@
+import {scienceWings} from './stevensonQuad.js';
 import {clinicBridge} from './clinicBridge.js';
 import {campusPhase} from './campusWorks.js';
 import {terraceWings} from './arcades.js';
@@ -12,7 +13,7 @@ export function corridorWings(records){
   if(b.num==='143'&&b.name==='East'&&r.length===29)
    return {...b,rings:[[...r.slice(0,15),...r.slice(25)],...b.rings.slice(1)]};
   return b;
- }).flatMap(terraceWings).flatMap(clinicBridge);
+ }).flatMap(scienceWings).flatMap(terraceWings).flatMap(clinicBridge);
 }
 // Axis in survey metres, +Z toward Peabody Esplanade.
 const halfWidth=1.477;
