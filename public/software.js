@@ -1055,7 +1055,8 @@ export function software(canvas,quality=1) {
  function drawWall(o,dist) {
    const haze=min(13,max(0,Math.floor((dist-34)/17)));
    const light=haze||((o.nx*.65+o.nz)<0?-1:0);
-   if(!polygon(o.wall,tint(o.wallColor||elevationColors[o.type],light))||dist>120||o.plain)return;
+   if(!polygon(o.wall,tint(o.wallColor||elevationColors[o.type],light)))return false;
+   if(dist>120||o.plain)return true;
    // Batch all matching panes on this face into a single Canvas paint.
    for(const [color,panes,limit=120] of o.details??(o.details=detailWall(o))){
      if(dist>limit)continue;
@@ -1065,6 +1066,7 @@ export function software(canvas,quality=1) {
      g.fillStyle=color==='light'?(night||dusk?'#ffdf94':'#587783'):tint(color,light);
      g.fill();
    }
+   return true;
  }
  for(const lot of lots)if(!isField(lot)&&lot.id!=='magnolia')building(lot);
  // Draw the same treads that support the student in 3D. Split surfaces
@@ -1813,7 +1815,18 @@ export function software(canvas,quality=1) {
        }
      }
      else if(o.cityRoof){g.globalAlpha=1;polygon(o.cityRoof.pts,'#898780',o.cityRoof.holes)}
-     else if(o.wall){g.globalAlpha=1;drawWall(o,dist)}
+     else if(o.wall){
+       g.globalAlpha=1;const visible=drawWall(o,dist);
+       if(visible&&o.surveyed&&dist<205)for(const f of o.surveyed){
+        if(!f.text){polygon(f.pts,tint(f.color,min(9,Math.floor(dist/25))));continue}
+        polygon(f.pts,f.color);const [a,b,,top]=f.pts.map(q=>project(...q));
+        if(!a||!b||!top||b.x<a.x+4)continue;
+        const height=Math.max(1,hypot(a.x-top.x,a.y-top.y)),width=hypot(b.x-a.x,b.y-a.y);
+        g.save();g.translate((top.x+b.x)/2,(top.y+b.y)/2);g.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+        g.font='bold '+Math.max(3,height*.76)+'px Arial';g.fillStyle=f.ink;
+        g.textAlign='center';g.textBaseline='middle';g.fillText(f.text,0,0,width*.93);g.restore()
+       }
+     }
      else if(o.roof){
        g.globalAlpha=1;
        const level=min(13,max(0,Math.floor((dist-34)/17)));

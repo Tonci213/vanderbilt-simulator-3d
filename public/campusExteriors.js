@@ -1,3 +1,4 @@
+import {cityView} from './nashvilleElevations.js';
 import {cityStops} from './nashville.js';
 // Public buildings beyond the narrated tour. Pick a sidewalk viewpoint near
 // the footprint, preserving courtyards and the separate Student Life targets.
@@ -85,6 +86,10 @@ const indexed=new Map(others.map(p=>[p.num,p]));
 export const publicExterior=b=>indexed.get(b.num);
 export const geoPoint=(x,z)=>[(36.1445-z/111320).toFixed(6),(-86.804+x/(111320*Math.cos(36.1445*Math.PI/180))).toFixed(6)];
 export function imagery(p){
+ if(p.city){
+  const view=cityView(p.id);
+  return {...view,exact:false,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+geoPoint(p.x,p.z)}
+ }
  const ref=exteriorViews[p.num]||exteriorViews[buildingNumbers(p)[0]];
  const target=geoPoint(p.x,p.z),spawn=p.spawn||[p.x,p.z];
  const nums=p.num?[p.num]:buildingNumbers(p);
@@ -110,7 +115,7 @@ export function imagery(p){
   exact:!!exact,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
   photo:ref?.[1]&&!p.reference&&p!==garden&&p!==walkway?'https://vanderbilt.maps.arcgis.com/sharing/rest/content/items/'+ref[1]+'/data':null};
 }
-export function surveyDate(month,lang){
+export function surveyDate(month,lang,year=2026){
  return new Intl.DateTimeFormat(['en-US','id-ID','es'][lang]||'en-US',{year:'numeric',month:'long',timeZone:'UTC'})
-  .format(new Date(Date.UTC(2026,month-1,1)));
+  .format(new Date(Date.UTC(year,month-1,1)));
 }

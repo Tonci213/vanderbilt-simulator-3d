@@ -1,5 +1,8 @@
+import {streetObstacles} from './nashvilleStreet.js';
 // Metro Nashville geography in the campus metre grid. Ring coordinates are stored
 // as half-metre delta pairs to keep the mobile download small.
+import {background} from './campusData.js';
+import {observedFronts} from './nashvilleElevations.js';
 import survey from './nashvilleSurvey.json' with {type:'json'};
 export const cityBounds=survey.bounds;
 export const cellSize=survey.size;
@@ -8,10 +11,19 @@ export const surfaceHeight=[.015,.027,.036,.046,.059,.067,.019];
 export const wallColors=['#a56652','#be9377','#b5ada1','#a79d8d','#81929b','#b9aa93','#d3bd99'];
 const replace=new Set(survey.replaceOrigins.map(p=>p.join(',')));
 export const retainedWing=b=>!replace.has(b.rings[0][0].join(','));
-export const cityStops=survey.stops.map(([id,name,address,[x,z],spawn,pitch])=>({
+// These pavement arrivals give pedestrians an oblique street-level view of
+// the entrance, including both returns of the corner canopy or the door steps.
+const streetArrivals={
+ 'centennial-park':[-961.5,-587.5],'papa-johns':[-180.3,-387.8],'elliston-place':[46.8,-854.2],
+ 'ryman':[2251.3,-1850.7],'old-gym-west-end':[1.5,-497.4]
+};
+const streetTargets={'old-gym-west-end':[-18.45,-519.8]};
+export const cityStops=survey.stops.map(([id,name,address,target,original,pitch])=>{
+ const [x,z]=streetTargets[id]||target,spawn=streetArrivals[id]||original;
+ return {
  id,name,address,x,z,spawn,door:spawn,pitch,yaw:Math.atan2(x-spawn[0],spawn[1]-z),
  outside:true,survey:true,city:true,num:'',zone:2
-}));
+}});
 export const signs=survey.boards;
 export const temple=survey.temple;
 function decode(code){
@@ -25,7 +37,9 @@ function decode(code){
  return result
 }
 function polygon(encoded){
- const rings=encoded.map(decode);
+ return fromRings(encoded.map(decode))
+}
+function fromRings(rings){
  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
  for(const [x,z] of rings[0]){x0=Math.min(x,x0);x1=Math.max(x,x1);z0=Math.min(z,z0);z1=Math.max(z,z1)}
  const o=[(x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,0];
@@ -40,11 +54,21 @@ function obstacle(o){
   const id=key(i,j);if(!blocks.has(id))blocks.set(id,[]);blocks.get(id).push(o)
  }
 }
+const frontageKey=ring=>ring[0].join(',')+';'+ring[1].join(',');
 for(const [i,j,records,ground,trees,markings=[],lanes=[]] of survey.tiles){
  const houses=records.map(([h,style,rings,roofType=0])=>Object.assign(polygon(rings),{h,style,roofType}));
- houses.forEach(obstacle);
+ for(const o of houses){o.profile=observedFronts[frontageKey(o.rings[0])];obstacle(o)}
  cityTiles.set(key(i,j),{i,j,houses,trees,markings,lanes,ground:ground.map(([kind,rings])=>Object.assign(polygon(rings),{kind})).sort((a,b)=>surfaceHeight[a.kind]-surfaceHeight[b.kind])});
 }
+// Hand the same outline and collision contour to the detailed city renderer.
+for(const b of background){
+ const id=b.rings[0][0].join(','),profile=observedFronts[frontageKey(b.rings[0])];
+ if(!profile||b.num||b.key||replace.has(id))continue;
+ const o=Object.assign(fromRings(b.rings),{h:b.h||8,style:b.t||0,roofType:0,profile});
+ const i=floor(o[0]/cellSize),j=floor(o[1]/cellSize),tile=cityTiles.get(key(i,j));
+ if(tile){tile.houses.push(o);obstacle(o);replace.add(id)}
+}
+for(const rings of streetObstacles())obstacle(fromRings(rings));
 for(const rings of survey.water)if(rings.length)obstacle(polygon(rings));
 for(const [index,kind,code] of survey.lines){
  if(!code)continue;

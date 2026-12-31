@@ -1,3 +1,4 @@
+import {onForecourt} from './nashvilleStreet.js';
 import {cityBounds,cityObstaclesAt,groundKind,retainedWing} from './nashville.js';
 import {sculptureStops} from './campusSculptures.js';
 import {courtFences,gatePiers,admissionsSign,oldGymLamps,oldGymArrival} from './oldGymCourt.js';
@@ -225,7 +226,7 @@ for(const k of ['drive','street','parking','sidewalk','brick','athletic'])for(co
 }
 export function paved(x,z,usage='all'){
  const local=groundIndex.get(tile(x,z))?.some(o=>(usage==='all'||o.type!=='athletic'&&(usage!=='park'||o.type!=='street'))&&inside(o,x,z,0));
- if(local)return true;
+ if(local||onForecourt(x,z))return true;
  const k=groundKind(x,z,inside);return k>=1&&k<=5&&(usage!=='park'||k!==3)
 }
 export function inStreet(x,z){

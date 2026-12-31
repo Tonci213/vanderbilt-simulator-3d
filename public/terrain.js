@@ -1,3 +1,4 @@
+import {streetGrade} from './nashvilleStreet.js';
 import {magnoliaBankHeight} from './magnoliaBank.js';
 import {nursingGrade,nursingSteps} from './nursingWalk.js';
 import {magnoliaPiers,magnoliaRails,magnoliaRamp} from './magnoliaExterior.js';
@@ -234,7 +235,7 @@ export function bankHeight(x,z){
  return nursingGrade(x,z)||magnoliaBankHeight(x,z);
 }
 export function walkingTerrain(x,z){
- return bankHeight(x,z)||stairHeight(x,z);
+ return streetGrade(x,z)||bankHeight(x,z)||stairHeight(x,z);
 }
 // A short moving footprint keeps the eye line steady over individual risers.
 // The character and its shadow still stand on the physical tread.

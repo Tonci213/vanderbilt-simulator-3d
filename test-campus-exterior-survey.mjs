@@ -1,3 +1,4 @@
+import nashvilleFronts from './public/nashvilleFronts.json' with {type:'json'};
 import assert from 'node:assert/strict';
 import {background,buildings,pave} from './public/campusData.js';
 import {exteriorViews} from './public/exteriorViews.js';
@@ -93,7 +94,12 @@ for(const stop of directoryPlaces){
  const refs=imagery(stop);
  for(const url of [refs.street,refs.alternate].filter(Boolean)){
   const pano=new URL(url).searchParams.get('pano');
-  assert(cameras2026[pano],'every Street View map link needs a checked capture date');
+  if(stop.city){
+   const alternate=url===refs.alternate;
+   const [key]=alternate?nashvilleFronts.alternates[stop.id]:nashvilleFronts.stops[stop.id];
+   const [id,year,month]=nashvilleFronts.views[key];
+   assert.deepEqual([pano,alternate?refs.alternateYear:refs.year,alternate?refs.alternateMonth:refs.month],[id,year,month]);
+  }else assert(cameras2026[pano],'every Street View map link needs a checked capture date');
  }
 }
 for(const id of ['condition-of-man','balanced-beam','antirocker','broken-victory','magnolia-play-court','mrb-gallery','stevenson-biology-passage']){

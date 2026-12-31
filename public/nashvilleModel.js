@@ -1,3 +1,4 @@
+import {observedShape} from './nashvilleElevations.js';
 import {temple} from './nashville.js';
 // The peristyle sits on the measured Parthenon footprint. Shared faces keep the
 // long colonnades, pediments and steps visible in both rendering modes.
@@ -15,27 +16,54 @@ for(let i=0;i<4;i++)box(A-i*.38,B-i*.38,i*.32,(i+1)*.32,i%2?'#c3ac88':'#d0ba97')
 box(A-6.4,B-5.25,1.28,13.3,'#b7a183');
 const ax=A-2.6,az=B-2.55;
 function column(x,z){
- function drum(y,r,h,top,c){
-  for(let j=0;j<10;j++){
-   const a=j*Math.PI/5,b=(j+1)*Math.PI/5;
-   face(j%2?c:'#b9a387',[x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+r*Math.cos(b),y,z+r*Math.sin(b)],
-    [x+top*Math.cos(b),h,z+top*Math.sin(b)],[x+top*Math.cos(a),h,z+top*Math.sin(a)])
-  }
+ // Alternating ridges and inset flute centres run the full shaft height.
+ const point=(j,y,r)=>[x+r*Math.cos(j*Math.PI/12),y,z+r*Math.sin(j*Math.PI/12)];
+ for(let j=0;j<24;j++){
+  const r=j%2?.90:.98,R=j%2?.705:.765,r2=j%2?.98:.90,R2=j%2?.765:.705;
+  face(j%2?'#c5ae8e':'#b49d7e',point(j,1.28,r),point(j+1,1.28,r2),point(j+1,11.98,R2),point(j,11.98,R))
  }
- drum(1.28,.95,11.9,.73,'#cebb98');drum(11.9,.73,12.65,1.04,'#d7c4a2');
+ for(let i=0;i<12;i++){
+  const a=2*i,b=a+2;
+  face('#c5ae8c',point(a,11.96,.77),point(b,11.96,.77),point(b,12.46,1.04),point(a,12.46,1.04));
+ }
+ const r=1.04;
+ for(const [ux,uz,vx,vz] of [[-r,-r,r,-r],[r,-r,r,r],[r,r,-r,r],[-r,r,-r,-r]])
+  face('#cab698',[x+ux,12.43,z+uz],[x+vx,12.43,z+vz],[x+vx,12.66,z+vz],[x+ux,12.66,z+uz]);
 }
 for(const v of [-az,az])for(let i=0;i<17;i++)column(-ax+2*ax*i/16,v);
 for(const u of [-ax,ax])for(let i=1;i<7;i++)column(u,-az+2*az*i/7);
 box(ax+1.16,az+1.18,12.65,14.8,'#c9b493');
-box(ax+1.45,az+1.45,14.8,15.45,'#e0caaa');
+box(ax+1.24,az+1.25,13.37,13.60,'#ddc9a9');
+box(ax+1.45,az+1.45,14.8,15.45,'#d8c3a3');
+// Triglyphs alternate with recessed stone panels around the entablature.
+for(const end of [false,true])for(const sign of [-1,1]){
+ const reach=end?az:ax,outer=end?ax+1.16:az+1.18,bays=end?14:32;
+ const pos=(u,h,d)=>end?[sign*(outer+d),h,u]:[u,h,sign*(outer+d)];
+ for(let i=0;i<=bays;i++){
+  const m=-reach+2*reach*i/bays;
+  face('#a59176',pos(m-.29,13.67,.035),pos(m+.29,13.67,.035),pos(m+.29,14.73,.035),pos(m-.29,14.73,.035));
+  for(const d of [-.17,.05])face('#c5af8e',pos(m+d,13.68,.05),pos(m+d+.075,13.68,.05),pos(m+d+.075,14.73,.05),pos(m+d,14.73,.05))
+ }
+}
 for(const s of [-1,1]){
  const u=s*(ax+1.4);face('#c7b092',[u,15.45,-az-1.4],[u,19.6,0],[u,15.45,az+1.4]);
+ const e=az+1.43,g=s*(ax+1.51);
+ for(const side of [-1,1]){
+  face('#e2cda9',[g,15.30,side*e],[g,15.63,side*e],[g,19.91,0],[g,19.55,0]);
+  face('#a79174',[g,15.52,side*(e-.65)],[g,15.70,side*(e-.65)],[g,19.55,0],[g,19.38,0])
+ }
+ const door=s*(A-6.38);
+ face('#554a3b',[door,1.28,-2.15],[door,1.28,2.15],[door,9.15,2.15],[door,9.15,-2.15]);
  const z=s*(az+1.55);face('#a89b89',[-ax-1.58,15.45,z],[ax+1.58,15.45,z],[ax+1.58,19.7,0],[-ax-1.58,19.7,0]);
 }
 
 // Orient roof ridges and the downtown tower crown to each surveyed outline.
 export function roofModel(o){
- if(!o.roofType)return null;
+ const shape=observedShape(o),form=o.profile?.form;
+ if(form==='spire')return arenaTower(o);
+ if(form==='pizzeria')return null;
+ const bespoke=['ryman','porch'].includes(form);
+ if(!o.roofType&&!bespoke)return null;
  const ring=o.rings[0];let longest=0,ax=1,az=0;
  for(let i=0;i<ring.length;i++){
   const [x,z]=ring[i],[a,b]=ring.at(i-1),d=Math.hypot(a-x,b-z);
@@ -62,13 +90,14 @@ export function roofModel(o){
   }
   return {eave:e,faces}
  }
- const rise=Math.min(o.h*.37,(right-left)*.34),e=o.h-rise;
+ const peak=bespoke?shape.top:o.h;
+ const rise=bespoke?peak-shape.eave:Math.min(o.h*.37,(right-left)*.34),e=peak-rise;
  const hip=o.roofType===2?Math.min((hi-lo)*.35,(right-left)*.43):0;
  const a=lo+hip,b=hi-hip,c='#776e64';
- add(c,[lo,e,left],[hi,e,left],[b,o.h,cv],[a,o.h,cv]);
- add('#918579',[lo,e,right],[a,o.h,cv],[b,o.h,cv],[hi,e,right]);
- add(hip?c:'#b1957f',[lo,e,right],[lo,e,left],[a,o.h,cv]);
- add(hip?c:'#b1957f',[hi,e,left],[hi,e,right],[b,o.h,cv]);
+ add(c,[lo,e,left],[hi,e,left],[b,peak,cv],[a,peak,cv]);
+ add('#918579',[lo,e,right],[a,peak,cv],[b,peak,cv],[hi,e,right]);
+ add(hip?c:'#b1957f',[lo,e,right],[lo,e,left],[a,peak,cv]);
+ add(hip?c:'#b1957f',[hi,e,left],[hi,e,right],[b,peak,cv]);
  return {eave:e,faces}
 }
 export function crossingPaint([x,z,dx,dz,half,transverse]){
@@ -78,28 +107,30 @@ export function crossingPaint([x,z,dx,dz,half,transverse]){
  for(let v=-half+.5;v<half-.4;v+=1.45)pts.push([rect(-1.65,v),rect(1.65,v),rect(1.65,v+.58),rect(-1.65,v+.58)]);
  return pts
 }
-export function shopfront([id,name,x,z,nx,nz,w]){
- const out=[];
- function panel(u,y,width,height,color,depth=0){
-  const p=(v,h)=>[x+nz*v+nx*depth,h,z-nx*v+nz*depth];
-  out.push({color,pts:[p(u,y),p(u+width,y),p(u+width,y+height),p(u,y+height)]})
- }
- if(id==='ryman')return out;
- const span=Math.min(14,w*1.16);
- panel(-span/2,.07,span,2.88,'#564d43');
- const bays=Math.max(3,Math.round(span/1.45)),unit=span/bays;
- for(let i=0;i<bays;i++){
-  const u=-span/2+i*unit+.065,door=i===Math.floor(bays/2);
-  panel(u,door?.12:.46,unit-.13,door?2.62:2.28,'#344952',.03);
-  panel(u+.07,1.86,unit-.27,.68,'#66818a',.055);
-  if(door)panel(u+.15,1.06,.45,.07,'#dacaad',.075)
- }
- panel(-span*.51,2.92,span*1.02,.18,id==='exit-in'?'#323332':'#c3ac89',.08);
- return out
-}
-
 export function lanePaint([x,z,a,b]){
  const len=Math.hypot(a-x,b-z)||1,nx=(b-z)/len,nz=(x-a)/len;
  const point=(u,v,d)=>[u+nx*d,.071,v+nz*d];
  return [-.17,.17].map(d=>[point(x,z,d-.06),point(a,b,d-.06),point(a,b,d+.06),point(x,z,d+.06)])
+}
+
+// The downtown arena footprint includes the short connecting wall and the
+// circular glass entrance tower. Only the tapered mast reaches the survey peak.
+function arenaTower(o){
+ const faces=[],cx=2281.2,cz=-1739.4,H=o.h;
+ const at=(a,y,r)=>[cx+Math.cos(a)*r,y,cz+Math.sin(a)*r];
+ function band(y,h,r,R,color,n=24){
+  for(let i=0;i<n;i++){
+   const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;
+   faces.push({color:typeof color==='string'?color:color[i%color.length],pts:[at(a,y,r),at(b,y,r),at(b,h,R),at(a,h,R)]})
+  }
+ }
+ for(let i=0;i<9;i++){
+  const a=8.4+i*2.6,b=a+2.6,r=9.3-i*.49,R=r-.49;
+  band(a,b,r,R,['#365b74','#456a80','#55798c','#3c627b']);band(b-.13,b+.08,R+.04,R+.03,'#a6b2b1')
+ }
+ for(let i=0;i<18;i++){
+  const a=i*Math.PI/9;faces.push({color:'#c7c9bf',pts:[at(a,8.4,9.34),at(a+.012,8.4,9.34),at(a+.019,31.8,4.94),at(a,31.8,4.94)]})
+ }
+ band(31.8,36.5,4.94,2.0,'#a6adae');band(36.5,H-5,1.80,.28,'#9caab0',10);band(H-5,H,.30,.05,'#adb2ae',8);
+ return {eave:8.4,faces}
 }
