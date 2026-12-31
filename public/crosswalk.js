@@ -204,7 +204,10 @@ export function createCrosswalk({s,tr,notice,now,active=()=>true,student=()=>fal
   if(!signalPanel){
    signalPanel=document.createElement('aside');signalPanel.id='junctionSignal';
    signalPanel.innerHTML='<i aria-hidden="true"><b></b><b></b><b></b></i><svg class="roadSymbol" viewBox="0 0 24 24" aria-hidden="true"><g class="goFigure" fill="white"><circle cx="14" cy="4" r="2.1"/><path d="m10 7 4-1 3 4 3 1-.6 2-4-1-2-2-1 4 3 3 2 5-2 .8-2-4-3-2-2 4-3 2-1.4-1.7 2.8-2.5 2.5-6 1-4-2.4 1-2 3-1.8-1.3L7 8z"/></g><path class="stopPalm" fill="#ff6059" d="M6 13V5a1.3 1.3 0 012.6 0v6-8a1.3 1.3 0 012.6 0v8-9a1.3 1.3 0 012.6 0v9-7a1.3 1.3 0 012.6 0v9-4a1.3 1.3 0 012.6 0v7c0 4-2.5 6-6.6 6-3 0-5-1.7-6.5-4.1L2 13q-1.2-2 1-2z"/></svg><div><strong></strong><small></small></div>';
-   hud.append(signalPanel)
+  }
+  const host=zone&&panel&&!panel.hidden?panel.querySelector('.walkWords'):document.getElementById('lifeHud');
+  if(host&&signalPanel.parentNode!==host){
+   if(host.prepend)host.prepend(signalPanel);else host.append(signalPanel)
   }
   const phase=signalClock(now(),zone?.signal?zone.signal==='edgehill':p.side&&!p.west);
   signalPanel.hidden=false;signalPanel.dataset.lamp=phase.vehicle;signalPanel.dataset.walk=String(phase.walk);

@@ -30,8 +30,9 @@
  #hud #crosswalkCoach{top:49px;max-height:calc(100dvh - 93px);overflow:auto;pointer-events:auto}
 }
 
-#hud #junctionSignal{position:absolute;pointer-events:none;z-index:12;top:clamp(132px,21vh,194px);left:var(--l,14px);display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #71999e;border-radius:12px;background:#10232bf2;color:#fff;font:700 .83rem/1.25 system-ui}
+#hud #junctionSignal{position:static;pointer-events:none;display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #71999e;border-radius:12px;background:#10232bf2;color:#fff;font:700 .83rem/1.25 system-ui}
 #hud #junctionSignal[hidden],#game.roadScene #junctionSignal{display:none}
+#junctionSignal div{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
 #junctionSignal small{display:block;color:#d3e9e8;font-size:.7rem}
 #junctionSignal i{display:grid;gap:2px;padding:3px;background:#060d12;border-radius:6px}
 #junctionSignal b{background:#475354;width:8px;height:8px;border-radius:50%}
