@@ -96,7 +96,7 @@ function softwareGpu(gl){
 }
 function rendered(){if(!firstRendered){firstRendered=true;save('starting','0')}}
 
-let lang=Number(get('lang',defaultLanguage(navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone))),q=compatibility||interruptedStart||touch()?0:Number(get('q','1')),startAt=-1,sound=get('sound','1')==='1',running=false,busy=false,engine,qualityUsed,waypoint,selected,soft=false,frame=0,last=0,t=0,lastHud=0,tipUntil=0,near=null,firstMove=false;
+let lang=Number(get('lang',defaultLanguage(navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone))),q=compatibility||interruptedStart?0:Math.max(0,Math.min(2,Number(get('q',touch()?'0':'1'))||0)),startAt=-1,sound=get('sound','1')==='1',running=false,busy=false,engine,qualityUsed,waypoint,selected,soft=false,frame=0,last=0,t=0,lastHud=0,tipUntil=0,near=null,firstMove=false;
 const languages=[{code:'en',name:'English'},{code:'id',name:'Bahasa Indonesia'},{code:'es',name:'Español'}];
 if(!languages[lang])lang=1;
 const tr=(en,id,es)=>[en,id,es][lang],L=k=>translations[k]?.[lang]||k;
@@ -1088,7 +1088,8 @@ function tick(){
    if(!keepPlayerInBounds(s,bounds,lastValidPosition)){vy=0;clear()}
    const now=performance.now();
    // Rendering is capped on lightweight devices; input/physics still update.
-   if(!modal.open&&(!firstRendered||(!soft&&q>0)||now-lastRender>=32)){
+   const frameInterval=soft||q===0||touch()||navigator.deviceMemory<=4?30:12;
+   if(!modal.open&&(!firstRendered||now-lastRender>=frameInterval)){
     lastRender=now;engine.render(crosswalk.view(),peers.cast(safety.actor?[...npcs,safety.actor]:npcs,t),t,s.climate.period);hud();rendered();
    }
   }catch(err){console.error(err);recover();return}
@@ -1147,7 +1148,7 @@ async function start(loadingLabel=''){
     if(engine){engine.dispose?.();renewCanvas();obstacles.splice(obstacleCount)}
     let canvas=$('#world');
     try{
-     const gl=compatibility||interruptedStart?null:canvas.getContext('webgl2',{antialias:q>0,powerPreference:q===0?'low-power':'high-performance',alpha:false});
+     const gl=compatibility||interruptedStart?null:canvas.getContext('webgl2',{antialias:q>0&&!touch()&&!(navigator.deviceMemory<=4),powerPreference:q===0?'low-power':'high-performance',alpha:false});
      await loadStep(30);
      if(!gl||softwareGpu(gl)){gl?.getExtension('WEBGL_lose_context')?.loseContext();await loadStep(55);engine=await lite()}
      else{

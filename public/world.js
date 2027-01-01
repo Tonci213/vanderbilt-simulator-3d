@@ -1,6 +1,6 @@
 import {gameViewport} from './viewport.js';
 import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
-import {pixelRatio,adaptiveResolution} from './renderResolution.js';
+import {pixelRatio,adaptiveResolution,compactRenderer,renderBudget,geometryCell} from './renderResolution.js';
 import {addRoadRender} from './roadRender.js';
 import {addNashville} from './nashvilleWorld.js';
 import {retainedWing} from './nashville.js';
@@ -101,18 +101,18 @@ function masonry(power) {
  };
  return mat;
 }
-// Batch static pieces in world coordinates; a single indexed draw for all solid colors in a district.
+// Batch static pieces by spatial cell and material. Frustum and shadow cameras
+// can cull unseen districts instead of submitting the whole campus for every draw.
 function flatten(scene,root,glass){
- const buckets=new Map(),v=new T.Vector3(),n=new T.Vector3(),nm=new T.Matrix3();
+ const buckets=new Map(),materials=new Map(),v=new T.Vector3(),n=new T.Vector3(),nm=new T.Matrix3();
  root.updateMatrixWorld(true);
  root.traverse(o=>{
   if(!o.isMesh)return;
-  const map=o.material.map;let k=map||'flat', m=o.material;
-  if(!buckets.has(k)){
-   const mat=map?m:masonry(scene.userData.lampPower);
-   if(m.name==='glass'&&m.emissive)glass.add(m);
-   buckets.set(k,{mat,pos:[],normals:[],uv:[],colors:[],ids:[]})
-  }
+  const map=o.material.map,m=o.material,key=map||'flat';
+  if(!materials.has(key))materials.set(key,map?m:masonry(scene.userData.lampPower));
+  if(m.name==='glass'&&m.emissive)glass.add(m);
+  const pos=o.matrixWorld.elements,cell=geometryCell(pos[12],pos[14]),k=(map?map.id:'flat')+'|'+cell;
+  if(!buckets.has(k))buckets.set(k,{mat:materials.get(key),pos:[],normals:[],uv:[],colors:[],ids:[]});
   const b=buckets.get(k),a=o.geometry.attributes,idx=o.geometry.index;
   const start=b.pos.length/3;nm.getNormalMatrix(o.matrixWorld);
   let frame=o;
@@ -133,12 +133,13 @@ function flatten(scene,root,glass){
   const geo=new T.BufferGeometry();
   for(const [id,array,dim] of [['position',b.pos,3],['normal',b.normals,3],['color',b.colors,3],['uv',b.uv,2]])if(array.length)geo.setAttribute(id,new T.Float32BufferAttribute(array,dim));
   geo.setIndex(b.ids);geo.computeBoundingSphere();
+  // Library lawn projection shifts vertices up by up to 8.3 metres.
+  geo.boundingSphere.radius+=9;
   const m=new T.Mesh(geo,b.mat);m.castShadow=m.receiveShadow=true;scene.add(m);
  }
 }
-function terrain(scene,quality,land){
+function terrain(scene,quality,land,size=quality===0?2048:4096){
  const updateVerge=installVerge(T,scene,quality,land);
- const size=quality===0?2048:4096;
  const tex=canvas(size,size,(c,w,h)=>{
   c.scale(w/2000,h/2000);c.translate(1075,970);
   c.fillStyle='#829d50';c.fillRect(-1075,-970,2000,2000);
@@ -293,7 +294,7 @@ function neighborhood(scene,glass){
  flatten(scene,g,glass);
 
 }
-function grounds(scene,quality,glass){
+function grounds(scene,quality,glass,device){
  const trees=[],bushes=[],g=new T.Group();
  let localSeed=745;
  const localPlant=list=>(x,z,h,habit)=>list.push({x,z,h,habit,seed:(localSeed=48271*localSeed%2147483647)/2147483647});
@@ -320,11 +321,11 @@ function grounds(scene,quality,glass){
  }
  for(let t of trees)obstacles.push([t.x,t.z,.64,.64]);
  setTourTrees(trees);
- grove(scene,trees,bushes,quality);
+ grove(scene,trees,bushes,device.foliage);
  // Scatter small patches of fallen leaves below the canopy.
  const points=[],tints=[];
  for(const tree of trees){
-  for(let k=0;k<(quality===2?46:18);k++){
+  for(let k=0;k<(device.foliage===2?30:18);k++){
    const a=rand()*PI*2,d=rand()**.62*tree.h*.57,x=tree.x+cos(a)*d,z=tree.z+sin(a)*d;
    const h=.04+rand()*.084, col=color(['#dda336','#af6326','#b98942','#dbb65b','#ab5529'][floor(rand()*5)]);
    points.push(x-h,.025,z,x,.025,z+h,x+h,.045,z,x-h,.025,z,x+h,.045,z,x,.025,z-h*.55);
@@ -433,20 +434,20 @@ function skyDome(scene){
 }
 export function build(canvasEl,quality,gl,profile=null){
  seed=1379;
- const count=obstacles.length;
- const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:quality>0,alpha:false,powerPreference:'high-performance'});
- renderer.shadowMap.enabled=quality>0;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+ const count=obstacles.length,compact=compactRenderer(),device=renderBudget(quality,compact);
+ const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:quality>0&&!compact,alpha:false,powerPreference:'high-performance'});
+ renderer.shadowMap.enabled=quality>0;renderer.shadowMap.type=compact?T.PCFSoftShadowMap:T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.09,1800),glass=new Set();
  const {sky,uniforms}=skyDome(scene);
  const sun=new T.DirectionalLight(0xffe4bb,2.18),hemi=new T.HemisphereLight(0xe6f5ff,0xffdfc3,1.62);
- sun.castShadow=quality>0;sun.shadow.mapSize.setScalar(quality===2?2048:1024);
- const scope=quality===2?100:82;
+ sun.castShadow=quality>0;sun.shadow.mapSize.setScalar(device.shadowSize);
+ const scope=device.shadowScope;
  Object.assign(sun.shadow.camera,{left:-scope,right:scope,top:scope,bottom:-scope,near:1,far:425});sun.shadow.camera.updateProjectionMatrix();
  sun.shadow.normalBias=.056;sun.shadow.bias=-.00024;
  scene.add(hemi,sun,sun.target);
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
- const updateVerge=terrain(scene,quality,land);neighborhood(scene,glass);
+ const updateVerge=terrain(scene,device.terrain,land,device.terrainSize);neighborhood(scene,glass);
  const updateCity=addNashville(T,scene),updateControls=addRoadRender(T,scene,quality);
  const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
@@ -461,7 +462,7 @@ export function build(canvasEl,quality,gl,profile=null){
   }
   model.userData.lawnBase=lawnDatum(p.x,p.z);model.position.set(p.x,0,p.z);flatten(scene,model,glass)
  }
- const {fallen,lamps}=grounds(scene,quality,glass);
+ const {fallen,lamps}=grounds(scene,quality,glass,device);
  const pathGlow=pathLights(T,scene,lamps,power);
  litWindows(scene,power);
  const disposeLawn=installLawnProjection(T,scene);
@@ -470,6 +471,9 @@ export function build(canvasEl,quality,gl,profile=null){
  // Retain all nearby shadow casters, trim distant tree instances outside the view.
  const foliage=scene.children.filter(o=>o.userData.botany).map(o=>{
    o.frustumCulled=false;
+   // Decorative sprays and small shrubs still render in full fidelity, but
+   // need not be drawn again inside the shadow camera.
+   if(o.userData.botany.part==='edges'||compact&&o.userData.botany.small)o.castShadow=false;
    const rgb=o.instanceColor.array.slice();
    return {o,mat:o.instanceMatrix.array.slice(),rgb,original:o.userData.botany.small?rgb.slice():null};
  });
@@ -534,7 +538,7 @@ export function build(canvasEl,quality,gl,profile=null){
  }
  const fillLight=new T.PointLight(0xffe1bd,0,8,1.6);
  scene.add(fillLight);
- let climate,ss=999,sz=999;
+ let climate,ss=999,sz=999,lastShadow=-Infinity;
  const phaseTargets={};
  let transition=1,previousTime=0,viewX=0,viewZ=0;
  scene.fog=new T.FogExp2(0xe3f2fc,.00192);
@@ -595,10 +599,10 @@ export function build(canvasEl,quality,gl,profile=null){
    animateWeather(c,t);
  }
  const v=new T.Vector3(),skyVec=new T.Vector3();
- const resolution=adaptiveResolution(),resolveOrbit=orbitResolver();
+ const resolution=adaptiveResolution(compact),resolveOrbit=orbitResolver();
  let offset=null,viewportKey='',viewWidth=1,viewHeight=1;
  function resize(){
-   const {width:w,height:h}=gameViewport(canvasEl),ratio=pixelRatio(w,h,devicePixelRatio,quality,resolution.scale);
+   const {width:w,height:h}=gameViewport(canvasEl),ratio=pixelRatio(w,h,devicePixelRatio,quality,resolution.scale,compact);
    const key=[w,h,ratio.toFixed(3)].join('|');if(key===viewportKey)return;viewportKey=key;viewWidth=w;viewHeight=h;
    offset=null;const aspect=w/h;
    camera.aspect=aspect;camera.fov=aspect<1?80:71;camera.updateProjectionMatrix();
@@ -685,8 +689,9 @@ export function build(canvasEl,quality,gl,profile=null){
   const stage=s.room?.scene||scene,clothes=s.room?{...s.climate,weather:'clear'}:s.climate;
   if(!s.room){updateSky(s,t,day);trim(x,z,y,chat?.yaw??yaw)}
   if(fillLight.parent!==stage)stage.add(fillLight);
-  if(!s.room&&Math.hypot(x-ss,z-sz)>34){
-   ss=x;sz=z;sun.target.position.set(x,0,z);sun.position.copy(skyVec).multiplyScalar(198).add(sun.target.position);renderer.shadowMap.needsUpdate=true
+  if(!s.room&&Math.hypot(x-ss,z-sz)>34&&(!sun.castShadow||now-lastShadow>=device.shadowInterval)){
+   lastShadow=now;
+   ss=x;sz=z;sun.target.position.set(x,0,z);sun.position.copy(skyVec).multiplyScalar(198).add(sun.target.position);if(sun.castShadow)renderer.shadowMap.needsUpdate=true
   }
   const visitor=mode==='vandy',cart=visitor||mode==='cart';
   const vehicle=s.tourVehicle==='busTour'?'busTour':mode;
@@ -791,7 +796,7 @@ export function build(canvasEl,quality,gl,profile=null){
   disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
   scene.traverse(o=>{o.skeleton?.dispose();if(o.geometry)o.geometry.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}});
   uniforms.clouds.value.dispose();
-  sun.shadow.dispose();renderer.dispose()
+  sun.shadow.dispose();renderer.dispose();canvasEl.onwebglcontextlost=null;renderer.forceContextLoss()
  }
  function releaseRoom(){
   disposeEntrance();
