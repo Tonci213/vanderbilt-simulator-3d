@@ -91,7 +91,7 @@ export function createConversation({s,tr,lang,show,close,support,routeTo,enabled
     if(more)$('skipLine').onclick=()=>lineAt(i+1);
     const skip=$('skipStory');if(skip)skip.onclick=()=>lineAt(lastLine());
     if(enabled()&&more)prime(args(lines[i+1]));
-    speak({...args(lines[i]),enabled:enabled(),start:()=>{if(valid())cam.until=performance.now()+30000},done:result=>{
+    speak({...args(lines[i]),enabled:enabled(),live:valid,start:()=>{if(valid())cam.until=performance.now()+30000},done:result=>{
      if(!valid())return;cam.until=0;
      if(result==='unavailable'){
       const retry=document.createElement('button');retry.textContent=tr('Tap to hear this line','Ketuk untuk dengar dialog','Toca para escuchar');retry.onclick=()=>lineAt(i);status.append(retry);return
@@ -122,11 +122,11 @@ export function createConversation({s,tr,lang,show,close,support,routeTo,enabled
    el.classList.toggle('says',speaker)
   }
  }
- function greet(person,text,{me=false,done=()=>{}}={}){
+ function greet(person,text,{me=false,done=()=>{},live=()=>true}={}){
   if(!enabled()||s.meeting){done('muted');return}
   const friend=classmateLook(person.variant).gender;
-  speak({text,lang:lang(),gender:me?s.avatar.gender:friend,
-   voiceId:me?'avatar':'npc:'+person.variant,enabled:true,start:()=>{},done})
+  return speak({text,lang:lang(),gender:me?s.avatar.gender:friend,
+   voiceId:me?'avatar':'npc:'+person.variant,enabled:true,live,start:()=>{},done})
  }
  let reading=0;
  function readLines(lines,live,again=false){
@@ -136,8 +136,8 @@ export function createConversation({s,tr,lang,show,close,support,routeTo,enabled
   const read=i=>{
    if(session!==reading||!live()||!enabled()||!lines[i])return;
    const line=lines[i];
-   speak({...line,lang:language,voiceId:line.castBank||line.gender,enabled:true,start:()=>{},done:result=>{
-    if(result==='muted'||!live()||!lines[i+1])return;
+   speak({...line,lang:language,voiceId:line.castBank||line.gender,enabled:true,live:()=>session===reading&&live()&&enabled(),start:()=>{},done:result=>{
+    if(result==='muted'||result==='cancelled'||!live()||session!==reading||!lines[i+1])return;
     setTimeout(()=>read(i+1),result==='ok'?160:Math.min(5000,Math.max(1700,line.text.length*45)))
    }})
   };

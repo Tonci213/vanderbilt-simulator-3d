@@ -92,3 +92,17 @@ test('a resident and the avatar talk once while the move-in chores remain playab
  playing[0].done('ok');assert.equal(heard[1][0],'Maya');assert.match(heard[1][1],/kasur/);assert.ok(playing.every(line=>clipFor(line)));
  playing[1].done('ok');chat.tick([resident],2,true,resident);assert.equal(playing.length,2)
 });
+
+
+test('a pending voice cannot play after its scene or greeting has ended',async()=>{
+ const old=globalThis.fetch;let resolve,live=true,played=0,done=[];
+ globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)});
+ const ac={state:'running',currentTime:0,decodeAudioData:()=>new Promise(r=>{resolve=r}),createBufferSource(){return {connect(){},disconnect(){},stop(){},start(){played++}}}};
+ warmVoices(ac);
+ try{
+  speak({...args,enabled:true,live:()=>live,start:()=>{},done:r=>done.push(r)});
+  await new Promise(r=>setImmediate(r));assert.ok(resolve);live=false;
+  resolve({duration:120,length:2880000,numberOfChannels:1,sampleRate:24000,getChannelData:()=>new Float32Array(1024)});
+  await new Promise(r=>setImmediate(r));assert.equal(played,0);assert.deepEqual(done,['cancelled']);
+ }finally{globalThis.fetch=old;stopSpeech()}
+});

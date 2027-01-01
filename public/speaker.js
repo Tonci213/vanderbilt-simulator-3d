@@ -79,9 +79,9 @@ export function mouth(){
  for(let n=Math.max(0,end-512);n<end;n+=4)power+=a[n]*a[n];
  return Math.min(1,Math.sqrt(power)*.6);
 }
-export function speak({enabled,start,done,volume=1,voiceId,...line}){
+export function speak({enabled,start,done,volume=1,voiceId,live=()=>true,...line}){
  stopSpeech();
- if(!enabled)return done('muted');
+ if(!enabled||!live())return done('muted');
  const take=clipFor(line);
  if(!take||!context)return done('unavailable');
  const [clip,originalOffset,duration]=take,token=version,ac=context;
@@ -91,6 +91,7 @@ export function speak({enabled,start,done,volume=1,voiceId,...line}){
  timer=setTimeout(fail,8000);
  Promise.all([bufferFor(clip),ac.state==='running'?null:ac.resume()]).then(([buffer])=>{
   if(token!==version)return;
+  if(!live())return complete('cancelled');
   if(ac.state!=='running'||ac!==context||offset>=buffer.duration)return fail();
   const src=ac.createBufferSource();src.buffer=buffer;
   const gain=volume===1?null:ac.createGain();

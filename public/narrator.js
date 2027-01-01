@@ -57,7 +57,7 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
   return guides[aliases[name]??name]||original
  }
 
- let a=null,serial=0,current='',paused=false,control=null,nearKey='',arrival=0,read=false;
+ let a=null,serial=0,current='',paused=false,control=null,nearKey='',arrival=0,read=false,nearEngaged=false;
  let advance=null,finished='',ui,boundKey='',boundLang=-1,automatic=false,retry=null,resumePage=null;
  const source=id=>personalClip(id,lang())?'personal':recording(id)?'recording':'external';
  const isPlaying=key=>!!current&&!paused&&(!key||current===key);
@@ -103,9 +103,9 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
   if(!enabled())ui.status('muted');
   if(current===key){ui.status(paused?'paused':'speaking');report(key)}
  }
- function prime(){
+ function prime(allowRetry=true){
   if(typeof Audio==='undefined'||!enabled()||!canPlay()||globalThis.document?.hidden)return;
-  if(retry){const playAgain=retry;retry=null;playAgain();return}
+  if(retry){if(allowRetry){const playAgain=retry;retry=null;playAgain()}return}
   if(!current&&autoGuide())primeMedia(a??=new Audio());
  }
  function play(key,line,{auto=false,button,onUnavailable,resume=false,ready=false}={}){
@@ -156,17 +156,18 @@ export function createNarrator({lang,canPlay,guide,unmute,enabled=()=>true}){
   try{a.play()?.catch(fail)}catch{fail()}
   return true
  }
- function near(key,line,t,opts){
-  const k=key?guideId(key)+'/'+lang():'';
+ function near(key,line,t,{engaged=true,...opts}={}){
+  const k=key?guideId(key)+'/'+lang():'';nearEngaged=!!k&&engaged;
   if(nearKey!==k){
    const previous=nearKey;nearKey=k;arrival=t;read=false;retry=null;
    if(current&&(!key||guideId(current)!==guideId(key)||previous&&previous!==k))stop();
    if(current)read=true
   }
-  if(!k||read||!canPlay()||!enabled()||!autoGuide()||t-arrival<1.2)return;
+  if(!nearEngaged){arrival=t;retry=null;if(current&&automatic){stop();read=true}return}
+  if(!k||read||!canPlay()||!enabled()||!autoGuide()||t-arrival<1.65)return;
   read=true;
   const token=serial;
-  warmLibrary().then(()=>{if(token===serial&&nearKey===k)play(key,line,{...opts,auto:true,ready:true})})
+  warmLibrary().then(()=>{if(token===serial&&nearKey===k&&nearEngaged&&!globalThis.document?.hidden)play(key,line,{...opts,auto:true,ready:true})})
  }
  function suspend(){
   if(!isPlaying(current))return;

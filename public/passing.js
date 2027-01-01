@@ -5,10 +5,11 @@ import {campusLines} from './campusVoice.js';
 
 const invites=['picnic','housing','first','travel'];
 export function greeter({s,tr,lang,record,marked,active,closeToHost,talk,conversation}){
- let last=-100,previous=0,card,until=0,current=null,sequence=0,room,injured,replied=false;
+ let last=-100,previous=0,card,until=0,current=null,sequence=0,room,injured,replied=false,speechCancel=null;
  const player=()=>s.avatar?.name||tr('You','Kamu','Tú');
  const recent=new Map(),line=key=>campusLines[key][lang()];
  function dismiss(){
+  if(typeof speechCancel==='function')speechCancel();speechCancel=null;
   if(current)current.waving=false;
   if(card)card.hidden=true;
   current=null
@@ -19,8 +20,8 @@ export function greeter({s,tr,lang,record,marked,active,closeToHost,talk,convers
   card.querySelector('strong').textContent=player()+' · '+mine;
   card.querySelector('span').textContent=p.name+' · '+theirs;
   if(!conversation?.greet){done?.();return}
-  conversation.greet(p,mine,{me:true,done:()=>{
-   if(valid())conversation.greet(p,theirs,{done:()=>{if(valid())done?.()}})
+  speechCancel=conversation.greet(p,mine,{me:true,live:valid,done:()=>{
+   if(valid())speechCancel=conversation.greet(p,theirs,{live:valid,done:()=>{if(valid())done?.()}})
   }})
  }
  function passing(candidate,people,t,walked,waypoint){
@@ -57,7 +58,12 @@ export function greeter({s,tr,lang,record,marked,active,closeToHost,talk,convers
    exchange(p,line('later'),line('bye'),()=>{until=previous+1.2})
   };
   const topic=offer?'invite'+invite[0].toUpperCase()+invite.slice(1):'here';
-  exchange(p,line(injured?'free':'hello'),line(injured?'clinicAsk':topic))
+  // Only the nearby NPC speaks spontaneously; the player speaks after choosing a reply.
+  const theirs=line(injured?'clinicAsk':topic);
+  card.querySelector('strong').textContent=p.name+' · '+theirs;
+  card.querySelector('span').textContent=tr('Would you like to talk?','Mau mengobrol?','¿Quieres hablar?');
+  const turn=sequence,live=()=>current===p&&turn===sequence&&!card.hidden&&!s.meeting&&!s.incident&&canMeet(s,p);
+  speechCancel=conversation?.greet?.(p,theirs,{live})
  }
  function reset(){dismiss();recent.clear();last=-100;previous=0}
  return {passing,reset,dismiss}

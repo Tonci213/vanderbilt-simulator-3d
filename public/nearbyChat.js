@@ -41,7 +41,7 @@ export function nearbyChat({s,language,enabled,caption,play=speak}){
    if(active!==scene)return;
    if(!enabled()||i>=lines.length){scene=null;caption(null);return}
    const person=pair[i%2],text=campusLines[lines[i]][lang];
-   active.cancel=play({...args(i),enabled:true,
+   active.cancel=play({...args(i),enabled:true,live:()=>active===scene&&scene.room===s.room&&enabled()&&scene.language===language()&&scene.pair.every(p=>p===s||distance(p)<8),
     volume:s.room?1:Math.max(.26,.78-distance(person)*.085),
     start:()=>{if(active===scene)caption(person===s?s.avatar.name||['You','Kamu','Tú'][lang]:person.name,text)},
     done:result=>{if(active!==scene)return;if(result==='ok')turn(i+1);else{scene=null;caption(null)}}

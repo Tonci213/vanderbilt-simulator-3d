@@ -8,18 +8,19 @@ export function vector(dx,dy,r){
  return {x:dx/d*speed,y:-dy/d*speed};
 }
 export function makeStick(el,{admit,advance,turn}){
- let pointer=null,x=0,y=0;
+ let pointer=null,origin=null,x=0,y=0;
  const pad=el.firstElementChild;
  function reset(){
   const prev=pointer;
-  pointer=null;x=y=0;
+  pointer=null;origin=null;x=y=0;
   pad.style.transform='';el.classList.remove('engaged');
-  if(prev!==null&&el.hasPointerCapture(prev))el.releasePointerCapture(prev)
+  try{if(prev!==null&&el.hasPointerCapture?.(prev))el.releasePointerCapture(prev)}catch{}
  }
  function move(e){
   if(pointer!==e.pointerId)return;
   if(!admit())return reset();
-  const b=el.getBoundingClientRect(),r=b.width*.30;
+  advance();if(pointer!==e.pointerId||!admit())return reset();
+  const b=origin||el.getBoundingClientRect(),r=b.width*.30;
   const v=vector(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2,r);
   x=v.x;y=v.y;
   pad.style.transform='translate3d('+x*r+'px,'+(-y*r)+'px,0)'
@@ -28,16 +29,24 @@ export function makeStick(el,{admit,advance,turn}){
   if(pointer!==null||!admit()||e.button!==0)return;
   e.preventDefault();turn();advance();
   if(!admit())return;
-  pointer=e.pointerId;el.setPointerCapture(pointer);el.classList.add('engaged');move(e)
+  pointer=e.pointerId;origin=el.getBoundingClientRect();try{el.setPointerCapture?.(pointer)}catch{}el.classList.add('engaged');move(e)
  };
  el.onpointermove=move;
- el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
-  if(pointer===e.pointerId)reset()
- };
+ function end(e,commit=false){if(pointer!==e.pointerId)return;if(commit&&admit())advance();if(pointer===e.pointerId)reset()}
+ el.onpointerup=e=>end(e,true);el.onpointercancel=el.onlostpointercapture=e=>end(e);
+ window.addEventListener('pointerup',e=>end(e,true),true);
+ window.addEventListener('pointercancel',e=>end(e),true);
+ window.addEventListener('pointermove',e=>{if(pointer===e.pointerId&&!el.hasPointerCapture?.(pointer)&&!el.contains?.(e.target))move(e)});
  el.oncontextmenu=e=>e.preventDefault();
  window.addEventListener('blur',reset);
- window.addEventListener('resize',reset);
+ window.addEventListener('orientationchange',reset);
  window.addEventListener('pagehide',reset);
  document.addEventListener('visibilitychange',reset);
  return {get x(){return x},get y(){return y},get held(){return pointer!==null},reset}
+}
+
+// A finger drifting through a small inter-button gap keeps its original direction.
+export function heldDirection(target,previous,x,y,r,slop=12){
+ if(target)return target;
+ return x>=r.left-slop&&x<=r.right+slop&&y>=r.top-slop&&y<=r.bottom+slop?previous:''
 }

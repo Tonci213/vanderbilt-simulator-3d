@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {vector,makeStick} from './public/thumbstick.js';
+import {vector,makeStick,heldDirection} from './public/thumbstick.js';
 for(let d=0;d<360;d+=5)for(const r of [1,3,5,14,25,40,69,185]){
  const a=Math.PI*d/180,v=vector(Math.cos(a)*r,Math.sin(a)*r,40);
  assert(Math.hypot(v.x,v.y)<=1.00001);
@@ -17,7 +17,7 @@ const callbacks={};
 globalThis.window=globalThis.document={addEventListener(k,f){callbacks[k]=f}};
 const el={getBoundingClientRect(){return {width:120,top:40,left:30,height:120}},firstElementChild:{style:{}},classList:{add(){},remove(){}},setPointerCapture(id){this.capture=id},releasePointerCapture(){this.capture=null},hasPointerCapture(i){return this.capture===i}};
 const stick=makeStick(el,{admit:()=>true,advance(){},turn(){}});
-for(const reset of ['resize','blur','pagehide','visibilitychange','onlostpointercapture','onpointerup','onpointercancel']){
+for(const reset of ['orientationchange','blur','pagehide','visibilitychange','onlostpointercapture','onpointerup','onpointercancel']){
  const e={pointerId:1,button:0,clientX:90,clientY:40,preventDefault(){}};
  el.onpointerdown(e);assert(stick.held);assert.equal(stick.y,1);
  el.onpointermove({...e,pointerId:2,clientY:130});assert.equal(stick.y,1);
@@ -25,3 +25,16 @@ for(const reset of ['resize','blur','pagehide','visibilitychange','onlostpointer
  (callbacks[reset]||el[reset])(e);assert.equal(stick.held,false);assert.equal(stick.x,0);assert.equal(stick.y,0)
 }
 console.log('Joystick magnitude, dead zone, multi-touch and reset passed.')
+
+let advances=0;const events={};globalThis.window=globalThis.document={addEventListener(k,f){events[k]=f}};
+let box={width:120,top:40,left:30,height:120};
+const mobile={getBoundingClientRect:()=>box,firstElementChild:{style:{}},classList:{add(){},remove(){}},setPointerCapture(){throw Error('iOS interrupted capture')},hasPointerCapture:()=>false};
+const touch=makeStick(mobile,{admit:()=>true,advance(){advances++},turn(){}}),e={pointerId:5,button:0,clientX:90,clientY:40,preventDefault(){}};
+mobile.onpointerdown(e);assert(touch.held&&touch.y===1);box={...box,top:95};
+events.pointermove({...e,clientX:150,clientY:100});assert(touch.x===1&&touch.y===0);
+const before=advances;events.pointerup(e);assert(!touch.held&&advances===before+1);
+mobile.onpointerdown({...e,clientY:95});const cancelled=advances;events.pointercancel(e);assert(!touch.held&&advances===cancelled);
+assert.equal(heldDirection(null,'ArrowUp',55,60,{left:20,top:20,right:100,bottom:100}),'ArrowUp');
+assert.equal(heldDirection('ArrowLeft','ArrowUp',55,60,{left:20,top:20,right:100,bottom:100}),'ArrowLeft');
+assert.equal(heldDirection(null,'ArrowUp',180,60,{left:20,top:20,right:100,bottom:100}),'');
+console.log('Short tap, cancellation, capture failure, viewport change, and arrow-gap behavior verified.');
