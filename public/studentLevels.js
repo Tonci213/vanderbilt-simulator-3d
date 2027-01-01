@@ -3,7 +3,7 @@ import {fairMissions,arrivalMissions} from './firstSemester.js';
 import {extraMissions} from './extraStudentMissions.js';
 import {campaign,missionCount,journeyLength} from './academicPath.js';
 import {backgroundOf} from './enrollment.js';
-import {yearMilestone,yearLimits} from './studentYears.js';
+import {yearMilestone,yearLimits,yearActivitiesFor} from './studentYears.js';
 import {everyday} from './everyday.js';
 
 const t=s=>s.split('|');
@@ -218,6 +218,16 @@ function baseMissions(g){
     plan[9]=scene('library','Plan your next year|Siapkan tahun kuliah berikutnya|Prepara el próximo año','You have one afternoon before the break. What will you take into next year?|Ada satu sore sebelum libur. Apa yang mau kamu siapkan untuk tahun depan?|Queda una tarde antes de las vacaciones. ¿Qué prepararás para el próximo año?','Write a note for my adviser|Tulis catatan untuk pembimbing|Escribir una nota para mi tutor','Save a portfolio of this year’s work|Simpan hasil kerjaku tahun ini|Guardar un portafolio','Next year is open.|Tahun berikutnya terbuka.|El próximo año está disponible.');
    }
   }
+  // Different academic outputs within each year; shared meals, housing,
+  // work, clubs and daily care remain familiar across degrees.
+  const newFrom=g.difficultyFrom??0;
+  if(g.profile?.level===k){
+   const rows=yearActivitiesFor(k,year);
+   for(const [j,slot] of [6,8].entries()){
+    const row=rows[j];if(!row||slot<newFrom)continue;
+    plan[slot]=scene(...row,'Your academic notes are ready for the next milestone.|Catatan akademikmu siap untuk tahap selanjutnya.|Tus apuntes están listos para el próximo hito.','academicReview',j?4:3);
+   }
+  }
   return plan
  }
  const housing=[housingMission(k,updated(1)),housingVisit(k,g.home,updated(2))];
@@ -308,7 +318,7 @@ export function migrateLevel(g){
  }
  g.missionEdition='10x20'
 }
-const progressFields=['touredStudyKey','previousMissionRun','legacyPrefix','legacyTen','missionEdition','stage','step','log','replies','home','roomActivity','graduated','sawDiploma','lastBonus','completedLevels','mayaPlan','carried','editionFrom','statusMission'];
+const progressFields=['touredStudyKey','previousMissionRun','legacyPrefix','legacyTen','missionEdition','stage','step','log','replies','home','roomActivity','graduated','sawDiploma','lastBonus','completedLevels','mayaPlan','carried','editionFrom','statusMission','difficultyFrom'];
 export const trackKey=(stage,profile)=>stage+'-'+(academicStage(stage)?profile.year||1:0);
 export function archiveTrack(g){
  const tracks=g.studentPaths??={};
@@ -320,7 +330,7 @@ export function switchTrack(g,next,profile){
  archiveTrack(g);
  const saved=g.studentPaths[trackKey(next,profile)];
  for(const field of progressFields)delete g[field];
- Object.assign(g,{stage:next,step:0,log:[],replies:[],completedLevels:[],editionFrom:0,statusMission:true},saved?structuredClone(saved):{});migrateLevel(g)
+ Object.assign(g,{stage:next,step:0,log:[],replies:[],completedLevels:[],editionFrom:0,statusMission:true,difficultyFrom:saved?.difficultyFrom??saved?.step??0},saved?structuredClone(saved):{});migrateLevel(g)
 }
 export function advanceLevel(g,next){
  const stage=savedStage(g);
@@ -336,12 +346,12 @@ export function advanceLevel(g,next){
  }
  if(academicStage(next))g.profile={...g.profile,status:'continuing',entryStatus:g.profile.role,year:next===stage?(g.profile.year||1)+1:1};
  delete g.previousMissionRun;delete g.touredStudyKey;
- Object.assign(g,{legacyPrefix:0,legacyTen:false,missionEdition:'10x20',editionFrom:0,roomActivity:null,stage:next,statusMission:true,step:0,log:[],replies:[],elapsed:0,carried:0,graduated:false,sawDiploma:false,lastBonus:null});
+ Object.assign(g,{legacyPrefix:0,legacyTen:false,missionEdition:'10x20',editionFrom:0,difficultyFrom:0,roomActivity:null,stage:next,statusMission:true,step:0,log:[],replies:[],elapsed:0,carried:0,graduated:false,sawDiploma:false,lastBonus:null});
  delete g.mayaPlan;
  const prior=g.studentPaths[trackKey(next,g.profile)];
  if(prior&&next!=='alumni'){
   const history=g.completedLevels;
-  const restored=structuredClone(prior);migrateLevel(restored);Object.assign(g,restored,{completedLevels:history})
+  const restored=structuredClone(prior);restored.difficultyFrom??=restored.step;migrateLevel(restored);Object.assign(g,restored,{completedLevels:history})
  }
  return true
 }

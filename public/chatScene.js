@@ -14,7 +14,7 @@ function setting(m,stage){
  if(/campus account/i.test(title))return 'account';
  if(m?.kind==='shift'||/shift|work-study/i.test(title))return 'work';
  if(m?.kind==='lunch'||/meal|lunch/i.test(title))return 'food';
- if(/project|draft|research|proposal|dissertation|capstone|thesis|poster|defense/i.test(title))return 'project';
+ if(m?.kind==='academicReview'||m?.kind==='yearGoal'||/project|draft|research|proposal|dissertation|capstone|thesis|poster|defense|qualifying|seminar|manuscript|fieldwork|portfolio/i.test(title))return 'project';
  return 'default'
 }
 
@@ -40,8 +40,15 @@ export function chatScene({phase,mission,activity,custom,stage,lang,avatar,frien
   const scripted=custom?.intro?.map((line,i)=>[i%2===1,line[lang]])||[];
   const original=mission?[]:opening(phase,lang);
   const first=['account','tidy','work','food','project','class','visa'].includes(context);
-  const intro=[played,scripted,original].find(covered)||pair(context+'1',context+'2',first);
-  const proposal=proposals[mission?.choices?.[0]?.[0]?.[0]];
+  // Use different existing recorded exchanges for the kind of academic
+  // activity, while keeping the same recorded cast per character.
+  const study=mission&&['yearGoal','academicReview','final','test','practice'].includes(mission.kind);
+  const academic=study&&stage==='undergrad'?(phase===2?pair('overwhelmed','studyAsk',true):phase===6?pair('free','here',true):pair('project1','project2',true)):
+   study&&stage==='master'?(phase===2?pair('project1','project2',true):phase===6?pair('default1','default2',true):pair('studyYes','studyAnswer',true)):
+   study&&stage==='phd'?(phase===2?pair('project1','project2',true):phase===6?pair('overwhelmed','studyAsk',true):pair('default1','default2',true)):null;
+  const intro=[academic,played,scripted,original].filter(Boolean).find(covered)||pair(context+'1',context+'2',first);
+  const contextual=study?(stage==='phd'?(phase===2?'pilotAsk':phase===6?'quietAsk':'compare'):stage==='master'?(phase===2?'pilotAsk':'compare'):stage==='undergrad'?(phase===2?'advisorAsk':'instructorAsk'):null):null;
+  const proposal=proposals[mission?.choices?.[0]?.[0]?.[0]]||contextual;
   const answers=proposal?[pair('yesPlan','yesTogether',true),pair('noPlan','noTogether',true)]:[pair('first','yesTogether',true),pair('second','noTogether',true)];
   return {intro:[...intro,row(false,proposal||'compare')],answers,indices:[0,1]}
  }

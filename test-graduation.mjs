@@ -12,22 +12,24 @@ import {normalizeLook} from './public/looks.js';
 import {account} from './public/pocket.js';
 
 const noop=()=>{};
-const node=()=>({focus:noop,style:{},dataset:{},classList:{toggle:noop},setAttribute:noop,isConnected:true});
+const node=()=>({focus:noop,style:{},dataset:{},classList:{toggle:noop,add:noop,remove:noop},setAttribute:noop,isConnected:true});
 // Drive the game's own handlers. Only rendering, the clock between conversations,
 // and movement to the next host are substituted.
 function load(store,locale=1){
- let elements={},markup='';
+ let elements={},markup='',academicButtons=[];
  const modal=node(),seen={},hud={};
  globalThis.window={addEventListener:noop};
  globalThis.document={
   getElementById:id=>elements[id],querySelector:q=>q==='#modal'?modal:elements[q.slice(1)]??(hud[q]??=node()),
-  querySelectorAll:()=>[],createElement:node
+  querySelectorAll:sel=>sel==='[data-academic-answer]'?academicButtons:[],createElement:node,contains:el=>el.isConnected
  };
  const show=html=>{
-  Object.values(elements).forEach(el=>el.isConnected=false);
-  elements={};markup=html;modal.open=!!html;
+  Object.values(elements).concat(academicButtons).forEach(el=>el.isConnected=false);
+  elements={};academicButtons=[];markup=html;modal.open=!!html;
   assert.doesNotMatch(html,/undefined|NaN|\[object Object\]/);
-  for(const [,id] of html.matchAll(/id="([^"]+)"/g))elements[id]=node()
+  for(const [,id] of html.matchAll(/id="([^"]+)"/g))elements[id]=node();
+  for(const [,i] of html.matchAll(/data-academic-answer="(\d+)"/g))academicButtons.push({...node(),dataset:{academicAnswer:i}});
+  if(elements.academicNext)elements.academicNext.hidden=true
  };
  const s={x:gateStart.spawn[0],z:gateStart.spawn[1],yaw:0,y:0,avatar:normalizeLook({}),mode:'walk',bookstoreShift:noop};
  const life=createLife({chooseStudent:chooseProfile,s,get:(k,d)=>store[k]??d,save:(k,v)=>store[k]=v,
@@ -35,7 +37,23 @@ function load(store,locale=1){
   start:async()=>{life.saveGame();return true},back:noop,fx:noop,refresh:noop,settings:noop,
   conversation:{open:x=>seen.meeting=x},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop,
   restoreRoom:r=>seen.interior=r});
+ function academic(){
+  const initial=life.state().step,year=life.state().profile?.year||1;
+  let index=0;
+  while(elements.academicNext&&index<7){
+   const correct=((initial+year+index)*7+3)%3;
+   const old=elements.academicNext;
+   academicButtons[(correct+1)%3].onclick();
+   assert.equal(life.state().step,initial);assert(old.hidden,'wrong answer must not advance');
+   academicButtons[correct].onclick();assert(!old.hidden);
+   old.onclick();index++;
+   if(elements.academicNext)assert.equal(life.state().step,initial)
+  }
+  if(index){assert.equal(life.state().step,initial+1);assert.match(markup,/missionVictory/)}
+  return index
+ }
  function click(id){
+  if(id==='nextWalk'&&!elements[id]&&elements.academicNext)academic();
   assert(elements[id]?.onclick,'Missing button '+id+' at step '+life.state().step);
   return elements[id].onclick()
  }
@@ -53,7 +71,7 @@ function load(store,locale=1){
     click('caseChoice1')
    }
   }
-  return count
+  academic();return count
  }
  function meet(){
   const room=life.targetRoom();
@@ -78,7 +96,7 @@ function load(store,locale=1){
   seen.meeting=null;life.activity();assert(seen.meeting,'No meeting at step '+life.state().step);
   return seen.meeting
  }
- return {s,life,click,select,answers,meet,visible:id=>!!elements[id],html:()=>markup}
+ return {s,life,click,select,answers,academic,meet,visible:id=>!!elements[id],html:()=>markup}
 }
 
 function tidy(ui,m,id){
@@ -177,8 +195,9 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
     assert.equal(current.ledger.filter(r=>r.amount>0).length,1)
    }
    assert.match(ui.html(),/congrat|selamat|felicidad|enhorabuena/i);
+   assert.match(ui.html(),/missionVictory/);assert.match(ui.html(),/missionConfetti/);assert(ui.visible('nextWalk'));
    assert.equal(JSON.parse(store.campusLife1).step,i+1);
-   if(i===9)break;
+   if(i===9){ui.click('nextWalk');assert(ui.visible('path-'+nextFor(current)[0]));break}
    ui.click('nextWalk');
    assert.equal(ui.answers(),i===2?3:i===3&&intl?1:0);
    if(i===2)ui.click('casePlay');
