@@ -1096,6 +1096,19 @@ export function software(canvas,quality=1) {
   g.save();g.clip();g.transform((b.x-a.x)*k,(b.y-a.y)*k,(a.x-c.x)*k,(a.y-c.y)*k,a.x,a.y);
   g.fillStyle=pattern;g.fillRect(-o.len/k,-(o.H+3)/k,2*o.len/k,(2*o.H+10)/k);g.restore()
  }
+ // One gradient per visible glazed facade. Keep street signs and trim opaque.
+ function windowWash(o,high,low){
+   const dx=X-o.x,dz=Z-o.z;
+   const facing=Math.abs(dx*o.nx+dz*o.nz)/Math.max(1,Math.hypot(dx,dz));
+   const horizon=Math.max(.28,Math.min(.78,.52+(Y-(o.base||0)-o.H*.42)/Math.max(10,Math.hypot(dx,dz))));
+   const tint=g.createLinearGradient(high.x,high.y,low.x,low.y);
+   const sky=climate.sky[1],strength=climate.night?.12:.27+.20*(1-Math.min(1,facing));
+   tint.addColorStop(0,sky+Math.round(strength*255).toString(16).padStart(2,'0'));
+   tint.addColorStop(horizon,climate.sky[2]+'33');
+   tint.addColorStop(Math.min(.95,horizon+.15),'#31404322');
+   tint.addColorStop(1,'#2028313a');
+   g.fillStyle=tint;g.fill();
+ }
  function drawWall(o,dist) {
    const haze=min(13,max(0,Math.floor((dist-34)/17)));
    const light=haze||((o.nx*.65+o.nz)<0?-1:0);
@@ -1110,6 +1123,10 @@ export function software(canvas,quality=1) {
      if(!started)continue;
      g.fillStyle=color==='light'?(night||dusk?'#ffdf94':'#587783'):tint(color,light);
      g.fill();
+     if(color==='#3b5260'&&dist<62){
+       const high=project(...o.wall[3]),low=project(...o.wall[0]);
+       if(high&&low&&Math.abs(high.y-low.y)>3)windowWash(o,high,low);
+     }
    }
    return true;
  }
@@ -1889,10 +1906,7 @@ export function software(canvas,quality=1) {
          if(!polygon(f.pts,tint(f.color,min(9,Math.floor(dist/25))))||f.finish!=='glass'||dist>57)continue;
          const low=project(...f.pts[0]),high=project(...f.pts[3]);
          if(!low||!high||low.y-high.y<4)continue;
-         const reflection=g.createLinearGradient(high.x,high.y,low.x,low.y);
-         reflection.addColorStop(0,'rgba(177,205,218,.39)');reflection.addColorStop(.42,'rgba(146,170,180,.21)');
-         reflection.addColorStop(.46,'rgba(62,71,73,.24)');reflection.addColorStop(1,'rgba(28,31,32,.29)');
-         g.fillStyle=reflection;g.fill();continue
+         windowWash(o,high,low);continue
         }
         polygon(f.pts,f.color);const [a,b,,top]=f.pts.map(q=>project(...q));
         if(!a||!b||!top||b.x<a.x+4)continue;

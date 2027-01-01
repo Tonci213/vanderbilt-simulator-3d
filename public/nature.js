@@ -62,6 +62,26 @@ function leafMap(spray = false) {
   return t;
 }
 
+// Repeating bark ridges wrap around each limb and run along its growth axis.
+function barkMap(){
+  const w=128,h=256,pixels=new Uint8Array(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const u=x/w*TAU,v=y/h*TAU;
+    const warp=.48*Math.sin(v+2*u)+.22*Math.sin(3*v-2*u);
+    const grain=Math.cos(13*u+warp*2.6)+.42*Math.cos(23*u-warp);
+    const furrow=Math.max(0,Math.min(1,(grain-.48)*1.6));
+    const fleck=.5+.5*Math.sin(51*u+1.2*Math.cos(9*v+u));
+    const tone=Math.round(242-67*furrow+9*fleck);
+    const i=4*(x+y*w);
+    pixels[i]=pixels[i+1]=pixels[i+2]=tone;pixels[i+3]=255;
+  }
+  const map=new THREE.DataTexture(pixels,w,h);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.generateMipmaps=true;map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.magFilter=THREE.LinearFilter;map.anisotropy=2;map.needsUpdate=true;
+  return map;
+}
+
 function shape() {
   const p=[], normals=[], rgb=[], uv=[];
   function triangle(a,b,c,brightness,mix=.5) {
@@ -89,19 +109,21 @@ function shape() {
 
 // Continuous tapered limbs with irregular cross sections and darker grooves.
 function branch(mesh, r, path, radii, sides) {
-  let prev;
+  let prev,length=0;
   const shades = Array.from({length:sides},() => .63+r()*.6);
   for (let i=0;i<path.length;i++) {
+    if(i)length+=path[i].distanceTo(path[i-1]);
     const axis = new V().subVectors(path[Math.min(i+1,path.length-1)],path[Math.max(0,i-1)]).normalize();
     const u = new V().crossVectors(axis,new V(0,0,1)).normalize(), v = new V().crossVectors(axis,u);
     const ring = [];
     for(let j=0;j<sides;j++) {
       const a = j/sides*TAU, n = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v,Math.sin(a));
       const p = path[i].clone().addScaledVector(n,radii[i]*(.89+.22*r()));
-      ring.push({p,n,light:shades[j]*(p.y<.015 ? .45 : p.y>.34 ? .67 : 1)});
+      ring.push({p,n,uv:[j/sides,length*3.6],light:shades[j]*(p.y<.015 ? .45 : p.y>.34 ? .67 : 1)});
     }
+    ring.push({...ring[0],uv:[1,length*3.6]});
     if(prev) for(let j=0;j<sides;j++) {
-      const k = (j+1)%sides;
+      const k=j+1;
       mesh.triangle(prev[j],prev[k],ring[j],1,.35);
       mesh.triangle(ring[j],prev[k],ring[k],1,.35);
     }
@@ -248,7 +270,7 @@ function shadows(scene,trees,bushes) {
 }
 
 export function grove(scene, trees, bushes, quality, progressive=false) {
-  const bark=new THREE.MeshLambertMaterial({vertexColors:true});
+  const bark=new THREE.MeshLambertMaterial({vertexColors:true,map:barkMap()});
   const leaf=new THREE.MeshLambertMaterial({vertexColors:true,map:leafMap(),alphaTest:.51});
   const sprays=quality>0 ? new THREE.MeshLambertMaterial({
     vertexColors:true,map:leafMap(true),alphaTest:.5,side:THREE.DoubleSide

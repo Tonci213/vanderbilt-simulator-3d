@@ -1,3 +1,4 @@
+import {reflectedSky} from './skyReflection.js';
 import {streamSlice,nearestFirst} from './renderResolution.js';
 import {corridorFace} from './corridorFacades.js';
 import {cityAtlas} from './campusOrtho.js';
@@ -7,7 +8,7 @@ import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {cellSize,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
 
-export function addNashville(T,scene,{jobs=2}={}){
+export function addNashville(T,scene,{jobs=2,sky}={}){
  const cityMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const photoReady={value:0},photo=new T.TextureLoader().load(cityAtlas,()=>{photoReady.value=1});
  photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=4;
@@ -17,6 +18,7 @@ export function addNashville(T,scene,{jobs=2}={}){
   shader.vertexShader='varying vec3 cityFacade; attribute vec3 facade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncityFacade=facade;');
   shader.fragmentShader='uniform sampler2D cityPhoto; uniform float cityPhotoReady; varying vec3 cityFacade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
+   float paneMask=0.;
    if(cityFacade.z < -1.5){
     float kind=-cityFacade.z;
     vec2 uv=cityFacade.xy,fw=fwidth(uv);
@@ -37,6 +39,7 @@ export function addNashville(T,scene,{jobs=2}={}){
       diffuseColor.rgb*=1.-.23*max(smoothstep(.495-a.x,.499+a.x,p.x),smoothstep(.495-a.y,.499+a.y,p.y))*(1.-smoothstep(.16,.7,max(a.x,a.y)));
      }
     }else if(kind>10.5){
+     paneMask=1.;
      vec2 pane=clamp(uv,0.,1.);
      float sky=smoothstep(.25,.95,pane.y);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.43,.49),.28*sky);
@@ -61,13 +64,15 @@ export function addNashville(T,scene,{jobs=2}={}){
     float visible=1.-smoothstep(.38,1.,max(fw.x,fw.y));
     float room=fract(sin(dot(floor(cityFacade.xy),vec2(17.27,41.13)))*935.41);
     vec3 glass=mix(vec3(.074,.133,.165),vec3(.22,.32,.36),p.y*.58+room*.42);
-    diffuseColor.rgb=mix(diffuseColor.rgb,glass,pane.x*pane.y*visible);
+    paneMask=pane.x*pane.y*visible;
+    diffuseColor.rgb=mix(diffuseColor.rgb,glass,paneMask);
     if(kind>4.5){
      float slab=1.-smoothstep(.025,.08,abs(p.y-.15));
      float rail=(1.-smoothstep(.012,.035,abs(p.y-.36)))+step(.16,p.y)*step(p.y,.36)*(1.-smoothstep(.07,.19,abs(fract(p.x*8.)-.5)));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.53,.47),visible*clamp(slab+rail,0.,1.));
     }
    }`);
+  reflectedSky(shader,sky,'paneMask');
  };
  const cache=new Map();
  const finishCode={brick:-2,ashlar:-3,stone:-4,asphalt:-5,slab:-6,siding:-7,orthoRoof:-8,lawn:-9,parking:-10,glass:-11};

@@ -132,9 +132,10 @@ function sizeGuest(group,rig,look){
   rig.hips.scale.setScalar(look.scale);
   if(look.age==='young')rig.head.scale.multiplyScalar(1.052)
 }
-function pedestrian(root,variant,profile){
+function pedestrian(root,variant,profile,onRig){
   const rig=student(root,variant,'walk',profile);
   const {hips,torso,head,sides,pose,gender}=rig;
+  if(!variant)onRig?.({hips,head,sides});
   let tapPose;
   const offset=variant*2.317;
   if(variant&&!profile){
@@ -862,7 +863,8 @@ function tourCart(root,variant,profile,bus=false){
 export function makeRider(mode,variant=0,profile=null){
   const group=new THREE.Group();
   group.name='Rider '+mode+' '+variant;
-  const animate=mode==='busTour'?tourCart(group,variant,profile,true):({walk:pedestrian,bike:bicycle,cart:compactCar,vandy:tourCart,scooter,skate:skateboard}[mode]||pedestrian)(group,variant,profile);
+  let walkBones;
+  const animate=mode==='busTour'?tourCart(group,variant,profile,true):({walk:pedestrian,bike:bicycle,cart:compactCar,vandy:tourCart,scooter,skate:skateboard}[mode]||pedestrian)(group,variant,profile,mode==='walk'?rig=>{walkBones=rig}:undefined);
   let last;
   function update(t,speed=0,steer=0,climate,person,entry){
     const dt=last===undefined?1/60:clamp(t-last,0,.09);
@@ -870,5 +872,5 @@ export function makeRider(mode,variant=0,profile=null){
     animate(t,Math.max(0,speed),clamp(steer,-1,1),dt,climate,person,entry);
   }
   update(0);
-  return {group,update};
+  return {group,update,walkBones};
 }

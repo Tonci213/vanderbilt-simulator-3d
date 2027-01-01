@@ -35,6 +35,7 @@ import {landmark} from './architecture.js';
 import {secondary} from './secondary.js';
 import {stadium} from './stadium.js';
 import {makeRider,releaseGuest} from './riders.js';
+import {walkingShadow} from './walkingShadow.js';
 import {grove,dressGrove} from './nature.js';
 import {clearView} from './tourRoute.js';
 import {clearLamp} from './frontage.js';
@@ -76,6 +77,7 @@ function masonry(power) {
    shader.fragmentShader='uniform float lampPower; varying vec3 wallPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
      #include <color_fragment>
      vec3 baseWall=diffuseColor.rgb;
+     vec3 brickSlope=vec3(0.);
      vec2 brickUV = vec2(wallPos.x+wallPos.z*.86,wallPos.y)*vec2(3.66,10.9);
      vec2 fw = fwidth(brickUV);
      if (baseWall.r>.104 && baseWall.r<.55 && baseWall.r>baseWall.g*2.07 && baseWall.b < baseWall.g*1.08) {
@@ -86,7 +88,19 @@ function masonry(power) {
        float v=1.-smoothstep(.55,1.85,max(fw.x,fw.y));
        vec3 unitColor=mix(baseWall*(.82+.35*tint),vec3(.48,.391,.312),.46*max(joint.x,joint.y));
        diffuseColor.rgb=mix(baseWall,unitColor,v);
+       // Recess the mortar optically by 3 mm. The bevel follows the same
+       // running bond as the colour, and fades before it can shimmer.
+       vec2 bevelWidth=vec2(.035,.065);
+       vec2 bevel=clamp((seam-(vec2(.5)-bevelWidth))/bevelWidth,0.,1.);
+       vec2 slope=-.003*6.*bevel*(1.-bevel)/bevelWidth;
+       slope*=sign(fract(brickUV)-.5)*vec2(3.66,10.9);
+       slope*=1.-smoothstep(.04,.28,max(fw.x,fw.y));
+       brickSlope=vec3(slope.x*(1.-joint.y),slope.y*(1.-joint.x),.86*slope.x*(1.-joint.y));
      }
+   `).replace('#include <normal_fragment_maps>',`
+     #include <normal_fragment_maps>
+     vec3 slopeView=mat3(viewMatrix)*brickSlope;
+     normal=normalize(normal-(slopeView-normal*dot(slopeView,normal)));
    `).replace('#include <emissivemap_fragment>',`
      #include <emissivemap_fragment>
      // The glass swatches used by Old Gym and the campus models, in linear RGB.
@@ -102,15 +116,22 @@ function masonry(power) {
 }
 // Batch static pieces by spatial cell and material. Frustum and shadow cameras
 // can cull unseen districts instead of submitting the whole campus for every draw.
+const windowColours=new Set([0x304147,0x36474c,0x293b40,0x26393e,0x4d5853,0x283c46,0x3a545d,0x304357,0x355565,0x31414a,0x73919a]);
 function flatten(scene,root,glass){
  const buckets=new Map(),materials=new Map(),v=new T.Vector3(),n=new T.Vector3(),nm=new T.Matrix3();
  root.updateMatrixWorld(true);
  root.traverse(o=>{
   if(!o.isMesh)return;
-  const map=o.material.map,m=o.material,key=map||'flat';
-  if(!materials.has(key))materials.set(key,map?m:masonry(scene.userData.lampPower));
+  const map=o.material.map,m=o.material;
+  const pane=!map&&windowColours.has(m.color.getHex())&&Math.min(o.scale.x,o.scale.z)<.4;
+  const key=map||(pane?'window-pane':'flat');
+  if(!materials.has(key)){
+   const material=map?m:masonry(scene.userData.lampPower);
+   if(pane)material.name='window-pane';
+   materials.set(key,material);
+  }
   if(m.name==='glass'&&m.emissive)glass.add(m);
-  const pos=o.matrixWorld.elements,cell=geometryCell(pos[12],pos[14]),k=(map?map.id:'flat')+'|'+cell;
+  const pos=o.matrixWorld.elements,cell=geometryCell(pos[12],pos[14]),k=(map?map.id:key)+'|'+cell;
   if(!buckets.has(k))buckets.set(k,{mat:materials.get(key),pos:[],normals:[],uv:[],colors:[],ids:[]});
   const b=buckets.get(k),a=o.geometry.attributes,idx=o.geometry.index;
   const start=b.pos.length/3;nm.getNormalMatrix(o.matrixWorld);
@@ -451,7 +472,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const updateVerge=terrain(scene,device.terrain,land,device.terrainSize);await progress(64);
  neighborhood(scene,glass);await progress(72);
- const updateCity=addNashville(T,scene,{jobs:device.streamJobs}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
+ const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
  const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
@@ -468,7 +489,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  }
  const {fallen,lamps}=grounds(scene,quality,glass,device);await progress(86);
  const pathGlow=pathLights(T,scene,lamps,power);
- litWindows(scene,power);
+ litWindows(scene,power,uniforms);
  const disposeLawn=installLawnProjection(T,scene);
  const animateWeather=precipitation(T,scene,quality);
  const shade=scene.getObjectByName('Canopy shade');
@@ -533,6 +554,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
      return y<-.36||y>.48?0:y;
    };
  }
+ const sunShadow=walkingShadow(T,scene);
  const people=[],modes={walk:actor('walk')};
  function changePlayer(next){
    if(profile===next)return;
@@ -783,6 +805,8 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
     shadowAt(p.shadow,x,z,e?.exit?y:floor,face,.065);
    }
   }
+  sunShadow.update(modes.walk,modes.walk.group.visible&&!s.room&&!e&&!s.belowBridge&&floor<.08,
+    skyVec,climate,now,floor);
   for(const actor of people)if(actor)actor.group.visible=actor.shadow.visible=false;
   let createdGuests=0;
   for(const p of npcs){

@@ -1,3 +1,4 @@
+import {reflectedSky,paintedPanes} from './skyReflection.js';
 // Kept free of Three imports so the Canvas renderer can share the same weather.
 const skies = {
   morning:{sky:['#508bd2','#a8daf2','#ffdfb2'],cloud:'#fff1d9',sun:'#ffda9e',ambient:'#e1edff',bounce:'#fff0d2',key:2.44,fill:1.72,lamps:0,az:1.66,alt:.42},
@@ -205,13 +206,17 @@ export function pathLights(T,scene,lamps,power) {
 
 // Each elevation texture contains either one window or three across by two
 // high. Give individual rooms a stable pattern of warm light after dark.
-export function litWindows(scene,power) {
+export function litWindows(scene,power,sky) {
   const finished=new Set();
   for(const {material:m} of scene.children){
-    if(!m||!['facade','campus-elevation'].includes(m.name)||finished.has(m))continue;
+    if(!m||!['facade','campus-elevation','glass','window-pane'].includes(m.name)||finished.has(m))continue;
     finished.add(m);
-    m.customProgramCacheKey=()=>m.name+'-evening';
-    m.onBeforeCompile=shader=>{
+    const previousCompile=m.onBeforeCompile;
+    m.customProgramCacheKey=()=>m.name+'-skylight';
+    m.onBeforeCompile=(shader,renderer)=>{
+      previousCompile.call(m,shader,renderer);
+      reflectedSky(shader,sky,m.name==='window-pane'?'1.0':paintedPanes);
+      if(m.name==='glass'||m.name==='window-pane')return;
       shader.uniforms.lampPower=power;
       const grid=m.name==='facade'?'vec2(1.)':'vec2(3.,2.)';
       shader.fragmentShader='uniform float lampPower;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
