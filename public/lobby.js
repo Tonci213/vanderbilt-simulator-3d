@@ -60,5 +60,9 @@ export function loadStep(value){
  one('loadValue').textContent=v+'%';
  meter.firstElementChild.style.transform='scaleX('+(v/100)+')';
  if(v===100)return new Promise(done=>setTimeout(done,reduced.matches?60:225));
- return new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+ return new Promise(done=>{
+  let finished=false;const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);done()};
+  const timer=setTimeout(finish,160);
+  requestAnimationFrame(()=>requestAnimationFrame(finish))
+ })
 }

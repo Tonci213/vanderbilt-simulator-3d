@@ -1,8 +1,9 @@
+import {streamSlice,nearestFirst} from './renderResolution.js';
 import {fixtureTilesNear,fixtureFaces,fixtureCell,releaseFixtures,displayFace} from './roadFurniture.js';
 import {signAtlas,signCell,signUV} from './roadSigns.js';
 const dynamic=f=>f.lamp!=null||f.ped||f.night;
 const squared=(a,b)=>a*a+b*b;
-export function addRoadRender(T,scene,quality=1){
+export function addRoadRender(T,scene,quality=1,{jobs=2}={}){
  const map=new T.CanvasTexture(signAtlas());map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  const body=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const ink=new T.MeshBasicMaterial({vertexColors:true,map,side:T.DoubleSide,transparent:false,alphaTest:.46});
@@ -29,18 +30,30 @@ export function addRoadRender(T,scene,quality=1){
   }
   scene.add(g);loaded.set(tile,g);return g
  }
- let bucketX,bucketZ,last=-1,lastNight=false;
+ let bucketX,bucketZ,last=-1,lastNight=false,queue=[],desired=[];
  return (pos,t,night)=>{
-  const i=Math.floor(pos.x/64),j=Math.floor(pos.z/64),tick=Math.floor(t*4);
-  if(bucketX===i&&bucketZ===j&&last===tick&&lastNight===night)return;
-  bucketX=i;bucketZ=j;last=tick;lastNight=night;clock.clear();
-  const near=new Set(fixtureTilesNear(pos.x,pos.z,quality===0?118:166));
-  const fine=tile=>Math.hypot((tile.i+.5)*fixtureCell-pos.x,(tile.j+.5)*fixtureCell-pos.z)<(quality===0?68:95);
-  for(const [tile,g] of loaded)if(!near.has(tile)||g.userData.fine!==fine(tile)){
-   scene.remove(g);for(const m of g.children)m.geometry.dispose();loaded.delete(tile);releaseFixtures(tile)
+  const i=Math.floor(pos.x/32),j=Math.floor(pos.z/32),tick=Math.floor(t*4);
+  const changed=bucketX!==i||bucketZ!==j,lighting=last!==tick||lastNight!==night;
+  bucketX=i;bucketZ=j;last=tick;lastNight=night;
+  if(changed){
+   desired=[...fixtureTilesNear(pos.x,pos.z,quality===0?118:166)].sort((a,b)=>nearestFirst(a,b,pos.x,pos.z,fixtureCell));
+   const near=new Set(desired);
+   const fine=tile=>Math.hypot((tile.i+.5)*fixtureCell-pos.x,(tile.j+.5)*fixtureCell-pos.z)<(quality===0?68:95);
+   for(const [tile,g] of loaded)if(!near.has(tile)){
+    scene.remove(g);for(const m of g.children)m.geometry.dispose();loaded.delete(tile);releaseFixtures(tile)
+   }
+   queue=desired.filter(tile=>!loaded.has(tile)||loaded.get(tile).userData.fine!==fine(tile)).map(tile=>({tile,fine:fine(tile)}))
   }
-  for(const tile of near){
-   const g=loaded.get(tile)||build(tile,fine(tile));
+  const built=streamSlice(queue,({tile,fine})=>{
+   const old=loaded.get(tile);
+   if(old){
+    scene.remove(old);for(const m of old.children)m.geometry.dispose();loaded.delete(tile);releaseFixtures(tile)
+   }
+   build(tile,fine)
+  },{jobs,ms:5});
+  if(!changed&&!lighting&&!built)return;
+  clock.clear();
+  for(const g of loaded.values()){
    for(const m of g.children){
     if(m.material===glow){m.visible=night;continue}
     const {color,uv}=m.geometry.attributes;let changedColor=false,changedUV=false;

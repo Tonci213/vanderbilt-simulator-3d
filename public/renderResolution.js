@@ -14,7 +14,9 @@ export function renderBudget(quality,compact=false){
   pixels:(compact?[605000,960000,1280000]:[720000,1800000,2600000])[q],
   terrain:compact?Math.min(1,q):q,
   terrainSize:q===0?2048:compact?(q===2?3072:2560):4096,
-  foliage:compact?Math.min(1,q):q,
+  foliage:q,
+  nearFoliage:compact?42:63,
+  streamJobs:compact?1:2,
   shadowSize:compact?1024:(q===2?1536:1024),
   shadowScope:q===2?100:82,
   shadowInterval:compact?650:300
@@ -26,8 +28,8 @@ export function pixelRatio(width,height,density,quality,scale=1,compact=false){
 }
 // Detect sustained 20–26 fps or slower promptly; don't mistake a single
 // background-tab pause or streaming hitch for thermal GPU overload.
-export function adaptiveResolution(compact=false){
- let last=null,slow=0,fast=0,scale=1,stalls=0;
+export function adaptiveResolution(compact=false,initial=1){
+ let last=null,slow=0,fast=0,scale=Math.max(.52,Math.min(1,initial)),stalls=0;
  return {
   get scale(){return scale},
   sample(now){
@@ -50,4 +52,43 @@ export function adaptiveResolution(compact=false){
 // original world transforms/vertices, so footprints and elevation are intact.
 export function geometryCell(x,z,span=160){
  return Math.floor(x/span)+':'+Math.floor(z/span)
+}
+
+// Bounded nearest-first scene streaming. At least one queued region is
+// allowed each frame (so a large region cannot starve), but never assemble
+// the entire new district before returning to the browser.
+export function streamSlice(queue,consume,{jobs=2,ms=7,now=()=>performance.now()}={}){
+ const start=now();let done=0;
+ while(queue.length&&done<jobs&&(done===0||now()-start<ms)){
+  consume(queue.shift());done++
+ }
+ return done
+}
+export function nearestFirst(a,b,x,z,size){
+ return ((a.i+.5)*size-x)**2+((a.j+.5)*size-z)**2-((b.i+.5)*size-x)**2-((b.j+.5)*size-z)**2
+}
+// Near leaves keep the requested High geometry. Distant trees keep the
+// exact same geographic position, height and color using a lighter mesh.
+export function foliageTier(dx,dz,y,yaw,near=63,sinYaw=Math.sin(yaw),cosYaw=Math.cos(yaw)){
+ const d2=dx*dx+dz*dz,forward=dx*sinYaw-dz*cosYaw;
+ if(d2>4900&&(forward< -24-y*1.25||d2>(y<45?69000:200000)))return -1;
+ return d2+y*y<near*near?1:0
+}
+// Skip rendering offscreen/distant non-mission actors, not their game state.
+export function visibleActor(dx,dz,yaw,compact=false){
+ const dist2=dx*dx+dz*dz;
+ if(dist2<=22*22)return true;
+ const forward=dx*Math.sin(yaw)-dz*Math.cos(yaw),side=dx*Math.cos(yaw)+dz*Math.sin(yaw);
+ return dist2<=(compact?74:110)**2&&forward> -5&&Math.abs(side)<Math.max(8,forward*1.6+5)
+}
+// Defer the expensive first shadow pass until several measured,
+ // responsive frames have succeeded. The requested quality stays selected.
+export function shadowWarmup(){
+ let begin=null,last=null,ready=0;
+ return now=>{
+  if(begin===null){begin=last=now;return false}
+  const elapsed=now-last;last=now;
+  if(elapsed>=12&&elapsed<=54)ready++;else if(elapsed>54)ready=0;
+  return now-begin>=1100&&ready>=12
+ }
 }

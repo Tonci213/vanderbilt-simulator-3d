@@ -1,6 +1,6 @@
 import {gameViewport} from './viewport.js';
 import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
-import {pixelRatio,adaptiveResolution,compactRenderer,renderBudget,geometryCell} from './renderResolution.js';
+import {pixelRatio,adaptiveResolution,compactRenderer,renderBudget,geometryCell,foliageTier,visibleActor,shadowWarmup} from './renderResolution.js';
 import {addRoadRender} from './roadRender.js';
 import {addNashville} from './nashvilleWorld.js';
 import {retainedWing} from './nashville.js';
@@ -321,7 +321,7 @@ function grounds(scene,quality,glass,device){
  }
  for(let t of trees)obstacles.push([t.x,t.z,.64,.64]);
  setTourTrees(trees);
- grove(scene,trees,bushes,device.foliage);
+ grove(scene,trees,bushes,device.foliage,quality===2);
  // Scatter small patches of fallen leaves below the canopy.
  const points=[],tints=[];
  for(const tree of trees){
@@ -435,12 +435,13 @@ function skyDome(scene){
 export function build(canvasEl,quality,gl,profile=null){
  seed=1379;
  const count=obstacles.length,compact=compactRenderer(),device=renderBudget(quality,compact);
- const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:quality>0&&!compact,alpha:false,powerPreference:'high-performance'});
+ const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:false,alpha:false,powerPreference:'high-performance'});
  renderer.shadowMap.enabled=quality>0;renderer.shadowMap.type=compact?T.PCFSoftShadowMap:T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.09,1800),glass=new Set();
  const {sky,uniforms}=skyDome(scene);
  const sun=new T.DirectionalLight(0xffe4bb,2.18),hemi=new T.HemisphereLight(0xe6f5ff,0xffdfc3,1.62);
- sun.castShadow=quality>0;sun.shadow.mapSize.setScalar(device.shadowSize);
+ let warmShadow=quality===2?shadowWarmup():null,shadowCooldown=0,shadowEnabledAt=-Infinity;
+ sun.castShadow=quality===1;sun.shadow.mapSize.setScalar(device.shadowSize);
  const scope=device.shadowScope;
  Object.assign(sun.shadow.camera,{left:-scope,right:scope,top:scope,bottom:-scope,near:1,far:425});sun.shadow.camera.updateProjectionMatrix();
  sun.shadow.normalBias=.056;sun.shadow.bias=-.00024;
@@ -448,7 +449,7 @@ export function build(canvasEl,quality,gl,profile=null){
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const updateVerge=terrain(scene,device.terrain,land,device.terrainSize);neighborhood(scene,glass);
- const updateCity=addNashville(T,scene),updateControls=addRoadRender(T,scene,quality);
+ const updateCity=addNashville(T,scene,{jobs:device.streamJobs}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
  const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
@@ -479,16 +480,16 @@ export function build(canvasEl,quality,gl,profile=null){
  });
  let lastX=1e4,lastZ=1e4,lastA=0,lastY=0;
  function trim(x,z,y,yaw){
-   if(Math.hypot(x-lastX,z-lastZ)<6&&abs(lastA-yaw)<.18&&abs(lastY-y)<9)return;
+   if(Math.hypot(x-lastX,z-lastZ)<3.4&&abs(Math.atan2(Math.sin(lastA-yaw),Math.cos(lastA-yaw)))<.15&&abs(lastY-y)<5)return;
    lastX=x;lastZ=z;lastA=yaw;lastY=y;
-   const c=cos(yaw),s=sin(yaw);
+   const sy=sin(yaw),cy=cos(yaw);
    for(const {o,mat,rgb,skip} of foliage){
     if(!o.visible)continue;
     let count=0;
     for(let i=0;i<mat.length/16;i++){
      if(skip?.[i])continue;
-     const dx=mat[16*i+12]-x,dz=mat[16*i+14]-z,dist=dx*dx+dz*dz;
-     if(dist>4900&&((dx*s-dz*c)<-24-y*1.25||dist>(y<45?69000:200000)))continue;
+     const dx=mat[16*i+12]-x,dz=mat[16*i+14]-z,tier=foliageTier(dx,dz,y,yaw,device.nearFoliage,sy,cy);
+     if(tier<0||(o.userData.botany.tier>=0&&tier!==o.userData.botany.tier))continue;
      o.instanceMatrix.array.set(mat.subarray(i*16,i*16+16),count*16);
      o.instanceColor.array.set(rgb.subarray(i*3,i*3+3),count*3);
      count++
@@ -525,7 +526,7 @@ export function build(canvasEl,quality,gl,profile=null){
      return y<-.36||y>.48?0:y;
    };
  }
- const people=[],modes={};for(let m of ['walk','cart','bike','scooter'])modes[m]=actor(m);
+ const people=[],modes={walk:actor('walk')};
  function changePlayer(next){
    if(profile===next)return;
    profile=next;
@@ -599,7 +600,7 @@ export function build(canvasEl,quality,gl,profile=null){
    animateWeather(c,t);
  }
  const v=new T.Vector3(),skyVec=new T.Vector3();
- const resolution=adaptiveResolution(compact),resolveOrbit=orbitResolver();
+ const resolution=adaptiveResolution(compact,quality===2?.68:1),resolveOrbit=orbitResolver();
  let offset=null,viewportKey='',viewWidth=1,viewHeight=1;
  function resize(){
    const {width:w,height:h}=gameViewport(canvasEl),ratio=pixelRatio(w,h,devicePixelRatio,quality,resolution.scale,compact);
@@ -687,7 +688,7 @@ export function build(canvasEl,quality,gl,profile=null){
   const zoom=s.boardCamera?.zoom??(lens?lens.focal*2*Math.tan(camera.fov*Math.PI/360)/viewHeight:(s.zoom||1)*(ride?.zoom??(shift?.895:1)));
   if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
   const stage=s.room?.scene||scene,clothes=s.room?{...s.climate,weather:'clear'}:s.climate;
-  if(!s.room){updateSky(s,t,day);trim(x,z,y,chat?.yaw??yaw)}
+  if(!s.room){updateSky(s,t,day);if(!exterior)trim(x,z,y,chat?.yaw??yaw)}
   if(fillLight.parent!==stage)stage.add(fillLight);
   if(!s.room&&Math.hypot(x-ss,z-sz)>34&&(!sun.castShadow||now-lastShadow>=device.shadowInterval)){
    lastShadow=now;
@@ -697,9 +698,8 @@ export function build(canvasEl,quality,gl,profile=null){
   const vehicle=s.tourVehicle==='busTour'?'busTour':mode;
   const parked=!visitor&&!s.room&&(s.tourParked||s.gateCart);
   const parkMode=parked&&(parked.tourVehicle==='busTour'?'busTour':'vandy');
-  if(vehicle==='skate'&&!modes.skate)modes.skate=actor('skate');
-  if((vehicle==='vandy'||parkMode==='vandy')&&!modes.vandy)modes.vandy=actor('vandy');
-  if((vehicle==='busTour'||parkMode==='busTour')&&!modes.busTour)modes.busTour=actor('busTour');
+  if(['walk','cart','bike','scooter','skate','vandy','busTour'].includes(vehicle)&&!modes[vehicle])modes[vehicle]=actor(vehicle);
+  if(parkMode&&!modes[parkMode])modes[parkMode]=actor(parkMode);
   const height=s.first?(cart?1.47:1.69):(cart?2.65:1.8);
   const blocked=(a,b)=>s.room?!s.room.clear(a,b,.16):collides(a,b,.16);
   const orbit=isPlayerOrbit(s)?resolveOrbit(s,blocked):null;
@@ -728,7 +728,23 @@ export function build(canvasEl,quality,gl,profile=null){
     camera.rotation.set(chat.pitch,-chat.yaw,0,'YXZ');
   }
   if(!s.room)camera.position.y+=lawnDatum(camera.position.x,camera.position.z);
-  if(!s.room){updateCity(camera.position);updateControls(camera.position,t,['night','sunset'].includes(s.climate?.period))}
+  if(!s.room&&!exterior){
+   const left=updateCity(camera.position);
+   updateControls(camera.position,t,['night','sunset'].includes(s.climate?.period));
+   // The directional map is an optional high-quality enhancement after
+   // input becomes responsive; cheap contact shadows are visible first.
+   if(warmShadow&&sun.castShadow&&resolution.scale<=.56&&now-shadowEnabledAt>1800){
+    // Preserve high-resolution models/texture and contact shadows if real-time
+    // shadow rendering turns out to exceed the current graphics budget.
+    sun.castShadow=false;renderer.shadowMap.needsUpdate=false;shadowCooldown=now+12000;warmShadow=shadowWarmup();
+    if(shade)shade.visible=true
+   }
+   if(warmShadow&&!sun.castShadow&&warmShadow(now)&&left===0&&resolution.scale>=.86&&now>=shadowCooldown){
+    sun.castShadow=true;shadowEnabledAt=now;renderer.shadowMap.needsUpdate=true;
+    ss=x;sz=z;lastShadow=now;
+    if(shade)shade.visible=false
+   }
+  }
   updateVerge(camera.position,!s.room);
   sky.position.copy(camera.position);
   fillLight.position.copy(camera.position);fillLight.position.y+=1.2;
@@ -756,10 +772,13 @@ export function build(canvasEl,quality,gl,profile=null){
    }
   }
   for(const actor of people)if(actor)actor.group.visible=actor.shadow.visible=false;
+  let createdGuests=0;
   for(const p of npcs){
    const focused=chat?.person===p;
    if(p.family&&hypot(camera.position.x-p.x,camera.position.z-p.z)<.71)continue;
    if(!focused&&(hypot(p.x-x,p.z-z)>110||(chat&&hypot(p.x-chat.midX,p.z-chat.midZ)<5)))continue;
+   if(!focused&&!p.host&&!p.family&&!p.reader&&!p.partner&&!p.departing&&!p.online&&!visibleActor(
+    p.x-camera.position.x,p.z-camera.position.z,-camera.rotation.y,compact))continue;
    const i=p.online?40+p.slot:p.variant-1;
    const relative=p.familyLook,activity=p.family&&p.mode==='bike'?'bike':'walk';
    // These four slots are stable, but a visitor can change companions mid-tour.
@@ -767,6 +786,9 @@ export function build(canvasEl,quality,gl,profile=null){
    if(old&&(old.activity!==activity||old.group.userData.familyRole!==relative?.role||old.group.userData.familySkin!==relative?.skin)){
     releaseGuest(old.group);old.shadow.removeFromParent();people[i]=null
    }
+   if(!people[i]&&!focused&&!p.host&&!p.family&&!p.reader&&!p.partner&&
+      Math.hypot(p.x-x,p.z-z)>12&&createdGuests>=device.streamJobs)continue;
+   if(!people[i])createdGuests++;
    const obj=people[i]??(people[i]=actor(activity,p.variant,relative));
    obj.activity=activity;
    if(obj.group.parent!==stage)stage.add(obj.group,obj.shadow);

@@ -1,3 +1,4 @@
+import {streamSlice,nearestFirst} from './renderResolution.js';
 import {corridorFace} from './corridorFacades.js';
 import {cityAtlas} from './campusOrtho.js';
 import {requestMeasuredRoofs} from './nashvilleMeasured.js';
@@ -6,7 +7,7 @@ import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {cellSize,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
 
-export function addNashville(T,scene){
+export function addNashville(T,scene,{jobs=2}={}){
  const cityMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const photoReady={value:0},photo=new T.TextureLoader().load(cityAtlas,()=>{photoReady.value=1});
  photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=4;
@@ -164,24 +165,37 @@ export function addNashville(T,scene){
   });
   cache.delete(tile)
  }
- let lastI,lastJ,lastUpdate=0;
+ let lastI,lastJ,lastUpdate=0,queue=[],roofs=[];
+ const requested=new WeakSet();
  return p=>{
   const i=Math.floor(p.x/cellSize),j=Math.floor(p.z/cellSize);
   const now=performance.now();
-  if(i===lastI&&j===lastJ&&now-lastUpdate<650)return;
-  lastUpdate=now;
-  lastI=i;lastJ=j;
   const distance=tile=>Math.max(Math.abs(tile.i-i),Math.abs(tile.j-j));
-  for(const [tile,mesh] of cache){
-   const d=distance(tile);mesh.visible=d<=4;
-   if(d>5)remove(tile,mesh)
+  if(i!==lastI||j!==lastJ||now-lastUpdate>=650){
+   lastUpdate=now;lastI=i;lastJ=j;
+   for(const [tile,mesh] of cache){
+    const d=distance(tile);mesh.visible=d<=4;
+    if(d>5)remove(tile,mesh)
+   }
+   queue=[];roofs=[];
+   const tiles=[...tilesAround(p.x,p.z,4*cellSize)].sort((a,b)=>nearestFirst(a,b,p.x,p.z,cellSize));
+   for(const tile of tiles){
+    const mesh=cache.get(tile),detailed=distance(tile)<=1&&tile.houses.some(b=>b.profile||b.entries);
+    if(distance(tile)<=2&&!requested.has(tile))roofs.push(tile);
+    if(mesh&&mesh.userData.roofRevision===(tile.roofRevision||0)&&(!detailed||mesh.userData.streetDetail))continue;
+    queue.push({tile,detailed})
+   }
   }
-  for(const tile of tilesAround(p.x,p.z,4*cellSize)){
-   const mesh=cache.get(tile),detailed=distance(tile)<=1&&tile.houses.some(b=>b.profile||b.entries);
-   if(distance(tile)<=2)requestMeasuredRoofs(tile);
-   if(mesh&&mesh.userData.roofRevision===(tile.roofRevision||0)&&(!detailed||mesh.userData.streetDetail))continue;
+  streamSlice(queue,({tile,detailed})=>{
+   if(distance(tile)>4)return;
+   const mesh=cache.get(tile);
+   const next=build(tile,detailed);
+   // Preserve the old tile until its replacement is ready; no missing
+   // walls or sidewalks while a measured roof revision is loaded.
    if(mesh)remove(tile,mesh);
-   cache.set(tile,build(tile,detailed))
-  }
+   cache.set(tile,next)
+  },{jobs,ms:7});
+  if(roofs.length){const tile=roofs.shift();requested.add(tile);requestMeasuredRoofs(tile)}
+  return queue.length
  }
 }

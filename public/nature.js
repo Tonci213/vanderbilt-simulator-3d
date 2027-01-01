@@ -248,7 +248,7 @@ function shadows(scene,trees,bushes) {
   scene.add(m);
 }
 
-export function grove(scene, trees, bushes, quality) {
+export function grove(scene, trees, bushes, quality, progressive=false) {
   const bark=new THREE.MeshLambertMaterial({vertexColors:true});
   const leaf=new THREE.MeshLambertMaterial({vertexColors:true,map:leafMap(),alphaTest:.51});
   const sprays=quality>0 ? new THREE.MeshLambertMaterial({
@@ -273,24 +273,31 @@ export function grove(scene, trees, bushes, quality) {
     }
     buckets.forEach((items,id)=>{
       if(!items.length) return;
-      const model=prototype(id,quality,small);
-      for (const [part,material] of [['canopy',leaf],['wood',bark],['twig',bark],['edges',sprays]]) {
-        if (!model[part]) continue;
-        const mesh=new THREE.InstancedMesh(model[part],material,items.length);
-        items.forEach((item,i)=>{
-          mesh.setMatrixAt(i,item.transform);
-          mesh.setColorAt(i,material===bark ? item.wood : item.color);
-        });
-        mesh.userData.botany={part,small,habits:Uint8Array.from(items,t=>t.habit)};
-        mesh.name = (small ? 'Shrub ' : 'Tree ')+part+' '+id;
-        mesh.castShadow=mesh.receiveShadow=true;
-        scene.add(mesh);
+      // Build a near and distant representation from the same transforms.
+      // Only the matching tier is submitted each frame; no trees are moved.
+      const levels=quality>0?[[quality,1],[0,0]]:[[0,-1]];
+      const habits=Uint8Array.from(items,t=>t.habit);
+      for(const [detail,tier] of levels){
+        const model=prototype(id,detail,small);
+        for (const [part,material] of [['canopy',leaf],['wood',bark],['twig',bark],['edges',sprays]]) {
+          if (!model[part]||!material) continue;
+          const mesh=new THREE.InstancedMesh(model[part],material,items.length);
+          items.forEach((item,i)=>{
+            mesh.setMatrixAt(i,item.transform);
+            mesh.setColorAt(i,material===bark ? item.wood : item.color);
+          });
+          mesh.userData.botany={part,small,habits,tier};
+          mesh.name = (small ? 'Shrub ' : 'Tree ')+part+' '+id+' '+tier;
+          mesh.castShadow=tier!==0&&part!=='edges';
+          mesh.receiveShadow=true;
+          scene.add(mesh);
+        }
       }
     });
   }
   plant(trees,false);
   plant(bushes,true);
-  if (quality===0 && (trees.length || bushes.length)) shadows(scene,trees,bushes);
+  if ((quality===0||progressive) && (trees.length || bushes.length)) shadows(scene,trees,bushes);
 }
 
 // Match crown and edge colours by geographic position, independent of culling.
