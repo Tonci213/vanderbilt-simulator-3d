@@ -3,7 +3,7 @@ import {registerClass} from './firstSemester.js';
 import {dormWaypoint,tidyItem} from './dormActivity.js';
 import {fieldForRole,studyProgram} from './studyPrograms.js';
 import {missionCount,contextFor,esc,enroll} from './academicPath.js';
-import {missionsFor,savedStage,startStage,academicStage,levelNumber,stageNames,stageLabel,nextFor,finalYear,migrateLevel,trackKey,switchTrack,advanceLevel,housingOptions} from './studentLevels.js';
+import {missionLimit,missionsFor,savedStage,startStage,academicStage,levelNumber,stageNames,stageLabel,nextFor,finalYear,migrateLevel,trackKey,switchTrack,advanceLevel,housingOptions} from './studentLevels.js';
 import {boardMarkup,housingMarkup,pathCards,levelPoster} from './missionBoard.js';
 import {profileLabel} from './enrollment.js';
 import {createVitals} from './vitals.js';
@@ -96,7 +96,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   return program
  };
  const peer=i=>game.profile?studentNames[curriculum()[i].variant-1]:friendName(i);
- const total=()=>game.profile||chooseStudent?missionCount:stories.length;
+ const total=()=>game.profile?missionLimit(game):chooseStudent?missionCount:stories.length;
  const club=()=>game.clubMeet&&!game.job&&game.club!=null;
  const path=()=>routes[game.route];
  const onRoute=()=>!!path()&&!game.errand&&!game.job&&!club();
@@ -345,6 +345,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   const instruction=first?tr('Walk straight through the gate along the gold dots. Face Maya to start talking.','Jalan lurus melewati gerbang mengikuti titik emas. Hadap ke Maya untuk mulai mengobrol.','Cruza la entrada siguiendo los puntos dorados. Mira a Maya para conversar.'):g.goal;
   const check=academicCheck();
   return '<section class="sceneBrief"><div class="sceneTag">'+icon('pin')+mission()+' &nbsp;·&nbsp; '+peer(game.step)+' · '+place+'</div><strong>'+g.title+'</strong><p>'+g.why+'</p>'+
+   (act()?.domainLabel?'<span class="missionDifficulty" data-rank="0">'+esc(choose(act().domainLabel))+'</span>':'')+
    (check?'<span class="missionDifficulty" data-rank="'+check.rank+'">'+icon('book')+choose(check.label)+' · '+check.count+' '+tr('decisions','keputusan','decisiones')+'</span>':'')+
    (compact?'':'<em>'+g.question+'</em>')+'<div class="sceneHow">'+icon(first?'walk':'friends')+'<span>'+instruction+'</span></div></section>'
  }
@@ -473,7 +474,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
    return '<button class="storyCard" style="--tint:'+r.color+'" data-scenario="'+key+'"><span class="storySign">'+icon(r.icon)+'</span><small>'+(idx?tr('Continue · 2/2','Lanjut · 2/2','Seguir · 2/2'):done?tr('✓ Play again','✓ Main lagi','✓ Repetir'):tr('2 stops','2 lokasi','2 paradas'))+'</small><strong>'+choose(r.title)+'</strong><span>'+name+' · '+place+'</span></button>'
   }).join('');
   show('<div class="storiesHome"><div class="eyebrow">'+modeName()+' &nbsp; / &nbsp; Nashville · '+time(clock().hour)+'</div><h3>'+tr('Road to graduation','Perjalanan menuju wisuda','Camino a la graduación')+'</h3>'+
-    (game.profile?'':'<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('10 missions','10 misi','10 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose your role and background','Pilih peran dan latar mahasiswa','Elige tu rol y tu procedencia'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>')+
+    (game.profile?'':'<button id="playYear" class="continueBook"><div><small>'+(buildingProfile?tr('10–15 missions','10–15 misi','10–15 misiones'):routeHeader())+'</small><strong>'+caption+'</strong><span>'+(buildingProfile?tr('Choose your role and background','Pilih peran dan latar mahasiswa','Elige tu rol y tu procedencia'):resume?choose(resume.title)+' · '+where(resume):tr('Explore the campus','Jelajahi kampus','Explora el campus'))+'</span></div>'+icon('play')+'</button>')+
     (game.profile||buildingProfile?board():main?'<ol class="chapterTrail">'+chapterList+'</ol>'+briefCard(true):'')+(buildingProfile?'':journal())+
     '<details class="optionalRoutes" open><summary>'+tr('Optional stories','Cerita sampingan','Historias opcionales')+'</summary>'+
     '<div class="storyAlt">'+tr('Everyday life','Cerita sehari-hari','Vida cotidiana')+'</div><div class="storyGrid dayStories">'+makeCards(true)+'</div>'+
@@ -884,7 +885,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
    '<div class="lifeBody gradBody victoryBody">'+progressRibbon()+'<div class="victoryCompleted"><span>'+icon('check')+'</span><div><small>'+tr('Completed successfully','Berhasil diselesaikan','Completada con éxito')+' · '+esc(difficulty)+'</small><strong>'+esc(choose(done.title))+'</strong><p>'+esc(choose(done.resultNotes?.[index]||done.outcomes))+'</p></div></div>'+
    '<div class="victoryRewards">'+receipt(delta)+change([0,delta[1],delta[2],0])+'</div>'+
    (issue?storyNotice(issue):'')+
-   (next?'<div class="victoryNext"><small>'+tr('Up next','Misi berikutnya','A continuación')+' · '+(game.step+1)+' / '+total()+'</small><strong>'+esc(choose(next.title))+'</strong><span>'+icon('pin')+esc(locName(next))+'</span></div>':'<div class="victoryNext"><small>'+tr('Level cleared','Level berhasil','Nivel superado')+'</small><strong>'+tr('All 10 missions completed!','Seluruh 10 misi selesai!','¡Las 10 misiones están completas!')+'</strong></div>')+
+   (next?'<div class="victoryNext"><small>'+tr('Up next','Misi berikutnya','A continuación')+' · '+(game.step+1)+' / '+total()+'</small><strong>'+esc(choose(next.title))+'</strong><span>'+icon('pin')+esc(locName(next))+'</span></div>':'<div class="victoryNext"><small>'+tr('Level cleared','Level berhasil','Nivel superado')+'</small><strong>'+tr('All '+total()+' missions completed!','Seluruh '+total()+' misi selesai!','¡Las '+total()+' misiones están completas!')+'</strong></div>')+
    '<button class="primary wide victoryContinue" id="nextWalk">'+nextLabel+' '+icon('right')+'</button></div></section>');
   const button=$('#nextWalk'),step=game.step;
   button.onclick=()=>{if(game.step!==step||$('#nextWalk')!==button)return;button.disabled=true;proceed(finished?finale:go)}
@@ -917,7 +918,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  }
  function levelComplete(){
   present(backdrop('student-life.webp',levelTitle()+' · '+total()+'/'+total(),tr('Congratulations!','Selamat!','¡Felicidades!'),'gradHero')+
-   '<div class="lifeBody">'+progressRibbon()+'<p>'+tr('All 10 missions are complete.','Semua 10 misi sudah selesai.','Completaste las 10 misiones.')+'</p>'+
+   '<div class="lifeBody">'+progressRibbon()+'<p>'+tr('All '+total()+' missions are complete.','Semua '+total()+' misi sudah selesai.','Completaste las '+total()+' misiones.')+'</p>'+
    pathCards(game,lang())+(!nextFor(game).length?'<button id="journeyHome" class="primary">'+tr('My levels','Level saya','Mis niveles')+'</button>':'')+'</div>');
   if(!nextFor(game).length)$('#journeyHome').onclick=welcome;
   bindPaths()

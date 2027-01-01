@@ -1,3 +1,4 @@
+import {graduateLifeMissions} from './graduateLife.js';
 import {admissionFor,studyProgram,fieldForRole} from './studyPrograms.js';
 import {fairMissions,arrivalMissions} from './firstSemester.js';
 import {extraMissions} from './extraStudentMissions.js';
@@ -19,6 +20,8 @@ const stages=[
 ];
 export const stageNames=Object.fromEntries(stages.map(([k,s])=>[k,t(s)]));
 export const academicStage=k=>['undergrad','master','phd'].includes(k);
+export const plannedMissionCount=(stage,profile)=>stage==='phd'||stage==='master'&&!['edd','jd','md'].includes(profile?.level)?15:10;
+export const missionLimit=g=>g.legacyGraduateComplete?10:plannedMissionCount(savedStage(g),g.profile);
 export function startStage(p){
  if(p.role==='prospective'||p.status==='prospect')return 'visit';
  if(p.entryStatus&&p.status==='continuing')return p.level==='undergrad'?'undergrad':p.level==='phd'?'phd':'master';
@@ -58,10 +61,10 @@ export const levelNumber=g=>Math.min(journeyLength,(g.completedLevels?.length||0
 // Project the route using the selected field until the player chooses the next branch.
 export function journeyOutline(g){
  let community=0;
- const rows=(g.completedLevels||[]).slice(0,journeyLength-1).map(r=>({stage:r.stage,profile:r.profile,community:r.stage==='alumni'?community++:0}));
+ const rows=(g.completedLevels||[]).slice(0,journeyLength-1).map(r=>({stage:r.stage,profile:r.profile,count:r.titles?.length||r.log?.length||plannedMissionCount(r.stage,r.profile),community:r.stage==='alumni'?community++:0}));
  let stage=savedStage(g),profile={...g.profile};
  while(rows.length<journeyLength){
-  rows.push({stage,profile,community:stage==='alumni'?community++:0});
+  rows.push({stage,profile,count:rows.length===(g.completedLevels?.length||0)?missionLimit(g):plannedMissionCount(stage,profile),community:stage==='alumni'?community++:0});
   if(academicStage(stage)&&profile.year&&profile.year<yearLimits[stage]){
    profile={...profile,year:profile.year+1};continue
   }
@@ -292,13 +295,14 @@ function shortMissions(g){
   const route=arrivalMissions(stage,g.profile,base,more,scene);
   return [route[0],route[1],route[2],route[3],route[4],route[8],route[10],route[12],route[17],route[19]]
  }
+ if(missionLimit(g)===15)return [...base.slice(0,9),...graduateLifeMissions(stage,g.profile?.year||1,scene,g.profile),base[9]];
  return base
 }
 export function missionsFor(g){
- const fresh=shortMissions(g),count=g.previousMissionRun?Math.min(g.previousMissionRun.log.length,missionCount):0;
+ const fresh=shortMissions(g),limit=missionLimit(g),count=g.previousMissionRun?Math.min(g.previousMissionRun.log.length,missionCount):0;
  if(!count)return fresh;
  const old=formerMissions(g).slice(0,count),titles=new Set(old.map(m=>m.title[0]));
- const slots=missionCount-count;
+ const slots=limit-count;
  if(!slots)return old;
  const remain=fresh.filter(m=>!titles.has(m.title[0]));
  const tour=remain.find(m=>m.kind==='programVisit');
@@ -306,9 +310,9 @@ export function missionsFor(g){
  const room=slots-(tour?1:0);
  return [...old,...(tour?[tour]:[]),...(room>0?tail.slice(-room):[])]
 }
-export function migrateLevel(g){
- if(!g||g.missionEdition==='10x20')return;
- if(g.step>0&&g.log?.length===g.step){
+export function migrateLevel(g,profileOverride){
+ if(!g)return;
+ if(g.missionEdition!=='10x20'&&g.step>0&&g.log?.length===g.step){
   if(g.missionEdition!==20)g.legacyPrefix=Math.min(g.step,10);
   g.previousMissionRun={log:[...g.log],replies:[...(g.replies||[])]};
   g.step=Math.min(g.step,missionCount);
@@ -316,9 +320,15 @@ export function migrateLevel(g){
   if(g.carried)g.carried=Math.min(g.carried,g.step);
   if(g.step===missionCount&&g.profile)g.graduated=academicStage(savedStage(g))&&finalYear(g)
  }
- g.missionEdition='10x20'
+ g.missionEdition='10x20';
+ if(!g.graduateMissionEdition){
+  // A finished 10-mission graduate year, including a diploma already
+  // awarded, is not reopened. A partially completed year continues to 15.
+  g.legacyGraduateComplete=plannedMissionCount(savedStage(g),profileOverride||g.profile)===15&&g.step===10&&g.log?.length===10;
+  g.graduateMissionEdition=1;
+ }
 }
-const progressFields=['touredStudyKey','previousMissionRun','legacyPrefix','legacyTen','missionEdition','stage','step','log','replies','home','roomActivity','graduated','sawDiploma','lastBonus','completedLevels','mayaPlan','carried','editionFrom','statusMission','difficultyFrom'];
+const progressFields=['touredStudyKey','previousMissionRun','legacyPrefix','legacyTen','missionEdition','stage','step','log','replies','home','roomActivity','graduated','sawDiploma','lastBonus','completedLevels','mayaPlan','carried','editionFrom','statusMission','difficultyFrom','graduateMissionEdition','legacyGraduateComplete'];
 export const trackKey=(stage,profile)=>stage+'-'+(academicStage(stage)?profile.year||1:0);
 export function archiveTrack(g){
  const tracks=g.studentPaths??={};
@@ -330,11 +340,11 @@ export function switchTrack(g,next,profile){
  archiveTrack(g);
  const saved=g.studentPaths[trackKey(next,profile)];
  for(const field of progressFields)delete g[field];
- Object.assign(g,{stage:next,step:0,log:[],replies:[],completedLevels:[],editionFrom:0,statusMission:true,difficultyFrom:saved?.difficultyFrom??saved?.step??0},saved?structuredClone(saved):{});migrateLevel(g)
+ Object.assign(g,{stage:next,step:0,log:[],replies:[],completedLevels:[],editionFrom:0,statusMission:true,difficultyFrom:saved?.difficultyFrom??saved?.step??0,graduateMissionEdition:saved?undefined:1,legacyGraduateComplete:false},saved?structuredClone(saved):{});migrateLevel(g,profile)
 }
 export function advanceLevel(g,next){
  const stage=savedStage(g);
- if(!g.profile||g.step!==missionCount||g.log?.length!==missionCount||!nextFor(g).includes(next))return false;
+ if(!g.profile||g.step!==missionLimit(g)||g.log?.length!==missionLimit(g)||!nextFor(g).includes(next))return false;
  archiveTrack(g);
  (g.completedLevels??=[]).push({stage,log:[...g.log],home:g.home||null,profile:{...g.profile},titles:missionsFor(g).map(m=>m.title),...(g.previousMissionRun?{previousMissionRun:g.previousMissionRun}:{})});
  const role=next==='move'?'undergrad':next==='gradMove'?'graduate':next==='phdMove'?'phd':null;
@@ -346,7 +356,7 @@ export function advanceLevel(g,next){
  }
  if(academicStage(next))g.profile={...g.profile,status:'continuing',entryStatus:g.profile.role,year:next===stage?(g.profile.year||1)+1:1};
  delete g.previousMissionRun;delete g.touredStudyKey;
- Object.assign(g,{legacyPrefix:0,legacyTen:false,missionEdition:'10x20',editionFrom:0,difficultyFrom:0,roomActivity:null,stage:next,statusMission:true,step:0,log:[],replies:[],elapsed:0,carried:0,graduated:false,sawDiploma:false,lastBonus:null});
+ Object.assign(g,{legacyPrefix:0,legacyTen:false,missionEdition:'10x20',graduateMissionEdition:1,legacyGraduateComplete:false,editionFrom:0,difficultyFrom:0,roomActivity:null,stage:next,statusMission:true,step:0,log:[],replies:[],elapsed:0,carried:0,graduated:false,sawDiploma:false,lastBonus:null});
  delete g.mayaPlan;
  const prior=g.studentPaths[trackKey(next,g.profile)];
  if(prior&&next!=='alumni'){

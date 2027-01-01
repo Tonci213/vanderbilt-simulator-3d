@@ -12,9 +12,11 @@ function setting(m,stage){
  if(m?.kind==='register')return 'class';
  if(m?.conversationKey==='program'||stage==='visit')return 'tour';
  if(/campus account/i.test(title))return 'account';
+ if(m?.graduateDomain==='finance'||m?.graduateDomain==='career')return 'work';
+ if(m?.graduateDomain==='wellbeing'||m?.graduateDomain==='community')return 'default';
  if(m?.kind==='shift'||/shift|work-study/i.test(title))return 'work';
  if(m?.kind==='lunch'||/meal|lunch/i.test(title))return 'food';
- if(m?.kind==='academicReview'||m?.kind==='yearGoal'||/project|draft|research|proposal|dissertation|capstone|thesis|poster|defense|qualifying|seminar|manuscript|fieldwork|portfolio/i.test(title))return 'project';
+ if(m?.graduateDomain==='research'||m?.kind==='academicReview'||m?.kind==='yearGoal'||/project|draft|research|proposal|dissertation|capstone|thesis|poster|defense|qualifying|seminar|manuscript|fieldwork|portfolio/i.test(title))return 'project';
  return 'default'
 }
 
@@ -42,7 +44,7 @@ export function chatScene({phase,mission,activity,custom,stage,lang,avatar,frien
   const first=['account','tidy','work','food','project','class','visa'].includes(context);
   // Use different existing recorded exchanges for the kind of academic
   // activity, while keeping the same recorded cast per character.
-  const study=mission&&['yearGoal','academicReview','final','test','practice'].includes(mission.kind);
+  const study=mission&&(mission.graduateDomain==='research'||['yearGoal','academicReview','final','test','practice'].includes(mission.kind));
   const academic=study&&stage==='undergrad'?(phase===2?pair('overwhelmed','studyAsk',true):phase===6?pair('free','here',true):pair('project1','project2',true)):
    study&&stage==='master'?(phase===2?pair('project1','project2',true):phase===6?pair('default1','default2',true):pair('studyYes','studyAnswer',true)):
    study&&stage==='phd'?(phase===2?pair('project1','project2',true):phase===6?pair('overwhelmed','studyAsk',true):pair('default1','default2',true)):null;

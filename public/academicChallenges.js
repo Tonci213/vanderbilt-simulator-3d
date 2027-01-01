@@ -80,7 +80,7 @@ export const stageDifficulty=(stage,year=1)=>({
 })[stage]||{rank:0,label:words('Explore|Eksplorasi|Exploración'),summary:words('Explore campus.|Jelajahi kampus.|Explora el campus.')};
 export function academicChallenge(stage,year=1,step,mission){
  if(onboarding[stage]&&mission?.kind==='register')return {count:1,rank:stageDifficulty(stage,year).rank,label:stageDifficulty(stage,year).label,questions:[onboarding[stage]]};
- const ix=[2,4,6,8].indexOf(step);
+ const ix=mission?.kind==='graduateResearch'?mission.academicBank:[2,4,6,8].indexOf(step);
  if(!banks[stage]||ix<0||['housing','tidy','dormTour','shift','care','lunch','club'].includes(mission?.kind))return null;
  const count=stage==='undergrad'?(year>=3?2:1):stage==='master'?(year>=2?3:2):year>=3?4:3;
  const group=banks[stage][ix];const questions=Array.from({length:count},(_,i)=>group[(Math.max(0,year-1)+i)%group.length]);

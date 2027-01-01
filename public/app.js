@@ -6,7 +6,8 @@ import {startVisits} from './privateVisits.js';
 import {createMobileHud,isPhoneView} from './mobileHud.js';
 import {directoryPlaces,imagery,surveyDate} from './campusExteriors.js';
 import {residence} from './studentLevels.js';
-import {journeyLength,missionCount} from './academicPath.js';
+import {journeyLength} from './academicPath.js';
+import {missionLimit} from './studentLevels.js';
 import {chooseProfile} from './enrollment.js';
 import {recover as recoverEnergy} from './energy.js';
 import {updateRideMini} from './routeMap.js';
@@ -139,7 +140,7 @@ function populate(dt){
 function progressText(){
  if(life.active){
   if(life.sample)return tr('Practice with Eli','Latihan bersama Eli','Práctica con Eli');
-  return tr('Level','Level','Nivel')+' '+Math.min(journeyLength,(life.state().completedLevels?.length||0)+1)+' · '+tr('Missions completed','Misi selesai','Misiones completadas')+' '+life.state().step+'/'+missionCount
+  return tr('Level','Level','Nivel')+' '+Math.min(journeyLength,(life.state().completedLevels?.length||0)+1)+' · '+tr('Missions completed','Misi selesai','Misiones completadas')+' '+life.state().step+'/'+missionLimit(life.state())
  }
  return tr('Tour stamps','Stempel tur','Sellos de la visita')+' '+stamps.size+'/'+places.length
 }

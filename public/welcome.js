@@ -22,7 +22,7 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
  function paint(){
   const card=(id,mark,name,phrase)=>{$(id).innerHTML='<span class="medal21">'+icon(mark)+'</span><span class="cardBody"><strong>'+name+'</strong><span>'+phrase+'</span></span><i aria-hidden="true">→</i>'};
   card('enterTour','route','Vanderbilt Tour',tr('Walk the campus in 3D','Jelajahi kampus dalam 3D','Recorre el campus en 3D'));
-  card('enterGame','gamepad','Student Life',tr('20 levels · 10 missions each','20 level · 10 misi per level','20 niveles · 10 misiones por nivel'));
+  card('enterGame','gamepad','Student Life',tr('20 levels · 10–15 missions each','20 level · 10–15 misi per level','20 niveles · 10–15 misiones por nivel'));
   $('enterGame').insertAdjacentHTML('afterbegin',summerSky());
   $('loading').classList.toggle('storyLoading',life.active);
   $('visitPlan').innerHTML=icon('route')+'<span>'+tr('My tour','Tur saya','Mi visita')+'</span>';
