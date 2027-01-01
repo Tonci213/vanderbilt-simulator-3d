@@ -87,7 +87,16 @@ const translations={
 };
 const get=(k,d)=>{try{return localStorage.getItem('vu3d_'+k)??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('vu3d_'+k,v)}catch{}};
 const touch=()=>matchMedia('(pointer:coarse),(max-width:800px)').matches;
-let lang=Number(get('lang',defaultLanguage(navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone))),q=Number(get('q',touch()?'0':'1')),startAt=-1,sound=get('sound','1')==='1',running=false,busy=false,engine,qualityUsed,waypoint,selected,soft=false,frame=0,last=0,t=0,lastHud=0,tipUntil=0,near=null,firstMove=false;
+const compatibility=new URLSearchParams(location.search).get('lite')==='1';
+const previousStart=Number(get('starting','0'));
+const interruptedStart=previousStart>0&&Date.now()-previousStart<600000;
+let firstRendered=false,lastRender=0;
+function softwareGpu(gl){
+ try{const info=gl.getExtension('WEBGL_debug_renderer_info');return !!info&&/swiftshader|llvmpipe|software renderer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)||'')}catch{return false}
+}
+function rendered(){if(!firstRendered){firstRendered=true;save('starting','0')}}
+
+let lang=Number(get('lang',defaultLanguage(navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone))),q=compatibility||interruptedStart||touch()?0:Number(get('q','1')),startAt=-1,sound=get('sound','1')==='1',running=false,busy=false,engine,qualityUsed,waypoint,selected,soft=false,frame=0,last=0,t=0,lastHud=0,tipUntil=0,near=null,firstMove=false;
 const languages=[{code:'en',name:'English'},{code:'id',name:'Bahasa Indonesia'},{code:'es',name:'Español'}];
 if(!languages[lang])lang=1;
 const tr=(en,id,es)=>[en,id,es][lang],L=k=>translations[k]?.[lang]||k;
@@ -1074,9 +1083,15 @@ function tick(){
  campusSound.update(s,npcs,sound&&!document.hidden&&!modal.open,autoTour.speaking||narrator.isPlaying());
  if(!modal.open&&!document.hidden){
   cartStop.update(!life.active&&!tour.isOn()&&!autoTour.active);
-  advance();
-  if(!keepPlayerInBounds(s,bounds,lastValidPosition)){vy=0;clear() }
-  if(!modal.open)try{engine.render(crosswalk.view(),peers.cast(safety.actor?[...npcs,safety.actor]:npcs,t),t,s.climate.period);hud()}catch(err){console.error(err);recover();return}
+  try{
+   advance();
+   if(!keepPlayerInBounds(s,bounds,lastValidPosition)){vy=0;clear()}
+   const now=performance.now();
+   // Rendering is capped on lightweight devices; input/physics still update.
+   if(!modal.open&&(!firstRendered||(!soft&&q>0)||now-lastRender>=32)){
+    lastRender=now;engine.render(crosswalk.view(),peers.cast(safety.actor?[...npcs,safety.actor]:npcs,t),t,s.climate.period);hud();rendered();
+   }
+  }catch(err){console.error(err);recover();return}
  }else if(modal.open&&s.incident&&!document.hidden){
   const now=performance.now();
   if(now-last>80){
@@ -1105,7 +1120,7 @@ function renewCanvas(){
 const obstacleCount=obstacles.length;
 async function lite(){
  obstacles.splice(obstacleCount);const {software}=await import('./software.js');
- soft=true;return software(renewCanvas(),q)
+ soft=true;return software(renewCanvas(),0)
 }
 async function recover(){
  if(!running||recovering)return;recovering=true;cancelAnimationFrame(frame);clear();
@@ -1125,16 +1140,16 @@ async function start(loadingLabel=''){
  startAt=-1;opened21.clear();restTime=0;focusSince='';
  family.apply(life.active?'game':'tour');
  s.fleet=life.active?transit.fleet:[];
- busy=true;warmLibrary();if(life.active)warmVoices();else narrator.prime();audioOn();if(life.active&&sound){for(const gender of ['female','male'])prime({lang,gender,text:campusLines.hello[lang]})}welcome.paint();$('#loadingName').textContent=gateStart.names[lang];$('#loading').hidden=false;loadStep(10);
+ busy=true;firstRendered=false;lastRender=0;save('starting',String(Date.now()));warmLibrary();if(life.active)warmVoices();else narrator.prime();audioOn();if(life.active&&sound){for(const gender of ['female','male'])prime({lang,gender,text:campusLines.hello[lang]})}welcome.paint();$('#loadingName').textContent=gateStart.names[lang];$('#loading').hidden=false;loadStep(10);
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  try{
   if(!engine||qualityUsed!==q){
     if(engine){engine.dispose?.();renewCanvas();obstacles.splice(obstacleCount)}
     let canvas=$('#world');
     try{
-     const gl=canvas.getContext('webgl2',{antialias:q>0,powerPreference:'high-performance',alpha:false});
+     const gl=compatibility||interruptedStart?null:canvas.getContext('webgl2',{antialias:q>0,powerPreference:q===0?'low-power':'high-performance',alpha:false});
      await loadStep(30);
-     if(!gl){await loadStep(55);engine=await lite()}
+     if(!gl||softwareGpu(gl)){gl?.getExtension('WEBGL_lose_context')?.loseContext();await loadStep(55);engine=await lite()}
      else{
       const {build}=await import('./world.js');await loadStep(55);engine=build(canvas,q,gl,s.avatar);soft=false;
       canvas.onwebglcontextlost=e=>{e.preventDefault();recover()}
@@ -1146,7 +1161,7 @@ async function start(loadingLabel=''){
   if(!life.active&&touch())tip(tr('Drag the left stick to move. Swipe to look around.','Geser joystick kiri untuk berjalan. Usap layar untuk melihat sekitar.','Mueve el mando izquierdo para caminar. Desliza para mirar.'),5);else if(!life.active)tip(tr('↑ ↓ Move  ·  ← → Turn','↑ ↓ Maju/mundur  ·  ← → Belok','↑ ↓ Avanzar o retroceder  ·  ← → Girar')+'\n'+tr('For an automatic tour choose Vandy Cart or Bus Tour below.','Untuk tur otomatis, pilih Vandy Cart atau Bus Tour di bawah.','Elige Vandy Cart o Tour en bus abajo para la visita automática.'),7);
   await loadStep(100);last=performance.now();frame=requestAnimationFrame(tick)
  }catch(e){
-  console.error(e);returnHome();show(title('Vanderbilt Simulator',tr('Campus could not load','Kampus gagal dimuat','No se pudo cargar el campus'))+'<p>'+tr('Check your connection and try again.','Periksa koneksi lalu coba lagi.','Comprueba tu conexión e inténtalo de nuevo.')+'</p>'+btn(L('close')))
+  save('starting','0');console.error(e);returnHome();show(title('Vanderbilt Simulator',tr('Campus could not load','Kampus gagal dimuat','No se pudo cargar el campus'))+'<p>'+tr('Check your connection and try again.','Periksa koneksi lalu coba lagi.','Comprueba tu conexión e inténtalo de nuevo.')+'</p>'+btn(L('close')))
  }finally{busy=false;$('#loading').hidden=true}
 }
 function openGuide(key){

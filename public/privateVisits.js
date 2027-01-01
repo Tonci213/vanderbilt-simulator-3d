@@ -97,7 +97,7 @@ function enable(explicit=false){
  put(browserKey,browser);if(explicit)put(consentKey,'yes');
  profileSaved=local(savedKey)==='1';
  opted=true;lastInteraction=Date.now();setRow();dirty=true;
- timer=setInterval(tick,5000);flush();renderDisclosure()
+ timer=setInterval(tick,5000);renderDisclosure();flush()
 }
 function disable(persist=true){
  // Stop sending immediately. Keep prior server-side aggregate records;
@@ -117,12 +117,12 @@ function renderDisclosure(){
  const home=document.getElementById('home');if(!home)return;
  if(!settingsButton){
   const foot=home.querySelector('.homeFoot')||home;
-  const disclosure=document.createElement('aside');disclosure.id='analyticsNotice';disclosure.setAttribute('aria-label',t('Anonymous game statistics','Statistik gim anonim','Estadísticas anónimas del juego'));
+  const disclosure=document.createElement('aside');disclosure.id='analyticsNotice';disclosure.setAttribute('aria-label',t('Browser-linked game statistics','Statistik gim terkait browser','Estadísticas vinculadas al navegador'));
   noticeText=document.createElement('span');settingsButton=document.createElement('button');settingsButton.type='button';settingsButton.dataset.analyticsSettings='1';
   settingsButton.className='glass analyticsSettings';settingsButton.onclick=()=>{if(opted)disable();else enable(true)};
   disclosure.append(noticeText,settingsButton);foot.append(disclosure)
  }
- noticeText.textContent=opted?t('Anonymous statistics: browser ID, clicks, active time and level.','Statistik anonim: ID browser, klik, waktu aktif dan level.','Estadísticas anónimas: ID del navegador, clics, tiempo activo y nivel.'):
+ noticeText.textContent=opted?t('Game statistics: random browser ID, clicks, active time and level.','Statistik gim: ID browser acak, klik, waktu aktif dan level.','Estadísticas: ID aleatorio del navegador, clics, tiempo activo y nivel.'):
    t('Anonymous statistics are off.','Statistik anonim nonaktif.','Las estadísticas anónimas están desactivadas.');
  settingsButton.textContent=opted?t('Turn off','Nonaktifkan','Desactivar'):t('Turn on','Aktifkan','Activar');
  settingsButton.disabled=!opted&&!analyticsAllowed('yes',globalThis.navigator||{});
@@ -152,7 +152,7 @@ export function savePrivateProfile(){
 
 export function openAnalyticsSettings({show,back}){
  const label=t('Privacy statistics','Privasi statistik','Privacidad de estadísticas');
- show('<h3>'+label+'</h3><p>'+t('Anonymous first-party statistics are counted automatically by default: a random browser ID, clicks, active playtime and game progress. No names, avatar, location or chat data. Turn this off anytime; gameplay remains available.','Statistik anonim pihak pertama dihitung otomatis: ID browser acak, klik, durasi aktif dan progres gim. Tanpa nama, avatar, lokasi atau percakapan. Nonaktifkan kapan saja; permainan tetap tersedia.','Las estadísticas anónimas propias se cuentan automáticamente: ID aleatorio, clics, tiempo de juego activo y progreso. Sin nombres, apariencia, ubicación ni chat. Puedes desactivarlas y seguir jugando.')+'</p><p>'+t('Current choice: ','Pilihan saat ini: ','Elección actual: ')+(opted?t('Sharing enabled','Berbagi aktif','Compartir activado'):t('Not sharing','Tidak berbagi','No compartir'))+'</p><div class="stack"><button class="primary" id="analyticsAllow" data-analytics-settings>'+t('Turn on anonymous stats','Aktifkan statistik anonim','Activar estadísticas anónimas')+'</button><button class="neutral" id="analyticsDeny" data-analytics-settings>'+t('Stop sharing','Hentikan berbagi','Dejar de compartir')+'</button><button class="neutral" id="analyticsBack" data-analytics-settings>'+t('Back','Kembali','Volver')+'</button></div>');
+ show('<h3>'+label+'</h3><p>'+t('First-party browser-linked statistics are counted automatically by default: a random browser ID, clicks, active playtime and game progress. No names, avatar, location or chat data. Turn this off anytime to stop future reporting; previous records stay. Gameplay remains available.','Statistik pihak pertama terkait browser dihitung otomatis: ID browser acak, klik, durasi aktif dan progres gim. Tanpa nama, avatar, lokasi atau percakapan. Nonaktifkan kapan saja untuk menghentikan pelaporan berikutnya; catatan sebelumnya tetap ada. Permainan tetap tersedia.','Las estadísticas propias vinculadas al navegador se cuentan automáticamente: ID aleatorio, clics, tiempo de juego activo y progreso. Sin nombres, apariencia, ubicación ni chat. Puedes desactivarlas para detener futuros envíos; los registros anteriores se conservan. Puedes seguir jugando.')+'</p><p>'+t('Current choice: ','Pilihan saat ini: ','Elección actual: ')+(opted?t('Sharing enabled','Berbagi aktif','Compartir activado'):t('Not sharing','Tidak berbagi','No compartir'))+'</p><div class="stack"><button class="primary" id="analyticsAllow" data-analytics-settings>'+t('Turn on anonymous stats','Aktifkan statistik anonim','Activar estadísticas anónimas')+'</button><button class="neutral" id="analyticsDeny" data-analytics-settings>'+t('Stop sharing','Hentikan berbagi','Dejar de compartir')+'</button><button class="neutral" id="analyticsBack" data-analytics-settings>'+t('Back','Kembali','Volver')+'</button></div>');
  const allow=document.getElementById('analyticsAllow');allow.disabled=!analyticsAllowed('yes',globalThis.navigator||{});allow.onclick=()=>{enable(true);back()};
  document.getElementById('analyticsDeny').onclick=()=>{disable();back()};
  document.getElementById('analyticsBack').onclick=back

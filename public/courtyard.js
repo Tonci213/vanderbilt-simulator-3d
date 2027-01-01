@@ -159,8 +159,8 @@ function populate(scene){
  }
 }
 
-export function createCourt(canvas,start){
- const gl=!(navigator.deviceMemory<=2)&&canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});
+export function createCourt(canvas,start,forceStill=false){
+ const gl=!forceStill&&!(navigator.deviceMemory<=2)&&canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});
  // The fallback is a seamless equirectangular render of the same geometry.
  const renderer=gl?new T.WebGLRenderer({canvas,context:gl,antialias:true}):null;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.25,170);

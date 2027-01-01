@@ -3,7 +3,7 @@ const one=id=>document.getElementById(id);
 const home=one('home'),scene=one('scene'),loading=one('loading'),toggle=one('motionToggle');
 const quality=one('graphicsPicker');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let play=!reduced.matches,pano=null,start=-1,busy=false;
+let play=false,pano=null,start=-1,busy=false;
 const word=(en,id,es)=>({en,id,es}[document.documentElement.lang]||en);
 
 function sync(){
@@ -22,18 +22,18 @@ function sync(){
 }
 function refresh(){
  const active=!home.hidden&&loading.hidden&&!document.hidden&&!one('modal').open;
- if(!pano&&!busy&&active){
+ if(!pano&&!busy&&active&&play){
   busy=true;
   import('./courtyard.js').then(module=>{
-   if(home.hidden||!loading.hidden){busy=false;return}
-   pano=module.createCourt(one('courtyard'),start);
+   if(home.hidden||!loading.hidden||!play){busy=false;return}
+   pano=module.createCourt(one('courtyard'),start,true);busy=false;
    if(pano){scene.classList.add('rendered');refresh()}
   }).catch(()=>{ /* The existing illustrations stay visible without WebGL. */ });
  }
  pano?.setActive(active,play)
 }
 toggle.onclick=()=>{play=!play;sync();refresh()};
-reduced.addEventListener?.('change',()=>{play=!reduced.matches;sync();refresh()});
+reduced.addEventListener?.('change',()=>{if(reduced.matches)play=false;sync();refresh()});
 home.addEventListener('click',e=>{
  const portal=e.target.closest('[data-start]');
  if(portal){start=+portal.dataset.start;pano?.focus(start)}
