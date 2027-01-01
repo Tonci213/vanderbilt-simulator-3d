@@ -55,11 +55,12 @@ float campusLawnDatum(vec2 p) {
  float v=(p.y+100.1-(p.x-296.0)*.108)/1.00581509;
  float u=p.x+v*.108/1.00581509;
  float base=8.3*smoothstep(65.0,231.0,u)*(1.0-smoothstep(291.0,319.0,u))*smoothstep(-215.0,-54.0,v)*(1.0-smoothstep(8.0,75.0,v));
- float flat=mix(base,8.3,1.0-level);
+ float terraceDatum=mix(base,8.3,1.0-level);
+ if(abs(v)>=30.0||u<=295.6)return terraceDatum;
  float q=u+0.4;
  float h=8.3 + ${nursingStations.slice(1).map(([b,y],i)=>{const [a,h]=nursingStations[i];return '('+(y-h).toFixed(6)+')*clamp((q-'+a.toFixed(4)+')/'+(b-a).toFixed(4)+',0.0,1.0)'}).join('+')};
  h=max(0.0,h-.16*(${nursingCuts.map(e=>'clamp((q-'+e.toFixed(4)+'+.39)/.78,0.0,1.0)').join('+')}));
- return mix(flat,min(flat,h),1.0-smoothstep(5.0,30.0,abs(v)));
+ return mix(terraceDatum,min(terraceDatum,h),1.0-smoothstep(5.0,30.0,abs(v)));
 }`;
 export function installLawnProjection(T,scene){
  const enabled={value:0},seen=new WeakSet();

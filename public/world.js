@@ -436,6 +436,8 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  seed=1379;
  const count=obstacles.length,compact=compactRenderer(),device=renderBudget(quality,compact);
  const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:false,alpha:false,powerPreference:'high-performance'});
+ let shaderFailure=false;
+ renderer.debug.onShaderError=(ctx,program,vertex,fragment)=>{shaderFailure=true;console.error('3D shader compilation failed',ctx.getProgramInfoLog(program),ctx.getShaderInfoLog(vertex),ctx.getShaderInfoLog(fragment))};
  renderer.shadowMap.enabled=quality>0;renderer.shadowMap.type=compact?T.PCFSoftShadowMap:T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.09,1800),glass=new Set();
  const {sky,uniforms}=skyDome(scene);
@@ -627,8 +629,8 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
   layer.width=canvasEl.width;layer.height=canvasEl.height;
   layer.getContext('2d').drawImage(canvasEl,0,0);return layer
  }
- function assertContext(){if(gl.isContextLost?.())throw Error('WebGL context lost')}
- function ready(){return !gl.isContextLost?.()&&canvasEl.width>1&&canvasEl.height>1&&renderer.info.render.calls>0}
+ function assertContext(){if(gl.isContextLost?.())throw Error('WebGL context lost');if(shaderFailure)throw Error('A 3D shader failed to compile')}
+ function ready(){return !shaderFailure&&!gl.isContextLost?.()&&canvasEl.width>1&&canvasEl.height>1&&renderer.info.render.calls>0}
  function render(s,npcs,t,day,exterior=null){
   assertContext();
   if(s.liftRide?.cabin){
