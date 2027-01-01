@@ -1,6 +1,7 @@
+import {compactRenderer} from './renderResolution.js';
 // Both orthophotos use the same local-metre grid. The campus layer has finer detail.
 export const roofAtlas='campus-roofs-naip.webp';
-export const cityAtlas='nashville-aerial-2026r1.webp';
+export const cityAtlas=compactRenderer()?'nashville-aerial-2026r1-mobile.webp':'nashville-aerial-2026r1.webp';
 export const cityImageBounds=[-1984,-2752,5120,3840];
 export const roofUV=(x,z)=>[(x+1000)/2000,(1000-z)/2000];
 const images=new Map(),pending=new WeakMap();

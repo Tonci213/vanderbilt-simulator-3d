@@ -432,7 +432,7 @@ function skyDome(scene){
  }`});
  let sky=new T.Mesh(new T.SphereGeometry(1260,45,22),mat);sky.renderOrder=-99;sky.frustumCulled=false;scene.add(sky);return {sky,uniforms};
 }
-export function build(canvasEl,quality,gl,profile=null){
+export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Promise(resolve=>setTimeout(resolve,0))){
  seed=1379;
  const count=obstacles.length,compact=compactRenderer(),device=renderBudget(quality,compact);
  const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:false,alpha:false,powerPreference:'high-performance'});
@@ -448,7 +448,8 @@ export function build(canvasEl,quality,gl,profile=null){
  scene.add(hemi,sun,sun.target);
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
- const updateVerge=terrain(scene,device.terrain,land,device.terrainSize);neighborhood(scene,glass);
+ const updateVerge=terrain(scene,device.terrain,land,device.terrainSize);await progress(64);
+ neighborhood(scene,glass);await progress(72);
  const updateCity=addNashville(T,scene,{jobs:device.streamJobs}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
  const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
@@ -461,9 +462,10 @@ export function build(canvasEl,quality,gl,profile=null){
   }else{
    model.scale.set(p.w/w,1,p.d/d);model.rotation.y=p.a
   }
-  model.userData.lawnBase=lawnDatum(p.x,p.z);model.position.set(p.x,0,p.z);flatten(scene,model,glass)
+  model.userData.lawnBase=lawnDatum(p.x,p.z);model.position.set(p.x,0,p.z);flatten(scene,model,glass);
+  if(p.i%3===2)await progress(73+p.i)
  }
- const {fallen,lamps}=grounds(scene,quality,glass,device);
+ const {fallen,lamps}=grounds(scene,quality,glass,device);await progress(86);
  const pathGlow=pathLights(T,scene,lamps,power);
  litWindows(scene,power);
  const disposeLawn=installLawnProjection(T,scene);
@@ -607,7 +609,7 @@ export function build(canvasEl,quality,gl,profile=null){
    const key=[w,h,ratio.toFixed(3)].join('|');if(key===viewportKey)return;viewportKey=key;viewWidth=w;viewHeight=h;
    offset=null;const aspect=w/h;
    camera.aspect=aspect;camera.fov=aspect<1?80:71;camera.updateProjectionMatrix();
-   renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)
+   renderer.setDrawingBufferSize(w,h,ratio)
  }
  resize();
  const transitScene=createTransitScene(scene);
@@ -615,7 +617,7 @@ export function build(canvasEl,quality,gl,profile=null){
  let entrance=null;
  function disposeEntrance(){
   if(!entrance)return;
-  entrance.outdoor?.remove();
+  if(entrance.outdoor){entrance.outdoor.width=entrance.outdoor.height=1;entrance.outdoor.remove()}
   entrance.reader.dispose();entrance.door.dispose();entrance=null
  }
  // Capture only a view of this building's own surroundings. No external
@@ -625,12 +627,15 @@ export function build(canvasEl,quality,gl,profile=null){
   layer.width=canvasEl.width;layer.height=canvasEl.height;
   layer.getContext('2d').drawImage(canvasEl,0,0);return layer
  }
+ function assertContext(){if(gl.isContextLost?.())throw Error('WebGL context lost')}
+ function ready(){return !gl.isContextLost?.()&&canvasEl.width>1&&canvasEl.height>1&&renderer.info.render.calls>0}
  function render(s,npcs,t,day,exterior=null){
+  assertContext();
   if(s.liftRide?.cabin){
    const {scene:shaft,view}=s.liftRide.cabin;
    camera.clearViewOffset();offset='';camera.zoom=view.zoom;camera.updateProjectionMatrix();
    camera.position.set(view.x,view.y,view.z);camera.rotation.set(view.pitch,-view.yaw,0,'YXZ');
-   renderer.render(shaft,camera);
+   renderer.render(shaft,camera);assertContext();
    return
   }
   const e=s.entry;
@@ -651,7 +656,7 @@ export function build(canvasEl,quality,gl,profile=null){
    }
    if(entrance.outdoor){
     entrance.outdoor.style.opacity=1-e.blend;
-    if(e.blend>=1&&!e.block){entrance.outdoor.remove();entrance.outdoor=null}
+    if(e.blend>=1&&!e.block){entrance.outdoor.width=entrance.outdoor.height=1;entrance.outdoor.remove();entrance.outdoor=null}
    }
    entrance.door.update(e.open);
    if(e.exit){
@@ -688,7 +693,7 @@ export function build(canvasEl,quality,gl,profile=null){
   const zoom=s.boardCamera?.zoom??(lens?lens.focal*2*Math.tan(camera.fov*Math.PI/360)/viewHeight:(s.zoom||1)*(ride?.zoom??(shift?.895:1)));
   if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
   const stage=s.room?.scene||scene,clothes=s.room?{...s.climate,weather:'clear'}:s.climate;
-  if(!s.room){updateSky(s,t,day);if(!exterior)trim(x,z,y,chat?.yaw??yaw)}
+  if(!s.room)updateSky(s,t,day);
   if(fillLight.parent!==stage)stage.add(fillLight);
   if(!s.room&&Math.hypot(x-ss,z-sz)>34&&(!sun.castShadow||now-lastShadow>=device.shadowInterval)){
    lastShadow=now;
@@ -729,6 +734,7 @@ export function build(canvasEl,quality,gl,profile=null){
   }
   if(!s.room)camera.position.y+=lawnDatum(camera.position.x,camera.position.z);
   if(!s.room&&!exterior){
+   trim(camera.position.x,camera.position.z,camera.position.y,-camera.rotation.y);
    const left=updateCity(camera.position);
    updateControls(camera.position,t,['night','sunset'].includes(s.climate?.period));
    // The directional map is an optional high-quality enhancement after
@@ -807,7 +813,8 @@ export function build(canvasEl,quality,gl,profile=null){
     stage.background=null;renderer.autoClear=false;renderer.clearDepth();
     renderer.render(stage,camera);
    }finally{renderer.autoClear=auto;stage.background=background}
-  }else renderer.render(stage,camera)
+  }else renderer.render(stage,camera);
+  assertContext()
  }
  function project(x,y,z){
    v.set(x,y+lawnDatum(x,z)+(bridgeHeight(x,z)||walkingTerrain(x,z)),z).project(camera);
@@ -816,14 +823,17 @@ export function build(canvasEl,quality,gl,profile=null){
  }
  function dispose(){
   disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
-  scene.traverse(o=>{o.skeleton?.dispose();if(o.geometry)o.geometry.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}});
-  uniforms.clouds.value.dispose();
-  sun.shadow.dispose();renderer.dispose();canvasEl.onwebglcontextlost=null;renderer.forceContextLoss()
+  const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
+  try{
+   scene.traverse(o=>{if(o.skeleton)skeletons.add(o.skeleton);if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map)}});
+   for(const sk of skeletons)sk.dispose();for(const g of geometries)g.dispose();for(const tex of textures)tex.dispose();for(const m of materials)m.dispose();
+   uniforms.clouds.value.dispose();sun.shadow.dispose();
+  }finally{renderer.dispose();canvasEl.onwebglcontextlost=null;renderer.forceContextLoss()}
  }
  function releaseRoom(){
   disposeEntrance();
   for(const p of [...Object.values(modes),...people])if(p&&p.group.parent!==scene)scene.add(p.group,p.shadow);
   if(fillLight.parent!==scene)scene.add(fillLight);
  }
- return {resize,render,project,dispose,releaseRoom,renderCity:(scene,camera)=>renderer.render(scene,camera)};
+ return {resize,render,ready,project,dispose,releaseRoom,renderCity:(scene,camera)=>{assertContext();renderer.render(scene,camera);assertContext()}};
 }

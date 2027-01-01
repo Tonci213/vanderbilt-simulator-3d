@@ -30,24 +30,27 @@ export function clipFor({lang,gender,text,recording,roadLine,castBank,castKey}){
 }
 let context,version=0,current,timer;
 const cache=new Map();
+let decodeTail=Promise.resolve();
+const smallAudioDevice=()=>!!globalThis.matchMedia?.('(pointer:coarse),(max-width:800px)')?.matches||Number(globalThis.navigator?.deviceMemory||0)>0&&Number(globalThis.navigator?.deviceMemory)<=4;
 export function warmVoices(ac=context){
  if(!ac)return;
- if(context!==ac){cache.clear();context=ac}
+ if(context!==ac){cache.clear();decodeTail=Promise.resolve();context=ac}
  if(ac.state!=='running'&&ac.state!=='closed')ac.resume?.()?.catch(()=>{});
 }
 function bufferFor(clip){
- if(cache.has(clip)){
-  const hit=cache.get(clip);cache.delete(clip);cache.set(clip,hit);return hit;
- }
- const ac=context;
- const next=fetch('voices/'+clip+'.mp3').then(r=>{
-  if(!r.ok)throw Error('Missing recording');
-  return r.arrayBuffer();
- }).then(bytes=>ac.decodeAudioData(bytes));
- // Keep a bounded set of decoded clips. Retrying a network error is safe.
- if(cache.size>=12)cache.delete(cache.keys().next().value);
- cache.set(clip,next);
- next.catch(()=>{if(cache.get(clip)===next)cache.delete(clip)});
+ if(cache.has(clip)){const hit=cache.get(clip);cache.delete(clip);cache.set(clip,hit);return hit.promise}
+ const ac=context,small=smallAudioDevice();
+ const decode=()=>fetch('voices/'+clip+'.mp3').then(r=>{if(!r.ok)throw Error('Missing recording');return r.arrayBuffer()}).then(bytes=>ac.decodeAudioData(bytes));
+ const next=small?decodeTail.then(decode,decode):decode();
+ if(small)decodeTail=next.then(()=>{},()=>{});
+ const entry={promise:next,bytes:0};cache.set(clip,entry);
+ next.then(buffer=>{
+  if(cache.get(clip)!==entry)return;
+  entry.bytes=buffer.length*buffer.numberOfChannels*4;
+  let used=[...cache.values()].reduce((n,v)=>n+v.bytes,0);
+  const limit=(small?32:96)*1024*1024,slots=small?3:12;
+  for(const [key,v] of cache){if(key===clip||!v.bytes)continue;if(used<=limit&&cache.size<=slots)break;used-=v.bytes;cache.delete(key)}
+ },()=>{if(cache.get(clip)===entry)cache.delete(clip)});
  return next;
 }
 export function prime(line){

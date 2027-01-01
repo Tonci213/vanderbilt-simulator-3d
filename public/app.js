@@ -88,15 +88,13 @@ const translations={
 const get=(k,d)=>{try{return localStorage.getItem('vu3d_'+k)??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('vu3d_'+k,v)}catch{}};
 const touch=()=>matchMedia('(pointer:coarse),(max-width:800px)').matches;
 const compatibility=new URLSearchParams(location.search).get('lite')==='1';
-const previousStart=Number(get('starting','0'));
-const interruptedStart=previousStart>0&&Date.now()-previousStart<600000;
 let firstRendered=false,lastRender=0;
 function softwareGpu(gl){
  try{const info=gl.getExtension('WEBGL_debug_renderer_info');return /swiftshader|llvmpipe|software renderer|softpipe/i.test([gl.getParameter(gl.RENDERER),info&&gl.getParameter(info.UNMASKED_RENDERER_WEBGL)].filter(Boolean).join(' '))}catch{return false}
 }
 function rendered(){if(!firstRendered){firstRendered=true;save('starting','0')}}
 
-let lang=Number(get('lang',defaultLanguage(navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone))),q=compatibility||interruptedStart?0:Math.max(0,Math.min(2,Number(get('q',touch()?'0':'1'))||0)),startAt=-1,sound=get('sound','1')==='1',running=false,busy=false,engine,qualityUsed,waypoint,selected,soft=false,frame=0,last=0,t=0,lastHud=0,tipUntil=0,near=null,firstMove=false;
+let lang=Number(get('lang',defaultLanguage(navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone))),q=compatibility?0:Math.max(0,Math.min(2,Number(get('q',touch()?'0':'1'))||0)),startAt=-1,sound=get('sound','1')==='1',running=false,busy=false,engine,qualityUsed,waypoint,selected,soft=false,frame=0,last=0,t=0,lastHud=0,tipUntil=0,near=null,firstMove=false;
 const languages=[{code:'en',name:'English'},{code:'id',name:'Bahasa Indonesia'},{code:'es',name:'Español'}];
 if(!languages[lang])lang=1;
 const tr=(en,id,es)=>[en,id,es][lang],L=k=>translations[k]?.[lang]||k;
@@ -156,7 +154,7 @@ function progressText(){
 }
 let vy=0,pan=null,pinch=null,roomWalk;
 const viewFingers=new Map(),lastValidPosition={};
-let recovering=false;
+let recovering=false,highRecoveryUsed=false;
 const held=new Map();
 const arrows=all('[data-arrow]');
 const arrowLabels={ArrowUp:['Forward','Maju','Avanzar'],ArrowDown:['Back','Mundur','Retroceder'],ArrowLeft:['Turn left','Belok kiri','Girar a la izquierda'],ArrowRight:['Turn right','Belok kanan','Girar a la derecha']};
@@ -1090,7 +1088,7 @@ function tick(){
    // Rendering is capped on lightweight devices; input/physics still update.
    const frameInterval=soft||q===0||touch()||navigator.deviceMemory<=4?30:12;
    if(!modal.open&&(!firstRendered||now-lastRender>=frameInterval)){
-    lastRender=now;engine.render(crosswalk.view(),peers.cast(safety.actor?[...npcs,safety.actor]:npcs,t),t,s.climate.period);hud();rendered();
+    lastRender=now;engine.render(crosswalk.view(),peers.cast(safety.actor?[...npcs,safety.actor]:npcs,t),t,s.climate.period);if(engine.ready&&!engine.ready())throw Error('No WebGL frame drawn');hud();rendered();
    }
   }catch(err){console.error(err);recover();return}
  }else if(modal.open&&s.incident&&!document.hidden){
@@ -1123,17 +1121,30 @@ async function lite(){
  obstacles.splice(obstacleCount);const {software}=await import('./software.js');
  soft=true;return software(renewCanvas(),0)
 }
+function bindContextLoss(canvas){canvas.onwebglcontextlost=e=>{e.preventDefault();if(running&&firstRendered)recover()}}
+function verifyFrame(){engine.render(crosswalk.view(),[],t,s.climate.period);if(engine.ready&&!engine.ready())throw Error('No verified frame drawn');rendered()}
+function openGpu(canvas){return compatibility?null:canvas.getContext('webgl2',{antialias:false,powerPreference:q===0?'low-power':'high-performance',alpha:false})}
 async function recover(){
  if(!running||recovering)return;recovering=true;cancelAnimationFrame(frame);clear();
  try{
-  if(s.entry)engine?.releaseRoom?.();
+  if(s.room||s.entry||s.liftRide)engine?.releaseRoom?.();
   if(soft){returnHome();show(title('Vanderbilt Simulator',tr('Reload campus','Muat ulang kampus','Volver a cargar el campus'))+btn(tr('Try again','Coba lagi','Reintentar')));return}
   const old=$('#world');old.onwebglcontextlost=null;
   try{engine?.dispose?.()}catch(e){console.warn('Renderer cleanup',e)}
-  engine=await lite();engine.resize();pointer($('#world'));last=performance.now();keepPlayerInBounds(s,bounds,lastValidPosition);
+  engine=null;
+  if(q>0&&!highRecoveryUsed){
+   highRecoveryUsed=true;$('#loading').hidden=false;await loadStep(32);
+   const fresh=renewCanvas(),gl=openGpu(fresh);
+   if(gl&&!softwareGpu(gl)){
+    try{bindContextLoss(fresh);const {build}=await import('./world.js');engine=await build(fresh,q,gl,s.avatar,loadStep);soft=false;engine.resize();pointer(fresh);verifyFrame();await loadStep(100)}catch(err){console.warn('High recovery interrupted',err);try{engine?.dispose?.();gl.getExtension('WEBGL_lose_context')?.loseContext()}catch{}engine=null}
+   }
+   $('#loading').hidden=true;
+  }
+  if(!engine){engine=await lite();engine.resize();pointer($('#world'));verifyFrame();notice(tr('Graphics memory was interrupted; compatibility mode is active. Your progress is retained.','Memori grafis terputus; mode kompatibilitas aktif. Progres tetap tersimpan.','Se interrumpió la memoria gráfica; modo compatible activo. Tu progreso se conserva.'))}
+  last=performance.now();keepPlayerInBounds(s,bounds,lastValidPosition);
   if(running)frame=requestAnimationFrame(tick)
- }catch(e){console.error(e);returnHome();show(title('Vanderbilt Simulator',tr('Reload campus','Muat ulang kampus','Volver a cargar el campus'))+btn(tr('Try again','Coba lagi','Reintentar')))}
- finally{recovering=false}
+ }catch(e){console.error(e);try{engine?.dispose?.()}catch{}engine=null;returnHome();show(title('Vanderbilt Simulator',tr('Reload campus','Muat ulang kampus','Volver a cargar el campus'))+btn(tr('Try again','Coba lagi','Reintentar')))}
+ finally{recovering=false;$('#loading').hidden=true}
 }
 async function start(loadingLabel=''){
  if(busy||running||modal.open)return;
@@ -1141,28 +1152,39 @@ async function start(loadingLabel=''){
  startAt=-1;opened21.clear();restTime=0;focusSince='';
  family.apply(life.active?'game':'tour');
  s.fleet=life.active?transit.fleet:[];
- busy=true;firstRendered=false;lastRender=0;save('starting',String(Date.now()));warmLibrary();if(life.active)warmVoices();else narrator.prime();audioOn();if(life.active&&sound){for(const gender of ['female','male'])prime({lang,gender,text:campusLines.hello[lang]})}welcome.paint();$('#loadingName').textContent=gateStart.names[lang];$('#loading').hidden=false;await loadStep(10);
+ busy=true;firstRendered=false;highRecoveryUsed=false;lastRender=0;save('starting',String(Date.now()));if(!touch()){warmLibrary();if(life.active)warmVoices();else narrator.prime()}audioOn();if(life.active&&sound&&!touch()){for(const gender of ['female','male'])prime({lang,gender,text:campusLines.hello[lang]})}welcome.paint();$('#loadingName').textContent=gateStart.names[lang];$('#loading').hidden=false;await loadStep(10);
  try{
-  if(!engine||qualityUsed!==q){
+  if(!engine||qualityUsed!==q||(soft&&q>0&&!compatibility)){
     if(engine){engine.dispose?.();renewCanvas();obstacles.splice(obstacleCount)}
     let canvas=$('#world');
     try{
-     const gl=compatibility||(interruptedStart&&q===0)?null:canvas.getContext('webgl2',{antialias:false,powerPreference:q===0?'low-power':'high-performance',alpha:false});
+     const gl=openGpu(canvas);
      await loadStep(30);
      if(!gl||softwareGpu(gl)){gl?.getExtension('WEBGL_lose_context')?.loseContext();await loadStep(55);engine=await lite()}
      else{
-      const {build}=await import('./world.js');await loadStep(55);engine=build(canvas,q,gl,s.avatar);soft=false;
-      canvas.onwebglcontextlost=e=>{e.preventDefault();recover()}
+      bindContextLoss(canvas);const {build}=await import('./world.js');await loadStep(55);engine=await build(canvas,q,gl,s.avatar,loadStep);soft=false;
      }
-    }catch(e){console.error(e);engine=await lite()}
+    }catch(e){console.error(e);try{engine?.dispose?.();canvas.onwebglcontextlost=null;canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}engine=await lite()}
     qualityUsed=q;
   }
-  await loadStep(90);pointer($('#world'));game.hidden=false;home.hidden=true;s.first=false;t=lastHud=0;clear();teleport(firstPlace);engine.resize();running=true;$('#world').focus();
+  await loadStep(90);pointer($('#world'));game.hidden=false;home.hidden=true;s.first=false;t=lastHud=0;clear();teleport(firstPlace);engine.resize();
+  await loadStep(94);
+  try{verifyFrame()}catch(err){
+   if(soft||q===0||compatibility)throw err;
+   // Safari may lose the first context before the first drawable frame.
+   // Retry High once on a fresh canvas instead of changing the selected quality.
+   console.warn('Retrying first High frame',err);highRecoveryUsed=true;
+   try{engine?.dispose?.()}catch{}engine=null;const fresh=renewCanvas(),gl=openGpu(fresh);
+   if(!gl||softwareGpu(gl))throw err;
+   bindContextLoss(fresh);await loadStep(55);const {build}=await import('./world.js');engine=await build(fresh,q,gl,s.avatar,loadStep);soft=false;pointer(fresh);engine.resize();await loadStep(94);verifyFrame();
+  }
+  running=true;$('#world').focus();
   if(!life.active&&touch())tip(tr('Drag the left stick to move. Swipe to look around.','Geser joystick kiri untuk berjalan. Usap layar untuk melihat sekitar.','Mueve el mando izquierdo para caminar. Desliza para mirar.'),5);else if(!life.active)tip(tr('↑ ↓ Move  ·  ← → Turn','↑ ↓ Maju/mundur  ·  ← → Belok','↑ ↓ Avanzar o retroceder  ·  ← → Girar')+'\n'+tr('For an automatic tour choose Vandy Cart or Bus Tour below.','Untuk tur otomatis, pilih Vandy Cart atau Bus Tour di bawah.','Elige Vandy Cart o Tour en bus abajo para la visita automática.'),7);
   if(soft&&q===2)tip(tr('WebGL High is unavailable in this browser. Compatibility rendering is active; your progress and missions are unchanged.','Grafik WebGL High tidak tersedia di browser ini. Mode kompatibilitas aktif; misi dan progres tetap tersimpan.','WebGL de alta calidad no está disponible en este navegador. Modo compatible activo; tu progreso se conserva.'),10);
-  await loadStep(100);last=performance.now();frame=requestAnimationFrame(tick)
+  await loadStep(100);last=performance.now();frame=requestAnimationFrame(tick);
+  if(touch())setTimeout(()=>{if(running&&!recovering){warmLibrary();if(!life.active)narrator.prime()}},1600)
  }catch(e){
-  save('starting','0');console.error(e);returnHome();show(title('Vanderbilt Simulator',tr('Campus could not load','Kampus gagal dimuat','No se pudo cargar el campus'))+'<p>'+tr('Check your connection and try again.','Periksa koneksi lalu coba lagi.','Comprueba tu conexión e inténtalo de nuevo.')+'</p>'+btn(L('close')))
+  save('starting','0');console.error(e);try{engine?.dispose?.()}catch{}engine=null;renewCanvas();returnHome();show(title('Vanderbilt Simulator',tr('Campus could not load','Kampus gagal dimuat','No se pudo cargar el campus'))+'<p>'+tr('The campus could not draw a complete frame. Your saved progress is safe. Try High again after closing other tabs.','Kampus belum berhasil menggambar satu frame lengkap. Progres tersimpan aman. Tutup tab lain lalu coba High lagi.','No se pudo dibujar un cuadro completo. Tu progreso guardado está seguro. Cierra otras pestañas e inténtalo en calidad alta.')+'</p>'+btn(L('close')))
  }finally{busy=false;$('#loading').hidden=true}
 }
 function openGuide(key){
