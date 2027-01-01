@@ -1,234 +1,137 @@
-// Run with node --test scripts/test-care-quest.mjs
+// Run with node --test scripts/test-care-quest.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCare} from '../public/careQuest.js';
 import {clinicStop} from '../public/communityStops.js';
+import {careRooms,visitStages} from '../public/careVisit.js';
 
 function setup(saved={step:8,comfort:90},language=0){
- const game=structuredClone(saved);
- const s={mode:'walk',x:0,y:0,z:0,speed:12};
- const hud={};
- const play={s,game,hud,html:'',dest:null,charges:0,releases:0,returns:0};
- let elements={};
- const $=id=>id==='#healthMission'?hud:elements[id];
- function close(){play.html='';elements={}}
- function show(html){
-  close();
-  assert.doesNotMatch(html,/undefined|href=|tel:|<input/i);
-  play.html=html;
-  for(const [,id] of html.matchAll(/id="(\w+)"/g))elements['#'+id]={}
- }
- const life={
-  state:()=>game,active:true,sample:false,
-  saveGame(){play.save=structuredClone(game)},
+ const game=structuredClone(saved),s={mode:'walk',x:0,y:0,z:0,yaw:0,speed:12},hud={};
+ const play={s,game,hud,spoken:[],clock:0,dest:null,charges:0,releases:0,returns:0};
+ const life=play.life={
+  state:()=>game,active:true,sample:false,saveGame(){play.save=structuredClone(game)},
   healthVisit(done){
    if(done){game.comfort+=game.visitCost||0;delete game.visitCost}
    else{play.charges++;game.visitCost=Math.min(12,game.comfort);game.comfort-=game.visitCost}
    life.saveGame()
   }
  };
- play.life=life;
- play.click=id=>{assert.ok($(id)?.onclick,'Missing action '+id);$(id).onclick()};
- play.dismiss=close;
- play.control=$;
- play.arrive=()=>{[s.x,s.z]=clinicStop.spawn;return play.care.update()};
  play.care=createCare({
-  s,life,show,close,$,transport:(event,done)=>{close();play.trip=event.destination;play.completeTrip=done},tr:(...words)=>words[language],title:(tag,heading)=>tag+heading,
-  btn:(text,attributes)=>'<button '+attributes+'>'+text+'</button>',
-  map:p=>play.map=p,route:p=>play.dest=p,newDay:()=>play.returns++,
-  notice:text=>play.note=text,onRelease:()=>{play.releases++;play.safety?.release()}
+  s,life,$:id=>id==='#healthMission'?hud:null,tr:(...words)=>words[language],close(){},
+  readLines:rows=>play.spoken.push(...rows.map(r=>r.text)),now:()=>play.clock,
+  transport:(event,done)=>{play.trip=event.destination;play.completeTrip=done},
+  deliverToClinic:stop=>{play.arrival=stop;[s.x,s.z]=stop.spawn},
+  enterCare:(stop,id,position)=>{s.room={id};Object.assign(s,position||{x:0,z:7.4,yaw:0})},
+  leaveCare:()=>{s.room=null},walkCare:goal=>{s.x=goal.x;s.z=goal.z},
+  map:p=>play.map=p,route:p=>play.dest=p,notice:text=>play.note=text,
+  newDay:()=>{play.returns++;s.x=s.z=0},onRelease:()=>{play.releases++;play.safety?.release()}
  });
+ play.click=id=>assert.ok(play.care.activate(id),'Unavailable care action '+id);
+ play.arrive=()=>{[s.x,s.z]=clinicStop.spawn;return play.care.update()};
  return play
 }
 
-function finishVisit(p,insurance=true){
- p.click('#careMedicine');p.click('#careBilling');
- p.click(insurance?'#useInsurance':'#getEstimate');p.click('#careSummary');
- const home=p.control('#careHome').onclick;home();home()
+function finishVisit(p,kind='clinic'){
+ const {s,game,care}=p;
+ assert.equal(s.room.id,careRooms[kind]);
+ assert.equal(care.perform(),false,'reception is beyond the door');
+ for(const stage of visitStages){
+  assert.equal(game.roadEvent.visitStage,stage);
+  const goal=care.goal();s.x=goal.x;s.z=goal.z;
+  care.update();p.click('careAction');
+  assert.equal(care.perform(),false,'one interaction per station');
+  p.clock+=10000;care.update()
+ }
+ assert.deepEqual(game.careHistory.at(-1).steps,visitStages)
 }
 
-
-test('deferred animation holds input, then driver dialogue survives dismissal and saves',()=>{
+test('deferred driver dialogue resumes on reload and releases the player once',()=>{
  const p=setup();
  assert.ok(p.care.impact({mode:'bike',fault:true,severity:'minor',driver:true,defer:true}));
- assert.equal(p.care.locked,true);
- assert.equal(p.s.injured,true);
- assert.equal(p.s.speed,0);
- assert.equal(p.care.impact(),false);
- assert.ok(p.care.update());
- assert.equal(p.html,'');
- assert.equal(p.game.comfort,78);
- const resumed=setup(p.save);
- assert.ok(resumed.care.update());
- assert.match(resumed.html,/That scared me/);
- assert.ok(p.care.present());
- p.click('#careWitness');
- assert.match(p.html,/report together/);
- p.dismiss();
- assert.ok(p.care.update());
- const stale=p.control('#careResolve').onclick;
- p.click('#careResolve');
- stale();
- assert.equal(p.releases,1);
- assert.equal(p.returns,0);
- assert.equal(p.care.locked,false);
- assert.equal(p.care.pending,true);
+ assert.ok(p.care.locked&&p.s.injured);assert.equal(p.s.speed,0);
+ assert.equal(p.care.impact(),false);assert.ok(p.care.update());
+ assert.deepEqual(p.spoken,[]);assert.equal(p.game.comfort,78);
+ const resumed=setup(p.save);assert.ok(resumed.care.update());
+ assert.match(resumed.spoken.at(-1),/That scared me/);
+ assert.ok(p.care.present());p.click('careResolve');
+ assert.equal(p.care.activate('careResolve'),false);
+ p.click('careWalk');assert.equal(p.care.activate('careWalk'),false);
+ assert.equal(p.releases,1);assert.equal(p.returns,0);
+ assert.ok(!p.care.locked&&p.care.pending);assert.equal(p.dest,clinicStop);
+ p.care.hud(12);assert.match(p.hud.textContent,/12 m/);p.hud.onclick();
  assert.equal(p.dest,clinicStop);
- p.care.hud(12);
- assert.match(p.hud.textContent,/12 m/);
- p.hud.onclick();
- p.click('#careMap');
- assert.equal(p.map,clinicStop);
- p.s.room={};
- assert.equal(p.arrive(),false);
- p.s.room=null;
- assert.ok(p.arrive());
- p.dismiss();
- assert.ok(p.care.update());
- p.click('#careConcern');
- assert.match(p.html,/shaken up/);
- finishVisit(p);
- assert.equal(p.care.pending,false);
- assert.equal(p.s.injured,false);
- assert.equal(p.game.step,8);
- assert.equal(p.dest,null);
- assert.equal(p.game.comfort,90);
+ p.s.room={};assert.equal(p.arrive(),false);p.s.room=null;assert.ok(p.arrive());
+ finishVisit(p);assert.equal(p.care.pending,false);assert.equal(p.s.injured,false);
+ assert.equal(p.game.step,8);assert.equal(p.dest,null);assert.equal(p.game.comfort,90);
  assert.equal(p.save.roadEvent,undefined)
 });
 
-test('minor fall, then a no-injury collision and a minor injury retain the original clinic visit',()=>{
+test('repeat collisions retain the original clinic visit and charge only once',()=>{
  const p=setup({comfort:7});
  p.care.impact({kind:'fall',mode:'bike',severity:'minor',driver:false,fault:true,defer:true});
- p.care.present();
- assert.doesNotMatch(p.html,/Driver/);
- p.click('#careWalk');
- assert.equal(p.game.comfort,0);
+ p.care.present();p.click('careWalk');assert.equal(p.game.comfort,0);
  for(const severity of ['none','minor']){
-  p.care.impact({mode:'walk',severity,fault:false,driver:true});
-  assert.match(p.html,/didn’t see/);
-  p.click('#careReply');
-  p.click('#careResolve');
-  assert.ok(p.care.pending);
-  assert.equal(p.dest,clinicStop)
+  assert.ok(p.care.impact({mode:'walk',severity,fault:false,driver:true}));
+  assert.match(p.spoken.at(-1),/didn’t see/);
+  p.click('careResolve');p.click('careWalk');assert.ok(p.care.pending);assert.equal(p.dest,clinicStop)
  }
- assert.equal(p.charges,1);
- assert.equal(p.releases,3);
- assert.ok(p.arrive());
- p.click('#checkIn');finishVisit(p,false);
- assert.equal(p.game.comfort,7);
- assert.equal(p.game.roadIncidents,3)
+ assert.equal(p.charges,1);assert.equal(p.releases,3);assert.ok(p.arrive());finishVisit(p);
+ assert.equal(p.game.comfort,7);assert.equal(p.game.roadIncidents,3)
 });
 
 test('no injury resolves with no clinic visit or comfort penalty',()=>{
  for(const kind of ['parked','car','fall']){
-  const p=setup();
-  p.care.impact({mode:'bike',severity:'none',kind,driver:kind==='car'});
+  const p=setup();p.care.impact({mode:'bike',severity:'none',kind,driver:kind==='car'});
   assert.equal(p.s.injured,false);
-  if(kind==='car')p.click('#careReply');
-  if(kind==='parked')assert.match(p.html,/Leave a note/);
-  p.click('#careResolve');
-  assert.equal(p.care.pending,false);
-  assert.equal(p.care.locked,false);
-  assert.equal(p.releases,1);
-  assert.equal(p.charges,0);
-  assert.equal(p.dest,null);
-  assert.equal(p.game.comfort,90)
+  if(kind==='car')p.click('careResolve');
+  assert.deepEqual(p.care.actions,['careWalk']);p.click('careWalk');
+  assert.ok(!p.care.pending&&!p.care.locked);assert.equal(p.releases,1);
+  assert.equal(p.charges,0);assert.equal(p.dest,null);assert.equal(p.game.comfort,90)
  }
 });
 
-test('an interrupted camera animation resumes the interaction when the game continues',()=>{
- const p=setup();
- p.care.impact({kind:'parked',severity:'minor',defer:true});
- p.care.cancelAnimation();
- assert.equal(p.care.update(),true);
- assert.match(p.html,/Leave a note/);
- p.click('#careWalk');
- assert.equal(p.care.locked,false);
- assert.equal(p.s.injured,true);
- assert.equal(p.releases,1)
+test('an interrupted roadside camera resumes the interaction',()=>{
+ const p=setup();p.care.impact({kind:'parked',severity:'minor',defer:true});
+ p.care.cancelAnimation();assert.ok(p.care.update());p.click('careWalk');
+ assert.ok(!p.care.locked&&p.s.injured);assert.equal(p.releases,1)
 });
 
-test('Simulated escort preserves the current chapter, requires arrival and cannot skip check-in',()=>{
+test('the escort requires arrival and check-in and preserves the current chapter',()=>{
  for(const kind of ['fall','parked','car']){
-  const p=setup();
-  p.care.impact({mode:'bike',severity:'minor',kind,driver:kind==='car'});
-  if(kind==='car')p.click('#careWitness');
-  p.click('#careEscort');
-  assert.equal(p.trip,'clinic');
-  assert.equal(p.releases,1);
-  assert.equal(p.returns,0);
-  assert.equal(p.game.step,8);
-  assert.equal(p.s.x,0);
-  assert.equal(p.s.z,0);
-  assert.equal(p.game.comfort,78);
-  assert.ok(p.care.pending);
-  p.dismiss();assert.ok(p.care.update());
-  p.completeTrip();
-  assert.deepEqual([p.s.x,p.s.z],clinicStop.spawn);
-  assert.equal(p.game.comfort,78);
-  assert.ok(p.care.locked);
-  p.dismiss();
-  assert.ok(p.care.update());
-  p.click('#checkIn');finishVisit(p,false);
-  assert.equal(p.game.comfort,90);
-  assert.equal(p.care.pending,false);
-  assert.equal(p.releases,1);
-  assert.equal(p.game.step,8)
+  const p=setup();p.care.impact({mode:'bike',severity:'minor',kind,driver:kind==='car'});
+  if(kind==='car')p.click('careResolve');
+  p.click('careEscort');assert.equal(p.trip,'clinic');assert.equal(p.releases,1);
+  assert.equal(p.returns,0);assert.equal(p.game.step,8);assert.deepEqual([p.s.x,p.s.z],[0,0]);
+  assert.equal(p.game.comfort,78);assert.ok(p.care.pending);assert.equal(p.care.perform(),false);
+  const arrive=p.completeTrip;arrive();arrive();assert.equal(p.arrival,clinicStop);
+  assert.equal(p.game.roadEvent.visitStage,'reception');finishVisit(p);
+  assert.equal(p.game.comfort,90);assert.equal(p.care.pending,false);
+  assert.equal(p.releases,1);assert.equal(p.game.step,8)
  }
 });
 
-test('severe crash requires simulated help, hospital care and discharge, even on reload',()=>{
+test('severe crash requires emergency help, discharge and clinic follow-up after reload',()=>{
  for(const language of [0,1,2]){
-  const p=setup(undefined,language);
-  p.care.impact({mode:'scooter',severity:'severe',driver:true});
-  assert.match(p.html,/VUP/);
-  assert.match(p.html,/911/);
-  p.click(language===1?'#careStay':'#requestHelp');
-  assert.equal(p.trip,'ed');
-  assert.equal(p.releases,0);
-  const q=setup(p.save,language);
-  q.care.update();
-  q.completeTrip();
-  q.dismiss();
-  assert.equal(q.care.locked,true);
-  q.care.update();
-  q.click('#careReturn');
-  assert.equal(q.returns,1);
-  assert.equal(q.releases,1);
-  assert.equal(q.game.comfort,78);
-  q.click('#careWalk');
-  q.care.impact({severity:'none',kind:'parked'});
-  q.click('#careWalk');
-  assert.equal(q.game.roadEvent.severity,'severe');
-  assert.equal(q.dest,clinicStop);
-  assert.ok(q.arrive());
-  q.click('#checkIn');finishVisit(q);
-  assert.equal(q.game.comfort,90);
-  assert.equal(q.care.pending,false)
+  const p=setup(undefined,language);p.care.impact({mode:'scooter',severity:'severe',driver:true});
+  assert.deepEqual(p.care.actions,['requestHelp']);p.click('requestHelp');
+  assert.equal(p.trip,'ed');assert.equal(p.releases,0);
+  const q=setup(p.save,language);q.care.update();q.completeTrip();finishVisit(q,'ed');
+  assert.equal(q.returns,1);assert.equal(q.releases,1);assert.equal(q.game.comfort,78);
+  q.care.impact({severity:'none',kind:'parked'});q.click('careWalk');
+  assert.equal(q.game.roadEvent.severity,'severe');assert.equal(q.dest,clinicStop);
+  assert.ok(q.arrive());finishVisit(q);assert.equal(q.game.comfort,90);assert.equal(q.care.pending,false)
  }
 });
 
-test('legacy saves and sample play',()=>{
+test('legacy saves without incident details can finish care and sample play stays separate',()=>{
  const p=setup({clinicStage:'help',comfort:12,visitCost:12});
- assert.ok(p.care.update());
- p.click('#requestHelp');
- p.completeTrip();
- p.click('#careReturn');
- p.click('#careWalk');
- p.arrive();
- p.click('#checkIn');finishVisit(p,false);
- assert.equal(p.game.comfort,24);
+ assert.ok(p.care.update());p.click('requestHelp');p.completeTrip();finishVisit(p,'ed');
+ assert.ok(p.arrive());finishVisit(p);assert.equal(p.game.comfort,24);
  const q=setup({clinicStage:'followup',comfort:9,visitCost:11});
- assert.equal(q.care.update(),false);
- assert.equal(q.dest,clinicStop);
- assert.ok(q.arrive());
- q.click('#checkIn');finishVisit(q);
- assert.equal(q.game.comfort,20);
- q.life.sample=true;
- assert.equal(q.care.impact(),false);
- q.life.sample=false;
- q.life.active=false;
- assert.equal(q.care.impact(),false)
+ assert.equal(q.care.update(),false);assert.equal(q.dest,clinicStop);assert.ok(q.arrive());
+ finishVisit(q);assert.equal(q.game.comfort,20);
+ q.life.sample=true;assert.equal(q.care.impact(),false);
+ q.life.sample=false;q.life.active=false;assert.equal(q.care.impact(),false)
 });
 
 test('an actual moving car triggers the driver animation, then the clinic quest',async()=>{
@@ -248,22 +151,22 @@ test('an actual moving car triggers the driver animation, then the clinic quest'
  assert.equal(p.game.safetyCount,1);
  assert.equal(p.game.roadEvent.severity,'minor');
  assert.equal(p.game.roadEvent.mode,'bike');
- assert.equal(p.html,'');
+ assert.deepEqual(care.actions,[]);
  for(let i=0;i<12;i++)safety.animate(.1);
  assert.ok(car.openDoor.angle>.5);
  assert.ok(safety.actor);
  assert.equal(s.incident.fall,1);
  for(let i=0;i<30;i++)safety.animate(.1);
  assert.equal(safety.animating,false);
- assert.match(p.html,/That scared me/);
- p.click('#careReply');
- p.click('#careResolve');
+ assert.match(p.spoken.at(-1),/That scared me/);
+ p.click('careResolve');
+ p.click('careWalk');
  assert.equal(s.incident,null);
  assert.equal(car.openDoor,undefined);
  assert.equal(p.dest,clinicStop);
  assert.equal(p.releases,1);
  assert.ok(p.arrive());
- p.click('#checkIn');finishVisit(p,false);
+ finishVisit(p);
  assert.equal(p.game.comfort,90);
  assert.equal(p.game.safetyCount,1)
 });

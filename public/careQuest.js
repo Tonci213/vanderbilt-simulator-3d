@@ -230,6 +230,11 @@ export function createCare({s,life,close,tr,$,map,route,newDay,notice,deliverToC
   if(!pending()){
    s.injured=false;if(presented)clearField();actionRun=null;return false
   }
+  // Older saves can carry a follow-up flag without the incident record.
+  if(stage()==='followup'&&!event()){
+   life.state().roadEvent={phase:'clinic',severity:'minor',destination:'clinic'};
+   life.saveGame()
+  }
   syncInjury();const e=event();
   if(stage()==='help')return animating()||present();
   if(stage()==='followup'){

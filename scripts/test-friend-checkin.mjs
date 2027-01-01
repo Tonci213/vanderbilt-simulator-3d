@@ -49,7 +49,7 @@ for(const lang of [0,1,2]){
   const farewell=createFarewells({s,tr,notice:line=>lines.push(line)});
   const p=mode==='reader'?{...reader}:{...friend,host:true};
   farewell.leave(p,{later:mode==='defer'});
-  for(let i=0;i<65;i++)assert.deepEqual(farewell.cast([p],.1),[p]);
+  for(let i=0;i<90;i++)assert.deepEqual(farewell.cast([p],.1),[p]);
   assert.equal(lines.length,2);
   assert.ok(lines[0].startsWith(s.avatar.name));
   assert.ok(lines[1].startsWith(friend.name));

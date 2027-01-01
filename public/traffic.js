@@ -324,7 +324,6 @@ export function simulateTraffic(register=false){
    if(yielding&&(c.pullOffset||0)<1.85&&(align>.65||Math.abs(align)<.55&&side<2.8))clearance=2.5;
    const desired=min(c.cruise*(wet?.7:1),posted?posted*.44704:Infinity,sqrt(9*d),yielding?clearance:Infinity);
    if(yielding)c.reason='emergency';
-   c.roomAhead=d;
    c.brake=c.speed>desired+.15||d<1.2;
    // When the player steps immediately in front of a car at speed,
    // preserve stopping distance. Otherwise keep normal yielding.
@@ -333,6 +332,9 @@ export function simulateTraffic(register=false){
    const late=vulnerable&&c.reason==='walker'&&c.speed>.35&&a>0&&
     a<c.speed*c.speed/14+5&&abs(dz*c.vx-dx*c.vz)<1.8&&
     (s.againstSignal||!protectedStep(s.x,s.z))&&(unsafeEntry||d<1);
+   // A late pedestrian may be inside the braking distance. Advance by the
+   // decelerating speed while still yielding to signals and every other actor.
+   c.roomAhead=late?detect(c,ctx,walkers.filter(p=>p!==s),vehicles).remaining:d;
    c.speed=min(dt&&!late?d/dt:Infinity,c.speed+dt*2.75,max(c.speed-dt*7,desired));
    if(local&&!s.ambulance?.siren&&c.reason==='vehicle'&&c.speed<1&&t-lastBeep>19&&hypot(s.x-c.x,s.z-c.z)<51){
      ctx.beepUntil=t+.3;lastBeep=t;
