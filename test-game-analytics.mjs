@@ -4,8 +4,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {multiplayer} from './worker/multiplayer.ts';
 import {analyticsDashboard} from './worker/analyticsDashboard.ts';
 import {gameDay,shiftDay} from './worker/analytics.ts';
-import {newAnalyticsDay,applyAnalyticsTick,sanitizeProgress} from './public/privateVisits.js';
+import {newAnalyticsDay,applyAnalyticsTick,sanitizeProgress,analyticsAllowed} from './public/privateVisits.js';
 
+assert.equal(analyticsAllowed(null,{}),true);assert.equal(analyticsAllowed('yes',{}),true);assert.equal(analyticsAllowed('no',{}),false);assert.equal(analyticsAllowed(null,{globalPrivacyControl:true}),false);assert.equal(analyticsAllowed('yes',{doNotTrack:'1'}),false);
 const sql=new DatabaseSync(':memory:');
 for(const file of readdirSync('./drizzle').filter(n=>n.endsWith('.sql')).sort())sql.exec(readFileSync('./drizzle/'+file,'utf8'));
 const db={prepare(q){const stmt=sql.prepare(q);return {bind(...args){return {run:()=>stmt.run(...args),all:()=>({results:stmt.all(...args)})}}}}};
@@ -57,3 +58,42 @@ p=applyAnalyticsTick(r0,{now:85000,previous:80000,lastInteraction:85000,running:
 p=applyAnalyticsTick(r0,{now:90000,previous:85000,lastInteraction:89000,running:true,student:true,hidden:false,paused:true,lang:1,game:{...g,step:4}},p);assert.equal(r0.studentSeconds,15);
 console.log('Passed anonymous session/day idempotence, private legacy freeze, owner dashboard auth, aggregate + per-player progress, and idle/hidden-duration behavior.');
 sql.close();
+
+
+// Exercise the actual client start path in isolated browser-like mocks. No network.
+async function checkAutomaticAnalytics(choice,privacy,expected){
+ const storage=new Map(choice? [['vu-analytics-choice-v2',choice]]:[]);
+ const sent=[],handlers={},intervals=[],buttons=[];
+ const savedGlobals={fetch:globalThis.fetch,window:globalThis.window,document:globalThis.document,localStorage:globalThis.localStorage,navigator:Object.getOwnPropertyDescriptor(globalThis,'navigator'),setInterval:globalThis.setInterval,clearInterval:globalThis.clearInterval};
+ const mockElement=tag=>({tag,id:'',dataset:{},className:'',textContent:'',append(...kids){this.kids=kids;for(const k of kids)if(k.tag==='button')buttons.push(k)},setAttribute(){},querySelector(){return this}});
+ const home=mockElement('main');
+ try{
+  globalThis.fetch=async(url,init)=>{sent.push(JSON.parse(init.body));return {status:204}};
+  globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+  Object.defineProperty(globalThis,'navigator',{value:privacy,configurable:true});
+  globalThis.document={hidden:false,getElementById:id=>id==='home'?home:null,createElement:mockElement,addEventListener:(e,fn)=>handlers[e]=fn};
+  globalThis.window={addEventListener:(e,fn)=>handlers[e]=fn};
+  globalThis.setInterval=(fn)=>{intervals.push(fn);return intervals.length};globalThis.clearInterval=()=>{};
+  const {startVisits}=await import('./public/privateVisits.js?test='+crypto.randomUUID());
+  startVisits({lang:()=>0,snapshot:()=>({running:false,student:false})});
+  await Promise.resolve();await Promise.resolve();
+  assert.equal(sent.length,expected?1:0);
+  assert.equal(storage.has('vu-analytics-browser-v2'),expected);
+  assert.equal(storage.get('vu-analytics-choice-v2')??null,choice);
+  assert.equal(buttons.length,1);
+  if(expected){
+   assert.match(buttons[0].textContent,/Turn off/);buttons[0].onclick();
+   assert.equal(storage.get('vu-analytics-choice-v2'),'no');assert.equal(storage.has('vu-analytics-browser-v2'),false);
+   for(const fn of intervals)await fn();handlers.pagehide?.();
+   assert.equal(sent.length,1); // opt-out stops future requests
+  }
+ }finally{
+  for(const k of ['fetch','window','document','localStorage','setInterval','clearInterval']){if(savedGlobals[k]===undefined)delete globalThis[k];else globalThis[k]=savedGlobals[k]}
+  if(savedGlobals.navigator)Object.defineProperty(globalThis,'navigator',savedGlobals.navigator);else delete globalThis.navigator
+ }
+}
+await checkAutomaticAnalytics(null,{},true);
+await checkAutomaticAnalytics('no',{},false);
+await checkAutomaticAnalytics(null,{globalPrivacyControl:true},false);
+await checkAutomaticAnalytics('yes',{doNotTrack:'1'},false);
+console.log('Passed actual client automatic first visit, preserved explicit opt-out, privacy signals, and stop sharing without more requests.');

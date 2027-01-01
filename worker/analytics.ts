@@ -1,4 +1,4 @@
-// Write-only, opt-in, anonymous analytics. With browser storage cleared a
+// Write-only, first-party anonymous analytics. With browser storage cleared a
 // new random browser ID is counted. No user identity is used here.
 type Obj=Record<string,unknown>;
 const object=(v:unknown):v is Obj=>!!v&&typeof v==='object'&&!Array.isArray(v);
