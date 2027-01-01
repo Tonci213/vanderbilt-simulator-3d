@@ -156,11 +156,16 @@
   <button id="interact" class="primary" hidden></button>
   <button id="gamehelp" class="glass"><i data-icon="gamepad"></i><span data-t="controls">Controls</span><kbd>H</kbd></button>
   <div id="touchpad"><div id="stick" role="group"><i></i></div><div id="directions" role="group">
+   <button data-arrow="ArrowUpLeft"><i data-icon="direction"></i></button>
    <button data-arrow="ArrowUp"><i data-icon="direction"></i></button>
+   <button data-arrow="ArrowUpRight"><i data-icon="direction"></i></button>
    <button data-arrow="ArrowLeft"><i data-icon="direction"></i></button>
-   <button data-arrow="ArrowDown"><i data-icon="direction"></i></button>
+   <span class="dpadCenter" aria-hidden="true"></span>
    <button data-arrow="ArrowRight"><i data-icon="direction"></i></button>
-  </div><button id="jump" class="round glass"><i data-icon="jump"></i></button></div>
+   <button data-arrow="ArrowDownLeft"><i data-icon="direction"></i></button>
+   <button data-arrow="ArrowDown"><i data-icon="direction"></i></button>
+   <button data-arrow="ArrowDownRight"><i data-icon="direction"></i></button>
+  </div><button id="movementToggle" class="glass" type="button"></button><button id="jump" class="round glass"><i data-icon="jump"></i></button></div>
  </div>
 <button id="soundGate" class="glass" hidden><i data-icon="sound"></i><span></span></button>
 <div id="liftMotion" hidden><div><b></b><span></span></div><small role="status"></small><i></i></div>

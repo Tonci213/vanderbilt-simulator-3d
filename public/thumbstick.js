@@ -50,3 +50,16 @@ export function heldDirection(target,previous,x,y,r,slop=12){
  if(target)return target;
  return x>=r.left-slop&&x<=r.right+slop&&y>=r.top-slop&&y<=r.bottom+slop?previous:''
 }
+
+export const dpadIds=['ArrowUp','ArrowUpRight','ArrowRight','ArrowDownRight','ArrowDown','ArrowDownLeft','ArrowLeft','ArrowUpLeft'];
+export function dpadAt(target,x,y,r,slop=12){
+ if(dpadIds.includes(target))return target;
+ if(x<r.left-slop||x>r.right+slop||y<r.top-slop||y>r.bottom+slop)return '';
+ const dx=(x-(r.left+r.right)/2)/Math.max(1,(r.right-r.left)/2),dy=(y-(r.top+r.bottom)/2)/Math.max(1,(r.bottom-r.top)/2);
+ if(Math.abs(dx)<.29&&Math.abs(dy)<.29)return '';
+ return dpadIds[(Math.round(Math.atan2(dx,-dy)/(Math.PI/4))+8)%8]
+}
+export function dpadVector(values){
+ let x=0,y=0;for(const id of new Set(values)){const i=dpadIds.indexOf(id);if(i<0)continue;x+=Math.round(Math.sin(i*Math.PI/4));y+=Math.round(Math.cos(i*Math.PI/4))}
+ const n=Math.max(1,Math.hypot(x,y));return {x:x/n,y:y/n}
+}

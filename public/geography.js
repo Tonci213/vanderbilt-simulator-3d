@@ -1,8 +1,9 @@
+import {lawnDatum} from './lawnRelief.js';
 import {onForecourt} from './nashvilleStreet.js';
 import {cityBounds,cityObstaclesAt,groundKind,retainedWing} from './nashville.js';
 import {sculptureStops} from './campusSculptures.js';
 import {courtFences,gatePiers,admissionsSign,oldGymLamps,oldGymArrival} from './oldGymCourt.js';
-import {nursingWalls,nursingTop,nursingBottom} from './nursingWalk.js';
+import {nursingWalls,nursingTop,nursingBottom,nursingSteps} from './nursingWalk.js';
 import {gardenFixtures} from './finanGarden.js';
 import {sarrattCore} from './sarratt.js';
 import {fieldProps,recEntrance} from './grounds21.js';
@@ -357,11 +358,12 @@ export function canAdvance(actor,x,z,r=.42){
  const dx=x-actor.x,dz=z-actor.z,n=max(1,Math.ceil(hypot(dx,dz)/.10));
  if(!Number.isFinite(n)||n>10000)return false;
  const probe={x:actor.x,z:actor.z,belowBridge:actor.belowBridge};
- let h=walkingTerrain(probe.x,probe.z);
+ let h=walkingTerrain(probe.x,probe.z)+lawnDatum(probe.x,probe.z);
  for(let i=1;i<=n;i++){
   const u=actor.x+dx*i/n,v=actor.z+dz*i/n;
   if(collides(u,v,r)||!bridgeStep(probe,u,v,r))return false;
-  const next=walkingTerrain(u,v);
+  const next=walkingTerrain(u,v)+lawnDatum(u,v);
+  if(['bike','scooter','skate'].includes(actor.mode)&&nursingSteps(u,v))return false;
   if(abs(next-h)>.255||(actor.mode==='cart'&&next>h+.08))return false;
   h=next;probe.x=u;probe.z=v;
  }

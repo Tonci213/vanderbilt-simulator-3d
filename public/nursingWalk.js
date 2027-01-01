@@ -1,4 +1,4 @@
-import {lawnDatum} from './lawnRelief.js';
+import {lawnDatum,nursingProfile} from './lawnRelief.js';
 // Public Library–Nursing walk, facing east from Library Lawn. Riser positions
 // come from Vanderbilt FIS Site Amenity Lines (24680–93, 26483–91). Relative
 // grades use Davidson County 2022 ground returns, tied to the game road datum.
@@ -18,22 +18,7 @@ const groups=[
  [357.28,358.90,360.56,362.23,363.82],[378.67,379.00,379.29,379.61]
 ];
 const cuts=groups.flat();
-const stations=[[236,8.3],[296,8.3],[311.4,8.30],[318,7.2],[337,6.16],[356,5.59],
- [364.6,5.22],[378,4.54],[380.4,4.54],[384,4.32]];
-const rise=.16;
-function upper(u){
- let i=1;while(i<stations.length-1&&stations[i][0]<u)i++;
- const [a,y]=stations[i-1],[b,h]=stations[i];
- return lerp(y,h,clamp((u-a)/(b-a)));
-}
-function profile(u,stepped){
- let y=upper(u);
- for(const edge of cuts){
-  if(edge>u+1)break;
-  y-=rise*(stepped?Number(u>=edge):clamp((u-edge+.39)/.78));
- }
- return Math.max(0,y);
-}
+const profile=nursingProfile;
 // A level courtyard covers the underground lecture halls. Its east edge
 // falls away towards Godchaux; only the gallery continues at plaza height.
 function terrain(u,v,walk=false){
@@ -65,8 +50,8 @@ const breaks=[...new Set([237,247,257,267,277,281,285,289,291,292,293,294,295,29
 const bankColumns=breaks.filter((u,i)=>!cuts.includes(u)||i===0);
 const offsets=[-30,-25,-20,-18,-12,-6,-3.4,0,3.4,6,10,16,23,31,38,47,57,67,78,82,90,100,110];
 export function lawnBaseFaces(quad){
- const cols=[60,80,100,120,140,160,180,200,220,231,255,278,289,291,294,297,300,303,306,310,314,317,319,324];
- const rows=[-215,-195,-175,-155,-135,-115,-95,-75,-54,-32,-15,-3,3,8,20,32,45,60,75];
+ const cols=[60,80,100,120,140,160,180,200,220,231,255,278,289,291,294,297,300,303,306,310,314,317,319,324,330,336,342,348,354,360,366,372,378,384,390,400];
+ const rows=[-215,-195,-175,-155,-135,-115,-95,-75,-54,-40,-32,-30,-25,-20,-15,-10,-5,-3,0,3,5,8,10,15,20,25,30,32,40,45,60,75,90,110];
  for(let i=1;i<cols.length;i++)for(let j=1;j<rows.length;j++){
   const point=(u,v)=>{const [x,z]=nursingPoint(u,v);return [x,-.012,z]};
   quad([point(cols[i-1],rows[j-1]),point(cols[i-1],rows[j]),point(cols[i],rows[j]),point(cols[i],rows[j-1])]);
@@ -97,6 +82,9 @@ function barrier(a,b,width){
  nursingWalls.push([(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(dx,dz),width,-Math.atan2(dz,dx),nursingGrade(...a)+1]);
 }
 for(const line of fences)for(let i=1;i<line.length;i++)barrier(line[i-1],line[i],.08);
+// March 2026 Street View: the upper staircase has cream stone wing walls
+// facing the plaza on both sides of the open passage.
+for(const sign of [-1,1])barrier(nursingPoint(295.44,sign*1.82),nursingPoint(295.44,sign*5.1),.30);
 for(const [a,b] of railRuns)for(const side of [-1,1]){
  const v=side*(halfWidth(a)+.08);barrier(nursingPoint(a,v),nursingPoint(b,v),.08);
 }
@@ -126,6 +114,11 @@ export function nursingDetails(beam,lite){
    beam('#c4b7a5',point(a,v,h+.30),point(b,v,h+.30),.61,.31);
    beam('#ddd0bc',point(a,v,h+.63),point(b,v,h+.63),.078,.38);
   }
+  // Low side walls and flat coping meet the entrance piers; their lengths
+  // are visually approximated from the public March 2026 walking panorama.
+  const a=sign*1.82,b=sign*5.1,wallY=nursingGrade(...nursingPoint(295.44,a));
+  beam('#c9c0b1',point(295.44,a,wallY+.32),point(295.44,b,wallY+.32),.64,.31);
+  beam('#ded7c5',point(295.44,a,wallY+.68),point(295.44,b,wallY+.68),.085,.41);
   const [x,z]=nursingPoint(295.44,v),h=nursingGrade(x,z);
   post(x,z,h,.94,.45,'#c3b5a0');post(x,z,h+.94,.10,.53,'#e0d4bd');
   // Rounded stone finial on each entrance pier, approximated by banded sections.

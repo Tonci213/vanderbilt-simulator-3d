@@ -1,3 +1,4 @@
+import {ridingSurface} from './bikeSafety.js';
 import {routeTo} from './walking.js';
 import {bridgeHeight,nearBridge,bridgeRail} from './bridge.js';
 import {roads} from './campusData.js';
@@ -33,7 +34,12 @@ function setup(){
 function plan(s,dest,t){
  const path=routeTo(s,dest),ends=[0];
  for(let j=1;j<path.length;j++)ends[j]=ends[j-1]+dist(path[j],path[j-1]);
- return {path,ends,length:ends.at(-1),dest:[...dest],origin:[s.x,s.z],cart:s.mode==='cart',time:t,last:-1,station:0,index:0,
+ let wheelStop=null;
+ if(['bike','scooter','skate'].includes(s.mode))outer:for(let j=1;j<path.length;j++){
+  const [a,b]=[path[j-1],path[j]],d=dist(a,b),n=Math.max(1,Math.ceil(d/.45));
+  for(let k=1;k<=n;k++){const f=k/n,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;if(!ridingSurface(s,x,z)){wheelStop=ends[j-1]+d*(k-1)/n;break outer}}
+ }
+ return {path,ends,length:ends.at(-1),dest:[...dest],origin:[s.x,s.z],mode:s.mode,wheelStop,time:t,last:-1,station:0,index:0,
   trail:path.length>1?path:null,mesh:obstacles.at(-1),street:null};
 }
 function sample(r,pos){
@@ -79,6 +85,7 @@ function directions(s,lang){
  const tr=(...lines)=>lines[lang]||lines[0],r=current;
  if(!r?.trail)return {say:tr('Let’s check your next stop on the map.','Kita cek tujuanmu di peta dulu, yuk.','Veamos tu próxima parada en el mapa.')};
  const rad=relative(r.bearing-s.yaw),n=r.bend,left=rad<0,road=r.street;
+ if(r.wheelStop!=null&&r.wheelStop-r.station<4.5)return {label:tr('Park your ride · Continue walking','Parkir kendaraan · Lanjut berjalan','Estaciona · Continúa a pie'),rad:0,say:tr('This part of the route is pedestrian-only. Park here and continue on foot.','Jalur berikutnya khusus pejalan kaki. Parkir kendaraan dan lanjut berjalan.','El siguiente tramo es peatonal. Estaciona y continúa a pie.')};
  const far=abs(rad)>2.43,side=abs(rad)>.55;
  const place=r.bridge?tr('Peabody bridge','Jembatan Peabody','Puente de Peabody'):road;
  const heading=far?tr('Turn around','Balik arah','Da la vuelta'):side?left?tr('Turn left','Belok kiri','Gira a la izquierda'):tr('Turn right','Belok kanan','Gira a la derecha'):tr('Straight ahead','Lurus','Sigue recto');
@@ -98,7 +105,7 @@ export function hint(s,lang=1){return directions(s,lang).say}
 function plot(r,s){
  const samples=[];
  const first=Math.ceil((r.station+1.6)/3.15)*3.15;
- for(let d=first;d<=min(r.station+24,r.length-.24)&&samples.length<8;d+=3.15){
+ for(let d=first;d<=min(r.station+24,r.length-.24,r.wheelStop??Infinity)&&samples.length<8;d+=3.15){
   const [x,z]=sample(r,d),dx=x-s.x,dz=z-s.z;
   const distance=hypot(dx,dz);
   if(distance<1.22)continue;
@@ -134,7 +141,7 @@ export function guide({s,engine,lang=1,target,point,active,t=0}){
  }
  if(!turn)setup();
  const here=[s.x,s.z];
- if(!current||dist(current.dest,point)>.12||current.cart!==(s.mode==='cart')||t<current.time||
+ if(!current||dist(current.dest,point)>.12||current.mode!==s.mode||t<current.time||
   current.mesh!==obstacles.at(-1)||(!current.trail&&dist(current.origin,here)>2.5&&t-current.time>1)){
   current=plan(s,point,t);
  }

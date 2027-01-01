@@ -114,3 +114,23 @@
 .cameraRange{display:grid;gap:8px;margin:0 0 12px}.cameraRange input{width:100%;accent-color:#f3d183;touch-action:pan-x}
 
 @media(max-width:600px),(orientation:landscape) and (max-height:540px) and (max-width:1100px){#game #hud .utilities #cam{display:inline-flex;align-items:center;justify-content:center}#game #hud #loc{max-width:calc(100% - var(--l) - var(--r) - 192px)}}
+
+/* Player-selectable eight-way pad, also supports sliding from its centre. */
+#movementToggle{display:none}
+#directions [data-arrow=ArrowUpLeft]{grid-area:1/1}#directions [data-arrow=ArrowUp]{grid-area:1/2}#directions [data-arrow=ArrowUpRight]{grid-area:1/3}
+#directions [data-arrow=ArrowLeft]{grid-area:2/1}#directions [data-arrow=ArrowRight]{grid-area:2/3}
+#directions [data-arrow=ArrowDownLeft]{grid-area:3/1}#directions [data-arrow=ArrowDown]{grid-area:3/2}#directions [data-arrow=ArrowDownRight]{grid-area:3/3}
+#directions [data-arrow=ArrowUpLeft] i{transform:rotate(-45deg)}#directions [data-arrow=ArrowUpRight] i{transform:rotate(45deg)}
+#directions [data-arrow=ArrowDownLeft] i{transform:rotate(-135deg)}#directions [data-arrow=ArrowDownRight] i{transform:rotate(135deg)}
+#phoneMovement .phoneToggle[aria-pressed=true]{border-color:#ffda94;background:#32564d;color:#ffe5ab}#phoneMovement .phoneToggle::after{display:none}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:1024px),(max-height:540px){
+ #game.dpadMode #hud{--dial:clamp(138px,38vmin,174px)}
+ #game.dpadMode #hud #stick{display:none}
+ #game.dpadMode #hud #directions{display:grid;width:var(--dial);height:var(--dial);left:var(--l);right:auto;top:auto;bottom:var(--controlY);grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:3px;pointer-events:auto;touch-action:none}
+ #game.dpadMode #hud #directions button{width:100%;height:100%;min-width:0;padding:0;display:grid;place-items:center;border-radius:11px;touch-action:none}
+ #game .dpadCenter{grid-area:2/2;background:#152b39bd;border:1px solid #ffffff65;border-radius:12px;touch-action:none}
+ #game #hud #movementToggle{display:flex;position:absolute;left:var(--l);bottom:calc(var(--controlY) + var(--dial) + 5px);pointer-events:auto;min-height:28px;font-size:.68rem;line-height:1;padding:6px 10px;color:#ffdf94;border-radius:9px;touch-action:manipulation;z-index:8}
+ #game.guided.dpadMode #hud #directions{top:calc(var(--stack) + 57px);bottom:auto}
+ #game.guided #hud #movementToggle{top:calc(var(--stack) + 57px + var(--dial) + 6px);bottom:auto}
+}
+@media(orientation:landscape) and (max-height:540px){#game.dpadMode #hud{--dial:clamp(115px,33vmin,148px)}#game.guided.dpadMode #hud #directions{top:var(--stack)}#game.guided #hud #movementToggle{top:calc(var(--stack) + var(--dial) + 6px)}}

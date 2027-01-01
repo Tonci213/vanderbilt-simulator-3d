@@ -13,12 +13,25 @@ function libraryLevelFactor(x,z){
  const along=smooth((v+50)/18)*(1-smooth((v-100)/45));
  return 1-across*along;
 }
+// Surveyed centerline profile, used by both the terrain and the shader. The
+// library's upper terrace and Nursing walk now share one elevation datum.
+const clamp=t=>Math.max(0,Math.min(1,t));
+export const nursingStations=[[236,8.3],[296,8.3],[311.4,8.30],[318,7.2],[337,6.16],[356,5.59],[364.6,5.22],[378,4.54],[380.4,4.54],[384,4.32]];
+export const nursingCuts=[298.59,298.92,299.19,299.48,299.83,302.28,302.57,302.86,303.17,303.50,305.97,306.26,306.59,306.86,309.81,310.22,310.53,310.87,357.28,358.90,360.56,362.23,363.82,378.67,379.00,379.29,379.61];
+export function nursingProfile(u,stepped=false){
+ let i=1;while(i<nursingStations.length-1&&nursingStations[i][0]<u)i++;
+ const [a,y]=nursingStations[i-1],[b,h]=nursingStations[i];
+ return Math.max(0,y+(h-y)*clamp((u-a)/(b-a))-nursingCuts.reduce((sum,e)=>sum+.16*(stepped?Number(u>=e):clamp((u-e+.39)/.78)),0))
+}
 export function lawnDatum(x,z){
- if(x<31||x>340||z< -368||z>12)return 0;
- const v=(z+100.1-(x-296)*.108)/Math.hypot(1,.108);
- const u=x+v*.108/Math.hypot(1,.108);
- return 8.3*smooth((u-65)/166)*(1-smooth((u-291)/28))*
-  smooth((v+215)/161)*(1-smooth((v-8)/67))*libraryLevelFactor(x,z);
+ if(x<31||x>400||z< -368||z>12)return 0;
+ const v=(z+100.1-(x-296)*.108)/Math.hypot(1,.108),u=x+v*.108/Math.hypot(1,.108);
+ const base=8.3*smooth((u-65)/166)*(1-smooth((u-291)/28))*smooth((v+215)/161)*(1-smooth((v-8)/67));
+ const flat=base+(8.3-base)*(1-libraryLevelFactor(x,z));
+ // Never put the flat upper terrace above the actual stair profile. A
+ // continuous lower envelope keeps the discrete stair nosings independent.
+ const stairZone=1-smooth((Math.abs(v)-5)/25),envelope=nursingProfile(u+.4);
+ return flat+(Math.min(flat,envelope)-flat)*stairZone;
 }
 // Keep floor lines and ridges horizontal. The plinth meets the local grade.
 export function architecturalY(x,y,z,anchor){
@@ -33,7 +46,7 @@ export function wingDatum(ring){
 // their original projection.
 const shaderDatum=`
 float campusLawnDatum(vec2 p) {
- if(p.x<31.0 || p.x>340.0 || p.y< -368.0 || p.y>12.0) return 0.0;
+ if(p.x<31.0 || p.x>400.0 || p.y< -368.0 || p.y>12.0) return 0.0;
  vec2 d=p-vec2(${library.x},${library.z});
  float lu=${lc.toFixed(10)}*d.x-(${ls.toFixed(10)})*d.y;
  float lv=${ls.toFixed(10)}*d.x+(${lc.toFixed(10)})*d.y;
@@ -41,8 +54,12 @@ float campusLawnDatum(vec2 p) {
   smoothstep(-50.0,-32.0,lv)*(1.0-smoothstep(100.0,145.0,lv));
  float v=(p.y+100.1-(p.x-296.0)*.108)/1.00581509;
  float u=p.x+v*.108/1.00581509;
- return 8.3*smoothstep(65.0,231.0,u)*(1.0-smoothstep(291.0,319.0,u))*
- smoothstep(-215.0,-54.0,v)*(1.0-smoothstep(8.0,75.0,v))*level;
+ float base=8.3*smoothstep(65.0,231.0,u)*(1.0-smoothstep(291.0,319.0,u))*smoothstep(-215.0,-54.0,v)*(1.0-smoothstep(8.0,75.0,v));
+ float flat=mix(base,8.3,1.0-level);
+ float q=u+0.4;
+ float h=8.3 + ${nursingStations.slice(1).map(([b,y],i)=>{const [a,h]=nursingStations[i];return '('+(y-h).toFixed(6)+')*clamp((q-'+a.toFixed(4)+')/'+(b-a).toFixed(4)+',0.0,1.0)'}).join('+')};
+ h=max(0.0,h-.16*(${nursingCuts.map(e=>'clamp((q-'+e.toFixed(4)+'+.39)/.78,0.0,1.0)').join('+')}));
+ return mix(flat,min(flat,h),1.0-smoothstep(5.0,30.0,abs(v)));
 }`;
 export function installLawnProjection(T,scene){
  const enabled={value:0},seen=new WeakSet();
@@ -59,7 +76,7 @@ export function installLawnProjection(T,scene){
     .replace('#include <worldpos_vertex>',T.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;',
      'worldPosition = modelMatrix * worldPosition; worldPosition.y+=lawnProjection*campusLawnDatum(worldPosition.xz);'));
   };
-  mat.customProgramCacheKey=()=>cache+'/library-lawn-2-level-terrace';mat.needsUpdate=true;
+  mat.customProgramCacheKey=()=>cache+'/library-nursing-shared-datum-3';mat.needsUpdate=true;
  };
  const bindObject=o=>{
   if(Array.isArray(o.material))o.material.forEach(bind);else bind(o.material);

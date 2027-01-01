@@ -1,14 +1,18 @@
 const phoneQuery='(max-width: 600px), (orientation: landscape) and (max-height: 540px) and (max-width: 1100px)';
 export const isPhoneView=()=>globalThis.matchMedia?.(phoneQuery)?.matches??false;
 
-export function createMobileHud({game,$,tr,icon,get,save,show,close,audioControls}){
- const menu=$('#mobileTools'),travel=$('#mobileTravel'),inside=$('#inside');
+export function createMobileHud({game,$,tr,icon,get,save,show,close,audioControls,onControlChange=()=>{}}){
+ const menu=$('#mobileTools'),travel=$('#mobileTravel'),inside=$('#inside'),movement=$('#movementToggle');
+ const movementMode=()=>get('movementControl','joystick')==='arrows'?'arrows':'joystick';
+ function chooseMode(mode){onControlChange();save('movementControl',mode);paint()}
  const prefs=[
   {key:'phoneMinimap',defaultOn:false,name:()=>tr('Mini-map','Peta mini','Minimapa')},
   {key:'phoneTravelBar',defaultOn:true,name:()=>tr('Transport bar','Baris transportasi','Barra de transporte')},
  ];
  const enabled=pref=>get(pref.key,pref.defaultOn?'1':'0')==='1';
  function paint(){
+  game.classList.toggle('dpadMode',movementMode()==='arrows');
+  if(movement){movement.textContent=movementMode()==='arrows'?tr('Joystick','Joystick','Joystick'):tr('8 arrows','8 panah','8 flechas');movement.setAttribute('aria-label',movementMode()==='arrows'?tr('Switch to joystick','Ganti ke joystick','Cambiar a joystick'):tr('Switch to 8-direction buttons','Ganti ke tombol 8 arah','Cambiar a 8 direcciones'))}
   game.classList.toggle('phoneMinimap',enabled(prefs[0]));
   game.classList.toggle('phoneTravelHidden',!enabled(prefs[1]));
   menu.setAttribute('aria-label',tr('Game menu','Menu permainan','Menú del juego'));
@@ -42,6 +46,10 @@ export function createMobileHud({game,$,tr,icon,get,save,show,close,audioControl
    display.append(button)
   }
   body.append(display);
+  const motion=group('phoneMovement',tr('Movement controls','Kontrol arah','Controles de movimiento'));
+  for(const [value,label] of [['joystick',tr('Joystick','Joystick','Joystick')],['arrows',tr('8-direction arrows','8 anak panah','8 direcciones')]]){
+   const b=document.createElement('button');b.className='phoneToggle';b.textContent=label;b.setAttribute('aria-pressed',String(movementMode()===value));b.onclick=()=>{chooseMode(value);for(const el of motion.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el===b))};motion.append(b)
+  }body.append(motion);
   const quick=group('phoneActions',tr('Shortcuts','Akses cepat','Accesos directos'));
   if(game.classList.contains('living')){
    addAction(quick,$('#lifeOpen'),'agenda',tr('Missions','Misi','Misiones'));
@@ -63,6 +71,7 @@ export function createMobileHud({game,$,tr,icon,get,save,show,close,audioControl
   inside.closest('dialog').scrollTop=0
  }
  menu.onclick=openMenu;
+ if(movement)movement.onclick=()=>chooseMode(movementMode()==='arrows'?'joystick':'arrows');
  globalThis.matchMedia?.(phoneQuery)?.addEventListener('change',e=>{if(!e.matches&&$('#modal.hudMenu[open]'))close()});
  travel.onclick=()=>{save('phoneTravelBar','1');paint();$('#modes button:not([hidden])')?.focus({preventScroll:true})};
  return {paint}

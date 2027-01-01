@@ -1,3 +1,4 @@
+import {nursingSteps} from './nursingWalk.js';
 import {cityRoads,cityWalks,cityObstacles} from './nashville.js';
 // Navigation uses metres in Vanderbilt GIS space, matching the campus renderers.
 // Build a reusable cost grid once, including the trees added by the active renderer.
@@ -19,7 +20,7 @@ const index=(x,z)=>round((x-L)/H)+1+(round((z-T)/H)+1)*W;
 const at=i=>[X(i),Y(i)],distance=(a,b)=>hypot(b[0]-a[0],b[1]-a[1]);
 
 const bins=new Map(),key=(x,z)=>floor(x/16)*1000+floor(z/16);
-let lastObj,numObjects,road,grid,closed,score,prev,stamp=0,radius;
+let lastObj,numObjects,road,grid,closed,score,prev,stamp=0,radius,wheelRouting=false;
 
 let mainland;
 const edgeCells=(x,z)=>bins.get(key(x,z));
@@ -79,10 +80,11 @@ function footprint(o){
   }
  });
 }
-function rebuild(r){
+function rebuild(r,mode){
+ const wheels=['bike','scooter','skate'].includes(mode);
  if(!road)makeRoads();
- if(grid&&obstacles.length===numObjects&&obstacles.at(-1)===lastObj&&r===radius)return;
- numObjects=obstacles.length;lastObj=obstacles.at(-1);radius=r;grid=road.slice();bins.clear();
+ if(grid&&obstacles.length===numObjects&&obstacles.at(-1)===lastObj&&r===radius&&wheels===wheelRouting)return;
+ numObjects=obstacles.length;lastObj=obstacles.at(-1);radius=r;wheelRouting=wheels;grid=road.slice();bins.clear();
  grid.fill(0,0,W);grid.fill(0,N-W);
  for(let j=1;j<Z-1;j++)grid[j*W]=grid[j*W+W-1]=0;
  for(const o of [...obstacles,...cityObstacles]){
@@ -98,6 +100,7 @@ function rebuild(r){
  // Ground paths cannot merge with the upper deck halfway across.
  for(let i=1;i<bridgeTrail.length;i++)stroke(bridgeTrail[i-1],bridgeTrail[i],3.36,wall);
  stroke(...terraceStairs,2.26,wall);
+ if(wheelRouting)for(let x=296;x<=382;x+=.5)for(let z=-106;z<=-87;z+=.5)if(nursingSteps(x,z)){const i=index(x,z);if(i>W&&i<N-W)grid[i]=0}
  // A few courtyards have narrow pedestrian entrances. Identify them once
  // instead of exhausting the entire main-campus search for each such goal.
  land.fill(0);let largest=0,component=0;
@@ -119,7 +122,7 @@ function visible(a,b){
  const n=max(1,ceil(distance(a,b)/.25)),dx=(b[0]-a[0])/n,dz=(b[1]-a[1])/n;
  for(let i=1;i<=n;i++){
   const x=a[0]+dx*i,z=a[1]+dz*i,r=radius+min(.13,.055*min(i,n-i));
-  if(blocked(x,z,r)||bridgeRail(x,z,r))return false;
+  if(blocked(x,z,r)||bridgeRail(x,z,r)||wheelRouting&&(nursingSteps(x,z)||onTerraceStairs(x,z)))return false;
  }
  return true
 }
@@ -278,7 +281,7 @@ export function routeTo(s,dest){
  if(!s||!dest||!Number.isFinite(s.x+s.z+dest[0]+dest[1]))return [];
  const a=[s.x,s.z],b=[dest[0],dest[1]];
  configure([a,b].some(([x,z])=>x<campusBounds[0]+4||x>campusBounds[1]-4||z<campusBounds[2]+4||z>campusBounds[3]-4));
- rebuild(s.mode==='cart'?.89:.42);
+ rebuild(s.mode==='cart'?.89:.42,s.mode);
  if(blocked(...a)||blocked(...b))return [];
  if(distance(a,b)<.05&&!s.belowBridge)return [a,b];
  // Leave the underpass along 21st before heading to either ramp.

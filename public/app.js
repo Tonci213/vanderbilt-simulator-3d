@@ -31,7 +31,7 @@ import {createFamily} from './family.js';
 import {outfitFor} from './looks.js';
 import {openAlbum} from './campusAlbum.js';
 import {photoFallback} from './photoAtlas.js';
-import {makeStick,heldDirection} from './thumbstick.js';
+import {makeStick,dpadAt,dpadVector} from './thumbstick.js';
 import {createCrosswalk} from './crosswalk.js';
 import {createWelcome,defaultLanguage} from './welcome.js';
 import {createCartStop,requestFits} from './cartStop.js';
@@ -156,8 +156,8 @@ let vy=0,pan=null,pinch=null,roomWalk;
 const viewFingers=new Map(),lastValidPosition={};
 let recovering=false,highRecoveryUsed=false;
 const held=new Map();
-const arrows=all('[data-arrow]');
-const arrowLabels={ArrowUp:['Forward','Maju','Avanzar'],ArrowDown:['Back','Mundur','Retroceder'],ArrowLeft:['Turn left','Belok kiri','Girar a la izquierda'],ArrowRight:['Turn right','Belok kanan','Girar a la derecha']};
+const arrows=all('[data-arrow]'),directionPad=$('#directions');
+const arrowLabels={ArrowUp:['Forward','Maju','Avanzar'],ArrowDown:['Back','Mundur','Retroceder'],ArrowLeft:['Left','Kiri','Izquierda'],ArrowRight:['Right','Kanan','Derecha'],ArrowUpLeft:['Forward left','Maju kiri','Adelante izquierda'],ArrowUpRight:['Forward right','Maju kanan','Adelante derecha'],ArrowDownLeft:['Back left','Mundur kiri','Atrás izquierda'],ArrowDownRight:['Back right','Mundur kanan','Atrás derecha']};
 function highlightArrows(){
  for(const el of arrows)el.classList.toggle('held',keys.has(el.dataset.arrow)||[...held.values()].includes(el.dataset.arrow));
 }
@@ -165,11 +165,11 @@ let stick;
 function clear(){
  const ids=[...held.keys()].filter(id=>typeof id==='number'),view=[...viewFingers.keys(),pan?.id].filter(id=>id!=null);const canvas=$('#world');
  stick?.reset();keys.clear();held.clear();pan=null;pinch=null;viewFingers.clear();highlightArrows();
- for(const b of arrows)for(const id of ids)try{if(b.hasPointerCapture?.(id))b.releasePointerCapture(id)}catch{}
+ for(const b of [...arrows,directionPad])for(const id of ids)try{if(b.hasPointerCapture?.(id))b.releasePointerCapture(id)}catch{}
  for(const id of view)try{if(canvas?.hasPointerCapture?.(id))canvas.releasePointerCapture(id)}catch{}
 }
 function describe(el,name){el.title=name;el.setAttribute('aria-label',name)}
-const mobileHud=createMobileHud({game,$,tr,icon,get,save,show,close,audioControls});
+const mobileHud=createMobileHud({game,$,tr,icon,get,save,show,close,audioControls,onControlChange:clear});
 function paintUI(){
  mobileHud.paint();
  $('#soundGate span').textContent=tr('Tap for sound','Ketuk untuk suara','Toca para oír');
@@ -850,13 +850,13 @@ function pointer(canvas){
 function heldArrowAt(x,y,previous){
  const target=document.elementFromPoint(x,y)?.closest('[data-arrow]')?.dataset.arrow;
  // Retain the held arrow in the small gap between buttons.
- return heldDirection(target,previous,x,y,$('#directions').getBoundingClientRect())
+ return dpadAt(target,x,y,directionPad.getBoundingClientRect())
 }
 function moveArrow(e){
  if(!held.has(e.pointerId))return;
  if(!manualInput()){held.delete(e.pointerId);highlightArrows();return}
  const next=heldArrowAt(e.clientX,e.clientY,held.get(e.pointerId));
- if(held.get(e.pointerId)!==next){advance();if(!manualInput()){held.delete(e.pointerId);highlightArrows();return}held.set(e.pointerId,next);highlightArrows()}
+ if(held.get(e.pointerId)!==next){advance();if(!manualInput()||!held.has(e.pointerId)){held.delete(e.pointerId);highlightArrows();return}held.set(e.pointerId,next);highlightArrows()}
 }
 function endArrow(e,commit=false){if(!held.has(e.pointerId))return;if(commit&&manualInput())advance();held.delete(e.pointerId);highlightArrows()}
 for(const b of arrows){
@@ -875,10 +875,16 @@ for(const b of arrows){
   setTimeout(()=>{if(held.has(id)){if(manualInput())advance();held.delete(id);highlightArrows()}},140);
  };
 }
+directionPad.onpointerdown=e=>{
+ if(e.target.closest('[data-arrow]')||!manualInput()||e.button!==0)return;
+ e.preventDefault();tour.turn();advance();if(!manualInput())return;
+ try{directionPad.setPointerCapture(e.pointerId)}catch{}held.set(e.pointerId,heldArrowAt(e.clientX,e.clientY,''));highlightArrows()
+};
+directionPad.onpointermove=moveArrow;directionPad.onpointerup=e=>endArrow(e,true);directionPad.onpointercancel=directionPad.onlostpointercapture=e=>endArrow(e);
 window.addEventListener('pointerup',e=>endArrow(e,true),true);window.addEventListener('pointercancel',e=>endArrow(e),true);
 window.addEventListener('pointerup',e=>{const canvas=$('#world');if(e.target!==canvas&&!canvas.hasPointerCapture?.(e.pointerId))canvas.onpointercancel?.(e)},true);
 window.addEventListener('pointercancel',e=>$('#world').onpointercancel?.(e),true);
-window.addEventListener('pointermove',e=>{if(held.has(e.pointerId)&&!arrows.some(b=>b.hasPointerCapture?.(e.pointerId))&&!e.target?.closest?.('[data-arrow]'))moveArrow(e)});
+window.addEventListener('pointermove',e=>{if(held.has(e.pointerId)&&![...arrows,directionPad].some(b=>b.hasPointerCapture?.(e.pointerId))&&!e.target?.closest?.('[data-arrow]'))moveArrow(e)});
 stick=makeStick($('#stick'),{admit:manualInput,advance,turn:()=>tour.turn()});
 $('#jump').onpointerdown=e=>{if(e.button===0&&manualInput()){e.preventDefault();jump()}};
 $('#jump').onclick=e=>{if(e.detail===0&&manualInput())jump()};
@@ -889,12 +895,13 @@ function step(dt){
  if(life.active&&!tour.isOn()&&!s.room&&!care.pending)transit.tick(dt);
  if(s.onBus)return;
  tour.tick(dt);
- const freeStick=stick.held&&s.mode==='walk'&&!s.drone&&!flight.active;
- const throttle=stick.held?stick.y:key('ArrowUp')-key('ArrowDown');
+ const control=stick.held?stick:held.size?dpadVector(held.values()):null;
+ const freeStick=!!control&&s.mode==='walk'&&!s.drone&&!flight.active;
+ const throttle=control?control.y:key('ArrowUp')-key('ArrowDown');
  const skateboard=s.mode==='skate'?skateDrive(s,dt,throttle,key('ShiftLeft')||key('ShiftRight')):null;
  if(skateboard)s.skatePush=skateboard.pushing;
- const fw=skateboard?.throttle??throttle,side=stick.held?(freeStick?0:stick.x):key('ArrowRight')-key('ArrowLeft');
- const strafe=freeStick?stick.x:0;
+ const fw=skateboard?.throttle??throttle,side=control?(freeStick?0:control.x):key('ArrowRight')-key('ArrowLeft');
+ const strafe=freeStick?control.x:0;
  if(roomWalk.active){
   if(fw||side||strafe)roomWalk.cancel();
   else if(roomWalk.advance(dt)){
