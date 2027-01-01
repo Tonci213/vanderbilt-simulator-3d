@@ -9,22 +9,29 @@ export function isPlayerOrbit(s){return !s.first&&s.mode==='walk'&&!s.entry&&!s.
 export function orbitFrame(s,blocked){
  const distance=cameraDistance(s.cameraDistance),yaw=Number.isFinite(s.yaw)?s.yaw:0;
  const point=(a,d)=>[s.x-Math.sin(a)*d,s.z+Math.cos(a)*d];
+ const look=safeOrbitPitch(s.pitch);
+ const liftFor=d=>Math.max(.85,d*Math.tan(clamp(.24-look,.12,1.04)));
  const clear=(a,d)=>{
-  for(let r=.30;r<=d+.0001;r+=.30){const [x,z]=point(a,Math.min(r,d));if(blocked(x,z))return false}
-  return !blocked(...point(a,d))
+  for(let r=.30;r<=d+.0001;r+=.30){const [x,z]=point(a,Math.min(r,d));if(blocked(x,z,1.04+liftFor(d)*r/d))return false}
+  return !blocked(...point(a,d),1.04+liftFor(d))
  };
  let best=null;
  // Prefer the user's exact angle, then an adjacent side if an obstacle
  // would otherwise force the camera inside the avatar.
- search:for(const d of [...new Set([distance,Math.min(distance,3.2),2.5,1.75,1.15,.82])]){
-  for(const a of [0,Math.PI/6,-Math.PI/6,Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI]){
-   if(!clear(yaw+a,d))continue;
-   best={yaw:yaw+a,back:d};break search;
+ const distances=[...new Set([distance,Math.min(distance,3.2),2.5,1.75,1.15,.82])];
+ // Keep the requested street-view direction when a wall only requires a
+ // shorter boom. Swing around the visitor when that direction is obstructed.
+ search:for(const angles of [[0],[Math.PI/6,-Math.PI/6],[Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI]]){
+  for(const d of distances){
+   if(d<1.75&&angles.length<3)continue;
+   for(const a of angles)if(clear(yaw+a,d)){
+    best={yaw:yaw+a,back:d};break search;
+   }
   }
  }
  best??={yaw,back:.48,score:0};
- const [x,z]=point(best.yaw,best.back),look=safeOrbitPitch(s.pitch);
- const lift=Math.max(.85,best.back*Math.tan(clamp(.24-look,.12,1.04)));
+ const [x,z]=point(best.yaw,best.back);
+ const lift=liftFor(best.back);
  return {x,z,yaw:best.yaw,back:best.back,lift,target:1.04,pitch:-Math.atan2(lift,best.back)};
 }
 // The collision hulls do not change while a stationary player is viewing

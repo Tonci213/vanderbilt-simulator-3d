@@ -5,6 +5,8 @@
 // https://vumc-reporter.s3.amazonaws.com/uploads/One_Magnolia_Circle_Kennedy_Center.jpg
 import {bridgeXY,schoolFront,columnCenters,usnSteps} from './peabodyFrame.js';
 import {magnoliaExterior} from './magnoliaExterior.js';
+import {yardBuilding} from './schoolYards.js';
+import {playCourtLevel} from './magnoliaBank.js';
 import {finanGarden} from './finanGarden.js';
 const {cos,sin,PI}=Math,stone='#d7c8af',cream='#f9f0dd',sill='#b49d7c',brick='#8a4639',metal='#3d3936';
 const panes=['#283c46','#3a545d','#304357','#355565'];
@@ -115,6 +117,28 @@ function architecture(frame,lite){
   label('University School of Nashville  ·  Gym',0,14.35,.68,12.9,.688,'dark');
  }
  magnoliaExterior(frame,steps);
+ // Small roofed building behind the play equipment in the bridge view.
+ // Tree cover obscures the back, so dimensions and hidden faces are estimates.
+ {
+  const {u,v,w,d}=yardBuilding;
+  const {b}=frame(u,v,PI,true),y=playCourtLevel,eave=2.55;
+  b('#a19685',0,y+.09,0,w+.22,.18,d+.22);
+  b('#966f59',0,y+eave/2,0,w,eave,d);
+  const pitch=.29,run=d/2+.27;
+  for(const sign of [-1,1]){
+   b('#a05e50',0,y+eave+run*Math.tan(pitch)/2,sign*run/2,w+.52,.13,run/Math.cos(pitch),false,sign*pitch);
+   b('#d5c7ac',0,y+eave-.02,sign*run,w+.51,.14,.12);
+  }
+  const front=d/2+.03;
+  b('#dbceb9',-1.53,y+1.13,front,1.07,2.25,.10);
+  b('#465450',-1.53,y+1.11,front+.07,.89,2.12,.075);
+  for(const x of [.05,1.65]){
+   b('#d1c1a6',x,y+1.42,front,1.30,1.12,.11);
+   b('#40595b',x,y+1.42,front+.07,1.12,.94,.06);
+   b('#d1c1a6',x,y+1.42,front+.11,.055,.95,.04);
+   b('#c5b89e',x,y+.84,front+.07,1.40,.1,.24);
+  }
+ }
  // Facing the bridge from the mapped north wing of FIS 161. A low
  // entry bay is fitted to the existing facade (not a detached new school).
  // The exact sign dimensions are a visual interpretation of the user’s

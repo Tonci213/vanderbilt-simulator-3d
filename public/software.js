@@ -1763,7 +1763,8 @@ export function software(canvas,quality=1) {
    const visitor=state.mode==='vandy',cart=visitor||state.mode==='cart',follow=!state.first;
    s=sin(state.yaw);co=cos(state.yaw);
    let pitch=state.pitch||0;
-   const blocked=(a,b)=>state.room?!state.room.clear(a,b,.16):collides(a,b,.16);
+   const cameraFloor=state.room?0:floorOf(state)+(state.y||0);
+   const blocked=(a,b,eye=-Infinity)=>state.room?!state.room.clear(a,b,.16):collides(a,b,.16,cameraFloor+eye);
    const orbit=isPlayerOrbit(state)?resolveOrbit(state,blocked):null;
    let back=orbit?.back??(visitor&&follow?7.15:followDistance(state));
    if(!orbit&&follow)for(let d=.32;d<back;d+=.22) {
@@ -1843,7 +1844,10 @@ export function software(canvas,quality=1) {
     const dx=o.x-X,dz=o.z-Z,d2=dx*dx+dz*dz;
     if(d2>(o.detail?105**2:205**2)||(dx*s-dz*co)<-12)continue;
     const dist=Math.sqrt(d2);
-    queue.push({o,dist,sort:dist+(o.text?-.22:0)});
+    // A deck polygon can extend under the feet although its centre
+    // sorts in front of the player. Draw the support before its occupant.
+    const support=orbit&&cameraFloor>0&&dist<12&&o.pts.every(q=>q[1]<=cameraFloor+.06);
+    queue.push({o,dist,sort:support?Math.max(orbit.back+.02,dist):dist+(o.text?-.22:0)});
    }
    if(state.ambulance)ambulanceFaces(state.ambulance,enqueue);
    traffic.collect(enqueue);

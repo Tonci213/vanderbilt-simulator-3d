@@ -18,6 +18,9 @@ function retailBand(frame,s,h,face){
   if(door)s.panel(a+span*.64,.95,.22,.05,.13,'#c3bfb0')
  }
  s.box(u,soffit,w,h-soffit-.12,0,.38,face.wall);
+ // Continuous canopy and recessed window bays on the West End retail row.
+ s.box(u,soffit-.15,w,.15,.02,.74,'#a6a49a');
+ for(let i=1;i<bays;i++)s.panel(u+i*span-.042,.21,.084,soffit-.41,.115,'#b2b0a6');
  s.box(u,h-.16,w,.16,0,.49,'#dad8cf');
  for(const [name,frac] of face.tenants||[]){
   const x=face.reverse?1-frac:frac;
@@ -152,7 +155,15 @@ export function corridorElevation(frame,s,h,face){
    if(kind==='arched'&&dy>1.8){
     s.arch(x+bay/2,y+dy*.15,wc,dy*.72,Math.min(wc*.45,dy*.24),trim,glass);
     s.box(x+(bay-wc)/2-.05,y+dy*.15-.09,wc+.10,.09,.03,.18,trim)
-   }else s.window(x+(bay-wc)/2,y+dy*.15,wc,dy*.71,{trim,glass,split:!bands&&kind!=='hotel',sill:false});
+   }else{
+    const left=x+(bay-wc)/2,sill=y+dy*.15,height=dy*.71;
+    s.window(left,sill,wc,height,{trim,glass,split:!bands&&kind!=='hotel',sill:false});
+    // Relief visible from the sidewalk on the masonry storefronts and sash bays.
+    if(kind==='cornice'||kind==='sash'){
+     s.box(left-.09,sill-.12,wc+.18,.12,.015,.23,trim);
+     s.box(left-.07,sill+height,wc+.14,.15,.015,.16,trim);
+    }
+   }
    if(kind==='balconies'&&i%3===1&&bay>1.6){
     const left=x+.2,span=bay-.4;
     s.box(left,y,span,.17,0,.89,trim);

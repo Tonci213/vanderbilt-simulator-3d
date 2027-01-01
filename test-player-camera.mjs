@@ -18,9 +18,12 @@ const last={},p={...actor,x:12,z:3,y:1};assert(keepPlayerInBounds(p,[-200,200,-2
 for(const [x,y] of [[0,0],[150,150],[-400,60],[400,-50],[400,500]]){const a=mapPlayerPoint(x,y,160,160,16);assert(a.x>=16&&a.x<=144&&a.y>=16&&a.y<=144)}
 assert.deepEqual(mapPlayerPoint(80,95,160,160,16),{x:80,y:95,offscreen:false,bearing:Math.PI});
 assert(mapPlayerPoint(400,0,160,160,16).offscreen);assert.equal(mapPlayerPoint(NaN,0,160,160,16),null);
-// The upper landing and every perimeter segment of the small playground
-// share the deck datum, while the roadway underneath retains its grade.
-for(let u=58.2;u<=76;u+=1)for(let v=-3;v<=31;v+=1)assert(Math.abs(magnoliaBankHeight(...bridgeXY(u,v))-deckLevel)<1e-6,`landing ${u},${v}`);
+// The bridge landing stays on the deck datum, the court sits below it,
+// and the road ribbon and curb on each side stay on the street datum.
+assert(playCourtLevel<deckLevel-2);
+for(let u=58.2;u<=65.5;u+=1)for(let v=-3;v<=3;v+=1)assert(Math.abs(magnoliaBankHeight(...bridgeXY(u,v))-deckLevel)<1e-6);
+for(let v=-12;v<110;v++)for(let u=70;u<=81;u++)assert.equal(magnoliaBankHeight(...bridgeXY(u,v)),0);
+for(let u=0;u<100;u++)for(let v=-18;v<=-7;v++)assert.equal(magnoliaBankHeight(...bridgeXY(u,v)),0);
 for(const u of [31,42.5,54])for(const v of [13.1,22,30.5])assert(Math.abs(magnoliaBankHeight(...bridgeXY(u,v))-playCourtLevel)<1e-6,`play court ${u},${v}`);
 assert.equal(magnoliaBankHeight(...bridgeXY(0,0)),0);
 assert(!canAdvance({x:bridgeXY(42.5,12.2)[0],z:bridgeXY(42.5,12.2)[1],mode:'walk'},...bridgeXY(42.5,13.5),.42),'playground fence blocks access');

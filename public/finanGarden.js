@@ -4,7 +4,7 @@
 // https://news.vanderbilt.edu/2009/06/11/susan-gray-school-cuts-ribbon-on-new-fully-accessible-playground/
 import {bridgeXY,angle} from './peabodyFrame.js';
 export const gardenFixtures=[
- [14.2,81,.18,44,2.18],[25.8,81,.18,44,1.65],[12.65,81,.43,44,.66],[20,82,3.1,3.5,3.75],
+ [12.65,81,.43,44,.66],[20,82,3.1,3.5,3.75],
  [19.7,70,4.1,2.3,2.65],[36.04,46.24,6,1.58,3.14],...[-1,0,1].map(i=>[22.03,93.2+i*4.1,1.5,2.6,.7])
 ].map(([u,v,w,d,h])=>[...bridgeXY(u,v),w,d,-angle,h]);
 export function finanGarden(frame){
@@ -24,13 +24,6 @@ export function finanGarden(frame){
   beam(-7.61,.12+j*.21,z+((j%2)*.22),.11,.193,1.13,stone[(i*5+j)%4]);
  }
  beam(-6.50,.31,-1,1.28,.64,44,'#746954');
- const boards=['#928978','#a19784','#807968','#a49a87'];
- for(const side of [-1,1]){
-  const west=side<0,h=west?1.72:1.55,base=west?.6:.12;
-  beam(side*5.8,base+h/2,-1,.11,h,44,'#625d52');
-  for(let i=0;i<179;i++)beam(side*5.8,base+h/2,-23+(i+.5)*44/179,.144,h,.235,boards[(i*7+Math.floor(i/5))%4]);
-  for(let i=0;i<=11;i++)beam(side*5.8,base+h/2,-23+i*4,.22,h+.07,.17,'#807665');
- }
  // Covered fort, ramp with handrails, slide and a textured learning panel.
  for(const x of [-1.38,1.38])for(const z of [-1.58,1.58])post(x,z,3.1,cedar,.095);
  beam(0,.94,0,3,.22,3.45,cedar);

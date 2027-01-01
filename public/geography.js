@@ -4,6 +4,7 @@ import {cityBounds,cityObstaclesAt,groundKind,retainedWing} from './nashville.js
 import {sculptureStops} from './campusSculptures.js';
 import {courtFences,gatePiers,admissionsSign,oldGymLamps,oldGymArrival} from './oldGymCourt.js';
 import {nursingWalls,nursingTop,nursingBottom,nursingSteps} from './nursingWalk.js';
+import {yardBuilding,yardWalls} from './schoolYards.js';
 import {gardenFixtures} from './finanGarden.js';
 import {sarrattCore} from './sarratt.js';
 import {fieldProps,recEntrance} from './grounds21.js';
@@ -111,14 +112,19 @@ export const hawkinsPassages=[
  return {...wall,half,sections:[[start,center-half],[center+half,end]]}
 });
 function addBlock(p,x,z,w,d,a,h=p.h){
- const o=[x,z,w,d,a];o.id=p.id;o.h=h;o.c=cos(a);o.s=sin(a);o.radius=hypot(w,d)/2;obstacles.push(o)
+ const o=[x,z,w,d,a];o.id=p.id;o.h=h;o.c=cos(a);o.s=sin(a);o.radius=hypot(w,d)/2;obstacles.push(o);return o
 }
 for(const {x,z,w,d,a,h,floor} of fieldProps)if(floor)addBlock({id:'recFixtures'},x,z,w,d,a,h);
 for(const work of sculptureStops)addBlock({id:''},work.x,work.z,work.radius*1.5,work.radius*1.4,-work.angle,1.6);
-for(const [u,v,w,d] of [[42.5,13.1,23.1,.32],[42.5,30.5,23.1,.32],[31,21.8,.32,17.4],[54,21.8,.32,17.4],[37.6,22.5,3.1,2.1]]){
+for(const [u,v,w,d] of [[yardBuilding.u,yardBuilding.v,yardBuilding.w,yardBuilding.d],[37.6,22.5,3.1,2.1]]){
  addBlock({id:''},...bridgeXY(u,v),w,d,-Math.atan2(2.3,19.4),1.7);
 }
-for(const wall of [...bridgeWalls,...nursingWalls,...gardenFixtures])addBlock({id:""},...wall);
+for(const wall of bridgeWalls){
+ const o=addBlock({id:''},...wall);
+ // Only the long exposed handrails have this profile. Piers remain solid.
+ if(wall[3]===.17)o.cameraTop=wall[5]+.66;
+}
+for(const wall of [...nursingWalls,...yardWalls,...gardenFixtures])addBlock({id:""},...wall);
 // The wall is beyond the east sidewalk. A gap at the pillar keeps the footpath open.
 addBlock({id:''},...bridgeXY(10.57,20.16),.56,33.02,-Math.atan2(2.3,19.4),1.27);
 for(const p of lots){
@@ -193,7 +199,7 @@ for(const wall of terrainWalls)addBlock(wall,wall.x,wall.z,wall.w,wall.d,wall.a,
 for(const [x,z] of gatePiers)addBlock(oldGymGate,x,z,.76,.76,0,2.36);
 for(const [x,z] of oldGymLamps)addBlock(oldGymGate,x,z,.44,.44,0,4.6);
 addBlock(oldGymGate,admissionsSign.x,admissionsSign.z,admissionsSign.w,admissionsSign.d,admissionsSign.a,admissionsSign.h);
-for(const wall of courtFences)addBlock(oldGymGate,wall.x,wall.z,wall.w,wall.d,wall.a,wall.h);
+for(const wall of courtFences)addBlock(oldGymGate,wall.x,wall.z,wall.w,wall.d,wall.a,wall.h).cameraTop=wall.h;
 function obstacle(rings,h,id){
  let x1=Infinity,z1=Infinity,x2=-Infinity,z2=-Infinity;
  for(const [x,z] of rings[0]){x1=min(x,x1);z1=min(z,z1);x2=max(x,x2);z2=max(z,z2)}
@@ -262,9 +268,9 @@ export function inside(o,x,z,r=0){
  if(abs(a*c-b*s)>=o[2]/2+r||abs(a*s+b*c)>=o[3]/2+r)return false;
  return !o.rings||polyDistance(o.rings,x,z,r)===0;
 }
-export function collides(x,z,r=.48){
+export function collides(x,z,r=.48,eye=-Infinity){
  if(edges(x,z)||cityObstaclesAt(x,z).some(o=>inside(o,x,z,r)))return true;
- for(const o of obstacles){if(abs(x-o[0])>(o.radius||1)+r)continue;if(inside(o,x,z,r))return true}
+ for(const o of obstacles){if(abs(x-o[0])>(o.radius||1)+r||o.cameraTop+.08<eye)continue;if(inside(o,x,z,r))return true}
  return false
 }
 export function closest(x,z){

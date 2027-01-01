@@ -1176,13 +1176,12 @@ async function recover(){
  }catch(e){console.error(e);try{engine?.dispose?.()}catch{}engine=null;returnHome();show(title('Vanderbilt Simulator',tr('Reload campus','Muat ulang kampus','Volver a cargar el campus'))+btn(tr('Try again','Coba lagi','Reintentar')))}
  finally{recovering=false;$('#loading').hidden=true}
 }
-async function start(loadingLabel=''){
+async function start(loadingLabel='',firstPlace=gateStart){
  if(busy||running||modal.open)return;
- const firstPlace=gateStart;
  startAt=-1;opened21.clear();restTime=0;focusSince='';
  family.apply(life.active?'game':'tour');
  s.fleet=life.active?transit.fleet:[];
- busy=true;firstRendered=false;highRecoveryUsed=false;lastRender=0;save('starting',String(Date.now()));if(!touch()){warmLibrary();if(life.active)warmVoices();else narrator.prime()}audioOn();if(life.active&&sound&&!touch()){for(const gender of ['female','male'])prime({lang,gender,text:campusLines.hello[lang]})}welcome.paint();$('#loadingName').textContent=gateStart.names[lang];$('#loading').hidden=false;await loadStep(10);
+ busy=true;firstRendered=false;highRecoveryUsed=false;lastRender=0;save('starting',String(Date.now()));if(!touch()){warmLibrary();if(life.active)warmVoices();else narrator.prime()}audioOn();if(life.active&&sound&&!touch()){for(const gender of ['female','male'])prime({lang,gender,text:campusLines.hello[lang]})}welcome.paint();$('#loadingName').textContent=loadingLabel||(firstPlace===gateStart?gateStart.names[lang]:placeName(firstPlace));$('#loading').hidden=false;await loadStep(10);
  try{
   if(!engine||qualityUsed!==q||(soft&&q>0&&!compatibility)){
     if(engine){engine.dispose?.();renewCanvas();obstacles.splice(obstacleCount)}
@@ -1197,16 +1196,31 @@ async function start(loadingLabel=''){
     }catch(e){console.error(e);try{engine?.dispose?.();canvas.onwebglcontextlost=null;canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}engine=await lite()}
     qualityUsed=q;
   }
-  await loadStep(90);pointer($('#world'));game.hidden=false;home.hidden=true;s.first=false;t=lastHud=0;clear();teleport(firstPlace);engine.resize();
+  await loadStep(90);pointer($('#world'));game.hidden=false;home.hidden=true;s.first=false;t=lastHud=0;clear();teleport(firstPlace,firstPlace!==gateStart);engine.resize();
   await loadStep(94);
   try{verifyFrame()}catch(err){
-   if(soft||q===0||compatibility)throw err;
-   // Safari may lose the first context before the first drawable frame.
-   // Retry High once on a fresh canvas instead of changing the selected quality.
-   console.warn('Retrying first High frame',err);highRecoveryUsed=true;
-   try{engine?.dispose?.()}catch{}engine=null;const fresh=renewCanvas(),gl=openGpu(fresh);
-   if(!gl||softwareGpu(gl))throw err;
-   bindContextLoss(fresh);await loadStep(55);const {build}=await import('./world.js');engine=await build(fresh,q,gl,s.avatar,loadStep);soft=false;pointer(fresh);engine.resize();await loadStep(94);verifyFrame();
+   if(soft)throw err;
+   console.warn('WebGL first frame unavailable',err);
+   const release=()=>{
+    const canvas=$('#world');canvas.onwebglcontextlost=null;
+    try{engine?.dispose?.()}catch{}
+    try{canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
+    obstacles.splice(obstacleCount);engine=null;
+   };
+   release();
+   if(q>0&&!compatibility){
+    highRecoveryUsed=true;
+    try{
+     const fresh=renewCanvas(),gl=openGpu(fresh);
+     if(gl&&!softwareGpu(gl)){
+      bindContextLoss(fresh);const {build}=await import('./world.js');
+      engine=await build(fresh,q,gl,s.avatar,loadStep);pointer(fresh);engine.resize();verifyFrame();
+     }else gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    }catch(retryError){console.warn('WebGL retry unavailable',retryError);release()}
+   }
+   if(!engine){
+    engine=await lite();pointer($('#world'));engine.resize();verifyFrame();
+   }
   }
   running=true;$('#world').focus();
   if(!life.active&&touch())tip(tr('Drag the left stick to move. Swipe to look around.','Geser joystick kiri untuk berjalan. Usap layar untuk melihat sekitar.','Mueve el mando izquierdo para caminar. Desliza para mirar.'),5);else if(!life.active)tip(tr('↑ ↓ Move  ·  ← → Turn','↑ ↓ Maju/mundur  ·  ← → Belok','↑ ↓ Avanzar o retroceder  ·  ← → Girar')+'\n'+tr('For an automatic tour choose Vandy Cart or Bus Tour below.','Untuk tur otomatis, pilih Vandy Cart atau Bus Tour di bawah.','Elige Vandy Cart o Tour en bus abajo para la visita automática.'),7);
@@ -1527,15 +1541,16 @@ if(location.hash==='#tour')welcome.intro();
 if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
- const place=key==='#one-magnolia'?byId.magnolia:directoryPlaces.find(p=>p.survey&&p.id===key.slice(1));
+ const id=key==='#susan-gray-school'?'magnolia-play-court':key.slice(1);
+ const place=key==='#one-magnolia'?byId.magnolia:directoryPlaces.find(p=>p.survey&&p.id===id);
  if((!place&&key!=='#21st-avenue')||life.active||s.room||s.onBus)return;
  if(running&&modal.open)close();
- if(!running)await start();
- if(!running||key!==location.hash)return;
+ const started=running;
+ if(!started){if(busy)return;await start('',place||gateStart)}
+ if(!running)return;
+ if(key!==location.hash)return openCampusLandmark();
  if(key==='#21st-avenue')lookout('street');
- else {
-  teleport(place,true);tip(place.name,4)
- }
+ else {if(started)teleport(place,true);tip(place.name,4)}
 }
 window.addEventListener('hashchange',openCampusLandmark);
 openCampusLandmark();

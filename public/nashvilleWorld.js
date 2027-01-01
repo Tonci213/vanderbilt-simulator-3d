@@ -166,7 +166,6 @@ export function addNashville(T,scene,{jobs=2}={}){
   cache.delete(tile)
  }
  let lastI,lastJ,lastUpdate=0,queue=[],roofs=[];
- const requested=new WeakSet();
  return p=>{
   const i=Math.floor(p.x/cellSize),j=Math.floor(p.z/cellSize);
   const now=performance.now();
@@ -181,7 +180,7 @@ export function addNashville(T,scene,{jobs=2}={}){
    const tiles=[...tilesAround(p.x,p.z,4*cellSize)].sort((a,b)=>nearestFirst(a,b,p.x,p.z,cellSize));
    for(const tile of tiles){
     const mesh=cache.get(tile),detailed=distance(tile)<=1&&tile.houses.some(b=>b.profile||b.entries);
-    if(distance(tile)<=2&&!requested.has(tile))roofs.push(tile);
+    if(distance(tile)<=2&&tile.roofFile&&!tile.roofPending&&!tile.roofRevision&&!(tile.retryRoofAfter>Date.now()))roofs.push(tile);
     if(mesh&&mesh.userData.roofRevision===(tile.roofRevision||0)&&(!detailed||mesh.userData.streetDetail))continue;
     queue.push({tile,detailed})
    }
@@ -195,7 +194,7 @@ export function addNashville(T,scene,{jobs=2}={}){
    if(mesh)remove(tile,mesh);
    cache.set(tile,next)
   },{jobs,ms:7});
-  if(roofs.length){const tile=roofs.shift();requested.add(tile);requestMeasuredRoofs(tile)}
+  if(roofs.length)requestMeasuredRoofs(roofs.shift());
   return queue.length
  }
 }

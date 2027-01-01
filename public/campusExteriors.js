@@ -70,7 +70,7 @@ const terraceCorner=walkingView('mrb-terrace-corner','MRB III · terrace corner'
  36.14460723,-86.80006712,'nU6mZO6pze1JdSIJ8LvymA',7,-8);
 const gardenWalk=walkingView('godchaux-colonnade','Godchaux · planted courtyard walk','23C',
  36.14470535,-86.80061136,'w3qZKeC-q2UmsxGDif-BjA',276,0);
-const playCourt=walkingView('magnolia-play-court','Magnolia Circle · playground from the bridge','',
+const playCourt=walkingView('magnolia-play-court','Susan Gray School · Magnolia Circle playground','',
  36.14394436,-86.79951375,'6fsQAaaqxohiSzXjwm4waQ',185,-3);
 playCourt.zone=1;
 const sculptures=sculptureStops.map(work=>{

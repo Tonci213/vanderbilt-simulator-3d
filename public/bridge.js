@@ -1,6 +1,7 @@
 import {sculptureDetails} from './campusSculptures.js';
 import {mathFront} from './stevensonQuad.js';
 import {parkingEnclosure} from './oldGymCourt.js';
+import {yardFences,yardRoofFaces} from './schoolYards.js';
 import {deckLevel,playCourtLevel} from './magnoliaBank.js';
 import {nursingDetails} from './nursingWalk.js';
 import {walkingTerrain} from './terrain.js';
@@ -149,9 +150,7 @@ export const bridgeWalls=[
   ...[-W,W].map(v=>[(span+right)/2,v,right-span,.17]),
   [(landingWallStart+landingWallEnd)/2,landingWallSide,landingWallEnd-landingWallStart,.35],
   [right-.36,-W-1.015,.11,2.26],
-  ...[-span,span].flatMap(u=>[-pier,pier].map(v=>[u,v,pierWidth,pierWidth])),
-  ...[13.1,30.5].map(v=>[42.5,v,23.1,.32]),
-  ...[31,54].map(u=>[u,21.8,.32,17.4])
+  ...[-span,span].flatMap(u=>[-pier,pier].map(v=>[u,v,pierWidth,pierWidth]))
  ].map(([u,v,w,d])=>[...bridgeXY(u,v),w,d,-angle,Math.max(.1,surface(u,v))+.5])
 ];
 function railing(u,v,r){
@@ -545,17 +544,9 @@ export function bridgeParts(draw,sign,lite=false){
  // Exterior play court visible south of the Magnolia landing. March 2026
  // pairs TdhELgGiaBN2Jhfuzp-FVg / ApG6oFz01e268gQ0PTrCaQ locate the
  // blue platform and green shelter separately from the long Finan garden.
+ yardFences(box,lite);
  const playY=playCourtLevel,deckBlue='#524d9c',playTeal='#367c82';
  box('#b59e7c',42.5,playY+.035,21.8,22.8,.075,17);
- for(const v of [13.1,30.5]){
-  box('#985d48',42.5,playY+.48,v,23.1,.96,.32);
-  box('#a78366',42.5,playY+1.01,v,23.18,.10,.36);
-  for(let j=0;j<79;j++)box(j%4?'#827356':'#73664e',31.1+j*.29,playY+1.36,v,.26,.65,.12);
- }
- for(const u of [31,54]){
-  box('#975e49',u,playY+.47,21.8,.32,.94,17.4);
-  for(let j=0;j<55;j++)box(j%3?'#857659':'#74694e',u,playY+1.1,13.4+j*.31,.12,1.24,.29);
- }
  const sx=37.6,sz=22.5;
  for(const x of [-1.4,1.4])for(const z of [-.93,.93]){
   box(deckBlue,sx+x,playY+1.37,sz+z,.13,2.74,.13);
@@ -578,10 +569,6 @@ export function bridgeParts(draw,sign,lite=false){
  const ax=50.8,az=16.5;
  for(const k of [-1,1])for(const m of [-1,1])
   box('#5d6655',ax+2.4*k,playY+1.68,az+2.39*m,.12,3.36,.12);
- for(let i=0;i<13;i++){
-  const f=(i+.5)/13,w=5.5*(1-f);
-  box(i%3===0?'#669c80':'#79ae90',ax,playY+3.26+1.37*f,az,w,.14,w);
- }
  // Feet, pier caps and bearings sit clear of the road below.
  for(const u of [-span,span]){
   for(const k of [-1,1])portal(u,k);
@@ -769,6 +756,11 @@ export function bridgeParts(draw,sign,lite=false){
 // texture atlas for the university wordmark, column plaques and route signs.
 export function buildBridge(g,T,{box,node,canvas,group}){
  const root=group(g,cx,cz,-angle);
+ for(const {color,pts} of yardRoofFaces){
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));geometry.computeVertexNormals();
+  node(root,geometry,new T.MeshLambertMaterial({color,side:T.DoubleSide}),0,0,0,1,1,1);
+ }
  // Bake aggregate into a single small repeating concrete texture. Darker
  // edges trace the rail line. UVs follow the walking direction on each leg.
  const concrete=canvas(256,256,c=>{
@@ -948,6 +940,7 @@ export function bridgeFaces(){
   for(const p of pts){x+=p[0];z+=p[2]}
   faces.push({bridge:col,x:x/pts.length,z:z/pts.length,pts,text,detail,size:6,top:10});
  };
+ for(const {color,pts} of yardRoofFaces)add(color,pts.map(q=>point(...q)));
  bridgeParts((col,[u,y,v],[x,h,z],height,depth)=>{
   const len=hypot(x-u,z-v)||1,du=-(z-v)/len*depth*.5,dv=(x-u)/len*depth*.5;
   const corners=[[u+du,y,v+dv],[x+du,h,z+dv],[x-du,h,z-dv],[u-du,y,v-dv]];

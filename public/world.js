@@ -712,7 +712,8 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
   if(['walk','cart','bike','scooter','skate','vandy','busTour'].includes(vehicle)&&!modes[vehicle])modes[vehicle]=actor(vehicle);
   if(parkMode&&!modes[parkMode])modes[parkMode]=actor(parkMode);
   const height=s.first?(cart?1.47:1.69):(cart?2.65:1.8);
-  const blocked=(a,b)=>s.room?!s.room.clear(a,b,.16):collides(a,b,.16);
+  const cameraFloor=s.room?0:floorOf(s)+(s.y||0);
+  const blocked=(a,b,eye=-Infinity)=>s.room?!s.room.clear(a,b,.16):collides(a,b,.16,cameraFloor+eye);
   const orbit=isPlayerOrbit(s)?resolveOrbit(s,blocked):null;
   let back=orbit?.back??(visitor&&!s.first?7.15:followDistance(s));
   if(!orbit&&!s.first)for(let b=.32;b<back;b+=.22)if(blocked(x-sin(yaw)*b,z+cos(yaw)*b)){back=max(.05,b-.34);break}
