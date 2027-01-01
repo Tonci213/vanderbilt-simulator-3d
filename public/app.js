@@ -1,3 +1,4 @@
+import {applyViewport} from './viewport.js';
 import {angles,cameraDistance,safeOrbitPitch,movementDelta,keepPlayerInBounds} from './playerCamera.js';
 import {cityLabel} from './nashville.js';
 import {nursingArea} from './nursingWalk.js';
@@ -57,7 +58,7 @@ import {createRentals} from './rentals.js';
 import {guide,hint,remaining} from './navigate.js';
 import {openDirectory} from './directory.js';
 import {nearbyChat} from './nearbyChat.js';
-import {speak,stopSpeech,warmVoices} from './speaker.js';
+import {speak,stopSpeech,warmVoices,prime} from './speaker.js';
 import {campusLines} from './campusVoice.js';
 import {playbackSession} from './audioActivation.js';
 import {bridgeXY,bridgeEast,bridgeWest,bridgeHeight,nearBridge} from './bridge.js';
@@ -1060,7 +1061,7 @@ function tick(){
  if(ambulance.active){
   const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
   campusSound.silent();
-  if(!document.hidden){t+=dt;try{ambulance.tick(dt,engine,t,safety.actor?[...npcs,safety.actor]:npcs)}catch(err){console.error(err);recover();return}}
+  if(!document.hidden){t+=dt;try{if(life.active)transit.tick(dt);ambulance.tick(dt,engine,t,safety.actor?[...npcs,safety.actor]:npcs)}catch(err){console.error(err);recover();return}}
   frame=requestAnimationFrame(tick);return
  }
  if(!modal.open&&!tour.isOn()&&!care.pending&&cityBus.resume()){
@@ -1122,7 +1123,7 @@ async function start(loadingLabel=''){
  startAt=-1;opened21.clear();restTime=0;focusSince='';
  family.apply(life.active?'game':'tour');
  s.fleet=life.active?transit.fleet:[];
- busy=true;warmLibrary();if(life.active)warmVoices();else narrator.prime();audioOn();welcome.paint();$('#loadingName').textContent=gateStart.names[lang];$('#loading').hidden=false;loadStep(10);
+ busy=true;warmLibrary();if(life.active)warmVoices();else narrator.prime();audioOn();if(life.active&&sound){for(const gender of ['female','male'])prime({lang,gender,text:campusLines.hello[lang]})}welcome.paint();$('#loadingName').textContent=gateStart.names[lang];$('#loading').hidden=false;loadStep(10);
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  try{
   if(!engine||qualityUsed!==q){
@@ -1427,8 +1428,13 @@ const welcome=createWelcome({family,album,rideCampus,s,tr,show,close,life,get,sa
  rooms:()=>indoors.index(),closet:(back,setup=false)=>closet.open(back,'person',setup),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
  guide:()=>{narrator.stop();openStudio({id:s.room?.id||activeStop?.id||activePlace?.id||(atBridge()?'bridge':'gate'),lang,done:()=>{insightKey=''}})},bridge:()=>lookout('west')});
 $('#start').onclick=()=>welcome.intro();
-let resizeQueued=false;window.addEventListener('resize',()=>{if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;engine?.resize()})});
-window.addEventListener('orientationchange',()=>{clear();last=performance.now()});paintUI();
+let resizeQueued=false;
+function scheduleResize(){if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;applyViewport();engine?.resize()})}
+function rotateViewport(){clear();last=performance.now();scheduleResize();setTimeout(scheduleResize,150);setTimeout(scheduleResize,450)}
+applyViewport();window.addEventListener('resize',scheduleResize,{passive:true});
+window.visualViewport?.addEventListener('resize',scheduleResize,{passive:true});
+window.addEventListener('orientationchange',rotateViewport,{passive:true});
+window.screen?.orientation?.addEventListener?.('change',rotateViewport);paintUI();
 startVisits();
 
 home.inert=false;

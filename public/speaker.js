@@ -1,3 +1,4 @@
+import {characterVoice,speechWindow} from './voiceIdentity.js';
 import {rescueClip} from './rescueCast.js';
 import {campusClip} from './campusVoice.js';
 import {studentClip} from './studentDialogue.js';
@@ -44,7 +45,7 @@ function bufferFor(clip){
   return r.arrayBuffer();
  }).then(bytes=>ac.decodeAudioData(bytes));
  // Keep a bounded set of decoded clips. Retrying a network error is safe.
- if(cache.size>=8)cache.delete(cache.keys().next().value);
+ if(cache.size>=12)cache.delete(cache.keys().next().value);
  cache.set(clip,next);
  next.catch(()=>{if(cache.get(clip)===next)cache.delete(clip)});
  return next;
@@ -62,8 +63,8 @@ export function stopSpeech(){
 }
 export function mouth(){
  if(!current||context.state!=='running')return;
- const {clip,at,offset,src}=current;
- const t=(context.currentTime-at+offset)*25+.55,i=Math.floor(t),frac=t-i;
+ const {clip,at,offset,src,rate=1}=current;
+ const t=((context.currentTime-at)*rate+offset)*25+.55,i=Math.floor(t),frac=t-i;
  const e=envelopes[clip];
  if(e){
   const value=n=>((e.charCodeAt(n)||65)-65)/25;
@@ -75,15 +76,16 @@ export function mouth(){
  for(let n=Math.max(0,end-512);n<end;n+=4)power+=a[n]*a[n];
  return Math.min(1,Math.sqrt(power)*.6);
 }
-export function speak({enabled,start,done,volume=1,...line}){
+export function speak({enabled,start,done,volume=1,voiceId,...line}){
  stopSpeech();
  if(!enabled)return done('muted');
  const take=clipFor(line);
  if(!take||!context)return done('unavailable');
- const [clip,offset,duration]=take,token=version,ac=context;
+ const [clip,originalOffset,duration]=take,token=version,ac=context;
+ let offset=originalOffset;
  const complete=result=>{if(token!==version)return;stopSpeech();done(result)};
  const fail=()=>complete('unavailable');
- timer=setTimeout(fail,18000);
+ timer=setTimeout(fail,8000);
  Promise.all([bufferFor(clip),ac.state==='running'?null:ac.resume()]).then(([buffer])=>{
   if(token!==version)return;
   if(ac.state!=='running'||ac!==context||offset>=buffer.duration)return fail();
@@ -91,17 +93,17 @@ export function speak({enabled,start,done,volume=1,...line}){
   const gain=volume===1?null:ac.createGain();
   if(gain){gain.gain.value=volume;src.connect(gain);gain.connect(ac.destination)}else src.connect(ac.destination);
   let time=Math.min(duration??buffer.duration,buffer.duration-offset);
-  if(clip.startsWith('campus-')||clip.startsWith('rescue-')){
-   // Timed takes include space between turns. Drop only trailing quiet frames.
-   const samples=buffer.getChannelData(0),rate=buffer.sampleRate;
-   const first=Math.floor(offset*rate);let last=Math.min(samples.length-1,Math.floor((offset+time)*rate)-1);
-   while(last>first&&Math.abs(samples[last])<.008)last--;
-   if(last>first)time=Math.min(time,(last-first)/rate+.16);
+  if(clip.startsWith('campus-')||clip.startsWith('rescue-')||clip.startsWith('dorm-')||clip.startsWith('orientation-')){
+   const window=speechWindow(buffer.getChannelData(0),buffer.sampleRate,offset,time);
+   offset=window.offset;time=window.duration
   }
-  current={clip,src,gain,offset,at:ac.currentTime};
+  // Stable per-character rate, never influenced by the sentence or scene.
+  const rate=voiceId?characterVoice(voiceId,line.gender).rate:1;
+  if(src.playbackRate)src.playbackRate.value=rate;
+  current={clip,src,gain,offset,at:ac.currentTime,rate};
   src.onended=()=>complete('ok');
   src.start(0,offset,time);
-  clearTimeout(timer);timer=setTimeout(fail,Math.ceil(time*1000)+3500);
+  clearTimeout(timer);timer=setTimeout(fail,Math.ceil(time*1000/rate)+2200);
   start();
  }).catch(fail);
  return ()=>{if(token===version)stopSpeech()};

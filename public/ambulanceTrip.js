@@ -1,4 +1,5 @@
-import {streetRoute,track} from './rescueRoute.js';
+import {streetRouteAsync,track,safeRescueTrackAsync,rescueStep} from './rescueRoute.js';
+import {currentTraffic} from './traffic.js';
 import {clinicStop} from './communityStops.js';
 import {createInterior} from './interiors.js';
 import {familyLook} from './looks.js';
@@ -34,24 +35,33 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();if(active)life.saveGame()}});
  window.addEventListener('pagehide',()=>{if(active)life.saveGame()});
- function start(event,done){
+ async function start(event,done){
   if(active?.event===event)return;
   if(active)stop();
   const dest=event.destination==='ed'?hospital:clinicStop;
   const saved=event.transport??={x:s.x,z:s.z,stage:event.phase==='ride'?3:event.phase==='board'?1:0,elapsed:0};
   const patient={x:saved.x,z:saved.z};
-  const outbound=track(streetRoute(clinicStop.spawn,[patient.x,patient.z]));
-  const pickup=outbound.pose(Math.max(0,outbound.length-4.2));
-  const ride=track(streetRoute([pickup.x,pickup.z],dest.spawn));
-  const duration=len=>Math.max(4,Math.min(36,len/9));
+  const pending=active={event,saved,done,loading:true};
+  close();clear();hud.hidden=false;$('#game').classList.add('onRescue');
+  heading.textContent=tr('Planning a safe route','Menyiapkan rute aman','Preparando una ruta segura');
+  caption.textContent=tr('The crew is checking the roads.','Petugas memeriksa jalur jalan.','El equipo comprueba las calles.');
+  button.hidden=true;
+  await new Promise(r=>setTimeout(r,0));
+  const outbound=await safeRescueTrackAsync(await streetRouteAsync(clinicStop.spawn,[patient.x,patient.z]));
+  if(active!==pending)return;
+  const pickup=outbound.pose(Math.max(0,outbound.length-2.2));
+  const ride=await safeRescueTrackAsync(await streetRouteAsync([pickup.x,pickup.z],dest.spawn));
+  if(active!==pending)return;
+  const duration=len=>Math.max(4,len/7);
   const gender=helperFor(event).gender==='male'?'female':'male';
   const staff=familyLook(gender==='male'?'father':'mother',{skin:((event.cast||0)+2)%6});
   staff.bag=false;for(const season in staff.wardrobe)Object.assign(staff.wardrobe[season],{top:'vest',color:1,bottom:'cargo',bottomColor:0});
-  const roadApproach=Math.max(0,outbound.length-4.2);
+  const roadApproach=Math.max(0,outbound.length-2.2);
   active={saved,event,done,patient,outbound,roadApproach,ride,pickup,dest,staff,gender,shown:-1,lastSave:0,
-   durations:[duration(roadApproach),4.8,5.8,duration(ride.length),6.2,4.3]};
-  speed=1;close();clear();hud.hidden=false;$('#game').classList.add('onRescue');life.saveGame();
-  button.onclick=()=>{if(active?.saved.stage===5&&active.saved.elapsed>=active.durations[5]){complete();return}speed=speed===1?3:1;refresh()};
+   durations:[duration(roadApproach),4.8,5.8,duration(ride.length),6.2,4.3],
+   roadSpeed:0,roadMeters:saved.roadMeters??(saved.stage===0?roadApproach*clamp(saved.elapsed/duration(roadApproach)):saved.stage===3?ride.length*clamp(saved.elapsed/duration(ride.length)):0)};
+  speed=1;button.hidden=false;close();clear();hud.hidden=false;$('#game').classList.add('onRescue');life.saveGame();
+  button.onclick=()=>{if(active?.saved.stage===5&&active.saved.elapsed>=active.durations[5]){complete();return}speed=speed===1?2:1;refresh()};
   refresh();
  }
  function complete(){if(!active)return;const {done,event}=active;stop();delete event.transport;done()}
@@ -74,19 +84,31 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
  }
  function tick(dt,engine,t,locals){
   if(!active)return;
+  if(active.loading){engine.render({...s,ambulance:null,safetyEnabled:false},locals,t,s.climate.period);return}
   const run=active,{saved,patient,pickup,ride,dest,durations,staff}=run;
-  saved.elapsed+=dt*speed;run.lastSave+=dt;
-  if(saved.stage<5&&saved.elapsed>=durations[saved.stage]){
-   saved.elapsed=0;saved.stage++;life.saveGame();refresh()
+  run.lastSave+=dt;
+  let stage=saved.stage;
+  if(stage===0||stage===3){
+   const route=stage===0?{...run.outbound,length:run.roadApproach}:ride;
+   const step=rescueStep(route,run.roadMeters,run.roadSpeed,Math.min(.2,dt*speed),currentTraffic());
+   run.roadMeters=step.meters;run.roadSpeed=step.speed;saved.roadMeters=step.meters;
+   saved.elapsed=durations[stage]*(route.length?step.meters/route.length:1);
+   if(step.meters>=route.length-.025){saved.elapsed=0;saved.stage++;run.roadSpeed=0;run.roadMeters=0;saved.roadMeters=0;life.saveGame();refresh()}
+  }else{
+   saved.elapsed+=dt*speed;
+   if(stage<5&&saved.elapsed>=durations[stage]){saved.elapsed=0;saved.stage++;life.saveGame();refresh()}
   }
-  const stage=saved.stage,f=clamp(saved.elapsed/durations[stage]),u=smooth(f);
+  stage=saved.stage;const f=clamp(saved.elapsed/durations[stage]),u=smooth(f);
   if(run.lastSave>2.5){life.saveGame();run.lastSave=0}
-  let van=stage===0?run.outbound.pose(run.roadApproach*u,1.12*Math.sin(Math.PI*u)):
-      stage<3?pickup:ride.pose(stage===3?ride.length*u:ride.length,stage===3?1.12*Math.sin(Math.PI*u):0);
+  let van=stage===0?run.outbound.pose(run.roadMeters):
+      stage<3?pickup:ride.pose(stage===3?run.roadMeters:ride.length);
+  if(stage===0||stage===3){
+   caption.textContent=tr('Emergency response · Traffic yields','Respons darurat · Lalu lintas memberi jalan','Respuesta de emergencia · El tráfico cede el paso')+' · '+Math.round(run.roadSpeed*2.237)+' mph';
+  }
   // Turn away from the pickup while the doors close, then join the return lane.
   if(stage===2){
    const target=ride.pose(0).yaw,delta=Math.atan2(Math.sin(target-van.yaw),Math.cos(target-van.yaw));
-   van={...van,yaw:van.yaw+delta*smooth((f-.83)/.17)};
+   van={...van,yaw:van.yaw+delta*smooth((f-.62)/.38)};
   }
   const rear=offset(van,0,3.7),inside=offset(van,0,2.2);
   const target={x:dest.front[0],z:dest.front[1]},apron={x:dest.spawn[0],z:dest.spawn[1]};
@@ -120,7 +142,7 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
    if(f===1)refresh();
   }
   sound(stage===0||stage===3,stage===0?u:.45);
-  const vanState={...van,lights:stage<5,flash:Math.floor(t*2)%2===0,door:stage===1?smooth(f*4):stage===2?1-smooth((f-.72)/.14):stage===4?smooth(f*5):0};
+  const vanState={...van,siren:stage===0||stage===3,speed:run.roadSpeed,lights:stage<5,flash:Math.floor(t*2)%2===0,door:stage===1?smooth(f*4):stage===2?1-smooth((f-.72)/.14):stage===4?smooth(f*5):0};
   const view={...s,...(hidden?van:pos),y:0,mode:'walk',yaw:face,face,speed:walk,steer:0,belowBridge:true,viewPreset:null,first:false,
    safetyEnabled:false,room:stage===5?room:null,entry:null,onBus:null,boardCamera:shot,boardSeated:hidden,ambulance:stage===5?null:vanState,
    incident:stage<3?{car:s.incident?.car,shift:0,fall}:null,meeting:null,drone:null};

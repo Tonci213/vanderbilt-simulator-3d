@@ -28,7 +28,8 @@ export function createWelcome({family,album,rideCampus,tr,show,close,s,running,l
   $('visitPlan').innerHTML=icon('route')+'<span>'+tr('My tour','Tur saya','Mi visita')+'</span>';
   $('visitPlan').hidden=life.active;
   $('visitPlan').title=tr('Plan your visit','Rencana tur','Planifica tu visita');
-  $('loadPurpose').textContent=purpose(life.active)
+  $('loadPurpose').textContent=purpose(life.active);
+  $('loadDisclaimer').textContent=tr('I’m excited to share my campus and a glimpse of student and residence hall life at Vanderbilt. This independent student project is not affiliated with, endorsed by, or sponsored by Vanderbilt University.','Aku senang bisa memperkenalkan kampusku dan sekilas kehidupan mahasiswa serta asrama di Vanderbilt. Proyek mahasiswa independen ini tidak berafiliasi dengan, didukung secara resmi oleh, atau disponsori oleh Vanderbilt University.','Me alegra compartir mi campus y mostrar un poco de la vida estudiantil y en las residencias de Vanderbilt. Este proyecto estudiantil independiente no está afiliado a la Universidad de Vanderbilt ni cuenta con su respaldo o patrocinio.')
  }
  const head=(style,tag,name)=>'<div class="mast21 '+style+'"><div class="eyebrow">'+tag+'</div><h3>'+name+'</h3></div>';
  const primary=(name)=>'<button id="begin21" class="primary">'+name+'<b>→</b></button>';

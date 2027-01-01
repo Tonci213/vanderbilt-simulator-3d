@@ -1,3 +1,4 @@
+import {gameViewport} from './viewport.js';
 import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
 import {pixelRatio} from './renderResolution.js';
 import {enqueueFurniture,drawRoadFixture} from './roadRender.js';
@@ -117,9 +118,10 @@ export function software(canvas,quality=1) {
  const g=canvas.getContext('2d',{alpha:false});
  let w,h,f,s,co,sp,cp,X,Y,Z,night,dusk,now,centerX,centerY,climate,canopy;
  const resize=()=>{
-   w=innerWidth;h=innerHeight;
+   const size=gameViewport(canvas);w=size.width;h=size.height;
    const scale=pixelRatio(w,h,window.devicePixelRatio,quality);
-   canvas.width=Math.round(w*scale); canvas.height=Math.round(h*scale);
+   const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
+   if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;
    g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
    f=h/(2*Math.tan((w<h?80:71)*PI/360));
  };

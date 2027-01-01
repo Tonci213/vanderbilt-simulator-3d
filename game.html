@@ -58,9 +58,10 @@
 <link rel="stylesheet" href="vitals.css">
 <link rel="stylesheet" href="milestones.css">
 <link rel="stylesheet" href="mobileHud.css">
+<link rel="stylesheet" href="phoneViewport.css">
 </head>
 <body>
-<div id="bootWait" role="status"><img src="compass.svg" alt="" width="58" height="58"><strong>Vanderbilt</strong><span>Menyiapkan kampus · Loading campus</span><i></i><a href="">Muat ulang · Reload</a></div>
+<div id="bootWait" role="status"><img src="compass.svg" alt="" width="58" height="58"><strong>Vanderbilt</strong><span>Menyiapkan kampus · Loading campus</span><i></i><p class="loadDisclaimer">I’m excited to share my campus and a glimpse of student and residence hall life at Vanderbilt. This independent student project is not affiliated with, endorsed by, or sponsored by Vanderbilt University.</p><a href="">Muat ulang · Reload</a></div>
 <div id="home" inert>
  <div id="scene" aria-hidden="true"><img src="old-gym.webp" class="active" fetchpriority="high" alt=""><img src="kirkland.webp" alt=""><img src="library.webp" alt=""><img src="peabody.webp" alt=""><canvas id="courtyard"></canvas></div>
  <header>
@@ -114,7 +115,7 @@
 <div id="loading" hidden>
  <div class="loadBadge"><img src="compass.svg" alt=""></div>
  <strong data-t="loading" role="status">Building your campus…</strong>
- <p id="loadPurpose"></p><div class="loadProgress">
+ <p id="loadPurpose"></p><p id="loadDisclaimer" class="loadDisclaimer">I’m excited to share my campus and a glimpse of student and residence hall life at Vanderbilt. This independent student project is not affiliated with, endorsed by, or sponsored by Vanderbilt University.</p><div class="loadProgress">
   <div id="loaderBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
   <div class="loadMeta"><span id="loadingName"></span><b id="loadValue">0%</b></div>
  </div>

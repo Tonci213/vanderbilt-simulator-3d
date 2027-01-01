@@ -1,6 +1,6 @@
 import {campusLines} from './campusVoice.js';
 import {classmateLook} from './looks.js';
-import {speak} from './speaker.js';
+import {speak,prime} from './speaker.js';
 
 const chats=[['overwhelmed','studyAsk','studyYes','studyAnswer'],['breakAsk','breakYes','breakAnswer'],['food1','food2']];
 // Only nearby walking partners share a conversation. A direct interaction always takes priority.
@@ -35,11 +35,13 @@ export function nearbyChat({s,language,enabled,caption,play=speak}){
   const lang=language();
   const active=scene={room:s.room,pair,cancel:null,language:lang};
   quietUntil=time+38;
+  const args=i=>{const person=pair[i%2];return {text:campusLines[lines[i]][lang],lang,gender:person===s?s.avatar.gender:classmateLook(person.variant).gender,voiceId:person===s?'avatar':'npc:'+person.variant}};
+  if(enabled())for(let i=0;i<lines.length;i++)prime(args(i));
   function turn(i){
    if(active!==scene)return;
    if(!enabled()||i>=lines.length){scene=null;caption(null);return}
    const person=pair[i%2],text=campusLines[lines[i]][lang];
-   active.cancel=play({text,lang,gender:person===s?s.avatar.gender:classmateLook(person.variant).gender,enabled:true,
+   active.cancel=play({...args(i),enabled:true,
     volume:s.room?1:Math.max(.26,.78-distance(person)*.085),
     start:()=>{if(active===scene)caption(person===s?s.avatar.name||['You','Kamu','Tú'][lang]:person.name,text)},
     done:result=>{if(active!==scene)return;if(result==='ok')turn(i+1);else{scene=null;caption(null)}}

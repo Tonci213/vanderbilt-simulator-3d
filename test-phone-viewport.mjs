@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {visibleViewport,gameViewport,applyViewport} from './public/viewport.js';
+import {characterVoice,speechWindow} from './public/voiceIdentity.js';
+const properties={},doc={clientWidth:390,clientHeight:844,style:{setProperty(k,v){properties[k]=v}},dataset:{}};
+const win={document:{documentElement:doc},innerWidth:390,innerHeight:844,visualViewport:{width:390,height:795,scale:1}};
+assert.deepEqual(applyViewport(win),{width:390,height:795});assert.equal(doc.dataset.orientation,'portrait');
+assert.deepEqual(gameViewport({getBoundingClientRect:()=>({width:844,height:844})},win),{width:390,height:795});
+Object.assign(doc,{clientWidth:844,clientHeight:390});Object.assign(win,{innerWidth:844,innerHeight:390});Object.assign(win.visualViewport,{width:844,height:355});
+assert.deepEqual(applyViewport(win),{width:844,height:355});assert.equal(doc.dataset.orientation,'landscape');assert.equal(properties['--screen-w'],'844px');
+assert.deepEqual(gameViewport({getBoundingClientRect:()=>({width:0,height:0})},win),{width:844,height:355});
+win.visualViewport.scale=1.3;assert.deepEqual(visibleViewport(win),{width:844,height:390});
+const voice=characterVoice('npc:1','female');assert.deepEqual(voice,characterVoice('npc:1','female'));assert(voice.rate>1&&voice.rate<1.1);
+const samples=new Float32Array(24000*5);for(let i=24000;i<72000;i++)samples[i]=Math.sin(i*.15)*.2;
+const t=speechWindow(samples,24000,0,5);assert(t.offset>.8&&t.offset<=1);assert(t.duration>2&&t.duration<2.4);
+console.log('Phone orientation, viewport fit, character voice identity and silence trimming verified.');

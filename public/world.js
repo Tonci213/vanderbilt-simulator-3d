@@ -1,3 +1,4 @@
+import {gameViewport} from './viewport.js';
 import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
 import {pixelRatio,adaptiveResolution} from './renderResolution.js';
 import {addRoadRender} from './roadRender.js';
@@ -595,10 +596,10 @@ export function build(canvasEl,quality,gl,profile=null){
  }
  const v=new T.Vector3(),skyVec=new T.Vector3();
  const resolution=adaptiveResolution(),resolveOrbit=orbitResolver();
- let offset=null,viewportKey='';
+ let offset=null,viewportKey='',viewWidth=1,viewHeight=1;
  function resize(){
-   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),ratio=pixelRatio(w,h,devicePixelRatio,quality,resolution.scale);
-   const key=[w,h,ratio.toFixed(3)].join('|');if(key===viewportKey)return;viewportKey=key;
+   const {width:w,height:h}=gameViewport(canvasEl),ratio=pixelRatio(w,h,devicePixelRatio,quality,resolution.scale);
+   const key=[w,h,ratio.toFixed(3)].join('|');if(key===viewportKey)return;viewportKey=key;viewWidth=w;viewHeight=h;
    offset=null;const aspect=w/h;
    camera.aspect=aspect;camera.fov=aspect<1?80:71;camera.updateProjectionMatrix();
    renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)
@@ -670,16 +671,16 @@ export function build(canvasEl,quality,gl,profile=null){
   const now=performance.now();
   if(!exterior&&resolution.sample(now))resize();
   if(s.avatar)changePlayer(s.avatar);
-  const chat=s.meeting, lens=chat?meetingLens(chat,innerWidth,innerHeight):null;
-  const ride=tourLens(s,innerWidth,innerHeight);
-  const shift=s.incident?.shift??(lens?.5-lens.centerX/innerWidth:ride?.x??(s.compare&&innerWidth>innerHeight?.176:0));
-  const vertical=lens?.5-lens.centerY/innerHeight:ride?.y??0,offsetKey=shift+'|'+vertical;
+  const chat=s.meeting, lens=chat?meetingLens(chat,viewWidth,viewHeight):null;
+  const ride=tourLens(s,viewWidth,viewHeight);
+  const shift=s.incident?.shift??(lens?.5-lens.centerX/viewWidth:ride?.x??(s.compare&&viewWidth>viewHeight?.176:0));
+  const vertical=lens?.5-lens.centerY/viewHeight:ride?.y??0,offsetKey=shift+'|'+vertical;
   if(offsetKey!==offset){
    offset=offsetKey;
-   if(shift||vertical)camera.setViewOffset(innerWidth,innerHeight,innerWidth*shift,innerHeight*vertical,innerWidth,innerHeight);
+   if(shift||vertical)camera.setViewOffset(viewWidth,viewHeight,viewWidth*shift,viewHeight*vertical,viewWidth,viewHeight);
    else camera.clearViewOffset();
   }
-  const zoom=s.boardCamera?.zoom??(lens?lens.focal*2*Math.tan(camera.fov*Math.PI/360)/innerHeight:(s.zoom||1)*(ride?.zoom??(shift?.895:1)));
+  const zoom=s.boardCamera?.zoom??(lens?lens.focal*2*Math.tan(camera.fov*Math.PI/360)/viewHeight:(s.zoom||1)*(ride?.zoom??(shift?.895:1)));
   if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
   const stage=s.room?.scene||scene,clothes=s.room?{...s.climate,weather:'clear'}:s.climate;
   if(!s.room){updateSky(s,t,day);trim(x,z,y,chat?.yaw??yaw)}
@@ -784,7 +785,7 @@ export function build(canvasEl,quality,gl,profile=null){
  function project(x,y,z){
    v.set(x,y+lawnDatum(x,z)+(bridgeHeight(x,z)||walkingTerrain(x,z)),z).project(camera);
    if(v.z>1||v.z< -1)return null;
-   return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2};
+   return {x:(v.x+1)*viewWidth/2,y:(1-v.y)*viewHeight/2};
  }
  function dispose(){
   disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);

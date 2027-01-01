@@ -98,8 +98,12 @@ export const campusLines=Object.assign({},...banks);
 export const campusBanks=banks.map(bank=>Object.entries(bank).map(([key,words])=>({key,words,seconds:Math.max(3,...words.map(t=>Math.ceil(t.split(' ').length*.39+1.1)))})));
 const segments=new Map();
 campusBanks.forEach((rows,b)=>{let offset=0;for(const {words,seconds} of rows){words.forEach((line,lang)=>segments.set(lang+'|'+line,[b,offset,seconds]));offset+=seconds}});
+// Derived from the existing recorded dialogue; the original text and duration are unchanged.
+const balanced=new Set(["campus-0-0-0","campus-0-0-1","campus-0-0-3","campus-0-1-0","campus-0-1-1","campus-0-1-2","campus-0-1-3","campus-1-0-0","campus-1-0-1","campus-1-0-2","campus-1-0-3","campus-1-1-0","campus-1-1-1","campus-1-1-2","campus-1-1-3","campus-2-0-1","campus-2-0-2","campus-2-0-3","campus-2-1-0","campus-2-1-1","campus-2-1-3"]);
 export function campusClip(line,lang,slot){
  const match=segments.get(lang+'|'+line);
  if(match?.[0]===2&&((lang===0&&slot===0)||(lang===2&&slot===1)))return null;
- return match?['campus-'+lang+'-'+slot+'-'+match[0],match[1],match[2]]:null
+ if(!match)return null;
+ const bank='campus-'+lang+'-'+slot+'-'+match[0];
+ return [balanced.has(bank)?bank+'-balanced':bank,match[1],match[2]]
 }

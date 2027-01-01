@@ -1,0 +1,48 @@
+/* One viewport owns the whole game, with independent font and controls.
+   Rotation must never leave a wide canvas underneath a portrait HUD. */
+html,body{max-width:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+body{position:fixed;inset:0;width:var(--screen-w,100vw);height:var(--screen-h,100dvh);margin:0}
+#home,#game,#loading,#bootWait{box-sizing:border-box;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0}
+#game{overflow:hidden;contain:layout paint}
+#world{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;display:block;object-fit:fill}
+#scene,#hud{min-width:0;width:100%;height:100%}
+#bootWait,#loading{overflow:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));gap:clamp(8px,2vmin,16px)}
+#bootWait img,#loading .loadBadge{flex:none}
+#bootWait .loadDisclaimer,#loading .loadDisclaimer{font:500 clamp(.78rem,2.7vmin,.94rem)/1.43 Inter,system-ui,sans-serif;color:#e0e6eb;text-align:center;width:min(100%,36rem);margin:0;padding:9px 11px;border:1px solid #c4d4dd38;border-radius:12px;background:#0d202c82}
+#bootWait a{position:static;flex:none;padding:5px}
+#bootWait i{flex:none}
+#loading #loadPurpose{margin:0;color:#fff;max-width:min(100%,34rem);font-size:clamp(.82rem,2.9vmin,1rem)}
+#loading strong{font-size:clamp(1.45rem,5.8vmin,2.3rem);text-align:center;line-height:1.15}
+@media(max-width:600px),(orientation:landscape) and (max-height:570px) and (max-width:1200px){
+ #home .utilities,#home main,#home #experience,#home #starts,#modal .panel{min-width:0;max-width:100%}
+ #home h1{font-size:clamp(2.25rem,min(14.1vw,15vh),5.5rem)}
+ #home .intro{font-size:clamp(.9rem,3.6vmin,1.05rem);line-height:1.35}
+ #game #hud #loc{min-width:0;max-width:calc(100% - var(--l) - var(--r) - 217px)}
+ #game #hud #loc strong{font-size:clamp(.79rem,2.85vmin,.95rem);max-width:100%;line-height:1.15}
+ #game #hud .utilities{gap:4px;max-width:calc(100% - var(--l) - var(--r))}
+ #game #hud .utilities #online{min-width:46px;width:56px;max-width:56px;padding:0 3px}
+ #game #hud .utilities #online::after{font-size:.68rem}
+ #game #hud #lifeVitals,#game #hud #lifeHud{max-width:calc(100% - var(--l) - var(--r))}
+ #game #hud #lifeOpen .goalTitle{font-size:.86rem}
+ #game #hud #modes,#game #hud #roomTools{max-width:calc(100% - var(--l) - var(--r));min-width:0;overflow-x:auto}
+ #game #hud #modes button{font-size:.78rem}
+ #game #hud #insight,#game #hud #tip,#game #hud #turn{overflow-wrap:anywhere}
+ #modal{max-width:calc(100% - 12px);max-height:calc(var(--screen-h,100dvh) - 12px);overflow:auto;overscroll-behavior:contain}
+ #modal .panel :is(input,select,textarea){font-size:16px;max-width:100%;min-width:0}
+ #rescueTravel:not([hidden]){width:min(470px,calc(100% - 24px));gap:9px;padding:9px 11px;font-size:.86rem}
+ #rescueTravel>div{min-width:0}
+}
+@media(max-width:350px){
+ #game #hud .utilities #online{width:45px;min-width:45px}
+ #game #hud #loc{max-width:calc(100% - var(--l) - var(--r) - 196px);padding-inline:5px}
+}
+@media(orientation:landscape) and (max-height:570px){
+ #game #hud #loc{max-width:min(190px,calc(100% - var(--l) - var(--r) - 238px))}
+ #game #hud:has(#lifeVitals:not([hidden])) #loc{max-width:108px}
+ #game #hud #modes,#game #hud #roomTools{max-width:calc(100% - var(--l) - var(--r) - 2 * var(--dial) - 18px)}
+ #loading .loadBadge,#bootWait img{width:42px;height:42px}
+ #loading .loadBadge img{width:38px;height:38px}
+ #loading strong{font-size:1.3rem}
+ #bootWait strong{font-size:1.5rem}
+ #bootWait .loadDisclaimer,#loading .loadDisclaimer{padding:5px 8px;font-size:.76rem}
+}

@@ -65,7 +65,7 @@ export function createConversation({s,tr,lang,show,close,support,routeTo,enabled
    $('chatSupport').onclick=()=>{cancel();detach();support.open(null,draw)};
    let pos=0;
    const soundLabel=()=>{const el=$('hear');el.innerHTML=icon(enabled()?'sound':'mute');el.setAttribute('aria-pressed',enabled())};
-   const args=([me,text,recording])=>({text,recording,lang:language,gender:me?s.avatar.gender:friend.gender});
+   const args=([me,text,recording])=>({text,recording,lang:language,gender:me?s.avatar.gender:friend.gender,voiceId:me?'avatar':'npc:'+person.variant});
    const actionsEl=document.querySelector('.speechActions');
    function lineAt(i){
     if(!live())return;
@@ -103,6 +103,7 @@ export function createConversation({s,tr,lang,show,close,support,routeTo,enabled
    $('hear').onclick=()=>{toggle();soundLabel();lineAt(pos)};
    $('hearAgain').onclick=()=>{if(!enabled()){toggle();soundLabel()}lineAt(0)};
    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>select(Number(b.dataset.say)));
+   if(enabled()){prime(args(lines[0]));for(const line of [...lines.slice(1),...scene.answers.flat()])prime(args(line))}
    lineAt(0)
   }
   draw();return true
@@ -125,16 +126,17 @@ export function createConversation({s,tr,lang,show,close,support,routeTo,enabled
   if(!enabled()||s.meeting){done('muted');return}
   const friend=classmateLook(person.variant).gender;
   speak({text,lang:lang(),gender:me?s.avatar.gender:friend,
-   enabled:true,start:()=>{},done})
+   voiceId:me?'avatar':'npc:'+person.variant,enabled:true,start:()=>{},done})
  }
  let reading=0;
  function readLines(lines,live,again=false){
   const session=++reading;
   if(again&&!enabled())toggle();
+  const language=lang();if(enabled())for(const line of lines)prime({...line,lang:language});
   const read=i=>{
    if(session!==reading||!live()||!enabled()||!lines[i])return;
    const line=lines[i];
-   speak({...line,lang:lang(),enabled:true,start:()=>{},done:result=>{
+   speak({...line,lang:language,voiceId:line.castBank||line.gender,enabled:true,start:()=>{},done:result=>{
     if(result==='muted'||!live()||!lines[i+1])return;
     setTimeout(()=>read(i+1),result==='ok'?160:Math.min(5000,Math.max(1700,line.text.length*45)))
    }})

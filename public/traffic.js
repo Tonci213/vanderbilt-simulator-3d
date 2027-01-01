@@ -8,7 +8,7 @@ import {avenues} from './trafficData.js';
 import {rows} from './trafficBays.js';
 import {bridgeUV} from './peabodyFrame.js';
 import {floorOf} from './bridge.js';
-import {distanceFrom,collides} from './geography.js';
+import {distanceFrom,collides,paved} from './geography.js';
 import {stripes} from './pavements.js';
 import {vehicleMeshes} from './trafficModels.js';
 import {roads} from './campusData.js';
@@ -242,6 +242,23 @@ export function parkingSpots(){
  }
  return result
 }
+export function emergencyYield(car,ambulance){
+ if(!ambulance?.siren)return false;
+ const dx=ambulance.x-car.x,dz=ambulance.z-car.z,range=Math.hypot(dx,dz);
+ if(range>44)return false;
+ const heading=ambulance.yaw||0,along=(car.x-ambulance.x)*Math.sin(heading)-(car.z-ambulance.z)*Math.cos(heading);
+ return along>-13&&range<44;
+}
+function yieldPosition(c,target,dt,vehicles){
+ const offset=c.pullOffset||0;if(!target&&!offset)return;
+ const baseX=c.x-Math.cos(c.yaw)*offset,baseZ=c.z-Math.sin(c.yaw)*offset;
+ let goal=target?2.45:0;
+ // Move smoothly to the right while respecting the road edge and other
+ // stopped vehicles; if the shoulder is unavailable, hold and brake.
+ const d=Math.max(-dt*1.5,Math.min(dt*1.5,goal-offset)),next=offset+d;
+ const x=baseX+Math.cos(c.yaw)*next,z=baseZ+Math.sin(c.yaw)*next;
+ if((!d||paved(x,z)&&!collides(x,z,1.12))&&!vehicles.some(p=>p!==c&&!p.emergency&&Math.hypot(p.x-x,p.z-z)<2.4&&Math.abs((p.x-x)*c.vz-(p.z-z)*c.vx)<2.0))c.pullOffset=next;
+}
 export function simulateTraffic(register=false){
  let serial=0;
  const cars=[],parked=parkingSpots();
@@ -284,7 +301,7 @@ export function simulateTraffic(register=false){
   const walkers=!riding&&!s.onBus&&!s.drone?[...people,s]:people;
   ctx.buses=(s.fleet||[]).map(b=>({...b,half:4.1,width:1.26,priority:true}));
   const priority=[...ctx.buses];
-  if(s.ambulance){const a=s.ambulance;priority.push({...a,vx:sin(a.yaw),vz:-cos(a.yaw),half:3,width:1.2,priority:true,speed:0})}
+  if(s.ambulance){const a=s.ambulance;priority.push({...a,vx:sin(a.yaw),vz:-cos(a.yaw),half:3,width:1.2,priority:true,emergency:true,speed:a.speed||0})}
   if(riding)priority.push({...s,priority:true,width:1.29,half:2.6});
   if(s.tourParked)priority.push({...s.tourParked,priority:true,width:1.29,half:2.6});
   const near=cars.filter(c=>abs(c.x-focus.x)<375&&abs(c.z-focus.z)<375);
@@ -297,7 +314,16 @@ export function simulateTraffic(register=false){
    const d=rule?.remaining??Infinity;
    c.reason=rule?.reason;
    const posted=local&&c.route.regional?roadAt(c.x,c.z,c.vx,c.vz)?.mph:0;
-   const desired=min(c.cruise*(wet?.7:1),posted?posted*.44704:Infinity,sqrt(9*d));
+   const yielding=emergencyYield(c,s.ambulance);
+   c.yielding=yielding;yieldPosition(c,yielding,dt,vehicles);
+   // A car already ahead on a narrow stretch can creep to a wider spot
+   // rather than trap the emergency vehicle behind an immovable obstacle.
+   const aVan=s.ambulance,align=aVan?c.vx*Math.sin(aVan.yaw)-c.vz*Math.cos(aVan.yaw):0;
+   const side=aVan?Math.abs((c.x-aVan.x)*Math.cos(aVan.yaw)+(c.z-aVan.z)*Math.sin(aVan.yaw)):Infinity;
+   let clearance=0;
+   if(yielding&&(c.pullOffset||0)<1.85&&(align>.65||Math.abs(align)<.55&&side<2.8))clearance=2.5;
+   const desired=min(c.cruise*(wet?.7:1),posted?posted*.44704:Infinity,sqrt(9*d),yielding?clearance:Infinity);
+   if(yielding)c.reason='emergency';
    c.roomAhead=d;
    c.brake=c.speed>desired+.15||d<1.2;
    // When the player steps immediately in front of a car at speed,
@@ -308,7 +334,7 @@ export function simulateTraffic(register=false){
     a<c.speed*c.speed/14+5&&abs(dz*c.vx-dx*c.vz)<1.8&&
     (s.againstSignal||!protectedStep(s.x,s.z))&&(unsafeEntry||d<1);
    c.speed=min(dt&&!late?d/dt:Infinity,c.speed+dt*2.75,max(c.speed-dt*7,desired));
-   if(local&&c.reason==='vehicle'&&c.speed<1&&t-lastBeep>19&&hypot(s.x-c.x,s.z-c.z)<51){
+   if(local&&!s.ambulance?.siren&&c.reason==='vehicle'&&c.speed<1&&t-lastBeep>19&&hypot(s.x-c.x,s.z-c.z)<51){
      ctx.beepUntil=t+.3;lastBeep=t;
    }
   }
@@ -324,6 +350,7 @@ export function simulateTraffic(register=false){
      }else c.d-=c.route.total
    }
    c.route.place(c);
+   if(c.pullOffset){c.x+=Math.cos(c.yaw)*c.pullOffset;c.z+=Math.sin(c.yaw)*c.pullOffset}
    if(vulnerable&&!ctx.incoming&&c.speed>.35&&abs(c.x-s.x)<4.5&&abs(c.z-s.z)<4.5){
     const event=carContact(s,s.x,s.z,c,{x:x0,z:z0});
     if(event&&!event.blocked){if(s.mode==='walk')event.fault=!!s.againstSignal||!!s.offCrossing&&!protectedStep(s.x,s.z);ctx.incoming=event;c.brake=true;c.speed=0}
