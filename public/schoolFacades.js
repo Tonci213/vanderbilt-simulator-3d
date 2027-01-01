@@ -139,19 +139,32 @@ function architecture(frame,lite){
    b('#c5b89e',x,y+.84,front+.07,1.40,.1,.24);
   }
  }
- // Facing the bridge from the mapped north wing of FIS 161. A low
- // entry bay is fitted to the existing facade (not a detached new school).
- // The exact sign dimensions are a visual interpretation of the user’s
- // description; retain the public exterior-only visit.
+ // The school courtyard entrance is in FIS 161's northeast recess. The
+ // sidewalk turns west here. A flat concrete portico covers the level doors.
  {
-  const {b,label}=frame(36.04,47.02,PI,true);
-  b('#92574c',0,1.47,.78,6.0,2.94,1.58);
-  b('#d0c5b4',0,3.04,.79,6.28,.19,1.90);
-  b('#43565c',0,1.20,1.60,2.35,2.28,.12);
-  for(const x of [-.58,.58])b('#b9b3a4',x,1.22,1.67,.04,2.22,.04);
-  for(const x of [-2.05,2.05])b('#334954',x,1.35,1.59,1.26,1.48,.10);
-  label('Susan Gray School',0,2.70,1.61,5.42,.52,'dark');
+  const {b,label}=frame(44.22,52.8,PI/2,true);
+  const bronze='#514b40',glazing='#42514d',concrete='#a89b85';
+  b('#795647',0,1.67,.11,8.62,3.34,.22);
+  b(bronze,0,1.43,.245,4.85,2.86,.12);
+  for(const side of [-1,1]){
+   const x=side*.53;
+   b('#ad9d7e',x,1.12,.34,1.04,2.23,.095);
+   b(glazing,x,1.25,.398,.91,1.76,.055);
+   b(bronze,x,.22,.414,.92,.34,.045);
+   b('#dbc9a2',side*.14,1.04,.457,.047,.43,.083);
+   b('#444c43',side*1.72,1.18,.33,1.20,2.25,.068);
+   b('#a99a7c',side*1.72,.94,.38,1.20,.045,.035);
+   b('#756953',side*1.17,1.44,.36,.085,2.79,.084);
+   b(concrete,side*3.41,1.59,3.50,.34,3.18,.38);
+  }
+  b('#73705e',0,2.49,.33,4.72,.39,.063);
+  b('#c0b29b',0,.052,1.96,7.30,.104,3.88);
+  b('#d0c0a4',0,.084,.46,2.24,.12,.4);
+  b('#a99b85',0,3.24,1.96,8.07,.29,4.0);
+  b('#82786b',0,3.39,1.96,8.12,.065,4.04);
+  label('Susan Gray School',0,2.92,.28,2.75,.36,'dark');
  }
+
 }
 export function buildSchools(root,T,{box,post,group,node,canvas}){
  const labels=[];

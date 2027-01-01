@@ -309,26 +309,6 @@ export function medicalCorner(g,T,{box,post,group,node,canvas}){
  garage(group(frame,20.62,-42.28),24.77,8);
  garage(group(frame,16.77,-110,-PI/2),48,15);
  garage(group(frame,16.8,-62,-PI/2+.19),20,6);
- // One Magnolia Circle. The north red-brick return is the first wing
- // visible looking south from the Peabody landing. Keep the building's
- // entrance on the east face toward Magnolia Circle, as in the survey.
- // https://cdn.vanderbilt.edu/vu-sub/wp-content/uploads/sites/280/2023/09/11155104/programpgs-sped2-scaled.jpg
- // https://news.vanderbilt.edu/2012/01/23/one-magnolia-circle-2/
- const sgs=group(frame,36.04,47.02,PI);
- fin(sgs,'#8a4634',0,7.01,16.47,14.02,.23,-.04);
- for(let i=0;i<4;i++){
-  const x=(i-1.5)*3.73;
-  fin(sgs,'#632f29',x,7.17,1.99,12.63,.22,.086);
-  for(let j=0;j<3;j++){
-   const y=3.01+j*4.16;
-   fin(sgs,panes[i+j],x,y,1.72,3.69,.18,.179);
-   fin(sgs,'#2f2b28',x,y+.82,1.73,.097,.066,.3);
-   fin(sgs,'#2f2b28',x,y,.058,3.72,.073,.3);
-   fin(sgs,limestone,x,y-1.88,2.02,.106,.51,.234);
-  }
- }
- fin(sgs,limestone,0,.334,16.52,.68,.37,.15);
- fin(sgs,limestone,0,13.82,16.77,.4,.64,.18);
  // Bronze school marker set diagonally between the public sidewalks.
  const gate=group(frame,19.58,-26.46,-PI/4);
  fin(gate,limestone,0,1.34,5.5,2.68,.72,0);

@@ -252,3 +252,9 @@ The west route uses 59 street-level observation points. Capture dates range from
 Metro Nashville GIS and Vanderbilt Campus Viewer provide the base footprints. Eleven fitted outlines, mapped park furniture and the park boundary use OpenStreetMap data © OpenStreetMap contributors under ODbL 1.0.
 https://github.com/Tonci213/vanderbilt-simulator-3d/blob/main/public/nashvilleCorridor.json
 https://www.openstreetmap.org/copyright
+
+Susan Gray School and the Magnolia Circle sidewalk
+FIS 161 supplies the One Magnolia Circle footprint and courtyard recess. The March 2026 panorama shows the public approach, red brick boundary, wooden slats, shade fabric and recessed glazing. The September 2013 courtyard view gives a closer view of the flat entrance portico. The January 2025 east view shows the separate main entrance to One Magnolia Circle. Door details, fabric shapes and dimensions in the model are estimates.
+https://www.google.com/maps/@?api=1&map_action=pano&pano=va7Ka_dykf6U7kf3dlmVwQ&heading=200
+https://www.google.com/maps/@?api=1&map_action=pano&pano=EH9qDQegKzV7qmYuOVW7UQ&heading=282
+https://www.google.com/maps/@?api=1&map_action=pano&pano=zZP-BQND4chQLkJgmhzobQ&heading=264

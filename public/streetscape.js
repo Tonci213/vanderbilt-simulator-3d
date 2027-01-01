@@ -9,10 +9,10 @@ import {axis,curbs} from './pavements.js';
 import {byId,localToWorld,toLocal,paved,collides} from './geography.js';
 const {abs,PI,atan2,hypot}=Math;
 // Both renderers reserve the verges before distributing other lights.
-// The first three bridge lamps follow a single line parallel to the deck.
+// The deck lights and the Magnolia verge keep the public sidewalk open.
 export const approachLamps=[
  ...[-1,1].map(s=>localToWorld(byId.alumni,s*7.75,16.28)),
- ...[[17.5,-3.35],[34.5,-3.35],[61.63,-3.35],[58.25,8.25],[-11.79,31.89]].map(([u,v])=>bridgeXY(u,v))
+ ...[[17.5,-3.35],[34.5,-3.35],[64.75,-2],[65.5,20.5],[-11.79,31.89]].map(([u,v])=>bridgeXY(u,v))
 ];
 export function plannedGarden(x,z){
  if(x>332&&x<456&&z>12&&z<110)return true;
@@ -26,13 +26,6 @@ export function priorityGrove(x,z){
  return plannedGarden(x,z)||(x>360&&x<425&&z>103&&z<200);
 }
 export function plantGardens(tree,bush){
- // Street-level and overhead views locate the mature deciduous canopies in
- // the apartment forecourt and the tree between the field house and gear store.
- for(const [x,z,h] of [
-  [-1423.83,674.35,12.6],[-1441.19,688.82,13.5],[-1446.49,700.39,12.0],
-  [-1450.83,714.38,12.5],[-1463.37,722.09,13.7],[-1465.78,735.6,12.0],
-  [-379.8,560.53,8.8]
- ])tree(x,z,h,1);
  const clear=(x,z,r)=>{
   if(collides(x,z,r)||paved(x,z)||approachLamps.some(([a,b])=>hypot(x-a,z-b)<r+1.4))return false;
   for(let i=0;i<8;i++){
@@ -41,6 +34,13 @@ export function plantGardens(tree,bush){
   }
   return true;
  };
+ // Street-level and overhead views locate the mature deciduous canopies in
+ // the apartment forecourt and the tree between the field house and gear store.
+ for(const [x,z,h] of [
+  [-1422.49,675.03,12.6],
+  [-1467.98,738.63,12.0],
+  [-379.8,560.53,8.8]
+ ])if(clear(x,z,1.5))tree(x,z,h,1);
  for(const [x,z,h,habit] of arboretum)if(priorityGrove(x,z)&&clear(x,z,2.1))tree(x,z,h,habit);
  for(const [x,z] of surveyedShrubs)if(clear(x,z,.6))bush(x,z,.85);
 }

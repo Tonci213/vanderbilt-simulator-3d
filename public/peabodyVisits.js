@@ -6,13 +6,13 @@ function stop(id,name,address,offset,face,radius,short,more,url,url2){
  const [x,z]=front;
  const yaw=Math.atan2(x-spawn[0],spawn[1]-z);
  const google='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+', '+address+', Nashville, TN');
- return {id,name,names:[name,name,name],x,z,spawn,front,door:spawn,yaw,pitch:id==='sgs'?.31:.25,zone:1,radius,info:short,google,
+ return {id,name,names:[name,name,name],x,z,spawn,front,door:spawn,yaw,pitch:id==='sgs'?.045:.25,zone:1,radius,info:short,google,
   record:{name,address,short,more,url,url2},outside:true,
   // Extents of the featured face only. The collision volumes come from campusData.
   w:id==='sgs'?16:21,d:1,a:Math.PI-yaw,h:16,back:radius}
 }
 export const schoolVisits=[
- stop('sgs','Susan Gray School','One Magnolia Circle · 110 Magnolia Circle',[65.64,67.23],[59.54,65.88],16,[
+ stop('sgs','Susan Gray School','One Magnolia Circle · 110 Magnolia Circle',[59.5,52.8],[43.92,52.8],16,[
   'Susan Gray School shares One Magnolia Circle with the Vanderbilt Kennedy Center and the Department of Special Education. Children with and without disabilities learn and play together here.',
   'Di Susan Gray School, anak-anak dengan dan tanpa disabilitas belajar dan bermain bersama. Sekolah ini berbagi gedung One Magnolia Circle dengan Vanderbilt Kennedy Center dan Departemen Pendidikan Khusus.',
   'En Susan Gray School, niños con y sin discapacidad aprenden y juegan juntos. Comparte One Magnolia Circle con el Vanderbilt Kennedy Center y el Departamento de Educación Especial.'

@@ -98,6 +98,16 @@ for(const sign of [-1,1]){
  }
 }
 // At the March 2026 camera the promenade stays level west of the divider.
+const approach=directoryPlaces.find(p=>p.id==='susan-gray-approach');
+const entrance=directoryPlaces.find(p=>p.id==='susan-gray-entrance');
+assert.equal(new URL(imagery(approach).street).searchParams.get('pano'),'va7Ka_dykf6U7kf3dlmVwQ');
+assert(!collides(...approach.spawn,.42));
+assert.deepEqual(entrance.spawn,schoolVisits[0].spawn);
+for(const side of [-.4,0,.4]){
+ const approach=Array.from({length:40},(_,i)=>bridgeXY(59.5-i*.36,52.8+side));
+ walk(approach);walk(approach.toReversed());
+}
+for(const v of [49.39,56.21])assert(collides(...bridgeXY(47.72,v),.17),'portico pier');
 const stairCamera=directoryPlaces.find(p=>p.id==='mrb-gallery-stairs');
 const terraceCorner=directoryPlaces.find(p=>p.id==='mrb-terrace-corner');
 assert.equal(new URL(imagery(terraceCorner).street).searchParams.get('pano'),'nU6mZO6pze1JdSIJ8LvymA');
@@ -143,7 +153,7 @@ for(const school of schoolVisits){
 const sidewalk=(...pts)=>pts.map(p=>bridgeXY(...p));
 const east=[bridgeTrail.at(-1),...sidewalk([61.2,.34],[61.2,5.9])];
 const front=portal(byId.magnolia);
-const magnolia=walk([...east,...sidewalk([61.2,19.5],[64.9,30.8],[65.4,52.9]),sgs.spawn,bridgeXY(65.65,83.73),front.spot]);
+const magnolia=walk([...east,...sidewalk([61.2,19.5],[64.9,30.8],[65.4,52.9]),sgs.spawn,bridgeXY(65.4,52.9),bridgeXY(65.64,67.23),bridgeXY(65.65,83.73),front.spot]);
 assert.equal(floorOf(magnolia),1.35);
 assert.equal(doorNear(magnolia).id,'magnolia');
 const usnPorch=walk([...east,...sidewalk([71.2,5.9],[71.2,-1.8],[69.6,-4.6],[66.3,-5.9],[17.1,-6],[12.5,-3.8],[12.3,-19.5],[22.1,-19.3],[53.2,-18.9],[93.6,-18.6]),usn.spawn,bridgeXY(122.57,-39)]);

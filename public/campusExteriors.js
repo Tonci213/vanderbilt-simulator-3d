@@ -73,13 +73,21 @@ const gardenWalk=walkingView('godchaux-colonnade','Godchaux · planted courtyard
 const playCourt=walkingView('magnolia-play-court','Susan Gray School · Magnolia Circle playground','',
  36.14394436,-86.79951375,'6fsQAaaqxohiSzXjwm4waQ',185,-3);
 playCourt.zone=1;
+const susanApproach=walkingView('susan-gray-approach','Susan Gray School · Magnolia sidewalk','161',
+ 36.14386371,-86.79918717,'va7Ka_dykf6U7kf3dlmVwQ',200,0);
+susanApproach.zone=1;
+const entranceSpawn=bridgeXY(59.5,52.8),entranceTarget=bridgeXY(44.22,52.8),entranceFrame=bridgeXY(44.22,50.35);
+const susanEntrance={id:'susan-gray-entrance',name:'Susan Gray School · courtyard entrance',num:'161',
+ x:entranceTarget[0],z:entranceTarget[1],door:entranceSpawn,spawn:entranceSpawn,
+ yaw:Math.atan2(entranceFrame[0]-entranceSpawn[0],entranceSpawn[1]-entranceFrame[1]),
+ pitch:.045,zone:1,survey:true,outside:true};
 const sculptures=sculptureStops.map(work=>{
  const [lat,lon]=cameras2026[work.pano];
  const p=walkingView(work.id,work.name,'',lat,lon,work.pano,work.heading,0);
  p.x=work.x;p.z=work.z;p.artist=work.artist;
  return p;
 });
-const extra=[gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops];
+const extra=[gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops,susanApproach,susanEntrance];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));

@@ -43,7 +43,7 @@ function circuit(nodes) {
 
 export const vandyLine = circuit([
   // West End Avenue by Old Gym, then south on 21st.
-  [-15.85,-491.4,'ingram'], [251.4,-655], [396,-417], [424,-412],
+  [-15.85,-491.4,'ingram'], [31,-522.4], [64,-542.9], [253.8,-655.1], [268.4,-632.7], [396,-417], [424,-412],
   [406.15,-263.55,'law'], [386.85,-100.54,'library'], [368.1,45.5], [399,50.4],
   // Edgehill, 18th Avenue by the Commons, then Capers to 21st.
   [449,56.5], [691,86.5], [745.4,94], [703,370],

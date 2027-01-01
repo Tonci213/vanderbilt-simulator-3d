@@ -28,7 +28,7 @@ const views={
  track:[-477,55,377,-536,0,445,1.04],
  soccer:[-378,46,399,-379,1.2,331,1.04],
  bridge:[372,6.3,30,373,5.73,57.6,1.44],
- sgs:[443,4.5,131,424,7,130,1.08],
+
  wellness:[127,3.5,49,102,4,38,1.24],
  curb:[739,5,106,716,4,114,1.13],
  rothschild:[-222.7,38,-244.8,-226.47,17,-301.95,1.13],
@@ -74,7 +74,7 @@ const special={
  law:[317,-387,74,54,17],owen:[376,-290,71,51,18],stevenson:[230,-80,78,39,24],
  divinity:[294,-239,56,28,15],vu21:[-451,-172,72,54,29],vu23:[-172,13,49,51,14],rothschild:[-227,-307,79,23,24]
 };
-const arc={gate:.32,usn:.56,sgs:.54};
+const arc={gate:.32,usn:.56,sgs:.25};
 let gardens=[],paths=new WeakMap();
 plantGardens((x,z,h)=>gardens.push([x,z,h]),()=>{});
 // Foliage is baked once at startup. Refresh this data if the visitor

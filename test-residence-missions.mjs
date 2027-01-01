@@ -39,10 +39,11 @@ test('All residence choices have a walkable door, actual bedroom and three reach
   room.dispose()
  }
 });
-test('Every stage, origin and continuing year offers 10 different missions',()=>{
+test('Every stage, origin and continuing year offers its full set of distinct missions',()=>{
  for(const stage of Object.keys(stageNames))for(const track of ['local','f','j','ext'])for(const year of [1,2,4,6]){
   const g={stage,profile:{...profile,track,background:track==='local'?'domestic':'international',year,level:stage==='phd'?'phd':stage==='master'?'master':'undergrad'},statusMission:true};
-  const plan=missionsFor(g);assert.equal(plan.length,10);assert.equal(new Set(plan.map(m=>m.title[0])).size,10,stage+'/'+track+'/'+year);
+  const plan=missionsFor(g),expected=stage==='master'||stage==='phd'?15:10;
+  assert.equal(plan.length,expected);assert.equal(new Set(plan.map(m=>m.title[0])).size,expected,stage+'/'+track+'/'+year);
   if(stage==='visit')assert(plan.some(m=>m.kind==='dormTour')&&!plan.some(m=>m.kind==='tidy'||m.kind==='register'));
   if(['move','gradMove','phdMove'].includes(stage)){
    assert(plan.some(m=>m.kind==='register')&&plan.some(m=>m.kind==='tidy'));

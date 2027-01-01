@@ -12,7 +12,8 @@ export function magnoliaWings(records){
 export function hasMagnoliaFacing(ax,az,bx,bz){
  const [u,v]=bridgeUV(ax,az),[x,z]=bridgeUV(bx,bz);
  const northFace=Math.abs(z-v)<.15&&Math.abs(x-u)>10&&(Math.abs(v-47.14)<.15||Math.abs(v-58.10)<.15);
- return northFace||Math.abs(v-z)>23&&(Math.max(u,x)<29||Math.min(u,x)>59);
+ const courtFace=Math.abs(u-44.16)<.08&&Math.abs(x-u)<.08&&Math.min(z,v)>47&&Math.max(z,v)<58.2;
+ return northFace||courtFace||Math.abs(v-z)>23&&(Math.max(u,x)<29||Math.min(u,x)>59);
 }
 export const magnoliaPiers=[-10.8,-6.48,-2.16,2.16,6.48,10.8];
 export const magnoliaRails=[-8.6,-3.45,3.45,8.6];
@@ -78,19 +79,26 @@ export function magnoliaExterior(frame,steps){
   const f=frame(u,v,Math.PI).b;
   f('#8c5146',0,7.9,.015,width,15.8,.16);
   ribbon(f,0,width,.17);
-  const bays=Math.round(width/3.2),bay=width/bays;
-  for(let i=0;i<bays;i++){
-   const x=(i+.5-bays/2)*bay;
-   f('#a58b76',x-bay/2+.09,6.68,.14,.19,12.95,.22);
-   for(const y of [2.76,6.48,10.20]){
-    f('#625549',x,y,.13,bay*.63,2.32,.13);
-    f('#38494a',x,y,.21,bay*.56,2.16,.08);
-    f('#988976',x,y+.29,.27,bay*.56,.08,.05);
-    f('#b2a28c',x,y-1.21,.20,bay*.66,.14,.29);
+  const bays=Math.round(width/4),bay=width/bays;
+  for(let i=0;i<=bays;i++){
+   const edge=(i-bays/2)*bay;
+   f('#b4a48f',edge,6.56,.20,.26,12.96,.36);
+   if(i===bays)continue;
+   const x=edge+bay*.50;
+   f('#604c40',x,6.88,.15,1.02,11.92,.19);
+   f('#283632',x,6.88,.26,.77,11.65,.071);
+   for(const y of [3.44,7.14,10.84]){
+    f('#4d5853',x,y,.303,.70,2.79,.035);
+    f('#655f53',x,y-1.44,.324,.74,.08,.055);
    }
   }
   f('#d4cbb6',0,15.83,.12,width+.14,.17,.34);
  }
+ // East wall of the projecting north wing, behind the courtyard portico.
+ const courtWall=frame(44.16,52.62,Math.PI/2).b;
+ brickWing(courtWall,0,10.97,-.18);
+ ribbon(courtWall,0,10.97,.01);
+ for(const x of [-5.30,-1.78,1.78,5.30])courtWall(sand,x,8.10,.045,.27,9.73,.35);
  const west=frame(28,83.73,-Math.PI/2+.00638).b;
  for(const [x,w] of [[-19.94,33.3],[20.15,33.2]]){
   brickWing(west,x,w,.42);

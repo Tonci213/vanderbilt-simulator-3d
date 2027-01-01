@@ -1541,7 +1541,7 @@ if(location.hash==='#tour')welcome.intro();
 if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
- const id=key==='#susan-gray-school'?'magnolia-play-court':key.slice(1);
+ const id=key==='#susan-gray-school'?'susan-gray-entrance':key.slice(1);
  const place=key==='#one-magnolia'?byId.magnolia:directoryPlaces.find(p=>p.survey&&p.id===id);
  if((!place&&key!=='#21st-avenue')||life.active||s.room||s.onBus)return;
  if(running&&modal.open)close();

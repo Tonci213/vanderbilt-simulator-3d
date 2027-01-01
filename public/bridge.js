@@ -569,6 +569,8 @@ export function bridgeParts(draw,sign,lite=false){
  const ax=50.8,az=16.5;
  for(const k of [-1,1])for(const m of [-1,1])
   box('#5d6655',ax+2.4*k,playY+1.68,az+2.39*m,.12,3.36,.12);
+ for(const k of [-1,1])for(const m of [-1,1])
+  box('#62574c',49.1+3.4*k,playY+1.375,37+2.7*m,.085,2.75,.085);
  // Feet, pier caps and bearings sit clear of the road below.
  for(const u of [-span,span]){
   for(const k of [-1,1])portal(u,k);

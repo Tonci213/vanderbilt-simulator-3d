@@ -5,7 +5,7 @@
 import {bridgeXY,angle} from './peabodyFrame.js';
 export const gardenFixtures=[
  [12.65,81,.43,44,.66],[20,82,3.1,3.5,3.75],
- [19.7,70,4.1,2.3,2.65],[36.04,46.24,6,1.58,3.14],...[-1,0,1].map(i=>[22.03,93.2+i*4.1,1.5,2.6,.7])
+ [19.7,70,4.1,2.3,2.65],...[-3.41,3.41].map(d=>[47.72,52.8+d,.38,.34,3.18]),...[-1,0,1].map(i=>[22.03,93.2+i*4.1,1.5,2.6,.7])
 ].map(([u,v,w,d,h])=>[...bridgeXY(u,v),w,d,-angle,h]);
 export function finanGarden(frame){
  const {b}=frame(20,82,0,true);
