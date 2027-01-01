@@ -1,5 +1,4 @@
 import {streetGrade} from './nashvilleStreet.js';
-import {magnoliaBankHeight} from './magnoliaBank.js';
 import {nursingGrade,nursingSteps} from './nursingWalk.js';
 import {magnoliaPiers,magnoliaRails,magnoliaRamp} from './magnoliaExterior.js';
 import {recGrade} from './recGrade.js';
@@ -232,7 +231,7 @@ export function stairHeight(x,z){
  return height || (nursingSteps(x,z)?nursingGrade(x,z):recGrade(x,z));
 }
 export function bankHeight(x,z){
- return nursingGrade(x,z)||magnoliaBankHeight(x,z);
+ return nursingGrade(x,z);
 }
 export function walkingTerrain(x,z){
  return streetGrade(x,z)||bankHeight(x,z)||stairHeight(x,z);

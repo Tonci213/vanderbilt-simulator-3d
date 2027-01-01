@@ -8,7 +8,7 @@ import {photographedFront,facingStyle} from './streetFronts.js';
 import {facadeLevels} from './buildingLevels.js';
 import {admissionsSign,oldGymLamps} from './oldGymCourt.js';
 import {architecturalY,wingDatum,lawnDatum} from './lawnRelief.js';
-import {magnoliaBankFaces,magnoliaBankHeight} from './magnoliaBank.js';
+import {magnoliaBaseFaces} from './magnoliaBank.js';
 import {nursingBanks,lawnBaseFaces,nursingGrade,onCourtyardPath} from './nursingWalk.js';
 import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
 import {facade} from './exteriorMaterials.js';
@@ -228,6 +228,7 @@ export function software(canvas,quality=1) {
  ctx.setTransform(.5,0,0,.5,-xmin*.5,-zmin*.5);
  ctx.lineWidth=1.2;ctx.lineJoin='round';
  const lift=y=>ring=>ring.map(([x,z])=>[x,y,z]);
+ magnoliaBaseFaces(quad=>flat(quad,'#73894f',220));
  lawnBaseFaces(quad=>flat(quad,'#73894f',240));
  for(const [color,rings] of surveyGround){const [r,...holes]=rings.map(lift(.008));flat(r,color,130,holes)}
  const colors={athletic:'#548454',parking:'#8c8983',drive:'#857e74',street:'#64666a',sidewalk:'#d9c9af',brick:'#b7795c'};
@@ -273,7 +274,7 @@ export function software(canvas,quality=1) {
   const x=pts.reduce((s,p)=>s+p[0],0)/4,z=pts.reduce((s,p)=>s+p[2],0)/4;
   flat(pts,paved(x,z)||onCourtyardPath(x,z)?'#c4b5a3':'#71874d',170);
  };
- nursingBanks(bankFace);magnoliaBankFaces(bankFace);
+ nursingBanks(bankFace);
  const addPavement=(p,c)=>flat(p.map(([x,z])=>[x,.006,z]),c,115);
  lanePaint(addPavement);gardenBeds(addPavement);
  const stone='#e4ceac',cream='#fff0ce',trim='#b29c81',pane='#2f414b';
@@ -1924,13 +1925,13 @@ export function software(canvas,quality=1) {
      else if(o.rental)drawVehicle(o,dist);
      else if(o.lamp)lamppost(o);
      else if(o.shrub) {
-       const base=nursingGrade(o.x,o.z)||magnoliaBankHeight(o.x,o.z),p=project(o.x,base+.47*o.size,o.z);
+       const base=nursingGrade(o.x,o.z),p=project(o.x,base+.47*o.size,o.z);
        if(!p)continue;
        const v=o.size*f/((o.x-X)*s*cp-(o.z-Z)*co*cp+(base+.47*o.size-Y)*sp);
        if(v>0&&v<h*.97)g.drawImage(o.shrub,0,0,384,311,p.x-.77*v,p.y-v*.57,v*1.54,v);
      }
      else if(o.tree){
-       const base=nursingGrade(o.x,o.z)||magnoliaBankHeight(o.x,o.z),p=project(o.x,base+.45*o.size,o.z);
+       const base=nursingGrade(o.x,o.z),p=project(o.x,base+.45*o.size,o.z);
        if(!p||dist<.85)continue;
        const d=(o.x-X)*s-(o.z-Z)*co;
        const scale=o.size*f/(d*cp+(base+.45*o.size-Y)*sp);

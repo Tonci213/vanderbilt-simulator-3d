@@ -6,7 +6,6 @@
 import {bridgeXY,schoolFront,columnCenters,usnSteps} from './peabodyFrame.js';
 import {magnoliaExterior} from './magnoliaExterior.js';
 import {yardBuilding} from './schoolYards.js';
-import {playCourtLevel} from './magnoliaBank.js';
 import {finanGarden} from './finanGarden.js';
 const {cos,sin,PI}=Math,stone='#d7c8af',cream='#f9f0dd',sill='#b49d7c',brick='#8a4639',metal='#3d3936';
 const panes=['#283c46','#3a545d','#304357','#355565'];
@@ -121,7 +120,7 @@ function architecture(frame,lite){
  // Tree cover obscures the back, so dimensions and hidden faces are estimates.
  {
   const {u,v,w,d}=yardBuilding;
-  const {b}=frame(u,v,PI,true),y=playCourtLevel,eave=2.55;
+  const {b}=frame(u,v,PI,true),y=0,eave=2.55;
   b('#a19685',0,y+.09,0,w+.22,.18,d+.22);
   b('#966f59',0,y+eave/2,0,w,eave,d);
   const pitch=.29,run=d/2+.27;

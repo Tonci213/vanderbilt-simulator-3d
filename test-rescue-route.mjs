@@ -5,6 +5,7 @@ import {clinicStop} from './public/communityStops.js';
 import {directoryPlaces,imagery} from './public/campusExteriors.js';
 import {buildings} from './public/campusData.js';
 import {measuredWings} from './public/surveyRoofs.js';
+import {lawnDatum} from './public/lawnRelief.js';
 import {bridgeHeight,bridgeXY} from './public/bridge.js';
 import {createInterior} from './public/interiors.js';
 for(const end of [[120,119],[-45,-475],[375,58],[234,317]]){
@@ -16,7 +17,8 @@ for(const end of [[120,119],[-45,-475],[375,58],[234,317]]){
  const safe=safeRescueTrack(pts);assert(safe.length>r.length*.95,'route stays free of building geometry');
  for(let m=0;m<safe.length;m+=3.1)assert(rescueFootprintClear(safe.pose(m)));
 }
-assert.equal(bridgeHeight(...bridgeXY(30)),bridgeHeight(...bridgeXY(18)));
+const deckWorldY=u=>{const p=bridgeXY(u);return bridgeHeight(...p)+lawnDatum(...p)};
+assert(Math.abs(deckWorldY(30)-deckWorldY(18))<.001,'level eastern bridge above the road');
 assert(directoryPlaces.some(p=>p.id==='finan-playground'));
 assert(directoryPlaces.length>230);
 for(const p of directoryPlaces){assert(Number.isFinite(p.x+p.z));const view=imagery(p);assert(view.aerial);if(view.street){assert(view.month>=1&&view.month<=12);assert.match(view.street,/pano=[^&]+.*viewpoint=[0-9.-]+,[0-9.-]+&heading=[0-9.-]+$/)}}

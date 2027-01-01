@@ -1,4 +1,3 @@
-import {magnoliaBankHeight} from './magnoliaBank.js';
 import {canAdvance,paved,campusGrass} from './geography.js';
 import {nursingGrade,nursingSteps,onCourtyardPath} from './nursingWalk.js';
 import {bridgeHeight,floorOf} from './bridge.js';
@@ -8,7 +7,7 @@ import {stairHeight} from './terrain.js';
 // Actual riding has its own surface check below, so a lawn crossing is a warning.
 export function ridingSurface(s,x,z){
  if(nursingSteps(x,z)||Math.abs(stairHeight(x,z))>.075)return false;
- if(nursingGrade(x,z)>0||magnoliaBankHeight(x,z)>0)return !!bridgeHeight(x,z)||onCourtyardPath(x,z)||paved(x,z,'ride');
+ if(nursingGrade(x,z)>0)return !!bridgeHeight(x,z)||onCourtyardPath(x,z)||paved(x,z,'ride');
  if(floorOf({...s,x,z})>.02)return true;
  return paved(x,z,'ride')
 }
@@ -17,7 +16,7 @@ export function rideGround(s,x,z){
  // Not a shortcut through a stair bay, steep landscaped bank, sports turf
  // or water. This exception is only for bicycles and scooters on outdoor grass.
  if(!['bike','scooter'].includes(s.mode)||s.room||s.entry||s.onBus||s.drone||s.liftRide||s.belowBridge||
-  nursingSteps(x,z)||Math.abs(stairHeight(x,z))>.075||nursingGrade(x,z)>0||magnoliaBankHeight(x,z)>0)return null;
+  nursingSteps(x,z)||Math.abs(stairHeight(x,z))>.075||nursingGrade(x,z)>0)return null;
  return campusGrass(x,z)?'grass':null
 }
 export function encounter(s,x,z,people){

@@ -1,18 +1,17 @@
 // Feet, fences and buildings use the bridge's metric frame. The two yards
 // have different ground levels. Keep the public approach outside their gates.
 import {angle,bridgeXY} from './peabodyFrame.js';
-import {playCourtLevel} from './magnoliaBank.js';
 const rails=[
  // [u1,v1,u2,v2,ground,base height,slat height,gate]
- [31,13.1,54,13.1,playCourtLevel,.66,.98],
- [31,13.1,31,30.5,playCourtLevel,.46,1.12],
- [54,13.1,54,42,playCourtLevel,.95,.91],
- [38,42,54,42,playCourtLevel,.89,.91],
- [31,30.5,31,42,playCourtLevel,.48,1.07],
- [31,42,38,42,playCourtLevel,.48,1.07],
- [31,30.5,44,30.5,playCourtLevel,.38,1.12],
- [44,30.5,45.55,30.5,playCourtLevel,.07,1.43,true],
- [45.55,30.5,54,30.5,playCourtLevel,.38,1.12],
+ [31,13.1,54,13.1,0,.66,.98],
+ [31,13.1,31,30.5,0,.46,1.12],
+ [54,13.1,54,42,0,.95,.91],
+ [38,42,54,42,0,.89,.91],
+ [31,30.5,31,42,0,.48,1.07],
+ [31,42,38,42,0,.48,1.07],
+ [31,30.5,44,30.5,0,.38,1.12],
+ [44,30.5,45.55,30.5,0,.07,1.43,true],
+ [45.55,30.5,54,30.5,0,.38,1.12],
  [14.2,59,14.2,103,0,.56,1.48],
  [25.8,59,25.8,103,0,.12,1.43],
  [14.2,59,25.8,59,0,.12,1.43],
@@ -28,8 +27,8 @@ export function yardFences(box,lite){
   const along=c!==a,length=along?c-a:d-b;
   const put=(color,t,dy,w,height,depth)=>box(color,along?a+t:a,y+dy,along?b:b+t,along?w:depth,height,along?depth:w);
   if(!gate){
-   put(y?'#935747':'#807663',length/2,base/2,length,base,.23);
-   put(y?'#b09a83':'#9a917c',length/2,base-.02,length,.06,.27);
+   put(b<50?'#935747':'#807663',length/2,base/2,length,base,.23);
+   put(b<50?'#b09a83':'#9a917c',length/2,base-.02,length,.06,.27);
   }
   const bays=Math.ceil(length/2.25),pitch=length/bays;
   for(const dy of [.24,h-.19])put('#665e4f',length/2,base+dy,length,.088,.072);
@@ -61,10 +60,10 @@ function shadeFabric(u,v,w,d,edge,rise,palette){
   }
  }
 }
-shadeFabric(50.8,16.5,2.48,2.47,playCourtLevel+3.36,1.08,['#83a78d','#759c80','#70987e','#86a78c']);
-shadeFabric(49.1,37.0,3.4,2.7,playCourtLevel+2.75,.30,['#9b6462','#90585a','#855457','#9c6866']);
+shadeFabric(50.8,16.5,2.48,2.47,3.36,1.08,['#83a78d','#759c80','#70987e','#86a78c']);
+shadeFabric(49.1,37.0,3.4,2.7,2.75,.30,['#9b6462','#90585a','#855457','#9c6866']);
 const {u,v,w,d}=yardBuilding;
 for(const side of [-1,1]){
- const x=u+side*w/2,y=playCourtLevel+2.55;
+ const x=u+side*w/2,y=2.55;
  yardRoofFaces.push({color:'#966f59',pts:[[x,y,v-d/2],[x,y,v+d/2],[x,y+d*.5*Math.tan(.29),v]]});
 }

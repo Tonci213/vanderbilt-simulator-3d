@@ -1,3 +1,4 @@
+import {magnoliaDatum,magnoliaShader} from './magnoliaBank.js';
 // Library Lawn is the high ground west of 21st Avenue. Keep Central Library
 // and its public approaches on a level terrace. Blend the outer edges into
 // the remaining campus grade; actual local stairs and landings are retained.
@@ -23,7 +24,7 @@ export function nursingProfile(u,stepped=false){
  const [a,y]=nursingStations[i-1],[b,h]=nursingStations[i];
  return Math.max(0,y+(h-y)*clamp((u-a)/(b-a))-nursingCuts.reduce((sum,e)=>sum+.16*(stepped?Number(u>=e):clamp((u-e+.39)/.78)),0))
 }
-export function lawnDatum(x,z){
+function libraryDatum(x,z){
  if(x<31||x>400||z< -368||z>12)return 0;
  const v=(z+100.1-(x-296)*.108)/Math.hypot(1,.108),u=x+v*.108/Math.hypot(1,.108);
  const base=8.3*smooth((u-65)/166)*(1-smooth((u-291)/28))*smooth((v+215)/161)*(1-smooth((v-8)/67));
@@ -33,6 +34,7 @@ export function lawnDatum(x,z){
  const stairZone=1-smooth((Math.abs(v)-5)/25),envelope=nursingProfile(u+.4);
  return flat+(Math.min(flat,envelope)-flat)*stairZone;
 }
+export function lawnDatum(x,z){return libraryDatum(x,z)+magnoliaDatum(x,z)}
 // Keep floor lines and ridges horizontal. The plinth meets the local grade.
 export function architecturalY(x,y,z,anchor){
  return y+Math.min(1,Math.max(0,y/3.7))*(anchor-lawnDatum(x,z));
@@ -45,7 +47,8 @@ export function wingDatum(ring){
 // instanced foliage and the shadow depth pass. Interior and city scenes use
 // their original projection.
 const shaderDatum=`
-float campusLawnDatum(vec2 p) {
+${magnoliaShader}
+float libraryDatum(vec2 p) {
  if(p.x<31.0 || p.x>400.0 || p.y< -368.0 || p.y>12.0) return 0.0;
  vec2 d=p-vec2(${library.x},${library.z});
  float lu=${lc.toFixed(10)}*d.x-(${ls.toFixed(10)})*d.y;
@@ -61,7 +64,8 @@ float campusLawnDatum(vec2 p) {
  float h=8.3 + ${nursingStations.slice(1).map(([b,y],i)=>{const [a,h]=nursingStations[i];return '('+(y-h).toFixed(6)+')*clamp((q-'+a.toFixed(4)+')/'+(b-a).toFixed(4)+',0.0,1.0)'}).join('+')};
  h=max(0.0,h-.16*(${nursingCuts.map(e=>'clamp((q-'+e.toFixed(4)+'+.39)/.78,0.0,1.0)').join('+')}));
  return mix(terraceDatum,min(terraceDatum,h),1.0-smoothstep(5.0,30.0,abs(v)));
-}`;
+}
+float campusLawnDatum(vec2 p){return libraryDatum(p)+magnoliaDatum(p);}`;
 export function installLawnProjection(T,scene){
  const enabled={value:0},seen=new WeakSet();
  const bind=mat=>{
@@ -77,7 +81,7 @@ export function installLawnProjection(T,scene){
     .replace('#include <worldpos_vertex>',T.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;',
      'worldPosition = modelMatrix * worldPosition; worldPosition.y+=lawnProjection*campusLawnDatum(worldPosition.xz);'));
   };
-  mat.customProgramCacheKey=()=>cache+'/library-nursing-shared-datum-3';mat.needsUpdate=true;
+  mat.customProgramCacheKey=()=>cache+'/library-peabody-datum-4';mat.needsUpdate=true;
  };
  const bindObject=o=>{
   if(Array.isArray(o.material))o.material.forEach(bind);else bind(o.material);

@@ -2,7 +2,7 @@ import {sculptureDetails} from './campusSculptures.js';
 import {mathFront} from './stevensonQuad.js';
 import {parkingEnclosure} from './oldGymCourt.js';
 import {yardFences,yardRoofFaces} from './schoolYards.js';
-import {deckLevel,playCourtLevel} from './magnoliaBank.js';
+import {deckLevel,magnoliaLevel} from './magnoliaBank.js';
 import {nursingDetails} from './nursingWalk.js';
 import {walkingTerrain} from './terrain.js';
 // Crossing just south of Edgehill. Vanderbilt FIS routing nodes [363.7,56.5]
@@ -99,7 +99,7 @@ function surface(u,v=0){
  }
  // The eastern steel approach is nearly level above the bank. The
  // ground catches up on the Peabody side beyond the open truss bays.
- if(u>span)return level;
+ if(u>span)return Math.max(0,level-magnoliaLevel(u,v));
  return level+.57*max(0,1-(u/span)**2);
 }
 export function bridgeHeight(x,z){
@@ -468,7 +468,7 @@ export function bridgeParts(draw,sign,lite=false){
  function rampSection(a,b,north){
   const point=(t,above,side)=>north?[left+side,surface(left,t)+above,t]:[t,surface(t)+above,side];
   const mid=(a+b)/2,height=point(mid,0,0)[1];
-  const open=height>2.92;
+  const open=!north&&a>=span||height>2.92;
   piece(slab,point(a,-.116,0),point(b,-.116,0),.234,2*W+.08);
   if(!lite){
    const [u,y,v]=point(a,.003,0);
@@ -521,12 +521,12 @@ export function bridgeParts(draw,sign,lite=false){
  // Circle: the exposed bridge retains its original steel protection, but
  // the adjacent left walkway has a low brick wall and stone coping.
  // Leave the pedestrian connection farther east open.
- box('#b6a18f',(landingWallStart+landingWallEnd)/2,level+.01,-.55,landingWallEnd-landingWallStart,.04,5.04);
+ box('#b6a18f',(landingWallStart+landingWallEnd)/2,.01,-.55,landingWallEnd-landingWallStart,.04,5.04);
  for(let i=0;i<8;i++){
   const a=landingWallStart+(landingWallEnd-landingWallStart)*i/8,b=landingWallStart+(landingWallEnd-landingWallStart)*(i+1)/8;
-  piece('#935d50',[a,level+.24,landingWallSide],[b,level+.24,landingWallSide],.48,.35);
-  piece('#c1b9a8',[a,level+.51,landingWallSide],[b,level+.51,landingWallSide],.12,.44);
-  if(!lite)for(const h of [.12,.25,.38])piece('#b48774',[a,level+h,landingWallSide],[b,level+h,landingWallSide],.018,.356);
+  piece('#935d50',[a,.24,landingWallSide],[b,.24,landingWallSide],.48,.35);
+  piece('#c1b9a8',[a,.51,landingWallSide],[b,.51,landingWallSide],.12,.44);
+  if(!lite)for(const h of [.12,.25,.38])piece('#b48774',[a,h,landingWallSide],[b,h,landingWallSide],.018,.356);
  }
  // Fieldstone at street level, raised lawn and brick garden enclosure
  // behind the east portal, seen from 1202 21st Avenue South.
@@ -538,14 +538,14 @@ export function bridgeParts(draw,sign,lite=false){
  }
  for(let i=0;i<11;i++){
   const u=32.6+i*1.51;
-  box(brick,u,playCourtLevel+.49,7,1.515,.98,.32);
-  box('#b7aa8c',u,playCourtLevel+1.04,7,1.52,.12,.40);
+  box(brick,u,.49,7,1.515,.98,.32);
+  box('#b7aa8c',u,1.04,7,1.52,.12,.40);
  }
  // Exterior play court visible south of the Magnolia landing. March 2026
  // pairs TdhELgGiaBN2Jhfuzp-FVg / ApG6oFz01e268gQ0PTrCaQ locate the
  // blue platform and green shelter separately from the long Finan garden.
  yardFences(box,lite);
- const playY=playCourtLevel,deckBlue='#524d9c',playTeal='#367c82';
+ const playY=0,deckBlue='#524d9c',playTeal='#367c82';
  box('#b59e7c',42.5,playY+.035,21.8,22.8,.075,17);
  const sx=37.6,sz=22.5;
  for(const x of [-1.4,1.4])for(const z of [-.93,.93]){
