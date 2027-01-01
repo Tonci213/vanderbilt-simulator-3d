@@ -1,4 +1,4 @@
-import {savePrivateProfile} from './privateVisits.js';
+import {savePrivateProfile,shareNameEnabled,nameSharingAvailable} from './privateVisits.js';
 import {bindStudyPicker,studyProgram} from './studyPrograms.js';
 import {displayName,skinColors,hairColors,outfitColors,normalizeLook,majors,resolveWear,outfitFor,gearFor} from './looks.js';
 import {seasons,label} from './climate.js';
@@ -185,6 +185,8 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
      '<label class="avName avOnlineName"><span>'+tr('Public nickname (optional)','Nama online (opsional)','Apodo público (opcional)')+'</span>'+
       '<input id="avOnlineName" type="text" maxlength="20" aria-describedby="avIdentityHelp" autocomplete="off" spellcheck="false" placeholder="'+tr('Guest','Tamu','Visitante')+'"></label>'+
      '<small id="avIdentityHelp">'+tr('Leave this empty to appear as a guest.','Kosongkan untuk tampil sebagai tamu.','Déjalo vacío para aparecer como visitante.')+'</small></div>'+
+     '<label class="avPublic24"><input type="checkbox" id="avAnalyticsNickname"><span>'+tr('Share my profile nickname with the game owner’s private analytics (optional)','Bagikan nama panggilan profil ke analitik privat pemilik game (opsional)','Compartir mi apodo con las estadísticas privadas del propietario (opcional)')+'</span></label>'+
+     '<small>'+tr('Uses a new anonymous browser ID for future stats only. Uncheck and save to remove the shared nickname. Use one nickname, not your real full name.','Menggunakan ID browser baru untuk statistik berikutnya saja. Hapus centang lalu simpan untuk menghapus nama yang dibagikan. Gunakan satu nama panggilan, bukan nama asli lengkap.','Usa un nuevo ID para las estadísticas futuras. Desmarca y guarda para retirar el apodo. Usa un apodo, no tu nombre completo.')+'</small>'+
      '<div class="avHairLabel"><span>'+names.hair+'</span><strong></strong></div>'+
      '<div class="avHair" role="group" aria-label="'+names.hair+'">'+hairStyles.map((name,i)=>'<button type="button" data-look="hair" data-id="'+i+'" title="'+name+'" aria-label="'+name+'"></button>').join('')+'</div>'+
      swatches('hairColor',hairColors)+'<div class="avCap" hidden>'+swatches('capColor',outfitColors)+'</div>'+swatches('skin',skinColors)+
@@ -210,6 +212,7 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
    drawAcademic()
   }
   nickname.value=value.name;
+  const analyticsName=$('#avAnalyticsNickname');analyticsName.checked=shareNameEnabled();analyticsName.disabled=!nameSharingAvailable();
   const onlineName=$('#avOnlineName');onlineName.value=value.publicName;
   nickname.oninput=()=>nickname.setCustomValidity('');
   onlineName.oninput=()=>onlineName.setCustomValidity('');
@@ -344,9 +347,10 @@ export function createCloset({show,close,tr,lang,get,save,change,climate,onSaved
     const profile=academicChanged||!game.profile?academic.result():{...game.profile};
     if(profile)setStudent({...profile,studyKey,program:field?.program.name||'',school:field?.program.schools[0]||'Vanderbilt University'})
    }
+   if(analyticsName.checked&&!displayName(nickname.value)){setTab('person');nickname.setCustomValidity(tr('Choose one nickname, letters only.','Pilih satu nama panggilan, huruf saja.','Elige un apodo, solo letras.'));nickname.reportValidity();return}
    value=normalizeLook({...draft,publicName,name:nickname.value,major:studyKey});
    save(key,JSON.stringify(value));
-   savePrivateProfile(value,studentState?.()?.profile);
+   savePrivateProfile(value,studentState?.()?.profile,analyticsName.checked);
    controller.abort();close();change?.(profile());
    if(setup){joinOnline?.();after()}else if(onSaved)onSaved(after);else if(typeof after==='function')after();
   };

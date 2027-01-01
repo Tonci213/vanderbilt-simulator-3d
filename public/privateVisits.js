@@ -1,8 +1,9 @@
 // Minimal first-party pseudonymous play analytics with a visible opt-out.
-// No nickname, avatar, free text, location, email, fingerprint or device traits.
+// Anonymous by default; a separate explicit choice can share only a game nickname.
 const service=globalThis.location?.origin==='https://tonci213.github.io'
  ? 'https://vandy-nashville-simulator.toncirafael.chatgpt.site' : '';
 const consentKey='vu-analytics-choice-v2', browserKey='vu-analytics-browser-v2', savedKey='vu-analytics-profile-v2';
+const nameKey='vu-analytics-nickname-v1',removeKey='vu-analytics-nickname-removals-v1';
 const stages=new Set(['visit','move','undergrad','gradMove','master','phdMove','phd','alumni']);
 const local=(k,d=null)=>{try{return localStorage.getItem(k)??d}catch{return d}};
 const put=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}};
@@ -53,6 +54,50 @@ export function applyAnalyticsTick(row,{now,previous,lastInteraction,running,stu
 }
 let row=null,opts=null,session=null,browser=null,previous=0,lastInteraction=0,prior={running:false,progress:null},timer=null,sending=false,dirty=false;
 let opted=false,profileSaved=false;
+export function shareNameEnabled(){return opted&&permitted()&&!!local(nameKey)}
+export function nameSharingAvailable(){return opted&&permitted()}
+function savedName(){try{return JSON.parse(local(nameKey)||'null')}catch{return null}}
+function removals(){try{return JSON.parse(local(removeKey)||'[]')}catch{return []}}
+function aliasRequest(op,key,nickname){
+ return fetch(service+'/api/game-analytics-name',{method:'POST',credentials:'omit',mode:'cors',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',
+ headers:{'Content-Type':service?'text/plain;charset=UTF-8':'application/json'},body:JSON.stringify({op,browser:key,nickname}),keepalive:true}).then(r=>r.status===204,()=>false)
+}
+function revokeName(){
+ const old=savedName();if(!old?.browser)return;
+ put(nameKey,null);
+ const pending=[...new Set([...removals(),old.browser])];put(removeKey,JSON.stringify(pending));
+ syncAlias()
+}
+let aliasSending=false;
+async function syncAlias(){
+ if(aliasSending)return;aliasSending=true;
+ try{
+  for(const id of removals())if(await aliasRequest('remove',id,''))put(removeKey,JSON.stringify(removals().filter(x=>x!==id)));
+  const n=savedName();if(opted&&permitted()&&n?.browser===browser&&!n.sent){
+   if(await aliasRequest('share',n.browser,n.nickname)){
+    const latest=savedName();if(latest?.browser===n.browser){latest.sent=true;put(nameKey,JSON.stringify(latest))}
+   }
+  }
+ }finally{aliasSending=false}
+}
+function rotateBrowser(){
+ if(!opted)return false;
+ const next=uuid(),sid=uuid();if(!next||!sid)return false;
+ tick();send(row,true);browser=next;session=sid;put(browserKey,browser);row=null;setRow();dirty=true;return true
+}
+function configureNickname(name,share){
+ const previous=savedName(),v=typeof name==='string'?name.normalize('NFC').trim():'';
+ const safe=v&&[...v].length<=20&&/^\p{L}[\p{L}\p{M}]*(?:-\p{L}[\p{L}\p{M}]*)*$/u.test(v);
+ if(!share||!safe||!nameSharingAvailable()){
+  if(previous){revokeName();rotateBrowser()}
+  return
+ }
+ if(previous?.browser===browser&&previous.nickname===v){syncAlias();return}
+ if(previous)revokeName();
+ if(!rotateBrowser())return;
+ put(nameKey,JSON.stringify({browser,nickname:v,sent:false}));
+ syncAlias()
+}
 function supported(){return typeof globalThis.crypto?.randomUUID==='function'&&typeof globalThis.fetch==='function'}
 function getGame(){try{return opts?.snapshot?.()||{}}catch{return {}}}
 function setRow(now=Date.now()){
@@ -84,6 +129,7 @@ function send(r=row,keepalive=false){
   .then(res=>res.status===204,()=>false)
 }
 async function flush(){
+ syncAlias();
  if(!opted||!row||sending)return;
  tick();if(!dirty)return;
  sending=true;dirty=false;
@@ -100,6 +146,7 @@ function enable(explicit=false){
  timer=setInterval(tick,5000);renderDisclosure();flush()
 }
 function disable(persist=true){
+ revokeName();
  // Stop sending immediately. Keep prior server-side aggregate records;
  // discard the local identifier so future re-enabling is a new browser key.
  opted=false;clearInterval(timer);timer=null;row=null;browser=session=null;dirty=false;
@@ -143,8 +190,9 @@ export function startVisits(options){
  // Global Privacy Control / Do Not Track prevents any request or new ID.
  if(permitted())enable();else renderDisclosure()
 }
-export function savePrivateProfile(){
- // The existing avatar save remains local. No avatar fields are transmitted.
+export function savePrivateProfile(profile,study,shareNickname=false){
+ configureNickname(profile?.name,shareNickname);
+ // Remaining avatar fields stay local. Only explicit nickname consent is sent.
  if(!opted||!row)return;
  if(!profileSaved)row.profileNew=1;
  profileSaved=true;put(savedKey,'1');row.profileSaved=1;row.sample++;dirty=true;flush()
@@ -152,7 +200,7 @@ export function savePrivateProfile(){
 
 export function openAnalyticsSettings({show,back}){
  const label=t('Privacy statistics','Privasi statistik','Privacidad de estadísticas');
- show('<h3>'+label+'</h3><p>'+t('First-party browser-linked statistics are counted automatically by default: a random browser ID, clicks, active playtime and game progress. No names, avatar, location or chat data. Turn this off anytime to stop future reporting; previous records stay. Gameplay remains available.','Statistik pihak pertama terkait browser dihitung otomatis: ID browser acak, klik, durasi aktif dan progres gim. Tanpa nama, avatar, lokasi atau percakapan. Nonaktifkan kapan saja untuk menghentikan pelaporan berikutnya; catatan sebelumnya tetap ada. Permainan tetap tersedia.','Las estadísticas propias vinculadas al navegador se cuentan automáticamente: ID aleatorio, clics, tiempo de juego activo y progreso. Sin nombres, apariencia, ubicación ni chat. Puedes desactivarlas para detener futuros envíos; los registros anteriores se conservan. Puedes seguir jugando.')+'</p><p>'+t('Current choice: ','Pilihan saat ini: ','Elección actual: ')+(opted?t('Sharing enabled','Berbagi aktif','Compartir activado'):t('Not sharing','Tidak berbagi','No compartir'))+'</p><div class="stack"><button class="primary" id="analyticsAllow" data-analytics-settings>'+t('Turn on anonymous stats','Aktifkan statistik anonim','Activar estadísticas anónimas')+'</button><button class="neutral" id="analyticsDeny" data-analytics-settings>'+t('Stop sharing','Hentikan berbagi','Dejar de compartir')+'</button><button class="neutral" id="analyticsBack" data-analytics-settings>'+t('Back','Kembali','Volver')+'</button></div>');
+ show('<h3>'+label+'</h3><p>'+t('First-party browser-linked statistics are counted automatically by default: a random browser ID, clicks, active playtime and game progress. Nickname sharing is optional in your avatar profile; if enabled, only the game owner can see it alongside future activity. No email, avatar appearance, location or chat data. Turn this off anytime to stop future reporting; previous records stay. Gameplay remains available.','Statistik pihak pertama terkait browser dihitung otomatis: ID browser acak, klik, durasi aktif dan progres gim. Nama panggilan opsional di profil avatar; jika diaktifkan, hanya pemilik gim yang melihatnya bersama aktivitas berikutnya. Tanpa email, avatar, lokasi atau percakapan. Nonaktifkan kapan saja untuk menghentikan pelaporan berikutnya; catatan sebelumnya tetap ada. Permainan tetap tersedia.','Las estadísticas propias vinculadas al navegador se cuentan automáticamente: ID aleatorio, clics, tiempo de juego activo y progreso. El apodo es opcional en tu perfil y solo el propietario lo verá junto con la actividad futura. Sin correo, apariencia, ubicación ni chat. Puedes desactivarlas para detener futuros envíos; los registros anteriores se conservan. Puedes seguir jugando.')+'</p><p>'+t('Current choice: ','Pilihan saat ini: ','Elección actual: ')+(opted?t('Sharing enabled','Berbagi aktif','Compartir activado'):t('Not sharing','Tidak berbagi','No compartir'))+'</p><div class="stack"><button class="primary" id="analyticsAllow" data-analytics-settings>'+t('Turn on anonymous stats','Aktifkan statistik anonim','Activar estadísticas anónimas')+'</button><button class="neutral" id="analyticsDeny" data-analytics-settings>'+t('Stop sharing','Hentikan berbagi','Dejar de compartir')+'</button><button class="neutral" id="analyticsBack" data-analytics-settings>'+t('Back','Kembali','Volver')+'</button></div>');
  const allow=document.getElementById('analyticsAllow');allow.disabled=!analyticsAllowed('yes',globalThis.navigator||{});allow.onclick=()=>{enable(true);back()};
  document.getElementById('analyticsDeny').onclick=()=>{disable();back()};
  document.getElementById('analyticsBack').onclick=back
