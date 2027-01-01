@@ -12,26 +12,34 @@ const angleMix=(a,b,t)=>a+atan2(sin(b-a),cos(b-a))*t;
 const busy=s=>s.entry||s.mode!=='walk'||s.y>.025||s.meeting||s.drone||s.onBus||s.belowBridge;
 // Intent matters on a busy footpath. Crossing the pavement or standing
 // still must never start a second entry.
-export function approaching(s,forward,touring=false){
- if(forward<=0||touring||s.room||busy(s))return null;
+export function approaching(s,forward,touring=false,strafe=0){
+ if(!Math.hypot(forward,strafe)||touring||s.room||busy(s))return null;
  const q=doorNear(s,2.62);
  if(!q)return null;
- // The default approach radius extends beyond these short flights.
- // Walk the treads before switching to the card reader animation.
+ // Walk the library stairs before switching to the reader animation.
  if(q.id==='library'&&floorOf(s)+.025<floorOf(q))return null;
  const dx=q.x-s.x,dz=q.z-s.z,d=hypot(dx,dz);
- const toward=dx*sin(s.yaw)-dz*cos(s.yaw);
- const front=cos(s.yaw-(q.p.yaw||0));
- const facing=d>.12&&toward>.65*d&&front>.24;
- return facing||(d<.82&&front>.65&&toward>=0)?q:null
+ // The phone joystick and camera can face different directions. Use the
+ // actual movement vector instead of the camera direction alone.
+ const v=hypot(forward,strafe),vx=(forward*sin(s.yaw)+strafe*cos(s.yaw))/v,
+  vz=(-forward*cos(s.yaw)+strafe*sin(s.yaw))/v;
+ const toward=dx*vx+dz*vz,correctHeading=q.p.yaw||0;
+ const front=vx*sin(correctHeading)-vz*cos(correctHeading);
+ // Approximate façade readers must not capture a passing pedestrian.
+ if(q.p.secondary){
+  const normal=(s.x-q.p.front[0])*q.p.facade.nx+(s.z-q.p.front[1])*q.p.facade.nz;
+  const sideways=Math.abs((s.x-q.p.front[0])*q.p.facade.nz-(s.z-q.p.front[1])*q.p.facade.nx);
+  return d<1.35&&normal>.60&&sideways<.9&&front>.8&&(d<.23||toward>.57*d)?q:null
+ }
+ const facing=d>.12&&toward>.47*d&&front>.24;
+ return facing||(d<.82&&front>.58&&toward>=-.05)?q:null
 }
-export function leaving(s,forward,touring=false){
- if(!s.room||!forward||touring||busy(s))return false;
+export function leaving(s,forward,touring=false,strafe=0){
+ if(!s.room||!hypot(forward,strafe)||touring||busy(s))return false;
  const dx=s.room.exit[0]-s.x,dz=s.room.exit[1]-s.z;
  if(abs(dx)>1.36||dz>2.32||dz<-.18)return false;
- // Also accept backing up to the door, especially when leaving immediately
- // after a visit. Moving along the wall must not take control away.
- const vx=forward*sin(s.yaw),vz=-forward*cos(s.yaw);
+ const v=hypot(forward,strafe),vx=(forward*sin(s.yaw)+strafe*cos(s.yaw))/v,
+  vz=(-forward*cos(s.yaw)+strafe*sin(s.yaw))/v;
  return vz>.30&&(dx*vx+dz*vz>.48*hypot(dx,dz)||abs(dx)<.93)
 }
 export function frameStep(dt){return clamp(dt,0,.225)}
@@ -44,7 +52,7 @@ const tapX=readerFace.x-.365,tapZ=readerFace.z+.550;
 const walkAt=2.06,walkFor=2.34,accel=.135;
 export function startEntry(s,q,room,npcs){
  const a=q.heading??q.p.yaw??0,dx=s.x-q.x,dz=s.z-q.z;
- const block=s.tryRestricted?'blue':s.tryDenied?'red':null;
+ const block=s.tryRestricted||q.restricted?'blue':s.tryDenied?'red':null;
  return sampleEntry({
   id:q.id,name:q.name,local:true,room,npcs,portal:q,block,
   reader:readerFace,time:0,duration:block?3.05:walkAt+walkFor,

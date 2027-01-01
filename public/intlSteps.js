@@ -311,3 +311,73 @@ export function cardPlan(i,profile){
   scene:t('Your card arrived after your first shift. How do you update your details securely?|Kartu SSN tiba setelah giliran pertama. Bagaimana kamu memperbarui data secara aman?|Tu tarjeta llegó después del primer turno. ¿Cómo actualizas tus datos de forma segura?'),
   good:t('Visit the Registrar first, then update I-9, International Tax and Sprintax|Datangi Registrar dulu, lalu perbarui data I-9, International Tax, dan Sprintax|Ir primero al Registro y actualizar I-9, Impuestos Internacionales y Sprintax')})]}
 }
+
+// Distinct optional practical-training rehearsals. All offers, authorizations,
+// dates and employer records are fictional; nothing is sent to an agency.
+export function trainingOptions(path){
+ return path==='f'?['cpt','opt']:path==='j'||path==='ext'?['at']:[];
+}
+export function trainingPlan(path,i,type){
+ if(!trainingOptions(path).includes(type))return {steps:[]};
+ const q=step(i),external=path==='ext';
+ const cpt=iss+'immigration/f-1-students/employment/cpt/';
+ const opt=iss+'immigration/f-1-students/employment/opt/';
+ const at=iss+'immigration/j-1-students/employment/at/';
+ const employer=q('trainingOffer',type==='cpt'?cpt:at,'Training offer|Tawaran pelatihan|Oferta de formación',
+  'A fictional internship offer arrives. Review its duties, employer, location, hours and dates. It relates to your field of study.|Tawaran magang fiktif tiba. Periksa tugas, pemberi kerja, lokasi, jam, dan tanggalnya; pekerjaan terkait bidang studi.|Llega una oferta de prácticas ficticia. Revisa funciones, empleador, lugar, horas y fechas; está relacionada con tus estudios.',
+  'Collect the offer and employment details|Ambil surat tawaran dan rincian pekerjaan|Recoger la oferta y los detalles','Do not start work|Jangan langsung bekerja|No empezar a trabajar');
+ if(type==='cpt')return {steps:[
+  q('cptAcademic',cpt,'CPT · academic advising|CPT · bimbingan akademik|CPT · asesoría académica',
+   'Meet your academic adviser. Confirm that this training is integral to your curriculum and meets the current program and ISSS requirements. Do not assume any internship qualifies.|Temui pembimbing akademik. Pastikan pelatihan ini bagian integral kurikulum dan memenuhi persyaratan program dan ISSS terbaru. Jangan menganggap semua magang memenuhi syarat.|Reúnete con tu asesor. Confirma que la formación forma parte del plan de estudios y cumple los requisitos actuales de ISSS.',
+   'Review the program requirement and document the academic plan|Periksa persyaratan dan catat rencana akademik|Revisar requisitos y registrar plan académico','Wait for verification|Tunggu verifikasi|Esperar verificación'),
+  employer,
+  q('cptRequest',cpt,'CPT · ISSS request|CPT · pengajuan ISSS|CPT · solicitud ISSS',
+   'Complete the simulated CPT request with your offer and academic confirmation. An ISSS adviser checks the specific employment before approval.|Lengkapi permohonan CPT simulasi dengan tawaran dan konfirmasi akademik. Penasihat ISSS meninjau pekerjaan tertentu sebelum persetujuan.|Completa la solicitud CPT simulada con oferta y confirmación académica. ISSS revisa el empleo específico antes de autorizar.',
+   'Hand the fictional request to ISSS|Serahkan berkas fiktif ke ISSS|Entregar solicitud ficticia a ISSS','Wait for review|Tunggu tinjauan|Esperar revisión'),
+  q('cptApproval',cpt,'CPT · I-20 endorsement|CPT · persetujuan di I-20|CPT · autorización en I-20',
+   'The fictional DSO records CPT authorization for this employer and period on your sample I-20. Check the employer and approved dates; submission is not authorization.|DSO fiktif mencatat persetujuan CPT untuk pemberi kerja dan periode ini pada I-20 contohmu. Periksa pemberi kerja dan tanggal; mengajukan bukan berarti disetujui.|El DSO ficticio registra CPT para este empleador y periodo en el I-20. Verifica empleador y fechas; solicitar no es estar autorizado.',
+   'Inspect and collect the endorsed practice I-20|Periksa dan ambil I-20 simulasi yang disahkan|Revisar y recoger el I-20 de práctica','Wait before work|Tunggu sebelum bekerja|Esperar antes de trabajar'),
+  q('cptDates',cpt,'CPT · verified schedule|CPT · jadwal terverifikasi|CPT · horario verificado',
+   'Confirm the work matches the authorized employer, location, hours and dates. Changes require a new check before working. This rehearsal does not authorize actual work.|Pastikan pekerjaan sesuai pemberi kerja, lokasi, jam, dan tanggal yang diizinkan. Perubahan harus diperiksa sebelum bekerja. Simulasi ini bukan izin kerja nyata.|Confirma que el trabajo coincide con empleador, lugar, horas y fechas autorizados. Revisa cambios antes de trabajar. Esta práctica no autoriza empleo real.',
+   'Save the practice schedule in my journal|Simpan jadwal simulasi ke jurnal|Guardar el horario de práctica','Keep record|Simpan catatan|Guardar registro')
+ ]};
+ if(type==='opt')return {steps:[
+  q('optAcademic',opt,'OPT · completion planning|OPT · rencana kelulusan|OPT · planificación de graduación',
+   'Check your program completion date and eligibility with ISSS. OPT employment must relate directly to your field. Current filing windows and requirements must be verified with ISSS and USCIS.|Periksa tanggal penyelesaian program dan kelayakan bersama ISSS. Kerja OPT harus terkait langsung bidang studi. Periksa jendela pengajuan dan syarat terbaru dengan ISSS serta USCIS.|Comprueba fecha de finalización y elegibilidad con ISSS. El empleo OPT debe relacionarse con tus estudios. Verifica plazos y requisitos actuales.',
+   'Record the fictional completion and requested training dates|Catat tanggal penyelesaian dan pelatihan fiktif|Registrar fechas ficticias de finalización y prácticas','Check first|Periksa dahulu|Comprobar primero'),
+  q('optRequest',opt,'OPT · recommendation|OPT · rekomendasi|OPT · recomendación',
+   'Meet your fictional DSO and prepare the recommendation request. Obtain the recommended I-20 before filing the USCIS application.|Temui DSO fiktif dan siapkan permohonan rekomendasi. Dapatkan I-20 berekomendasi sebelum mengajukan ke USCIS.|Reúnete con el DSO ficticio y prepara la solicitud de recomendación. Obtén el I-20 recomendado antes de presentar a USCIS.',
+   'Collect the sample I-20 with OPT recommendation|Ambil I-20 contoh dengan rekomendasi OPT|Recoger el I-20 de muestra con recomendación OPT','Keep it secure|Jaga secara aman|Guardar de forma segura'),
+  q('optFile','https://www.uscis.gov/i-765','OPT · I-765 application|OPT · permohonan I-765|OPT · solicitud I-765',
+   'At the online USCIS practice station, assemble a sample I-765 and required evidence after receiving the DSO recommendation. Check current fees and filing instructions on official pages; do not enter actual identifiers or pay anything.|Di loket USCIS simulasi, susun I-765 contoh dan bukti yang diperlukan setelah menerima rekomendasi DSO. Periksa biaya dan instruksi resmi terbaru; jangan masukkan identitas asli atau membayar apa pun.|En la estación de práctica USCIS, reúne I-765 y pruebas de muestra tras recomendación del DSO. Verifica tasas e instrucciones actuales; no ingreses datos reales ni pagues.',
+   'File the simulated application|Ajukan permohonan simulasi|Presentar solicitud simulada','No real submission|Tidak ada pengiriman nyata|Sin envío real'),
+  q('optReceipt','https://www.uscis.gov/tools','OPT · receipt & case status|OPT · bukti dan status|OPT · recibo y estado',
+   'A fictional receipt arrives. Save it and monitor the sample case. A receipt alone does not authorize employment.|Bukti penerimaan fiktif tiba. Simpan dan pantau status contoh. Bukti penerimaan saja bukan izin bekerja.|Llega un recibo ficticio. Guárdalo y sigue el estado de muestra. El recibo solo no autoriza empleo.',
+   'Save the receipt and check practice case status|Simpan bukti dan periksa status kasus simulasi|Guardar recibo y revisar estado de práctica','Wait|Tunggu|Esperar'),
+  q('optEAD',opt,'OPT · EAD arrival|OPT · penerimaan EAD|OPT · llegada de EAD',
+   'In this scenario USCIS approves the request. Inspect the sample Employment Authorization Document (EAD), including validity dates. Do not begin before the authorized start; confirm actual approval and documents in real life.|Pada skenario ini USCIS menyetujui permohonan. Periksa contoh EAD beserta masa berlakunya. Jangan mulai sebelum tanggal diizinkan; pastikan persetujuan dan dokumen asli di dunia nyata.|En este escenario USCIS aprueba la solicitud. Revisa el EAD de muestra y vigencia. No empieces antes de la fecha autorizada; verifica los documentos reales.',
+   'Check the fictional EAD and record the valid dates|Periksa EAD fiktif dan catat tanggal berlaku|Verificar el EAD ficticio y sus fechas','Keep it secure|Simpan aman|Guardar seguro'),
+  q('optReport',opt,'OPT · employment reporting|OPT · laporan pekerjaan|OPT · informe de empleo',
+   'Record directly related employment and address changes through the current reporting process as directed by ISSS. Keep the records and stay within applicable limits; check official guidance for your case.|Catat pekerjaan yang terkait dan perubahan alamat sesuai prosedur pelaporan terbaru arahan ISSS. Simpan catatan dan patuhi batas yang berlaku; periksa panduan resmi kasusmu.|Registra empleo relacionado y cambios de dirección según el proceso actual indicado por ISSS. Conserva registros y respeta límites vigentes.',
+   'Submit the fictional employer report to my journal|Masukkan laporan pemberi kerja fiktif ke jurnal|Registrar informe ficticio de empleo en el diario','Review ongoing requirements|Tinjau kewajiban berikutnya|Revisar requisitos continuos')
+ ]};
+ return {steps:[
+  employer,
+  q('atAcademic',at,'AT · academic recommendation|AT · rekomendasi akademik|AT · recomendación académica',
+   'Ask your academic adviser to review how the training relates to your degree and the offer details. Confirm program completion and proposed start and end dates with the sponsor.|Minta pembimbing akademik menilai keterkaitan pelatihan dengan gelar dan rincian tawaran. Konfirmasi penyelesaian program serta tanggal mulai dan selesai bersama sponsor.|Pide al asesor académico revisar relación con estudios y oferta. Confirma finalización y fechas con el patrocinador.',
+   'Collect the fictional advisor recommendation and offer|Ambil rekomendasi pembimbing dan tawaran fiktif|Recoger recomendación y oferta ficticias','Wait for review|Tunggu tinjauan|Esperar revisión'),
+  q('atRequest',at,'AT · sponsor request|AT · permohonan sponsor|AT · solicitud al patrocinador',
+   external?'Your external DS-2019 sponsor is responsible for authorization. Bring the simulated offer and recommendation to the sponsor’s remote meeting; confirm its current instructions and deadlines.|Sponsor luar penerbit DS-2019 bertanggung jawab memberi izin. Bawa tawaran dan rekomendasi simulasi ke pertemuan daring sponsor; cek instruksi dan tenggatnya.|El patrocinador externo del DS-2019 autoriza. Lleva oferta y recomendación simuladas a la reunión remota; verifica instrucciones y plazos.':
+   'Your J-1 sponsor must review the offer and recommendation before you start. For this exercise Vanderbilt ISSS is your sponsor. Confirm its current requirements and submission deadlines.|Sponsor J-1 harus meninjau tawaran dan rekomendasi sebelum mulai. Dalam latihan ini ISSS Vanderbilt adalah sponsor. Pastikan syarat dan tenggat terbarunya.|El patrocinador J-1 revisa oferta y recomendación antes del inicio. En esta práctica Vanderbilt ISSS patrocina; verifica requisitos y plazos.',
+   'Hand the fictional AT packet to my sponsor|Serahkan berkas AT fiktif ke sponsor|Entregar expediente AT ficticio al patrocinador','Wait for written decision|Tunggu keputusan tertulis|Esperar decisión escrita'),
+  q('atApproval',at,'AT · written authorization|AT · izin tertulis|AT · autorización escrita',
+   'The fictional sponsor issues written authorization for a specific position. Check the required updated program documents and written terms with your sponsor. AT is not F-1 OPT and does not use an OPT EAD.|Sponsor fiktif menerbitkan izin tertulis untuk posisi khusus. Periksa dokumen program yang diperbarui dan ketentuan tertulis bersama sponsor. AT bukan OPT F-1 dan tidak menggunakan EAD OPT.|El patrocinador ficticio emite autorización escrita para un puesto concreto. Verifica documentos actualizados y condiciones. AT no es OPT F-1 ni usa su EAD.',
+   'Collect and inspect the simulated sponsor authorization|Ambil dan periksa izin sponsor simulasi|Recoger y revisar autorización simulada','Wait|Tunggu|Esperar'),
+  q('atDates',at,'AT · authorized schedule|AT · jadwal berizin|AT · horario autorizado',
+   'Check employer, duties, location and authorized dates. Start only within the authorization; confirm any change with your actual sponsor before it takes effect.|Periksa pemberi kerja, tugas, lokasi, dan tanggal berizin. Mulai hanya dalam periode izin; konfirmasikan perubahan dengan sponsor asli sebelum berlaku.|Revisa empleador, funciones, lugar y fechas autorizadas. Empieza solo dentro del permiso; confirma cambios con tu patrocinador real.',
+   'Save the fictional authorization schedule|Simpan jadwal izin fiktif|Guardar calendario de autorización ficticio','Keep record|Simpan catatan|Guardar registro'),
+  q('atReport',at,'AT · follow-up|AT · tindak lanjut|AT · seguimiento',
+   'Follow the actual sponsor’s reporting and evaluation instructions throughout training. In the simulation your records are complete; no real authorization has been created.|Ikuti ketentuan pelaporan dan evaluasi sponsor nyata sepanjang pelatihan. Dalam simulasi catatanmu lengkap; tidak ada izin nyata yang diterbitkan.|Sigue instrucciones de informes y evaluación del patrocinador real durante la formación. Aquí el registro está completo, sin autorización real.',
+   'Record the follow-up in my journal|Simpan tindak lanjut ke jurnal|Registrar seguimiento en mi diario','Check ongoing requirements|Cek kewajiban berikutnya|Revisar obligaciones continuas')
+ ]};
+}

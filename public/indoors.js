@@ -2,7 +2,9 @@ import {chapterHtml} from './campusChapters.js';
 import {compareCard} from './photoAtlas.js';
 import {building,buildings,doorNear,portal,roomKey,roomName} from './doors.js';
 import {insideGuide} from './insideGuide.js';
+import {sampleLobbyFacts} from './secondaryEntrances.js';
 import {createInterior,roomLabels} from './interiors.js';
+import {careCharacters} from './careVisit.js';
 import {approaching,leaving,startEntry,startExit,sampleEntry,landing} from './entryMotion.js';
 import {icon} from './icons.js';
 import {same,stops} from './tourRoute.js';
@@ -68,9 +70,9 @@ function sketch(c,s,friend){
 }
 export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save,free,notice,levels}){
  const action=$('doorAction'),info=$('roomInfo'),entry=$('doorPin'),guide=$('indoorCue');
- const nameOf=id=>roomLabels[id]?.[lang()]||'';
+ const nameOf=id=>roomLabels[id]?.[lang()]||tr('Sample lobby','Lobi simulasi','Vestíbulo de ejemplo');
  const outside=()=>s.room?.id==='rec'&&s.room.level?tr('Lift','Lift','Ascensor'):s.room?.level?tr('Lift to exit','Lift ke pintu keluar','Ascensor a la salida')+' · '+(levels?.lobby?.(s.room.id)??'L'):tr('Exit','Keluar','Salir');
- const label=r=>levels?.name?.(r)||nameOf(r.id);
+ const label=r=>building(r.id)?.secondary?nameOf(r.id)+' · '+r.name:levels?.name?.(r)||nameOf(r.id);
  function recDirectory(){
   const info={
    'rec-court':tr('Courts 1 and 2 have basketball hoops. Court 3 has a volleyball net.','Lapangan 1 dan 2 untuk basket. Lapangan 3 dilengkapi net voli.','Las canchas 1 y 2 tienen aros de baloncesto. La cancha 3 tiene red de voleibol.'),
@@ -87,7 +89,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
    '</small><button id="recDirectory" class="primary wide">'+icon('lift')+tr('Explore rooms','Pilih ruangan','Elegir sala')+'</button></div></section>'
  }
  function panel(id,fromIndex=false,browseOnly=false){
-  const p=building(id),g=insideGuide[id],tour=stops[(tagged[id]||same[id]||1)-1],inRoom=s.room?.id===id;
+  const p=building(id),g=insideGuide[id]||{facts:sampleLobbyFacts,url:'https://www.vanderbilt.edu/facilities/maps/public/'},tour=stops[(tagged[id]||same[id]||1)-1],inRoom=s.room?.id===id;
   const directory=id==='rec'&&inRoom&&levels;
   const header='<div class="eyebrow">'+(inRoom?label(s.room):nameOf(id))+'</div><h3>'+roomName(p)+'</h3>';
   const explain=tr('Interior layouts and scale are approximate.','Ukuran dan tata ruang gedung dalam gim merupakan perkiraan.','La escala y la distribución de los interiores son aproximadas.');
@@ -95,8 +97,8 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
    (id==='peabodylib'?visitLink(plan,tr('Floor plans','Denah asli','Planos')):'')+
    visitLink(g.panorama,tr('Building tour · 360°','Tur gedung · 360°','Visita · 360°'))+
    visitLink(g.examplePanorama,tr('Sample bedroom · 360°','Contoh kamar · 360°','Habitación de ejemplo · 360°'))+
-   visitLink(tour.link,'YouVisit · '+(tagged[id]||same[id]?tour.name:tr('Campus','Kampus','Campus')));
-  const listen=narrator?'<div class="roomAudio"><button id="roomSound" aria-pressed="false">'+icon('sound')+'<span>'+tr('Student guide · EN','Pemandu · EN','Guía · EN')+'</span></button><span id="roomNote" role="status"></span></div>':'';
+   (insideGuide[id]?visitLink(tour.link,'YouVisit · '+(tagged[id]||same[id]?tour.name:tr('Campus','Kampus','Campus'))):'');
+  const listen=narrator&&insideGuide[id]?'<div class="roomAudio"><button id="roomSound" aria-pressed="false">'+icon('sound')+'<span>'+tr('Student guide · EN','Pemandu · EN','Guía · EN')+'</span></button><span id="roomNote" role="status"></span></div>':'';
   const body=listen+chapterHtml(id,lang())+'<details class="storySources"><summary>'+tr('Room details','Info ruangan','Detalles de las salas')+'</summary><p>'+g.facts[lang()]+'</p></details>';
   show((fromIndex&&!browseOnly?'<img class="roomPreview" src="rooms/'+id+'.webp" alt="">':'')+header+(directory?recDirectory():'')+'<div class="roomFacts">' +(inRoom&&!directory?'<canvas id="planRoom" width="320" height="320"></canvas>':'')+'<div>'+body+'</div></div>'+
   (inRoom&&!directory?'<div class="legend">'+tr('White arrow · You &nbsp; / &nbsp; Mint · Exit','Panah putih · Kamu &nbsp; / &nbsp; Hijau · Keluar','Flecha blanca · Tú &nbsp; / &nbsp; Verde · Salida')+
@@ -173,6 +175,15 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   if(silent){$('game').classList.remove('indoors');action.hidden=info.hidden=guide.hidden=entry.hidden=true}
   else{toggle(null);levels?.afterLeave?.(r)}
  }
+ function enterCare(place,id,saved=null,walkIn=false){
+  if(s.room||s.entry)return false;
+  const [x,z]=place.front||place.spawn;
+  const q={id,name:place.name,p:place,heading:place.yaw||0,spot:[x,z],x,z};
+  const room=makeRoom(q,saved);room.carePortal=q;room.readers=careCharacters(room);
+  if(!walkIn){enter(q,saved||{x:0,z:7.4,yaw:0},room);return true}
+  room.setEntranceOpen(true);s.tryDenied=s.tryRestricted=false;
+  s.entry=startEntry(s,q,room,room.readers);entering(true);indicate(s.entry);return true
+ }
  const status=$('entryStatus');
  const phrase={
   approach:()=>tr('Approaching the door','Mendekati pintu','Acercándote a la puerta'),
@@ -197,10 +208,11 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   $('hud').inert=active;status.hidden=!active;
   if(active)$('world').focus({preventScroll:true})
  }
- function approach(forward,touring){
+ function approach(forward,touring,strafe=0){
   const exiting=!!s.room;
-  if(exiting&&(!leaving(s,forward,touring)||levels?.exit?.(s.room)))return;
-  const q=exiting?portal(building(s.room.id),s.room.outside):approaching(s,forward,touring);
+  if(exiting&&s.room.carePortal&&!s.room.careExitReady)return;
+  if(exiting&&(!leaving(s,forward,touring,strafe)||levels?.exit?.(s.room)))return;
+  const q=exiting?(s.room.carePortal||portal(building(s.room.id),s.room.outside)):approaching(s,forward,touring,strafe);
   if(!q)return;
   const room=s.room||makeRoom(q),npcs=[...room.readers];
   room.setEntranceOpen(true);
@@ -247,7 +259,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   const r=s.room;
   action.hidden=true;
   nearbyRoom=!r&&life.active&&s.mode==='walk'&&building(nearbyId)?nearbyId:null;
-  info.hidden=!r&&!nearbyRoom;entry.hidden=true;guide.hidden=true;
+  info.hidden=!!r?.carePortal||!r&&!nearbyRoom;entry.hidden=true;guide.hidden=true;
   if(!info.hidden){
    const text=tr('Audio guide','Panduan audio','Audioguía');
    const title=text+' · '+(r?.name||roomName(building(nearbyRoom)));
@@ -277,7 +289,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   marker.hidden=true;
   if(!exit||d>1.4){
    if(pt&&pt.x>20&&pt.x<innerWidth-20&&pt.y>64&&pt.y<innerHeight-80){
-    marker.hidden=false;marker.classList.toggle('taskPin',true);marker.classList.toggle('closeEnough',!!friend&&life.arrived());
+    marker.hidden=false;marker.classList.toggle('taskPin',true);marker.classList.toggle('closeEnough',!!friend&&(r.carePortal?d<=1.35:life.arrived()));
     marker.querySelector('span').textContent=(friend?.name||outside())+' · '+round(d)+' m';
     marker.style.left=min(innerWidth-65,max(65,pt.x))+'px';marker.style.top=pt.y+'px'
    }
@@ -290,5 +302,5 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   $('partnerBadge').hidden=true;
  }
  info.onclick=()=>{const id=s.room?.id||nearbyRoom;if(id)panel(id)};
- return {layout,makeRoom,approach,tick,abort,restore(saved){const p=building(saved?.id);if(!p)return;const q=portal(p,[s.x,s.z]);if(hypot(s.x-q.x,s.z-q.z)<4)enter(q,saved)},details:(id=s.room?.id)=>{if(id)panel(id)},index,hud,activate,leave}
+ return {layout,makeRoom,enterCare,approach,tick,abort,restore(saved){const p=building(saved?.id);if(!p||p.restricted)return;const q=portal(p,[s.x,s.z]);if(hypot(s.x-q.x,s.z-q.z)<4)enter(q,saved)},details:(id=s.room?.id)=>{if(id)panel(id)},index,hud,activate,leave}
 }

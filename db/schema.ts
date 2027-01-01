@@ -51,3 +51,17 @@ export const privateGameTotals=sqliteTable("private_game_totals",{
   uniqueBrowsers:integer("unique_browsers").notNull(),
   savedProfiles:integer("saved_profiles").notNull(),
 });
+
+// Consent-based statistics; no raw avatar, name, contact details or location.
+export const gameAnalyticsSessions=sqliteTable("game_analytics_sessions",{
+ sessionDayId:text("session_day_id").primaryKey(),
+ browserId:text("browser_id").notNull(),
+ day:text("day").notNull(),
+ firstSeen:integer("first_seen").notNull(),lastSeen:integer("last_seen").notNull(),
+ clicks:integer("clicks").notNull(),starts:integer("starts").notNull(),
+ tourStarts:integer("tour_starts").notNull(),studentStarts:integer("student_starts").notNull(),
+ tourSeconds:integer("tour_seconds").notNull(),studentSeconds:integer("student_seconds").notNull(),
+ missionCompletions:integer("mission_completions").notNull(),profileSaved:integer("profile_saved").notNull(),profileNew:integer("profile_new").notNull(),sampleNo:integer("sample_no").notNull(),played:integer("played").notNull(),
+ mode:text("mode").notNull(),language:text("language").notNull(),level:integer("level").notNull(),reachedLevel:integer("reached_level").notNull(),
+ stage:text("stage").notNull(),year:integer("year").notNull(),mission:integer("mission").notNull(),missionLimit:integer("mission_limit").notNull(),
+},t=>[index("game_analytics_day").on(t.day),index("game_analytics_player").on(t.browserId,t.lastSeen)]);

@@ -2,13 +2,16 @@ import {places,features,canAdvance,collides,obstacles,localToWorld,toLocal} from
 import {libraryEntries} from './libraryFrame.js';
 import {flights} from './terrain.js';
 import {taskById} from './errands.js';
+import {secondaryEntranceData} from './secondaryEntranceData.js';
+const secondaryEntrances=()=>secondaryEntranceData;
 const titles={admissions:'Old Gym · Admissions',science:'Engineering and Science Building',benson:'Benson Hall',studio:'E. Bronson Ingram Studio Arts Center',bookstore:'Vanderbilt Bookstore',westrow:'West End Neighborhood'};
 const murray={id:'murray',name:'Murray House',x:639,z:506,a:Math.PI,yaw:Math.PI,w:19,d:46,front:[641,483.1],door:[641,480.5],spawn:[641,475]};
 export const buildings=[...places,...Object.keys(titles).map(k=>features[k]),taskById.breath.p,taskById.draft.p,murray];
 export const roomKey=p=>p?.id||p?.feature;
 export const roomName=p=>p.name||titles[p.feature];
 const cast=new Map(buildings.map(p=>[roomKey(p),p]));
-export const building=id=>cast.get(id);
+export const building=id=>cast.get(id)||(typeof id==='string'&&id.startsWith('campus-')?secondaryEntrances().find(p=>p.id===id):undefined);
+export const allEntrances=()=>[...buildings,...secondaryEntrances()];
 const memo=new Map();
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // Land at a traversable point on the front steps. A camera viewpoint can be
@@ -17,6 +20,8 @@ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // approach position is available (including a saved exit), the two
 // fixed library scanners lead into and back out of the same room.
 export function portal(p,point){
+ if(!p)return null;
+ if(p.secondary)return {id:p.id,p,heading:p.yaw,spot:p.door,x:p.door[0],z:p.door[1],name:p.name,restricted:p.restricted};
  const q=mainPortal(p);
  if(q.id!=='library'||!point)return q;
  const readers=q.wings??=libraryEntries.map(e=>{
@@ -81,6 +86,12 @@ export function doorNear(s,range=3.35){
   if(Math.hypot(p.x-s.x,p.z-s.z)>150)continue;
   const q=portal(p,p.id==='library'?[s.x,s.z]:null),d=Math.hypot(s.x-q.x,s.z-q.z);
   if(d<=range&&(range>3.5||canAdvance({...s,mode:'walk'},q.x,q.z,.34))){nearest=q;range=d}
+ }
+ if(nearest&&range<=3.5)return nearest;
+ for(const p of secondaryEntrances()){
+  if(Math.hypot(p.x-s.x,p.z-s.z)>range+5)continue;
+  const q=portal(p),d=Math.hypot(s.x-q.x,s.z-q.z);
+  if(d<=range&&(range>3.5||canAdvance({...s,mode:'walk'},q.x,q.z,.42))){nearest=q;range=d}
  }
  return nearest
 }

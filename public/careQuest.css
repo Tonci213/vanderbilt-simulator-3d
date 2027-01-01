@@ -95,3 +95,29 @@
 #rescueTravel b,#rescueTravel span{display:block}#rescueTravel b{color:#a5e8de}#rescueTravel span{font-size:.87rem}
 #rescueTravel button{border:1px solid #84b6b9;border-radius:9px;color:#fff;background:#1d4550;padding:.5rem .7rem;flex-shrink:0}
 .mapImages{display:flex;flex-wrap:wrap;gap:1em;margin:.35em 0}.mapImages a{color:#9adbd6}
+
+/* The health story is now a live 3D activity, not a quiz or modal. The
+   lightweight subtitles leave the avatar, doors and movement controls visible. */
+#careField:not([hidden]){
+ position:absolute;z-index:9;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);
+ width:min(610px,calc(100% - 30px));display:grid;gap:5px;
+ max-height:min(25dvh,210px);overflow:auto;
+ padding:9px 14px;background:#0b222be6;border:1px solid #98d5c366;border-radius:13px;color:#f3faf7;
+ pointer-events:auto;touch-action:pan-y;
+}
+#careField[hidden]{display:none}
+#careField b{color:#aee5d0;font-size:.86rem;line-height:1.25}
+#careField .careCaption{font-size:.9rem;line-height:1.35}
+#careField small{font-size:.72rem;line-height:1.2;color:#c6d7d9}
+#careField .careFieldActions{display:flex;flex-wrap:wrap;gap:6px}
+#careField button{flex:1;min-height:44px;padding:6px 10px;border:1px solid #8fc5b3;border-radius:8px;background:#226455;color:white;font-weight:650;line-height:1.25}
+#careField button:disabled{opacity:.56}
+#game.roadScene #careField{bottom:max(12px,env(safe-area-inset-bottom));max-height:40dvh}
+#game:has(#careField:not([hidden])) #roomInfo{display:none!important}
+@media(max-width:600px){
+ #careField[data-kind=visit]:not([hidden]){bottom:calc(max(69px,env(safe-area-inset-bottom)) + 140px);width:min(92%,470px);max-height:24dvh;padding:7px 10px}
+ #careField .careCaption{font-size:.8rem}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #careField[data-kind=visit]:not([hidden]){width:min(54vw,470px);bottom:6px;max-height:36dvh;padding:6px 10px}
+}

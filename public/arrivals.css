@@ -48,3 +48,56 @@
 #modal .storyNotice svg{flex:none;width:21px;height:21px;margin-top:2px}
 #modal .storyNotice b{display:block;margin-bottom:3px}
 #modal button.storyNotice{width:100%;cursor:pointer;border:1px solid #ffe290}
+
+/* Procedural rehearsal: walk up to a staff character and work at the desk.
+   In campus scenes the real 3D view remains visible behind the subtitle tray. */
+#modal.paperworkPanel{width:min(760px,96vw);height:min(780px,96dvh);border-radius:24px;background:#142c3a;overflow:hidden}
+#modal .paperScene{color:#f7fafc;text-align:left;display:flex;flex-direction:column;gap:7px;padding:12px 18px max(12px,env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+#modal.meetPanel .paperScene.paperInWorld{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(800px,97vw);max-height:48dvh;background:linear-gradient(160deg,#0e2935fa,#122035f5);border:1px solid #94c7c750;border-radius:18px 18px 0 0;box-shadow:0 -12px 48px #0a182050;pointer-events:auto}
+#modal .paperScene .paperToolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#c6e4eb;font-size:12px;font-weight:700;padding-right:35px}
+#modal .paperToolbar button{display:flex;align-items:center;gap:4px;color:#f0f5fa;background:#ffffff16;border:1px solid #b1d4e53d;min-height:30px;border-radius:10px;padding:5px 9px}
+.paperToolbar button svg{width:17px;height:17px}
+.paperToolbar .paperReference{margin-left:auto;color:#8eecdd;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.paperProgress progress{height:5px;width:100%;accent-color:#f4ca7f;display:block}
+#modal .paperStory h3{margin:2px 0;font:750 clamp(18px,3.5vw,25px)/1.2 Georgia,serif;color:#ffd988}
+#modal .paperStory p{margin:4px 0;font-size:clamp(13px,2.5vw,16px);line-height:1.45;color:#e7edf3}
+#modal .paperStory .paperGreeting{font-size:12px;color:#a8cbd3;font-style:italic;margin:0}
+.paperStory small{color:#90edd8;font-size:11px;font-weight:750}
+.paperWorkspace{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(105px,1fr);gap:8px;align-items:stretch}
+.paperSource{display:flex;gap:6px;min-width:0;overflow-x:auto;padding:4px 2px;scrollbar-width:thin}
+#modal .paperDocument{color:#3b3426;background:#fff7db;border:1px solid #f5d890;border-radius:7px;box-shadow:1px 3px 0 #a5a08c;min-width:110px;max-width:135px;padding:8px;flex:0 0 auto;display:grid;gap:4px;text-align:left;white-space:normal;min-height:72px}
+.paperDocument span{font-size:20px;color:#86631e}.paperDocument b{font-size:12px;line-height:1.15}.paperDocument small{color:#98691b;font-size:9px;letter-spacing:.1em}
+#modal .paperDocument:not(:disabled):hover{transform:translateY(-2px);background:#fffce9}
+#modal .paperDocument.paperPlaced{opacity:.45;box-shadow:none;transform:scale(.94);background:#d3f3e3;pointer-events:none}
+.paperDrop{padding:11px 8px;border:2px dashed #83b9ab90;background:#254b4a88;border-radius:9px;display:grid;align-content:center;justify-items:center;text-align:center;gap:4px;color:#d5eee6;font-size:11px;min-height:80px}
+.paperDrop span{font-size:15px;color:#89e7d4;font-weight:800}
+.paperInstruction{color:#b7d6dc;font-size:11px}
+.paperActions{display:flex;gap:6px;flex-wrap:wrap}
+#modal .paperActions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border-radius:12px;background:#ffd582;color:#243345;padding:8px 12px;font-size:14px;font-weight:750;flex:1;white-space:normal}
+#modal .paperActions button[disabled]{opacity:.4}
+#modal .paperActions button[hidden],#modal .paperReceipt[hidden]{display:none}
+.paperActions button svg{width:20px;height:20px;flex:none}
+.paperReceipt{color:#84ead5;background:#0e5249;border:1px solid #65ddbcaa;border-radius:8px;padding:8px;font-size:13px;font-weight:750;text-align:center}
+.paperStamped{animation:paperStampIn .34s ease-out}
+@keyframes paperStampIn{0%{transform:scale(.93);opacity:.1}65%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+.paperScene .casePrivacy{font-size:10px;line-height:1.3;display:block;margin:0;color:#b2c8d6}
+.paperHours{display:grid;grid-template-columns:1fr auto;gap:5px;color:#bde2e3;font-size:13px}.paperHours input{grid-column:1/-1;width:100%;accent-color:#ffd582}
+.paperDiorama{height:clamp(160px,34dvh,305px);position:relative;overflow:hidden;background:linear-gradient(#183c4a,#527b82 64%,#344b46 65%);perspective:350px;isolation:isolate}
+.paperDiorama[data-set=airport]{background:linear-gradient(#15323d,#7db7c8 64%,#657a80 65%)}
+.paperDiorama[data-set=consulate]{background:linear-gradient(#a19c7f,#6d776d 64%,#485555 65%)}
+.paperWall{position:absolute;inset:8% 10% 40%;display:flex;justify-content:space-evenly;gap:5%;align-items:center;transform:rotateX(-3deg)}
+.paperWall b{position:absolute;top:2%;left:0;right:0;text-align:center;color:#f9efcc;font-size:clamp(11px,3vw,18px)}
+.paperWall i{width:25%;height:59%;border:5px solid #b5c8c7;border-radius:4px;background:linear-gradient(155deg,#ddf4ef,#88b8c8 58%,#38606f);box-shadow:0 5px 12px #14252855}
+.paperFloor{position:absolute;left:-20%;right:-20%;height:65%;bottom:-25%;transform:rotateX(65deg);background:repeating-linear-gradient(90deg,#70827d 0 1px,transparent 1px 65px),repeating-linear-gradient(0deg,#85988e 0 1px,#536861 1px 60px);z-index:-1}
+.paperFigure{position:absolute;bottom:24%;left:58%;width:15%;height:47%;display:grid;justify-items:center;z-index:1}
+.paperFigure span{height:31%;aspect-ratio:.86;border-radius:47% 47% 43% 43%;background:linear-gradient(80deg,#8b675a,#e5bca2);box-shadow:0 -6px 0 -2px #42342a}
+.paperFigure i{height:95%;width:95%;background:linear-gradient(90deg,#3d5262,#8196a2,#2d414e);border-radius:35% 35% 8% 8%;margin-top:-1%}
+.paperDesk{position:absolute;left:15%;right:10%;height:29%;bottom:7%;background:linear-gradient(#c0a477,#82674c);border-top:6px solid #e2c18c;border-radius:4px;box-shadow:1px 12px 16px #20332b77;transform:rotateX(8deg)}
+.paperScreen{position:absolute;width:20%;height:110%;bottom:100%;left:15%;border:6px solid #384b53;border-radius:4px;background:linear-gradient(120deg,#7de1cb,#205269);box-shadow:2px 5px 7px #142c3b}
+.paperStack{position:absolute;width:21%;height:12%;left:44%;top:-17%;background:#fbf1d5;transform:skewX(-20deg);border:2px solid #b9a27b;box-shadow:0 3px 0 #dec29c}
+.paperStamp{position:absolute;left:73%;top:-35%;width:6%;aspect-ratio:1;border-radius:6px;color:#9bc3a2;background:#285b52;display:grid;place-items:center;font-weight:bold}
+@media(max-width:600px){#modal .paperScene{padding:10px 12px max(10px,env(safe-area-inset-bottom))}.paperWorkspace{grid-template-columns:minmax(0,1fr) 90px}#modal .paperDocument{min-width:102px;min-height:55px;padding:6px}.paperSource{gap:4px}.paperDrop{min-height:62px}.paperDiorama{height:clamp(112px,26dvh,205px)}#modal.meetPanel .paperScene.paperInWorld{max-height:52dvh}}
+@media(max-height:500px){.paperDiorama{height:100px}.paperGreeting{display:none}.paperScene .casePrivacy{font-size:9px}#modal.meetPanel .paperScene.paperInWorld{max-height:57dvh}}
+/* Preflight content remains reachable on short phones and landscape. */
+#modal.paperworkPanel{overflow-y:auto;overscroll-behavior:contain}
+#modal.paperworkPanel .panel{padding:0}

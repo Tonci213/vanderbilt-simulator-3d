@@ -1,3 +1,4 @@
+import {analyticsDashboard} from './analyticsDashboard.ts';
 import {multiplayer} from "./multiplayer";
 import template from "../game.html?raw";
 import handler from "vinext/server/fetch-handler";
@@ -13,7 +14,8 @@ const html = assets ? template
 const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const path = new URL(request.url).pathname;
-    if (path === '/api/presence' || path === '/api/whisper' || path === '/api/visitor-record') return multiplayer(request,env.DB);
+    if (path === '/analytics' || path === '/analytics/') return analyticsDashboard(request,env.DB,env.ANALYTICS_OWNER_EMAIL);
+    if (path === '/api/game-analytics' || path === '/api/presence' || path === '/api/whisper' || path === '/api/visitor-record') return multiplayer(request,env.DB);
     if (path === '/' || path === '/index.html') return new Response(request.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'}});
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and

@@ -183,10 +183,11 @@ async function checkPrivateRecords(){
  await request(path,{op:'profile',key:other,version:2,profile},204,{origin:server});
  await request(path,{op:'profile',key:other,version:1,profile:{...profile,nickname:'Old'}},204);
  await request(path,{op:'profile',key:other,version:2,profile},204);
- const totals=sql.prepare('SELECT unique_browsers,saved_profiles FROM private_game_totals').get();
- assert.deepEqual({...totals},{unique_browsers:2,saved_profiles:1});
- const saved=sql.prepare('SELECT nickname,study,browser_id FROM private_game_profiles').get();
- assert.equal(saved.nickname,'Rina');assert(!('country' in JSON.parse(saved.study)));assert.notEqual(saved.browser_id,other);
+ // Legacy cached clients get a no-op acknowledgement rather than
+ // continuing collection without the new consent prompt.
+ assert.equal(count('private_game_visitors'),0);
+ assert.equal(count('private_game_profiles'),0);
+ assert.equal(count('private_game_totals'),0);
  await request(path,{op:'list',key},400);await request(path,{op:'totals',key},400);
  await request(path,undefined,403,{method:'GET'});await request(path,{op:'visit',key},403,{origin:'https://other.example'});
  assert.equal(count('visitors'),0);

@@ -661,12 +661,27 @@ export function createInterior(id,name,climate=localClimate(),level=null){
       cyl(x,2.741,5.659,.266,.282,accent,spout);cyl(x,2.593,5.659,.239,.056,0xffe4a2,tube,lit)
     }
   }else if(program==='health'){
-    box(0,.52,-4,6.2,1.04,1.3,0x527675);box(0,1.08,-4,6.42,.13,1.48,0xe1e7dc);
-    solid(0,-4,6.2,1.3);plaque(0,2.9,-10.75,6.7,.75,name,0x2b6264);
-    box(-.9,1.44,-4.15,.80,.53,.11,0x264047);
-    for(const side of [-1,1])for(const z of [0,2.8,5.6])seat(side*5.7,z,-side*half,accent);
+    // A compact playable treatment suite, with distinct desk, triage, examination
+    // and care-plan stations. No real facility layout is implied.
+    const careDesk=(x,z,w=3.0)=>{
+     box(x,.51,z,w,1.02,.84,0x527675);box(x,1.07,z,w+.13,.12,.96,0xe1e7dc);solid(x,z,w,.84);
+     box(x-.64,1.34,z-.09,.66,.43,.095,0x264047);
+     box(x+.62,1.16,z+.16,.33,.03,.45,0xf5f4d9)
+    };
+    careDesk(-3.7,5.8,3.15);plaque(-3.7,2.74,4.65,2.9,.46,'01 · RECEPTION',0x2b6264);
+    careDesk(4.65,.5,2.15);plaque(4.65,2.72,-.6,2.82,.46,'02 · TRIAGE',0x2b6264);
+    careDesk(5.5,-6.3,2.8);plaque(5.5,2.74,-7.6,3.2,.46,'04 · CARE PLAN',0x2b6264);
+    // Examination couch, curtain on the far side, stool, examination lamp.
+    box(-5.5,.54,-4.4,1.34,.25,3.05,0x73888b);box(-5.5,.79,-4.4,1.45,.27,3.11,0xd8e5df);solid(-5.5,-4.4,1.45,3.11);
+    box(-5.5,.96,-5.48,1.18,.14,.58,0xf1f4e8);
+    for(const z of [-5.53,-3.3])for(const x of [-5.98,-5.02])box(x,.31,z,.09,.62,.09,0x57716f);
+    box(-7.8,1.52,-4.4,.06,3.04,4.6,0x7daba5);solid(-7.8,-4.4,.11,4.6);
+    cyl(-7.26,1.14,-5.81,.069,2.28,0x73888b);cyl(-7.26,2.35,-5.81,.32,.19,0xdcebe4);
+    plaque(-4.85,3.04,-7.4,3.35,.49,'03 · EXAMINATION',0x2b6264);
+    for(const z of [4.4,6.45])seat(6.45,z,-half,accent);
+    plaque(0,3.63,-10.75,6.7,.75,name,0x2b6264);
     for(const x of [-4.6,4.6]){
-      box(x,1.28,-10.6,1.55,2.56,.12,0x7c9992);box(x,1.75,-10.47,.62,.73,.04,0xbed4cc);
+      box(x,1.28,-10.6,1.55,2.56,.12,0x7c9992);box(x,1.75,-10.47,.62,.73,.04,0xbed4cc)
     }
   }else if(program==='books'){
     const store=id==='bookstore';

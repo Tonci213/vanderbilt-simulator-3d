@@ -38,14 +38,8 @@ export async function visitorRecord(req:Request,db:D1Database){
  if(d.op!=='visit'&&d.op!=='profile')return invalid();
  const p=d.op==='profile'?profile(d.profile):null;
  if(d.op==='profile'&&(!p||!Number.isSafeInteger(d.version)||Number(d.version)<1))return invalid();
- const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('vandy-private-visitor:'+d.key.toLowerCase()));
- const id=Array.from(new Uint8Array(raw),b=>b.toString(16).padStart(2,'0')).join(''),now=Date.now();
- const statements=[db.prepare('INSERT INTO private_game_visitors(browser_id,first_seen) VALUES (?,?) ON CONFLICT(browser_id) DO NOTHING').bind(id,now)];
- if(p)statements.push(db.prepare(`INSERT INTO private_game_profiles(browser_id,version,nickname,major,appearance,study,updated_at) VALUES (?,?,?,?,?,?,?)
-  ON CONFLICT(browser_id) DO UPDATE SET version=excluded.version,nickname=excluded.nickname,major=excluded.major,appearance=excluded.appearance,study=excluded.study,updated_at=excluded.updated_at
-  WHERE excluded.version>private_game_profiles.version`).bind(id,d.version,p.nickname,p.major,JSON.stringify(p.appearance),JSON.stringify(p.study),now));
- statements.push(db.prepare(`INSERT INTO private_game_totals(id,unique_browsers,saved_profiles) VALUES (1,(SELECT COUNT(*) FROM private_game_visitors),(SELECT COUNT(*) FROM private_game_profiles))
-  ON CONFLICT(id) DO UPDATE SET unique_browsers=excluded.unique_browsers,saved_profiles=excluded.saved_profiles`));
- await db.batch(statements);
+ // Earlier releases did not provide analytics opt-in, and sent avatar
+ // information. Accept old requests as no-ops so cached games keep playing.
+ // Existing historical aggregate records are retained but no longer grow.
  return new Response(null,{status:204})
 }

@@ -1,5 +1,5 @@
 import {distanceFrom,walks,streets,collides,localToWorld,paved} from './geography.js';
-import {communityStops} from './communityStops.js';
+import {pickStreetDoor} from './facadeEntrance.js';
 import {stairHeight} from './terrain.js';
 import {building,buildings,portal,roomName} from './doors.js';
 
@@ -7,33 +7,9 @@ import {building,buildings,portal,roomName} from './doors.js';
 // Positions are illustrative for buildings without modelled tours. Stay
 // on the wall, not out on the pavement, and avoid party walls.
 export function streetDoor(b){
- if(b.num==='131'||b.base||b.works||b.undercroft||b.key||b.h<3)return;
- const ring=b.rings[0];
- const area=ring.reduce((a,[x,z],i)=>a+x*ring[(i+1)%ring.length][1]-z*ring[(i+1)%ring.length][0],0);
- if(Math.abs(area)<(b.num?32:42))return;
- // Two mission entrances occupy narrow, angled bays on the GIS footprints.
- // Prefer the wall seen from the playable threshold over a distant walkway.
  const key=b.num==='282'?'murray':b.num==='111'?'wellness':b.num==='152'?'curb':null;
- const stop=communityStops.find(p=>p.num===b.num);
- if(stop)return stop.facade;
  const entry=key?portal(building(key)):null;
- let winner,score=Infinity;
- for(let i=0;i<ring.length;i++){
-   const [x,z]=ring[i],[a,d]=ring[(i+1)%ring.length],len=Math.hypot(x-a,z-d);
-   if(len<(entry?1.18:3.4))continue;
-   const nx=Math.sign(area)*(d-z)/len,nz=Math.sign(area)*(x-a)/len;
-   const count=len>13?3:1;
-   for(let j=0;j<count;j++){
-     const f=(j+.5)/count,u=x+(a-x)*f,v=z+(d-z)*f;
-     const near=distanceFrom(u,v,walks),road=distanceFrom(u,v,streets);
-     const cost=entry?Math.hypot(entry.x-u,entry.z-v)+2*(1+nx*Math.sin(entry.heading)-nz*Math.cos(entry.heading)):
-       Math.min(14,near,.65*road+3.5)+3*Math.abs(.5-f)-Math.min(2,len*.155);
-     if(cost>=score||road<2.95||collides(u+nx*1.2,v+nz*1.2,.41))continue;
-     score=cost;
-     winner={x:u,z:v,nx,nz,len,width:Math.min(2.8,(len-.04)*.9),name:b.num?b.name:null,height:Math.min(3.56,b.h-.1)};
-   }
- }
- return winner
+ return pickStreetDoor(b,entry)
 }
 export function clearLamp(x,z,lamps){
  if(paved(x,z)||distanceFrom(x,z,walks)<2.3||distanceFrom(x,z,streets)<7.6||

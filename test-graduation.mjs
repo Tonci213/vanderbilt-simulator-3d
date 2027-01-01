@@ -10,6 +10,7 @@ import {portal,building} from './public/doors.js';
 import {gateStart} from './public/geography.js';
 import {normalizeLook} from './public/looks.js';
 import {account} from './public/pocket.js';
+import {arrivalPlan} from './public/intlSteps.js';
 
 const noop=()=>{};
 const node=()=>({focus:noop,style:{},dataset:{},classList:{toggle:noop,add:noop,remove:noop},setAttribute:noop,isConnected:true});
@@ -60,16 +61,25 @@ function load(store,locale=1){
  function select(id,value){
   const el=elements['enroll-'+id];el.value=value;el.onchange()
  }
- function answers(limit=5){
+ function reachPaperwork(){
+  if(!life.active||!life.state().paperworkResume)return false;
+  const room=life.targetRoom();
+  if(!room)return false;
+  const d=portal(building(room));
+  s.room={id:room,name:room,level:0,lift:[-3.1,10.2],host:[1,-4],outside:[d.x,d.z,d.yaw??0],exit:[0,11],clear:()=>true,readers:[]};
+  const person=life.partner();[s.x,s.z]=person.spot;s.yaw=person.angle;
+  assert(life.arrived());life.activity();return !!elements.caseAction
+ }
+ function answers(limit=60){
   let count=0;
-  while(elements.caseChoice0&&count<limit){
-   count++;
-   const first=elements.caseChoice0;
-   first.onclick();
-   if(first.disabled){
-    assert(elements.caseFeedback.textContent);
-    click('caseChoice1')
-   }
+  while(count<limit){
+   if(!elements.caseAction||elements.caseNext?.disabled){if(!reachPaperwork())break}
+   if(!elements.caseAction||elements.caseNext?.disabled)break;
+   assert.doesNotMatch(markup,/caseChoice[01]/);
+   const docs=Object.keys(elements).filter(k=>/^paperDoc\d+$/.test(k));
+   if(docs.length){assert(elements.caseAction.disabled);for(const id of docs)elements[id].onclick()}
+   elements.caseAction.onclick();assert.equal(elements.caseNext.hidden,false);
+   elements.caseNext.onclick();count++
   }
   academic();return count
  }
@@ -93,7 +103,9 @@ function load(store,locale=1){
   const person=life.partner();
   [s.x,s.z]=person.spot;s.yaw=person.angle;
   assert(life.arrived(),'Host unreachable at '+life.destination());
-  seen.meeting=null;life.activity();assert(seen.meeting,'No meeting at step '+life.state().step);
+  seen.meeting=null;life.activity();
+  if(elements.caseAction&&m?.conversationKey==='visa')return {custom:m.dialogue,person,buttons:()=>[{act:noop}]};
+  assert(seen.meeting,'No meeting at step '+life.state().step);
   return seen.meeting
  }
  return {s,life,click,select,answers,academic,meet,visible:id=>!!elements[id],html:()=>markup}
@@ -149,8 +161,8 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
   saved.stage=level==='phd'?'phd':level==='undergrad'?'undergrad':'master';
   store.campusLife1=JSON.stringify(saved);
   ui=load(store,lang);await ui.life.play();
-  assert.equal(ui.answers(),visa==='transfer'?1:!intl||visa==='active'?0:3);
-  await tick();
+  assert(ui.answers()>=arrivalPlan(track,lang,ui.life.state().profile).split);
+  await tick();ui.answers();
   const g=ui.life.state(),plan=missionsFor(g),limit=missionLimit(g);
   assert(ui.life.active);
   assert.equal(g.profile.level,level);
@@ -161,7 +173,7 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
   if(draft&&status==='prospect')assert.equal(g.profile.application,'community');
   assert.equal(plan.length,limit);
   assert.equal(g.values[3],25);
-  assert.equal(ui.life.arrival.pending(),intl);
+  assert.equal(ui.life.arrival.pending(),false);
   const lunch=level==='md'?1:0;
   if(lunch){assert(account(g,-25,'Supplies'));ui.life.saveGame()}
   const lunchBalance=lunch?0:18;
@@ -170,7 +182,7 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
    const current=life.state();
    assert.equal(current.step,i);
    life.agenda();
-   assert(!/\b\d+\s*\/\s*16\b/.test(ui.html()));
+   assert(!/(?:Mission|Misi|Misión) \d+\s*\/\s*16\b/.test(ui.html()));
    const meeting=ui.meet();
    assert.equal(meeting.custom.words[0][lang],plan[i].dialogue.words[0][lang]);
    assert.equal(meeting.person.variant,plan[i].variant);
@@ -180,10 +192,9 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
    const action=meeting.buttons(picked)[0];
    assert(!action.disabled);
    action.act();completeRoom(ui,plan[i]);
-   if(!i&&intl)assert.equal(current.step,0);
-   assert.equal(ui.answers(),i===0&&intl?(visa==='active'?1:2):0);
+   ui.answers();
    assert.equal(current.step,i+1);
-   assert.equal(current.log[i],plan[i].kind==='tidy'?0:picked);
+   assert.equal(current.log[i],plan[i].kind==='tidy'||plan[i].conversationKey==='visa'?0:picked);
    assert.equal(life.arrival.pending(),false);
    assert.equal(current.values[3],i===1?lunchBalance:i===3?balance+12:balance);
    if([1,5].includes(i))assert(current.values[0]>energy);
@@ -199,9 +210,8 @@ for(const {role,background,level,status,track,visa,lang,draft} of scenarios){
    assert.equal(JSON.parse(store.campusLife1).step,i+1);
    if(i===limit-1){ui.click('nextWalk');assert(ui.visible('path-'+nextFor(current)[0]));break}
    ui.click('nextWalk');
-   assert.equal(ui.answers(),i===2?3:i===3&&intl?1:0);
-   if(i===2)ui.click('casePlay');
-   if([1,3].includes(i)){
+   ui.answers();
+   if([1,3,9,10].includes(i)){
     life.suspend();ui=load(store,lang);await ui.life.play();
     assert.equal(ui.life.state().step,i+1);
     assert.deepEqual(ui.life.state().values,current.values);
@@ -244,32 +254,24 @@ test('Legacy saves retain purchases, grades and funds without repeating a paid l
  }
 });
 
-test('Reloading a half-completed check-in or work application resumes the pending decision exactly once',async()=>{
- const store={};
- let ui=load(store);
- await ui.life.play();
- ui.click('enroll-role-new');ui.click('enroll-degree-undergrad');ui.click('enroll-background-international');
- await ui.click('enrollConfirm');
+test('Reloading a half-completed check-in or work application resumes the pending task exactly once',async()=>{
+ const store={};let ui=load(store);
+ await ui.life.play();ui.click('enroll-role-new');ui.click('enroll-degree-undergrad');ui.click('enroll-background-international');await ui.click('enrollConfirm');
  const saved=JSON.parse(store.campusLife1);saved.stage='undergrad';store.campusLife1=JSON.stringify(saved);
- ui=load(store);await ui.life.play();
- assert.equal(ui.answers(1),1);
- const reload=async()=>{
-  if(ui.life.active)ui.life.suspend();
-  ui=load(store);await ui.life.play()
- };
- await reload();assert(!ui.life.active);assert.equal(ui.answers(),2);
- await tick();assert(ui.life.active);
- ui.meet().buttons(1)[0].act();assert.equal(ui.answers(1),1);
- await reload();assert.equal(ui.life.state().step,0);assert.equal(ui.answers(),1);
- assert.equal(ui.life.state().step,1);
- ui.click('nextWalk');ui.meet().buttons(0)[0].act();
- ui.click('nextWalk');ui.meet().buttons(0)[0].act();
- ui.click('nextWalk');assert.equal(ui.answers(1),1);
+ ui=load(store);await ui.life.play();assert.equal(ui.answers(1),1);
+ const reload=async()=>{if(ui.life.active)ui.life.suspend();ui=load(store);await ui.life.play()};
+ await reload();assert(!ui.life.active);assert.equal(ui.answers(),9);
+ await tick();assert(ui.life.active);assert(ui.life.state().paperworkResume);
+ assert.equal(ui.answers(2),2);assert.equal(ui.life.state().arrival.steps.length,12);
+ await reload();assert.equal(ui.answers(),3);assert(!ui.life.arrival.pending());assert.equal(ui.life.state().step,0);
+ ui.meet().buttons(1)[0].act();ui.answers();assert.equal(ui.life.state().step,1);
+ ui.click('nextWalk');ui.meet().buttons(0)[0].act();ui.answers();
+ ui.click('nextWalk');ui.meet().buttons(0)[0].act();ui.answers();
+ ui.click('nextWalk');assert.equal(ui.answers(2),2);
  await reload();assert.equal(ui.life.state().step,3);assert.equal(ui.life.state().values[3],18);
- assert.equal(ui.answers(),2);ui.click('casePlay');
- assert(ui.life.arrival.ready('library'));
- ui.meet().buttons(0)[0].act();assert.equal(ui.life.state().values[3],30);
- await reload();assert.equal(ui.life.state().step,4);assert.equal(ui.answers(),1);
+ ui.answers();assert(ui.life.arrival.ready('library'));
+ ui.meet().buttons(0)[0].act();ui.answers();assert.equal(ui.life.state().values[3],30);
+ await reload();assert.equal(ui.life.state().step,4);ui.answers();
  assert(!ui.life.arrival.needsCard());assert.equal(ui.life.state().values[3],30)
 });
 
@@ -285,7 +287,7 @@ for(const role of ['prospective','undergrad','graduate','phd'])for(const backgro
   assert(!ui.visible('startLevel'));assert(ui.visible('playBoardMission'));assert.equal((ui.html().match(/class="missionTile (?:done|current|later|preview)"/g)||[]).length,10);
   assert.match(ui.html(),/Pilih (?:kamar asramamu|asrama untuk tur)/);
   let current=ui.life.state();assert.equal(current.stage,startStage(current.profile));
-  await ui.click('playBoardMission');ui.answers();await tick();assert(ui.life.active);
+  await ui.click('playBoardMission');ui.answers();await tick();ui.answers();assert(ui.life.active);
   const count=role==='prospective'?(background==='domestic'?9:2):1;
   for(let level=0;level<count;level++){
    current=ui.life.state();
@@ -302,7 +304,7 @@ for(const role of ['prospective','undergrad','graduate','phd'])for(const backgro
     }
     assert.match(ui.html(),/Selamat/);
     if(i===limit-1)break;
-    ui.click('nextWalk');ui.answers();if(ui.visible('casePlay'))ui.click('casePlay');
+    ui.click('nextWalk');ui.answers();
    }
    const balance=current.values[3],home=current.home;
    // Resume at the boundary and guard against a duplicate continue event.

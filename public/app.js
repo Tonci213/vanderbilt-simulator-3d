@@ -2,12 +2,12 @@ import {applyViewport} from './viewport.js';
 import {angles,cameraDistance,safeOrbitPitch,movementDelta,keepPlayerInBounds} from './playerCamera.js';
 import {cityLabel} from './nashville.js';
 import {nursingArea} from './nursingWalk.js';
-import {startVisits} from './privateVisits.js';
+import {startVisits,openAnalyticsSettings} from './privateVisits.js';
 import {createMobileHud,isPhoneView} from './mobileHud.js';
 import {directoryPlaces,imagery,surveyDate} from './campusExteriors.js';
 import {residence} from './studentLevels.js';
 import {journeyLength} from './academicPath.js';
-import {missionLimit} from './studentLevels.js';
+import {missionLimit,levelNumber,savedStage} from './studentLevels.js';
 import {chooseProfile} from './enrollment.js';
 import {recover as recoverEnergy} from './energy.js';
 import {updateRideMini} from './routeMap.js';
@@ -43,6 +43,7 @@ import {renderStory,storyFor} from './placeStory.js';
 import {createNarrator} from './narrator.js';
 import {tourText} from './tourDetails.js';
 import {insideGuide} from './insideGuide.js';
+import {sampleLobbyFacts} from './secondaryEntrances.js';
 import {createFlight} from './flight.js';
 import {skateDrive} from './skate.js';
 import {createPocket} from './pocket.js';
@@ -119,7 +120,7 @@ function companion(s,dt){
 }
 function populate(dt){
  if(!s.room){roomWalk?.cancel();crowd.update(s,t,dt);s.outdoorCrowd=crowd.people}
- const expected=life.active&&!tour.isOn()?life.partner():null;
+ const expected=life.active&&!tour.isOn()&&!s.room?.carePortal?life.partner():null;
  const stop=expected&&life.checkpoint();
  const friend=expected&&(!stop||stop.dormObject)?expected:null,second=companion(s,dt);
  if(s.room)for(const p of s.room.readers)if(p.reader)p.name=studentNames[p.variant-1];
@@ -304,7 +305,7 @@ const title=(tag,name)=>'<div class="eyebrow">'+tag+'</div><h3>'+name+'</h3>';
 const btn=(txt,attrs='data-close',primary=true)=>'<button class="'+(primary?'primary':'neutral')+'" '+attrs+'>'+txt+'</button>';
 function about(){
  show(title('Campus Explorer',tr('About this simulation','Tentang simulasi ini','Acerca de la simulación'))+
- '<p>'+tr('A random browser ID counts repeat visits once. The game owner can see visitor totals and saved avatar profiles.','ID acak menghitung kunjungan dari browser yang sama satu kali. Total pengunjung dan profil avatar yang disimpan hanya tersedia untuk pengelola game.','Un identificador aleatorio cuenta una vez las visitas de cada navegador. Solo el administrador puede ver los totales y los perfiles guardados.')+'</p>'+
+ '<p>'+tr('Optional anonymous statistics can be enabled or disabled using Privacy statistics on the home screen. Saving an avatar does not disclose your name or appearance to the statistics dashboard.','Statistik anonim opsional bisa diaktifkan atau dimatikan melalui Privasi statistik di layar awal. Nama dan tampilan avatar yang disimpan tidak dikirim ke dasbor statistik.','Las estadísticas anónimas opcionales se pueden activar o desactivar en Privacidad de estadísticas en la pantalla de inicio. Guardar un avatar no comparte tu nombre ni su aspecto en el panel.')+'</p>'+
  '<p>'+tr('An independent exploration game inspired by Vanderbilt University in Nashville. Buildings, paths and distances are simplified. The menu illustrations are artistic interpretations.','Permainan eksplorasi independen yang terinspirasi Vanderbilt University di Nashville. Bentuk gedung, jalur, dan jarak disederhanakan. Ilustrasi menu merupakan interpretasi artistik.','Un juego independiente de exploración inspirado en la Universidad Vanderbilt de Nashville. Los edificios, los caminos y las distancias son aproximados. Las ilustraciones del menú son interpretaciones artísticas.')+
  '</p><p>'+tr('For real directions, use the ','Untuk petunjuk arah sebenarnya, gunakan ','Para orientarte en el campus real, consulta el ')+'<a href="https://www.vanderbilt.edu/map/" target="_blank" rel="noopener">'+tr('official campus map','peta resmi kampus','mapa oficial del campus')+'</a>.</p><div class="row stretch">'+btn(tr('Credits','Kredit','Créditos'),'id="credits"',false)+btn(L('close'))+'</div>');
  $('#credits').onclick=()=>show(title('Campus Explorer',tr('Credits','Kredit','Créditos'))+'<p>'+tr('Campus layout informed by the ','Tata letak kampus mengacu pada ','La distribución del campus se basa en el ')+'<a target="_blank" rel="noopener" href="https://fis-gls.app.vanderbilt.edu/campusviewer/">Vanderbilt Campus Viewer</a> · <a target="_blank" rel="noopener" href="https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/20/2025/05/ColorCampusMap09102024-1.pdf">Vanderbilt Campus Map (PDF)</a> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/place/Vanderbilt+University/@36.1415575,-86.8025024,420a,35y,39.32t/data=!3m1!1e3!4m6!3m5!1s0x886466a4a6ef8047:0xea511455173915d6!8m2!3d36.1447034!4d-86.8026551!16zL20vMDFwcTR3?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D">Google Maps</a> · <a href="https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/20/2025/05/BWMap07292024-1.pdf" target="_blank" rel="noopener">Vanderbilt University Campus Map</a> · <a href="https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/20/2025/05/BuildingExperienceKey-min.pdf" target="_blank" rel="noopener">Building Key</a> · <a href="https://www.youvisit.com/tour/vanderbilt" target="_blank" rel="noopener">YouVisit</a> · <a href="https://www.vanderbilt.edu/facilities/maps/" target="_blank" rel="noopener">Facilities</a>.</p><p>'+tr('Building outlines and paths use Vanderbilt GIS data. Heights, roofs and facades are estimates.','Denah gedung dan jalur memakai data GIS Vanderbilt. Tinggi, atap, dan fasad merupakan perkiraan.','Las plantas y los caminos usan datos GIS de Vanderbilt. Las alturas, los tejados y las fachadas son aproximaciones.')+'</p><p>'+tr('The two Indonesian voices are synthetic. Bike rentals and card payments are simulated. Simulated prices inspired by ','Dua suara berbahasa Indonesia dibuat dengan AI. Sewa sepeda dan pembayaran kartu merupakan simulasi. Tarif simulasi mengacu pada ','Las dos voces en indonesio son sintéticas. El alquiler y los pagos son simulados. Tarifas inspiradas en ')+'<a target="_blank" rel="noopener" href="https://nashville.bcycle.com/pass-options/">Nashville BCycle</a>.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Nashville Department of Transportation &amp; Multimodal Infrastructure</p><p>'+tr('Signal timing, light fixtures and traffic are simulated.','Durasi sinyal, bentuk lampu, dan arus lalu lintas dimodelkan untuk simulator.','Los tiempos de los semáforos, las luminarias y el tráfico son simulados.')+'</p><p><a href="credits.txt" target="_blank" rel="noopener">'+tr('Data and credits','Sumber data dan kredit','Datos y créditos')+'</a></p>'+btn(L('close')));
@@ -341,7 +342,7 @@ $('#help').onclick=$('#gamehelp').onclick=help;
 function pause(){
  const guides=(life.active&&!life.sample?
   btn(icon('gamepad')+'Rec Center','id="pauseRec"',false)+btn(icon('phone')+tr('Call VUPD (simulation)','Telepon VUPD (simulasi)','Llamar a VUPD (simulación)'),'id="pausePolice"',false)+btn(tr('Safety log','Catatan keselamatan','Registro de seguridad'),'id="pauseSafety"',false):'')+(life.active?btn(icon('heart')+tr('Find Zerfoss Student Health','Cari klinik mahasiswa Zerfoss','Buscar la clínica Zerfoss'),'id="pauseClinic"',false):'')+btn(icon('sound')+tr('Building guides','Panduan gedung','Guías de edificios'),'id="pauseGuides"',false);
- show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div><div class="audioCheck">'+audioControls()+'</div>'+guides+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+progressText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
+ show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div><div class="audioCheck">'+audioControls()+'</div>'+guides+btn(tr('Privacy statistics','Privasi statistik','Privacidad de estadísticas'),'id="pauseAnalytics" data-analytics-settings',false)+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+progressText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
  paintUI();
  if(!life.active)family.bind('tour',true);
  $('#pauseLook').onclick=()=>closet.open(pause);$('#pauseCare').onclick=()=>support.open(null,pause);
@@ -360,7 +361,7 @@ function pause(){
  }
  $('#pauseGuides').onclick=()=>indoors.index(true);
  $('#pauseWeather').onclick=care.pending?care.info:life.active?life.agenda:climate.open;
- $('#pauseLang').onclick=()=>languageMenu(pause);$('#pauseHelp').onclick=help;$('#pauseMap').onclick=gameMap;$('#backHome').onclick=returnHome;
+ $('#pauseAnalytics').onclick=()=>openAnalyticsSettings({show,back:pause});$('#pauseLang').onclick=()=>languageMenu(pause);$('#pauseHelp').onclick=help;$('#pauseMap').onclick=gameMap;$('#backHome').onclick=returnHome;
 }
 $('#pause').onclick=pause;
 function returnHome(){
@@ -460,7 +461,7 @@ function guideCard(key,details){
 }
 function buildingCard(key,id,name,district){
  guideCard(key,()=>{
-  const facts=insideGuide[id].facts[lang];
+  const facts=(insideGuide[id]?.facts||sampleLobbyFacts)[lang];
   return {name,district,lines:[facts],body:chapterHtml(id,lang)||'<div class="storyCopy23" tabindex="0"><p>'+esc(facts)+'</p></div>'}
  })
 }
@@ -483,7 +484,7 @@ function nearby(){
  const atGate=!mappedDoor&&s.y<10&&atOldGymGate(s.x,s.z)&&!(door?.id==='admissions'&&hypot(door.x-s.x,door.z-s.z)<10);
  const crossing=atBridge();
  // Some doors (e.g. the Curb Center) have no passport marker.
- const extraDoor=mappedDoor||(!life.active&&!atGate&&!crossing&&!focus&&door&&!byId[door.id]?door:null);
+ const extraDoor=mappedDoor||(!life.active&&!atGate&&!crossing&&!focus&&door&&insideGuide[door.id]&&!byId[door.id]?door:null);
  if(extraDoor)s.stopLabel=extraDoor.name;
  const sight=atGate||focus||special||crossing||extraDoor?null:tour.nearbyStop(d,place);
  activeStop=sight;
@@ -521,7 +522,7 @@ function nearby(){
 }
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 let trip=null;
-const gameMap=()=>s.room?indoors.details():life.active?openMap(care.pending?clinicStop:life.current()):tour.isOn()?tour.browse():openMap();
+const gameMap=()=>s.room?.carePortal?care.info():s.room?indoors.details():life.active?openMap(care.pending?clinicStop:life.current()):tour.isOn()?tour.browse():openMap();
 function openMap(initial){
  const match=p=>p?.survey?p:mapMatch(p);
  selected=match(initial)||match(waypoint)||match(chosenBuilding)||match(activePlace)||closest(s.x,s.z).place;
@@ -609,7 +610,7 @@ function openMap(initial){
  update();
 }
 $('#openMap').onclick=$('#minimap').onclick=gameMap;
-$('#loc').onclick=()=>s.room?indoors.details():care.pending?care.info():life.active?life.agenda():welcome.plan();
+$('#loc').onclick=()=>s.room?.carePortal?care.info():s.room?indoors.details():care.pending?care.info():life.active?life.agenda():welcome.plan();
 function interact(){
  if(tour.isOn()||indoors.activate()||life.active&&!care.pending&&transit.activate())return;
  if(care.pending){care.info();return}
@@ -622,7 +623,7 @@ function interact(){
  if(near?.info)profile(near,true,false)
 }
 $('#interact').onclick=interact;
-$('#marker').onclick=()=>{if(care.pending)return openMap(clinicStop);if(!modal.open&&life.active&&life.arrived()&&!waypoint)life.activity()};
+$('#marker').onclick=()=>{if(care.pending)return s.room?.carePortal?(care.perform()||care.info()):openMap(clinicStop);if(!modal.open&&life.active&&life.arrived()&&!waypoint)life.activity()};
 
 function tip(message,seconds=4){
  $('#tip').textContent=message;tipUntil=t+seconds;$('#tip').hidden=false;
@@ -926,7 +927,7 @@ function step(dt){
  const target=s.yaw+(freeStick&&len>.01?atan2(strafe,fw):fw<0&&s.mode==='walk'?PI:0);
  if(s.mode!=='walk'||len>.01||side)s.face+=atan2(sin(target-s.face),cos(target-s.face))*min(1,dt*16);
  vy-=dt*17;s.y+=vy*dt;if(s.y<0){vy=0;s.y=0}
- if(fw!==0&&!modal.open&&(!care.pending||s.room))indoors.approach(fw,tour.isOn());
+ if((fw!==0||strafe!==0)&&!modal.open&&(!care.pending||s.room))indoors.approach(fw,tour.isOn(),strafe);
  if(s.mode==='walk'&&s.y===0&&s.speed>.1){gait+=dt*s.speed;if(gait>1.58){gait=0;fx('step')}}
 }
 const cartStop=createCartStop(s,tr,()=>rideCampus('vandy'));
@@ -949,19 +950,19 @@ function hud(){
  if(s.onBus){transit.paint();updateRideMini($('#game'),s,lang);return}
  if(tour.isOn()){guide({s,active:false});tour.walk();if(tour.isOn())return}
  peers.paint(engine,t);
- const quest=life.active&&!care.pending?life.checkpoint()||life.partner():null;
+ const quest=care.goal()||(life.active&&!care.pending?life.checkpoint()||life.partner():null);
  if(s.room){
   const walk=$('#roomWalk24');
   const assigned=dormWalkGoal();
   const phrase=roomWalk.active?tr('Stop','Berhenti','Parar'):assigned?assigned.label:s.room.level?tr('Walk to lift','Jalan ke lift','Ir al ascensor'):tr('Walk to exit','Jalan ke pintu keluar','Ir a la salida');
   if(walk.textContent!==phrase)walk.textContent=phrase;
   walk.setAttribute('aria-pressed',String(roomWalk.active));
-  indoors.hud(engine,t,roomWalk.active?null:quest);
+  indoors.hud(engine,t,roomWalk.active?null:quest);care.hud();
   const r=s.room;
   if(!life.active&&!modal.open){
    const key='inside:'+r.id+':'+(r.level||0);
    buildingCard(key,r.id,r.name,levels.name(r));
-   narrator.near(key,()=>r.dormKey?dorms.spoken(r.dormKey):r.name+'. '+levels.name(r)+'. '+insideGuide[r.id].facts[lang],t)
+   narrator.near(insideGuide[r.id]?key:null,()=>r.dormKey?dorms.spoken(r.dormKey):r.name+'. '+levels.name(r)+'. '+(insideGuide[r.id]?.facts[lang]||''),t)
   }
   return
  }
@@ -1291,7 +1292,8 @@ const care=createCare({transport:ambulance.start,s,life,show,close,tr,btn,title,
  onRelease:()=>{rental.finish();safety.release();crosswalk.reset();attention.reset();greetings.reset();vy=lastHud=0;last=performance.now();paintUI()},
  route:p=>{if(waypoint!==p){waypoint=p;lastHud=0}},
  newDay:()=>careArrival(gateStart),deliverToClinic:careArrival,
- leaveClinic:()=>careArrival(byId[residence(life.state().home)?.place]||gateStart),
+ enterCare:(place,id,saved,walkIn)=>indoors.enterCare(place,id,saved,walkIn),
+ leaveCare:()=>indoors.approach(1,false),walkCare:target=>{if(target){vy=0;if(!roomWalk.active)roomWalk.start(target)}},
  audible:()=>sound
 });
 function careArrival(place){
@@ -1356,6 +1358,7 @@ const indoors=indoorUI({s,life,narrator,levels,clear,fx,tr,show,close,lang:()=>l
 });
 roomWalk=roomWalker({s,tr,notice,clear,actors:()=>npcs,open:levels.open,approach:()=>indoors.approach(1,false)});
 function dormWalkGoal(){
+ if(s.room?.carePortal)return care.goal();
  const key=life.dormDestination();
  if(!key||!s.room||s.room.id!==life.targetRoom())return null;
  const point=life.checkpoint()||life.partner(),[x,z]=point.spot;
@@ -1436,7 +1439,7 @@ applyViewport();window.addEventListener('resize',scheduleResize,{passive:true});
 window.visualViewport?.addEventListener('resize',scheduleResize,{passive:true});
 window.addEventListener('orientationchange',rotateViewport,{passive:true});
 window.screen?.orientation?.addEventListener?.('change',rotateViewport);paintUI();
-startVisits();
+startVisits({lang:()=>lang,snapshot:()=>{const g=life.state();return {running,student:life.active&&!life.sample,paused:modal.open&&!!$('#pauseHelp'),game:{...g,stage:savedStage(g),level:levelNumber(g),limit:missionLimit(g)}}}});
 
 home.inert=false;
 $('#bootWait')?.remove();
