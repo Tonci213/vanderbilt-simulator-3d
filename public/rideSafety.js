@@ -25,7 +25,8 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
   push:tr('Bumped into someone','Menabrak orang','Empujón'),
   vehicle:tr('Hit a car','Menabrak mobil','Choque con un coche'),
   hit:tr('Struck by a car','Ditabrak mobil','Atropello'),
-  fall:tr('Lost control','Kehilangan kendali','Pérdida de control')
+  fall:tr('Lost control','Kehilangan kendali','Pérdida de control'),
+  grass:tr('Rode across grass','Berkendara di atas rumput','Circuló por el césped')
  })[k];
  function record(key,fault=true){
   if(!real())return;
@@ -194,12 +195,23 @@ export function createRideSafety({s,life,care,tr,notice,clear,show,btn,title,$,b
   record(wheels?'person':'push',violation);
   return violation
  }
+ function grass(){
+  if(!['bike','scooter'].includes(s.mode)||s.room)return;
+  let cost=0;
+  if(real()){
+   const state=life.state(),before=state.values?.[0];
+   if(Number.isFinite(before)&&before>0){cost=Math.min(2,before);state.values[0]=Math.max(0,before-cost)}
+   record('grass')
+  }
+  notice(tr('Please use paved paths to protect the grass.','Sebaiknya gunakan jalur yang tersedia untuk menjaga rumput kampus.','Por favor, usa los caminos pavimentados para proteger el césped.')+
+   (cost?' · '+tr('Energy','Energi','Energía')+' −'+cost:''))
+ }
  function crossing(){
   if(!real())return;
   record('cross');
   notice(violation()+' · '+label('cross'))
  }
- return {test,incoming,afterStep,velocity,hud,history,release,reset,toggle,pedestrian,animate,crossing,
+ return {test,incoming,afterStep,velocity,hud,history,release,reset,toggle,pedestrian,animate,crossing,grass,
   get actor(){return sequence?.actor?.visible?sequence.actor:null},
   get animating(){return !!sequence&&!sequence.done}}
 }

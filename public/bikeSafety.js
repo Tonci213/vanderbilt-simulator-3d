@@ -1,16 +1,24 @@
 import {magnoliaBankHeight} from './magnoliaBank.js';
-import {canAdvance,paved} from './geography.js';
+import {canAdvance,paved,campusGrass} from './geography.js';
 import {nursingGrade,nursingSteps,onCourtyardPath} from './nursingWalk.js';
 import {bridgeHeight,floorOf} from './bridge.js';
 import {stairHeight} from './terrain.js';
 
-// Bicycle, scooter and skateboard wheels must stay on a path or the paved apron.
-// A pedestrian can still get to outdoor quests on the lawn.
+// Keep the stricter paved check for mounting, rental parking and companion slots.
+// Actual riding has its own surface check below, so a lawn crossing is a warning.
 export function ridingSurface(s,x,z){
  if(nursingSteps(x,z)||Math.abs(stairHeight(x,z))>.075)return false;
  if(nursingGrade(x,z)>0||magnoliaBankHeight(x,z)>0)return !!bridgeHeight(x,z)||onCourtyardPath(x,z)||paved(x,z,'ride');
  if(floorOf({...s,x,z})>.02)return true;
  return paved(x,z,'ride')
+}
+export function rideGround(s,x,z){
+ if(ridingSurface(s,x,z))return 'path';
+ // Not a shortcut through a stair bay, steep landscaped bank, sports turf
+ // or water. This exception is only for bicycles and scooters on outdoor grass.
+ if(!['bike','scooter'].includes(s.mode)||s.room||s.entry||s.onBus||s.drone||s.liftRide||s.belowBridge||
+  nursingSteps(x,z)||Math.abs(stairHeight(x,z))>.075||nursingGrade(x,z)>0||magnoliaBankHeight(x,z)>0)return null;
+ return campusGrass(x,z)?'grass':null
 }
 export function encounter(s,x,z,people){
  const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz);
@@ -30,22 +38,24 @@ export function encounter(s,x,z,people){
  return null
 }
 // A blocked wheel is a brake, never a command to return a rental. In
-// particular, do not let a slide around a wall cut across a lawn or stair.
+// particular, do not let a slide bypass a blocked stair, wall or wheel permit.
+// Warn only after a successful movement onto grass, never on a failed attempt.
 // Inputs are already divided into short steps by the movement loop.
 const brakes=new WeakMap();
-export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision,roadTest=()=>false){
+export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision,roadTest=()=>false,onGrass=()=>{},clock=()=>performance.now()){
  if(s.rentalLocked)return false;
  let state=brakes.get(s);
- if(!state){state={edgeAt:0,person:null};brakes.set(s,state)}
+ if(!state){state={edgeAt:-Infinity,grassAt:-Infinity,person:null};brakes.set(s,state)}
  if(state.person&&Math.hypot(s.x-state.person.x,s.z-state.person.z)>1.85)state.person=null;
  const x=s.x+dx,z=s.z+dz;
  if(roadTest(x,z))return false;
- if(!ridingSurface(s,x,z)){
-  const now=performance.now();
+ const terrain=rideGround(s,x,z);
+ if(!terrain){
+  const now=clock();
   if(now>=state.edgeAt){state.edgeAt=now+5100;onEdge()}
   return false
  }
- function tryMove(u,v){
+ function tryMove(u,v,surface){
   const hit=encounter(s,u,v,people);
   if(hit){
    // Holding the arrow against one person must not generate new violations.
@@ -54,16 +64,21 @@ export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision,roadTe
   }
   if((s.mode==='scooter'||s.mode==='skate')&&!permit(u,v))return false;
   if(!move(u,v))return null;
-  s.x=u;s.z=v;return true
+  const distance=Math.hypot(u-s.x,v-s.z);s.x=u;s.z=v;
+  if(surface==='grass'&&distance>1e-5){
+   const now=clock();
+   if(now>=state.grassAt){state.grassAt=now+15000;onGrass()}
+  }
+  return true
  }
- const result=tryMove(x,z);
+ const result=tryMove(x,z,terrain);
  if(result!==null)return result;
  if(Math.abs(dx)<.00001||Math.abs(dz)<.00001)return false;
  // A diagonal approach to an obstacle can slide along one safe axis.
  for(const [u,v] of Math.abs(dx)>Math.abs(dz)?[[x,s.z],[s.x,z]]:[[s.x,z],[x,s.z]]){
-  if(!ridingSurface(s,u,v))continue;
+  const surface=rideGround(s,u,v);if(!surface)continue;
   if(roadTest(u,v))return false;
-  const slide=tryMove(u,v);
+  const slide=tryMove(u,v,surface);
   if(slide!==null)return slide
  }
  return false

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {bankHeight} from './public/terrain.js';
 import {fleet,createRentals,syncFleet,createFleet,vehicleFaces,nearestVehicle} from './public/rentals.js';
-import {paved,collides,gateStart,byId,obstacles,localToWorld} from './public/geography.js';
+import {paved,collides,canAdvance,gateStart,byId,obstacles,localToWorld} from './public/geography.js';
 import {routeTo} from './public/walking.js';
 import {ridingSurface,rollingStep} from './public/bikeSafety.js';
 import {createCrowd} from './public/crowd.js';
@@ -82,21 +82,17 @@ obstacles.push(wall);
 try{rent.open('bike');assert(!action['#veloTap']);assert(action['#veloRoute'])}finally{obstacles.pop()}
 balance=130;rent.open('bike');action['#veloTap'].onclick();assert(wallet);assert(!rent.active);
 balance=150;rent.open('bike');action['#veloTap'].onclick();assert(rent.active);assert.equal(s.mode,'bike');assert.equal(balance,5);
-// Near a path edge, a steering correction can be made without buying another ride.
-// Cross the edge of the admissions drive inside the gate. The arrival point is on the West End sidewalk.
-const [gx,gz]=[-42.044,-465.099];
-const angle=gateStart.yaw+Math.PI*.5,dx=Math.sin(angle)*.1,dz=-Math.cos(angle)*.1;
-const edge=(i)=>[gx+i*dx,gz+i*dz];
-let k=0;
-while(k<200&&ridingSurface(s,...edge(k+1)))k++;
-assert(k>0&&k<200);
-[s.x,s.z]=edge(k);
-let alerts=0,bumps=0;
-const cycle=(a,b,people=[],move=()=>true)=>rollingStep(s,a,b,people,move,()=>true,()=>alerts++,()=>bumps++);
-for(let n=0;n<35;n++)assert(!cycle(dx,dz));
-assert.equal(alerts,1);assert.equal(s.mode,'bike');assert(rent.active&&bike.taken);
-assert.deepEqual([s.x,s.z],edge(k));
-assert(cycle(-dx,-dz));assert(!cycle(-dx,-dz,[],()=>false));assert.equal(s.mode,'bike');
+// An active rental may cross a lawn, but warns only once during a
+// series of short input steps. No extra rental, fee or forced dismount.
+Object.assign(s,{x:7.5,z:-380});
+let alerts=0,bumps=0,grassAlerts=0;
+const cycle=(a,b,people=[],move=(x,z)=>canAdvance(s,x,z,.42))=>rollingStep(s,a,b,people,move,()=>true,()=>alerts++,()=>bumps++,()=>false,()=>grassAlerts++);
+assert(ridingSurface(s,s.x,s.z));
+assert(cycle(-.5,0));assert.deepEqual([s.x,s.z],[7,-380]);
+assert(!ridingSurface(s,s.x,s.z),'The strict parking/mounting surface remains paved');
+assert.equal(grassAlerts,1);assert.equal(alerts,0);assert.equal(s.mode,'bike');assert(rent.active&&bike.taken);
+assert(!cycle(-.1,0,[],()=>false));assert.equal(grassAlerts,1);
+assert(cycle(.5,0));assert.equal(s.mode,'bike');
 [s.x,s.z]=gateStart.spawn;
 const a=Math.sin(s.yaw),b=-Math.cos(s.yaw);
 const pedestrian={x:s.x+a*1.29,z:s.z+b*1.29};

@@ -1,4 +1,4 @@
-import {ridingSurface} from './bikeSafety.js';
+import {rideGround} from './bikeSafety.js';
 import {routeTo} from './walking.js';
 import {bridgeHeight,nearBridge,bridgeRail} from './bridge.js';
 import {roads} from './campusData.js';
@@ -37,7 +37,7 @@ function plan(s,dest,t){
  let wheelStop=null;
  if(['bike','scooter','skate'].includes(s.mode))outer:for(let j=1;j<path.length;j++){
   const [a,b]=[path[j-1],path[j]],d=dist(a,b),n=Math.max(1,Math.ceil(d/.45));
-  for(let k=1;k<=n;k++){const f=k/n,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;if(!ridingSurface(s,x,z)){wheelStop=ends[j-1]+d*(k-1)/n;break outer}}
+  for(let k=1;k<=n;k++){const f=k/n,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;if(!rideGround(s,x,z)){wheelStop=ends[j-1]+d*(k-1)/n;break outer}}
  }
  return {path,ends,length:ends.at(-1),dest:[...dest],origin:[s.x,s.z],mode:s.mode,wheelStop,time:t,last:-1,station:0,index:0,
   trail:path.length>1?path:null,mesh:obstacles.at(-1),street:null};

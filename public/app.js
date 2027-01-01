@@ -938,9 +938,9 @@ function step(dt){
    if(rolling){
     const ok=rollingStep(s,dx/parts,dz/parts,npcs,
      (x,z)=>!contact(x,z)&&moveAllowed(s,x,z,r),(x,z)=>shop.permit(x,z,npcs),
-     ()=>notice(tr('Wheels stay on pavement. Choose Walk (1) for grass or stairs.','Gunakan kendaraan di jalur beraspal atau berpaving. Pilih Jalan (1) untuk rumput atau tangga.','Usa el pavimento. Elige A pie (1) para el césped o escaleras.')),
+     ()=>notice(tr('This surface is not safe for this ride. Use a paved path or choose Walk (1).','Permukaan ini tidak aman untuk kendaraan ini. Gunakan jalur yang tersedia atau pilih Jalan (1).','Esta superficie no es segura para este vehículo. Usa un camino pavimentado o elige A pie (1).')),
      person=>{safety.pedestrian(true);reaction({s,person,tr,show,btn,title,link,game:life.active,violationCount:life.active&&!life.sample?life.state().safetyCount:null,get,save,dismount:()=>changeMode('walk',true),audible:sound})},
-     (x,z)=>safety.test(x,z,false));
+     (x,z)=>safety.test(x,z,false),()=>safety.grass());
     if(!ok)break;
     continue
    }

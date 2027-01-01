@@ -230,6 +230,14 @@ export function paved(x,z,usage='all'){
  if(local||onForecourt(x,z))return true;
  const k=groundKind(x,z,inside);return k>=1&&k<=5&&(usage!=='park'||k!==3)
 }
+// Natural grass: explicit surveyed lawn, or the campus's default green
+// ground between paved features. Athletic courts, roads, water and all
+// other mapped surfaces aren't grass. Collision/slope checks still apply.
+export function campusGrass(x,z){
+ const kind=groundKind(x,z,inside);
+ const [west,east,north,south]=campusBounds;
+ return !edges(x,z)&&(kind===0||kind===-1&&x>=west&&x<=east&&z>=north&&z<=south)&&!paved(x,z,'all')
+}
 export function inStreet(x,z){
  return (!!groundIndex.get(tile(x,z))?.some(o=>o.type==='street'&&inside(o,x,z,0))||groundKind(x,z,inside)===3)&&!paved(x,z,'park')
 }
