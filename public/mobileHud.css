@@ -9,7 +9,7 @@
  #game #hud .utilities{gap:4px}
  #game #hud .utilities>button{height:44px;min-width:44px;width:44px;border-radius:14px}
  #game #hud .utilities #mobileTools{display:inline-flex;align-items:center;justify-content:center;color:#ffdc99}
- #game #hud .utilities :is(#playLang,#cam,#pause),#game #hud :is(#views,#freeTour){display:none}
+ #game #hud .utilities :is(#playLang,#pause),#game #hud :is(#views,#freeTour){display:none}
  #game #hud #loc{height:44px;max-width:calc(100% - var(--l) - var(--r) - 182px);padding-inline:10px}
  #game #hud #loc strong{font-size:.81rem;line-height:1.15}
  #game #hud #stick{left:var(--l)}
@@ -109,3 +109,8 @@
 .audioCheck button{min-height:44px;padding:7px 12px;gap:8px;border:1px solid #59737b;border-radius:10px}
 [data-audio-status]:empty{display:none}
 #phoneMenuBody [data-audio-status]{align-self:center;font-size:.8rem;color:#d1e7d9}
+.cameraChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.cameraChoices button,.cameraRange{min-height:44px;padding:10px;border:1px solid #6f8b96;border-radius:12px;background:#153b4b;color:#fff1d1;touch-action:manipulation}
+.cameraRange{display:grid;gap:8px;margin:0 0 12px}.cameraRange input{width:100%;accent-color:#f3d183;touch-action:pan-x}
+
+@media(max-width:600px),(orientation:landscape) and (max-height:540px) and (max-width:1100px){#game #hud .utilities #cam{display:inline-flex;align-items:center;justify-content:center}#game #hud #loc{max-width:calc(100% - var(--l) - var(--r) - 192px)}}

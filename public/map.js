@@ -1,3 +1,4 @@
+import {mapPlayerPoint} from './playerCamera.js';
 import {corridorBuildings} from './corridorFacades.js';
 import {cityMap} from './nashvilleMap.js';
 import {cityStops,cityRoads} from './nashville.js';
@@ -403,6 +404,7 @@ function panView(canvas,selected,zoom,focus,render){
  if(!p.center||p.selected!==selected||zoom===1)p.center=focus;
  p.render=render;p.selected=selected;p.zoom=zoom;return p.center
 }
+export function recenterPlayerMap(canvas,s){const p=panes.get(canvas);if(p&&Number.isFinite(s.x)&&Number.isFinite(s.z))p.center={x:s.x,z:s.z}}
 function arrow(c,x,y,a,r){
  c.save();c.translate(x,y);c.rotate(a);
  c.beginPath();c.moveTo(0,-r*1.4);c.lineTo(r,r);c.lineTo(0,r*.6);c.lineTo(-r,r);c.closePath();
@@ -513,19 +515,10 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
    c.fillStyle=active||done?ink:'#fff';c.fillText(p.i+1,x,y+unit)
   }
  }
- // Keep the numbered marker legible when the player stands on its footprint.
- let size=big?22*unit:19*unit;
- if(route)size=0;
- if(big)for(const pin of pins){
-  const d=hypot(px-pin.x,py-pin.y);
-  if(d<pin.r+size){
-   if(d<pin.r*.8){
-    c.beginPath();c.arc(pin.x,pin.y,pin.r+5*unit,s.yaw-PI/2-.62,s.yaw-PI/2+.62);
-    c.strokeStyle='#42b7ff';c.lineWidth=7*unit;c.stroke();size=0;break
-   }
-   size=min(size,11*unit)
-  }
- }
+ // The player is always the topmost marker, including over a building
+ // pin or outside a zoomed/panned map. Never replace it with a tiny arc.
+ let size=route?0:big?22*unit:19*unit;
+ const player=big?mapPlayerPoint(px,py,w,h,Math.max(14*unit,size*1.8)):{x:px,y:py,offscreen:false};
  // Show parked vehicles one at a time when icons would overlap.
  if(s.rentalsEnabled&&!route&&(!big||zoom>=3)){
   const drawn=[];
@@ -552,7 +545,12 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
    c.stroke();c.restore()
   }
  }
- if(size)arrow(c,px,py,s.yaw,size);
+ if(size&&player){
+  c.save();circle(c,player.x,player.y,size*1.38,'#102a46ef','#bce8ff',2.5*unit);
+  arrow(c,player.x,player.y,player.offscreen?player.bearing:s.yaw,size*.83);
+  if(big&&player.offscreen){c.font='700 '+26*unit+'px Inter, sans-serif';c.textAlign='center';c.textBaseline='bottom';c.fillStyle='#fff';c.strokeStyle='#102a46';c.lineWidth=5*unit;const py=player.y>h-52*unit?player.y-size*1.7:player.y+size*2.1;c.strokeText(lang===1?'Kamu':lang===2?'Tú':'You',player.x,py);c.fillText(lang===1?'Kamu':lang===2?'Tú':'You',player.x,py)}
+  c.restore()
+ }
  if(big)compass(c,v);else miniRim(c,w,h);
  c.restore()
 }

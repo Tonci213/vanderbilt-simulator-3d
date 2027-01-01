@@ -1,3 +1,4 @@
+import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
 import {pixelRatio,adaptiveResolution} from './renderResolution.js';
 import {addRoadRender} from './roadRender.js';
 import {addNashville} from './nashvilleWorld.js';
@@ -593,12 +594,14 @@ export function build(canvasEl,quality,gl,profile=null){
    animateWeather(c,t);
  }
  const v=new T.Vector3(),skyVec=new T.Vector3();
- const resolution=adaptiveResolution();
- let offset=null;
+ const resolution=adaptiveResolution(),resolveOrbit=orbitResolver();
+ let offset=null,viewportKey='';
  function resize(){
-   offset=null;const aspect=innerWidth/innerHeight;
+   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),ratio=pixelRatio(w,h,devicePixelRatio,quality,resolution.scale);
+   const key=[w,h,ratio.toFixed(3)].join('|');if(key===viewportKey)return;viewportKey=key;
+   offset=null;const aspect=w/h;
    camera.aspect=aspect;camera.fov=aspect<1?80:71;camera.updateProjectionMatrix();
-   renderer.setPixelRatio(pixelRatio(innerWidth,innerHeight,devicePixelRatio,quality,resolution.scale));renderer.setSize(innerWidth,innerHeight,false)
+   renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)
  }
  resize();
  const transitScene=createTransitScene(scene);
@@ -692,12 +695,14 @@ export function build(canvasEl,quality,gl,profile=null){
   if((vehicle==='vandy'||parkMode==='vandy')&&!modes.vandy)modes.vandy=actor('vandy');
   if((vehicle==='busTour'||parkMode==='busTour')&&!modes.busTour)modes.busTour=actor('busTour');
   const height=s.first?(cart?1.47:1.69):(cart?2.65:1.8);
-  let back=visitor&&!s.first?7.15:followDistance(s);
-  if(!s.first)for(let b=.32;b<back;b+=.22)if(s.room?!s.room.clear(x-sin(yaw)*b,z+cos(yaw)*b,.16):collides(x-sin(yaw)*b,z+cos(yaw)*b,.16)){back=max(.05,b-.34);break}
+  const blocked=(a,b)=>s.room?!s.room.clear(a,b,.16):collides(a,b,.16);
+  const orbit=isPlayerOrbit(s)?resolveOrbit(s,blocked):null;
+  let back=orbit?.back??(visitor&&!s.first?7.15:followDistance(s));
+  if(!orbit&&!s.first)for(let b=.32;b<back;b+=.22)if(blocked(x-sin(yaw)*b,z+cos(yaw)*b)){back=max(.05,b-.34);break}
   const floor=s.room?0:floorOf(s);
-  const cy=shot?y:(s.drone||s.onBus?0:eyeFloor(s,floor))+y+height+max(0,-sin(pitch)*back);
-  camera.position.set(x-sin(yaw)*back,cy,z+cos(yaw)*back);
-  camera.rotation.set(pitch,-yaw,0,'YXZ');
+  const cy=orbit?floor+y+orbit.target+orbit.lift+(s.room?0:lawnDatum(x,z)-lawnDatum(orbit.x,orbit.z)):shot?y:(s.drone||s.onBus?0:eyeFloor(s,floor))+y+height+max(0,-sin(pitch)*back);
+  camera.position.set(orbit?.x??x-sin(yaw)*back,cy,orbit?.z??z+cos(yaw)*back);
+  camera.rotation.set(orbit?.pitch??pitch,-(orbit?.yaw??yaw),0,'YXZ');
   if(s.boardCamera){
    const c=s.boardCamera;
    camera.position.set(c.x,c.y,c.z);
@@ -733,7 +738,7 @@ export function build(canvasEl,quality,gl,profile=null){
     p.update(t,0,0,clothes,c.boarding?c:{familySize:vacantCart});
     shadowAt(p.shadow,c.x,c.z,0,c.face,.065);continue
    }
-   const visible=(chat||e?.local)?m==='walk':vehicle===m&&!s.boardSeated&&(s.boardCamera||!s.first&&back>=(visitor?2.09:1.15));
+   const visible=(chat||e?.local)?m==='walk':vehicle===m&&!s.boardSeated&&(s.boardCamera||!!orbit||!s.first&&back>=(visitor?2.09:1.15));
    p.group.visible=p.shadow.visible=visible;
    const face=chat?.facing??s.face;
    if(visible){

@@ -1,7 +1,7 @@
 import {sculptureDetails} from './campusSculptures.js';
 import {mathFront} from './stevensonQuad.js';
 import {parkingEnclosure} from './oldGymCourt.js';
-import {deckLevel} from './magnoliaBank.js';
+import {deckLevel,playCourtLevel} from './magnoliaBank.js';
 import {nursingDetails} from './nursingWalk.js';
 import {walkingTerrain} from './terrain.js';
 // Crossing just south of Edgehill. Vanderbilt FIS routing nodes [363.7,56.5]
@@ -21,6 +21,7 @@ export {bridgeXY,bridgeUV};
 // The eastern steel approach meets the upper apron at u=58.2.
 const W=1.60,left=-27.35,ramp=-36.3,right=58.2,span=15.9,level=deckLevel;
 const west=-97.5,north=-116,plaza=-71.5;
+export const landingWallStart=right,landingWallEnd=68.4,landingWallSide=-3.1;
 // Street View, March 2026. Successive walking panoramas fix the centre of
 // the gallery relative to FIS 293. The panorama position is the eye point.
 export const stevensonCamera={lat:36.1443102,lon:-86.8001139,heading:306.0481525,pitch:-18.25816,pano:'SoMPYzyRqFPtSmwabSMjcw'};
@@ -146,8 +147,11 @@ export const bridgeWalls=[
  ...[
   [(inner-span)/2,-W,-span-inner,.17],[((left-W)-span)/2,W,-span-(left-W),.17],
   ...[-W,W].map(v=>[(span+right)/2,v,right-span,.17]),
+  [(landingWallStart+landingWallEnd)/2,landingWallSide,landingWallEnd-landingWallStart,.35],
   [right-.36,-W-1.015,.11,2.26],
-  ...[-span,span].flatMap(u=>[-pier,pier].map(v=>[u,v,pierWidth,pierWidth]))
+  ...[-span,span].flatMap(u=>[-pier,pier].map(v=>[u,v,pierWidth,pierWidth])),
+  ...[13.1,30.5].map(v=>[42.5,v,23.1,.32]),
+  ...[31,54].map(u=>[u,21.8,.32,17.4])
  ].map(([u,v,w,d])=>[...bridgeXY(u,v),w,d,-angle,Math.max(.1,surface(u,v))+.5])
 ];
 function railing(u,v,r){
@@ -338,6 +342,9 @@ export function bridgeParts(draw,sign,lite=false){
     piece('#c8bfb0',point(lo+.008,.974),point(hi-.008,.974),2*(parapetHeight-.974),parapetThickness+.075);
    }
   }
+  // At the west screen the rail stops and the pale masonry returns
+  // directly to the wall; close the short seam rather than add pickets.
+  piece('#cfc7b8',[left-W-.14,level+.55,-64],[left-W-.14,level+.55,-63.3],1.1,.28);
   // March 2026, facing north from SoMPYzyRqFPtSmwabSMjcw. The public
   // passage has a continuous pale ceiling, screened bays on the west and
   // open views toward the avenue between the piers on the east.
@@ -511,6 +518,17 @@ export function bridgeParts(draw,sign,lite=false){
   }
   box(steelDark,k===1?left:left-W,level-.245,k===1?W:0,k===1?2*W:.17,.31,k===1?.17:2*W);
  }
+ // March 2026 panorama at the eastern landing looking toward Magnolia
+ // Circle: the exposed bridge retains its original steel protection, but
+ // the adjacent left walkway has a low brick wall and stone coping.
+ // Leave the pedestrian connection farther east open.
+ box('#b6a18f',(landingWallStart+landingWallEnd)/2,level+.01,-.55,landingWallEnd-landingWallStart,.04,5.04);
+ for(let i=0;i<8;i++){
+  const a=landingWallStart+(landingWallEnd-landingWallStart)*i/8,b=landingWallStart+(landingWallEnd-landingWallStart)*(i+1)/8;
+  piece('#935d50',[a,level+.24,landingWallSide],[b,level+.24,landingWallSide],.48,.35);
+  piece('#c1b9a8',[a,level+.51,landingWallSide],[b,level+.51,landingWallSide],.12,.44);
+  if(!lite)for(const h of [.12,.25,.38])piece('#b48774',[a,level+h,landingWallSide],[b,level+h,landingWallSide],.018,.356);
+ }
  // Fieldstone at street level, raised lawn and brick garden enclosure
  // behind the east portal, seen from 1202 21st Avenue South.
  for(let i=0;i<12;i++){
@@ -521,14 +539,13 @@ export function bridgeParts(draw,sign,lite=false){
  }
  for(let i=0;i<11;i++){
   const u=32.6+i*1.51;
-  box(brick,u,1.12,7,1.515,2.22,.46);
-  box('#67634f',u,2.26,7,1.52,.12,.55);
-  for(let j=0;j<5;j++)box('#545747',u+(j-2)*.29,2.47,7,.14,.4,.24);
+  box(brick,u,playCourtLevel+.49,7,1.515,.98,.32);
+  box('#b7aa8c',u,playCourtLevel+1.04,7,1.52,.12,.40);
  }
  // Exterior play court visible south of the Magnolia landing. March 2026
  // pairs TdhELgGiaBN2Jhfuzp-FVg / ApG6oFz01e268gQ0PTrCaQ locate the
  // blue platform and green shelter separately from the long Finan garden.
- const playY=3.15,deckBlue='#524d9c',playTeal='#367c82';
+ const playY=playCourtLevel,deckBlue='#524d9c',playTeal='#367c82';
  box('#b59e7c',42.5,playY+.035,21.8,22.8,.075,17);
  for(const v of [13.1,30.5]){
   box('#985d48',42.5,playY+.48,v,23.1,.96,.32);

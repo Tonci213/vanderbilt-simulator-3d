@@ -115,10 +115,18 @@ function architecture(frame,lite){
   label('University School of Nashville  ·  Gym',0,14.35,.68,12.9,.688,'dark');
  }
  magnoliaExterior(frame,steps);
- // Facing the bridge from the north wing of FIS 161.
- if(lite){
-  const {label}=frame(36.04,47.02,PI);
-  label('Susan Gray School',0,5.11,.45,5.17,.87,'dark');
+ // Facing the bridge from the mapped north wing of FIS 161. A low
+ // entry bay is fitted to the existing facade (not a detached new school).
+ // The exact sign dimensions are a visual interpretation of the user’s
+ // description; retain the public exterior-only visit.
+ {
+  const {b,label}=frame(36.04,47.02,PI,true);
+  b('#92574c',0,1.47,.78,6.0,2.94,1.58);
+  b('#d0c5b4',0,3.04,.79,6.28,.19,1.90);
+  b('#43565c',0,1.20,1.60,2.35,2.28,.12);
+  for(const x of [-.58,.58])b('#b9b3a4',x,1.22,1.67,.04,2.22,.04);
+  for(const x of [-2.05,2.05])b('#334954',x,1.35,1.59,1.26,1.48,.10);
+  label('Susan Gray School',0,2.70,1.61,5.42,.52,'dark');
  }
 }
 export function buildSchools(root,T,{box,post,group,node,canvas}){

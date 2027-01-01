@@ -371,5 +371,5 @@ export function medicalCorner(g,T,{box,post,group,node,canvas}){
  sign(gate,0,1.41,.489,3.89,1.83,2,360);
  sign(south,-27.13,3.06,3.079,2.04,.38,365,508);
  sign(south,-27.35,10.85,1.502,3.5,.59,365,508);
- sign(sgs,0,5.11,.445,5.17,1.72,515,765);
+ // Susan Gray School now carries the lower attached entry sign in schoolFacades.
 }

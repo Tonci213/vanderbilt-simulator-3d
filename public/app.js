@@ -1,3 +1,4 @@
+import {angles,cameraDistance,safeOrbitPitch,movementDelta,keepPlayerInBounds} from './playerCamera.js';
 import {cityLabel} from './nashville.js';
 import {nursingArea} from './nursingWalk.js';
 import {startVisits} from './privateVisits.js';
@@ -70,9 +71,9 @@ import {createCrowd,names as studentNames} from './crowd.js';
 import {createTour} from './tour.js';
 import {viewFor,stops} from './tourRoute.js';
 const placeName=p=>{if(p.mapOnly)return p.name;if(p.feature&&building(p.feature))return portal(p).name;if(p.id==='magnolia')return 'One Magnolia Circle';if(p.outside)return p.name;if(p.rental||p.bus)return p.name;const {entry,exact}=viewFor(p);return exact?entry.name:p.name};
-import {byId,gateStart,atOldGymGate,places,closest,canAdvance,collides,obstacles,around,districts,localToWorld} from './geography.js';
+import {byId,gateStart,atOldGymGate,places,closest,canAdvance,collides,obstacles,around,districts,localToWorld,bounds} from './geography.js';
 import {icon} from './icons.js';
-import {drawMap,pickMap} from './map.js';
+import {drawMap,pickMap,recenterPlayerMap} from './map.js';
 const $=sel=>document.querySelector(sel),all=sel=>[...document.querySelectorAll(sel)],home=$('#home'),game=$('#game'),modal=$('#modal'),inside=$('#inside');
 const {PI,sin,cos,hypot,max,min,atan2}=Math;
 const translations={
@@ -141,7 +142,9 @@ function progressText(){
  }
  return tr('Tour stamps','Stempel tur','Sellos de la visita')+' '+stamps.size+'/'+places.length
 }
-let vy=0,pan=null,roomWalk;
+let vy=0,pan=null,pinch=null,roomWalk;
+const viewFingers=new Map(),lastValidPosition={};
+let recovering=false;
 const held=new Map();
 const arrows=all('[data-arrow]');
 const arrowLabels={ArrowUp:['Forward','Maju','Avanzar'],ArrowDown:['Back','Mundur','Retroceder'],ArrowLeft:['Turn left','Belok kiri','Girar a la izquierda'],ArrowRight:['Turn right','Belok kanan','Girar a la derecha']};
@@ -149,7 +152,7 @@ function highlightArrows(){
  for(const el of arrows)el.classList.toggle('held',keys.has(el.dataset.arrow)||[...held.values()].includes(el.dataset.arrow));
 }
 let stick;
-function clear(){stick?.reset();keys.clear();held.clear();pan=null;highlightArrows();}
+function clear(){stick?.reset();keys.clear();held.clear();pan=null;pinch=null;viewFingers.clear();highlightArrows();}
 function describe(el,name){el.title=name;el.setAttribute('aria-label',name)}
 const mobileHud=createMobileHud({game,$,tr,icon,get,save,show,close,audioControls});
 function paintUI(){
@@ -531,7 +534,7 @@ function openMap(initial){
  };
  show(title(progressText(),tr('Vanderbilt & Nashville','Vanderbilt & Nashville','Vanderbilt y Nashville'))+
  '<div class="bridgeTools">'+(life.active&&!life.sample?'<button id="mapCityBus">'+icon('bus')+'WeGo Central</button><button id="mapSignal">'+icon('walk')+tr('Old Gym crossing','Penyeberangan Old Gym','Cruce de Old Gym')+'</button>':'')+'<button id="mapClinic">'+icon('heart')+tr('Student Health','Klinik mahasiswa','Salud estudiantil')+'</button><button id="toCrossing">'+icon('walk')+bridgeEast.names[lang]+'</button><button id="fromStreet">'+tr('View from 21st Ave','Lihat dari 21st Ave','Ver desde 21st Ave')+'</button><button id="fromHall">'+icon('pin')+'Alumni Hall</button>'+link('https://www.vanderbilt.edu/map/',tr('Vanderbilt map','Peta Vanderbilt','Mapa Vanderbilt'))+link('https://www.google.com/maps/search/google+maps+vanderbilt/@36.1447034,-86.8053159,927m/data=!3m1!1e3!4m3!1m2!29m1!3sca7cca15-24a0-475f-8acf-7c98a8e2ce40?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D','Google Maps')+'</div><div class="maplayout"><div class="plan"><canvas id="bigmap" aria-label="'+L('map')+'" width="1500" height="1250"></canvas>'+
- '<a style="position:absolute;bottom:3px;right:4px;background:#fffffff0;color:#24373b;padding:2px 4px;font-size:10px" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><div class="zoom"><button id="mapAerial" aria-pressed="false" aria-label="Satellite" title="Satellite">'+icon('globe')+'</button><button id="plus" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="minus" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
+ '<a style="position:absolute;bottom:3px;right:4px;background:#fffffff0;color:#24373b;padding:2px 4px;font-size:10px" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><div class="zoom"><button id="mapMe" aria-label="Locate me" title="Locate me">'+icon('pin')+'</button><button id="mapAerial" aria-pressed="false" aria-label="Satellite" title="Satellite">'+icon('globe')+'</button><button id="plus" aria-label="'+tr('Zoom in','Perbesar','Acercar')+'">+</button><button id="minus" aria-label="'+tr('Zoom out','Perkecil','Alejar')+'">−</button></div></div>'+
  '<div class="finder"><input id="search" type="search" aria-label="'+search+'" placeholder="'+search+'" autocomplete="off" spellcheck="false"><div class="destlist">'+
  directoryPlaces.map(p=>'<button data-place="'+p.i+'"><b class="'+(stamps.has(p.id)?'done':'')+'">'+(p.i+1)+'</b><span>'+esc(p.name)+(stamps.has(p.id)?' ✓':'')+'<small>'+esc(subtitle(p))+'</small></span></button>').join('')+
  '<div class="empty" hidden>'+tr('Try another building or street.','Coba nama gedung atau jalan lain.','Prueba con otro edificio o calle.')+'</div></div></div></div>'+
@@ -590,6 +593,8 @@ function openMap(initial){
  searchBox.onkeydown=e=>{if(e.key==='Enter'){const b=items.find(el=>!el.hidden);if(b){selected=directoryPlaces[+b.dataset.place];update();searchBox.blur()}}};
  const canvas=$('#bigmap'),aerial=$('#mapAerial');
  canvas.repaintAerial=()=>update(false);
+ $('#mapMe').ariaLabel=$('#mapMe').title=tr('Find my player','Cari pemain saya','Encontrar mi jugador');
+ $('#mapMe').onclick=()=>{zoom=Math.max(zoom,4);recenterPlayerMap(canvas,s);update(false)};
  aerial.title=aerial.ariaLabel=tr('Satellite imagery','Citra satelit','Imagen satelital');
  aerial.onclick=()=>{canvas.satellite=!canvas.satellite;aerial.setAttribute('aria-pressed',canvas.satellite);update(false)};
  $('#minus').onclick=()=>{zoom=max(1,zoom>4?zoom-4:zoom-1);update(false)};
@@ -631,14 +636,15 @@ function teleport(place,viaMap=false){
  chosenBuilding=place.survey||mapPlaces.includes(place)?place:null;
  s.belowBridge=false;
  const gate=place===gateStart;
- s.zoom=gate&&innerWidth<innerHeight ? .68 : 1;
+ s.zoom=gate&&innerWidth<innerHeight ? .68 : 1;s.cameraDistance=4.16;
  if(gate)s.first=false;
- if(place.outside)s.first=true;
+ if(place.outside)s.first=!touch();
+ else s.first=false;
  // Prefer a clear approach near the chosen facade, even between neighboring halls.
  const [x,z]=place.spawn;
  activePlace=activeStop=null;folded=false;insightKey='';$('#insight').hidden=true;tipUntil=0;
  Object.assign(s,{x,z,y:0,yaw:place.yaw,face:place.yaw,pitch:gate ? -.12 : place.outside ? (place.pitch??.065) : place.feature==='admissions' ? .285 : place.i===0||place.id==='zeppos'?.17:viaMap?.11:.07,speed:0,steer:0,mode:'walk'});
- vy=0;waypoint=viaMap||gate?null:place;near=null;lastHud=0;firstMove=false;paintUI();
+ keepPlayerInBounds(s,bounds,lastValidPosition);vy=0;waypoint=viaMap||gate?null:place;near=null;lastHud=0;firstMove=false;paintUI();
 }
 const flight=createFlight({s,tr,life:{get active(){return life.active}},clear,refresh:paintUI,stop:()=>{transit.cancel();rental.finish();s.mode='walk';s.speed=0;vy=s.y=0}});
 const shop=createPocket({s,changeMode,beforeSkate:()=>{
@@ -707,8 +713,19 @@ function changeMode(m,paid=false){
  if(!paid)tip(m==='scooter'?tr('Scooter','Skuter','Patinete'):m==='bike'?tr('Bike','Sepeda','Bici'):L(m),1.3);
  paintUI()
 }
-function cameraToggle(){s.first=!s.first;tip(s.first?tr('First person','Sudut pandang orang pertama','Primera persona'):tr('Follow camera','Kamera pengikut','Cámara de seguimiento'),1.7)}
-$('#cam').onclick=cameraToggle;
+function cameraToggle(){s.first=!s.first;s.pitch=s.first?0:safeOrbitPitch(s.pitch);s.viewPreset=null;tip(s.first?tr('First person','Sudut pandang orang pertama','Primera persona'):tr('Follow camera','Kamera pengikut','Cámara de seguimiento'),1.7)}
+function cameraMenu(){
+ if(s.mode!=='walk'||s.onBus||s.entry||s.drone)return cameraToggle();
+ const names={back:tr('Behind','Belakang','Detrás'),left:tr('Left side','Sisi kiri','Izquierda'),front:tr('Front','Depan','Delante'),right:tr('Right side','Sisi kanan','Derecha')};
+ show(title(tr('Camera angle','Sudut kamera','Ángulo de cámara'),tr('Orbit your player','Putar kamera mengelilingi pemain','Gira alrededor del jugador'))+
+ '<p>'+tr('Swipe the game view to orbit freely. Pinch with two fingers or use the distance slider.','Usap area permainan untuk memutar kamera. Cubit dengan dua jari atau atur jarak kamera.','Desliza para girar. Pellizca o ajusta la distancia.')+'</p><div class="cameraChoices">'+Object.keys(angles).map(k=>'<button type="button" data-orbit="'+k+'">'+names[k]+'</button>').join('')+'</div><label class="cameraRange">'+tr('Camera distance','Jarak kamera','Distancia de cámara')+'<input id="cameraDistance" type="range" min="2.65" max="7.5" step=".25" value="'+cameraDistance(s.cameraDistance)+'"></label>'+btn(tr('First person','Orang pertama','Primera persona'),'id="firstCamera"',false)+btn(tr('Keep follow camera','Tetap kamera pemain','Mantener cámara'),'id="keepCamera"'),'cameraMenu');
+ $('#cameraDistance').oninput=e=>{s.cameraDistance=cameraDistance(Number(e.target.value))};
+ const choose=k=>{s.first=false;s.viewPreset=null;s.zoom=1;s.yaw=s.face+angles[k];s.pitch=-.14;close()};
+ all('[data-orbit]').forEach(b=>b.onclick=()=>choose(b.dataset.orbit));
+ $('#firstCamera').onclick=()=>{s.first=true;s.viewPreset=null;s.pitch=0;close()};
+ $('#keepCamera').onclick=()=>{s.first=false;s.viewPreset=null;s.zoom=1;s.pitch=safeOrbitPitch(s.pitch);close()};
+}
+$('#cam').onclick=cameraMenu;
 function jump(){roomWalk?.cancel();if(s.mode==='walk'&&s.y<=.01)vy=6.4}
 window.addEventListener('keydown',e=>{
  if(studioActive()||!running||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -772,17 +789,29 @@ window.addEventListener('pageshow',restoreAudio);
 function pointer(canvas){
  canvas.onwheel=e=>{if(tour.isOn()&&!modal.open){s.zoom=min(2.2,max(.75,s.zoom*Math.exp(-e.deltaY*.001)));e.preventDefault()}};
  canvas.onpointerdown=e=>{
-  if(autoTour.active||s.entry||s.liftRide||pan||modal.open||s.onBus)return;
+  if(autoTour.active||s.entry||s.liftRide||modal.open||s.onBus||e.button!==0)return;
+  if(e.pointerType==='touch'){
+   e.preventDefault();viewFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(pan&&viewFingers.size===2&&!s.first){const [a,b]=viewFingers.values();pinch={span:hypot(a.x-b.x,a.y-b.y),dist:cameraDistance(s.cameraDistance)};canvas.setPointerCapture(e.pointerId);return}
+  }
+  if(pan)return;
   roomWalk.cancel();tour.turn();
-  canvas.focus();pan={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId)
+  canvas.focus({preventScroll:true});pan={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId)
  };
  canvas.onpointermove=e=>{
+  if(viewFingers.has(e.pointerId))viewFingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&viewFingers.size===2){const [a,b]=viewFingers.values();const span=hypot(a.x-b.x,a.y-b.y);if(span>8)s.cameraDistance=cameraDistance(pinch.dist*pinch.span/span);return}
   if(!pan||pan.id!==e.pointerId)return;
   const scale=e.pointerType==='touch'?.006:.004;
-  s.yaw+=(e.clientX-pan.x)*scale;s.pitch=min(1.31,max(-1.36,s.pitch-(e.clientY-pan.y)*scale));pan.x=e.clientX;pan.y=e.clientY
+  const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!Number.isFinite(dx+dy))return;
+  s.yaw=atan2(sin(s.yaw+dx*scale),cos(s.yaw+dx*scale));
+  const p=s.pitch-dy*scale;s.pitch=s.first?min(1.31,max(-1.36,p)):safeOrbitPitch(p);pan.x=e.clientX;pan.y=e.clientY
  };
  canvas.onpointerup=e=>{
-  if(!life.active||care.pending||s.mode!=='walk'||s.entry||s.liftRide||s.drone||s.onBus||!pan||pan.id!==e.pointerId||modal.open||tour.isOn()||e.button!==0||hypot(e.clientX-pan.startX,e.clientY-pan.startY)>7)return;
+  if(pinch){pinch=null;pan=null;viewFingers.clear();return}
+  viewFingers.delete(e.pointerId);
+  const active=pan;if(pan?.id===e.pointerId)pan=null;
+  if(!life.active||care.pending||s.mode!=='walk'||s.entry||s.liftRide||s.drone||s.onBus||!active||active.id!==e.pointerId||modal.open||tour.isOn()||e.button!==0||hypot(e.clientX-active.startX,e.clientY-active.startY)>7)return;
   if(!s.room&&!life.sample&&rental.pick(engine,e.clientX,e.clientY))return;
   const p=npcs.filter(p=>life.knows(p)&&canMeet(s,p)).map(p=>{
    const foot=engine.project(p.x,0,p.z),head=engine.project(p.x,1.96,p.z);
@@ -792,7 +821,8 @@ function pointer(canvas){
   }).filter(Boolean).sort((a,b)=>a.miss-b.miss)[0]?.p;
   if(p?.host)life.activity();else if(p)life.talk(p)
  };
- canvas.onlostpointercapture=e=>{if(pan?.id===e.pointerId)pan=null}
+ const release=e=>{viewFingers.delete(e.pointerId);if(pan?.id===e.pointerId||pinch){pan=null;pinch=null;viewFingers.clear()}};
+ canvas.onpointercancel=canvas.onlostpointercapture=release;
 }
 // Track each finger independently so turning and moving can be combined.
 for(const b of arrows){
@@ -892,7 +922,7 @@ function step(dt){
  safety.afterStep(dt,side,oldX,oldZ);
  if(s.incident)return;
  const target=s.yaw+(freeStick&&len>.01?atan2(strafe,fw):fw<0&&s.mode==='walk'?PI:0);
- s.face+=atan2(sin(target-s.face),cos(target-s.face))*min(1,dt*16);
+ if(s.mode!=='walk'||len>.01||side)s.face+=atan2(sin(target-s.face),cos(target-s.face))*min(1,dt*16);
  vy-=dt*17;s.y+=vy*dt;if(s.y<0){vy=0;s.y=0}
  if(fw!==0&&!modal.open&&(!care.pending||s.room))indoors.approach(fw,tour.isOn());
  if(s.mode==='walk'&&s.y===0&&s.speed>.1){gait+=dt*s.speed;if(gait>1.58){gait=0;fx('step')}}
@@ -996,7 +1026,7 @@ function advance(){
     !s.onBus&&!autoTour.active&&s.y<=.05&&['walk','bike'].includes(s.mode)&&isPickupArea(s)){
   rideCampus(waypoint.ride);return
  }
- const now=performance.now(),dt=min(.85,max(0,(now-last)/1000));last=now;
+ const now=performance.now(),dt=movementDelta((now-last)/1000,touch());last=now;
  if(!dt)return;
  if(autoTour.active){
   const span=Math.min(.5,dt),n=Math.ceil(span/.03);
@@ -1025,7 +1055,7 @@ function advance(){
  }else{attention.reset();chatter.reset()}
 }
 function tick(){
- if(!running)return;
+ if(!running||recovering)return;
  if(studioActive()){campusSound.silent();last=performance.now();frame=requestAnimationFrame(tick);return}
  if(ambulance.active){
   const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
@@ -1042,6 +1072,7 @@ function tick(){
  if(!modal.open&&!document.hidden){
   cartStop.update(!life.active&&!tour.isOn()&&!autoTour.active);
   advance();
+  if(!keepPlayerInBounds(s,bounds,lastValidPosition)){vy=0;clear() }
   if(!modal.open)try{engine.render(crosswalk.view(),peers.cast(safety.actor?[...npcs,safety.actor]:npcs,t),t,s.climate.period);hud()}catch(err){console.error(err);recover();return}
  }else if(modal.open&&s.incident&&!document.hidden){
   const now=performance.now();
@@ -1074,10 +1105,16 @@ async function lite(){
  soft=true;return software(renewCanvas(),q)
 }
 async function recover(){
- if(!running)return;cancelAnimationFrame(frame);
- if(s.entry)engine?.releaseRoom?.();
- if(soft){returnHome();show(title('Vanderbilt Simulator',tr('Reload campus','Muat ulang kampus','Volver a cargar el campus'))+btn(tr('Try again','Coba lagi','Reintentar')));return}
- engine=await lite();engine.resize();pointer($('#world'));frame=requestAnimationFrame(tick)
+ if(!running||recovering)return;recovering=true;cancelAnimationFrame(frame);clear();
+ try{
+  if(s.entry)engine?.releaseRoom?.();
+  if(soft){returnHome();show(title('Vanderbilt Simulator',tr('Reload campus','Muat ulang kampus','Volver a cargar el campus'))+btn(tr('Try again','Coba lagi','Reintentar')));return}
+  const old=$('#world');old.onwebglcontextlost=null;
+  try{engine?.dispose?.()}catch(e){console.warn('Renderer cleanup',e)}
+  engine=await lite();engine.resize();pointer($('#world'));last=performance.now();keepPlayerInBounds(s,bounds,lastValidPosition);
+  if(running)frame=requestAnimationFrame(tick)
+ }catch(e){console.error(e);returnHome();show(title('Vanderbilt Simulator',tr('Reload campus','Muat ulang kampus','Volver a cargar el campus'))+btn(tr('Try again','Coba lagi','Reintentar')))}
+ finally{recovering=false}
 }
 async function start(loadingLabel=''){
  if(busy||running||modal.open)return;
@@ -1390,7 +1427,8 @@ const welcome=createWelcome({family,album,rideCampus,s,tr,show,close,life,get,sa
  rooms:()=>indoors.index(),closet:(back,setup=false)=>closet.open(back,'person',setup),pass:back=>pass.open(back),cart:(direct=false)=>changeMode('vandy',direct===true),
  guide:()=>{narrator.stop();openStudio({id:s.room?.id||activeStop?.id||activePlace?.id||(atBridge()?'bridge':'gate'),lang,done:()=>{insightKey=''}})},bridge:()=>lookout('west')});
 $('#start').onclick=()=>welcome.intro();
-window.addEventListener('resize',()=>engine?.resize());paintUI();
+let resizeQueued=false;window.addEventListener('resize',()=>{if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;engine?.resize()})});
+window.addEventListener('orientationchange',()=>{clear();last=performance.now()});paintUI();
 startVisits();
 
 home.inert=false;

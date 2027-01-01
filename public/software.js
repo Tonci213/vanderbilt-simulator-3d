@@ -1,3 +1,4 @@
+import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
 import {pixelRatio} from './renderResolution.js';
 import {enqueueFurniture,drawRoadFixture} from './roadRender.js';
 import {retainedWing} from './nashville.js';
@@ -55,6 +56,7 @@ import {skyConditions,drawPrecipitation} from './atmosphere.js';
 import {clearView} from './tourRoute.js';
 
 const {sin,cos,hypot,PI,abs,max,min} = Math, tau = PI*2;
+const resolveOrbit=orbitResolver();
 const palettes = [
  ['#722d28','#ba4530','#e86735','#ffa45d'],
  ['#884525','#ce7425','#eda835','#ffdb70'],
@@ -1649,7 +1651,7 @@ export function software(canvas,quality=1) {
      if(chat&&!focused&&hypot(o.x-chat.midX,o.z-chat.midZ)<5)return;
      actors.push({...o,i,y:0,chat:focused,talking:focused&&speaking&&!chat.me})
    });
-   if(chat||follow&&back>=1.15)actors.push({...state,i:0,player:true,y:chat?0:state.y||0,chat:!!chat,talking:speaking&&chat.me});
+   if(chat||follow&&back>=.45)actors.push({...state,i:0,player:true,y:chat?0:state.y||0,chat:!!chat,talking:speaking&&chat.me});
    for(const a of actors)a.depth=(a.x-X)*s-(a.z-Z)*co;
    actors.sort((a,b)=>b.depth-a.depth);
    for(const o of actors){
@@ -1759,16 +1761,20 @@ export function software(canvas,quality=1) {
    const visitor=state.mode==='vandy',cart=visitor||state.mode==='cart',follow=!state.first;
    s=sin(state.yaw);co=cos(state.yaw);
    let pitch=state.pitch||0;
-   let back=visitor&&follow?7.15:followDistance(state);
-   if(follow)for(let d=.32;d<back;d+=.22) {
-     if(state.room?!state.room.clear(state.x-s*d,state.z+co*d,.16):collides(state.x-s*d,state.z+co*d,.16)){back=max(.05,d-.34);break}
+   const blocked=(a,b)=>state.room?!state.room.clear(a,b,.16):collides(a,b,.16);
+   const orbit=isPlayerOrbit(state)?resolveOrbit(state,blocked):null;
+   let back=orbit?.back??(visitor&&follow?7.15:followDistance(state));
+   if(!orbit&&follow)for(let d=.32;d<back;d+=.22) {
+     if(blocked(state.x-s*d,state.z+co*d)){back=max(.05,d-.34);break}
    }
-   X=state.x-s*back;Z=state.z+co*back;
+   X=orbit?.x??state.x-s*back;Z=orbit?.z??state.z+co*back;
+   if(orbit){s=sin(orbit.yaw);co=cos(orbit.yaw);pitch=orbit.pitch}
    if(visitor&&!follow&&!shot){
     X+=sin(state.face)*1.08-.317*cos(state.face);
     Z-=cos(state.face)*1.08+.317*sin(state.face)
    }
    Y=shot?shot.y:(state.room||state.drone||state.onBus?0:eyeFloor(state,floorOf(state)))+(state.y||0)+(!follow?(cart?1.47:1.69):(cart?2.65:1.8))+max(0,-sin(pitch)*back);
+   if(orbit)Y=(state.room?0:floorOf(state))+(state.y||0)+orbit.target+orbit.lift+(state.room?0:lawnDatum(state.x,state.z)-lawnDatum(X,Z));
    if(chat){
     centerX=lens.centerX;centerY=lens.centerY;f=lens.focal;
     X=chat.x;Z=chat.z;Y=(state.room?0:floorOf(state))+chat.head;
@@ -1782,7 +1788,7 @@ export function software(canvas,quality=1) {
    pitch=max(-1.51,min(1.51,pitch));sp=sin(pitch);cp=cos(pitch);
    if(state.room)return indoor(state,npcs,chat,follow,back);
    interior=null;outdoorLawn=true;Y+=lawnDatum(X,Z);
-   skyBackground(state.boardCamera?.yaw??approach?.camera?.yaw??chat?.yaw??state.yaw);
+   skyBackground(state.boardCamera?.yaw??approach?.camera?.yaw??chat?.yaw??orbit?.yaw??state.yaw);
    for (const floor of surfaces) {
      const dx=floor.x-X,dz=floor.z-Z;
      if(dx*dx+dz*dz>=floor.range2)continue;
@@ -1851,7 +1857,7 @@ export function software(canvas,quality=1) {
     enqueue({...person,i,y:floorOf(person)+(person.boardY||0),chat:chat?.person===person});
    });
    if(approach?.actor)enqueue({...state,...approach.actor,i:0,mode:'walk',player:true});
-   else if(!state.boardSeated&&(state.boardCamera||chat||follow&&back>(visitor?2.09:1.15)))enqueue({...state,i:0,player:true,boarding:!!state.boardCamera&&!visitor||undefined,y:floorOf(state)+(chat?0:state.y),...(chat?{mode:'walk',chat:true,speed:0}:{})});
+   else if(!state.boardSeated&&(state.boardCamera||chat||!!orbit||follow&&back>(visitor?2.09:1.15)))enqueue({...state,i:0,player:true,boarding:!!state.boardCamera&&!visitor||undefined,y:floorOf(state)+(chat?0:state.y),...(chat?{mode:'walk',chat:true,speed:0}:{})});
    queue.sort((a,b)=>b.sort-a.sort);
    for(const {o,dist} of queue) {
      g.globalAlpha=max(.23,1-max(0,dist-56)*.003);

@@ -39,10 +39,13 @@ assert.equal(nursingArea(...steps.spawn),'steps');
 assert.equal(new URL(imagery(steps).street).searchParams.get('pano'),'bPtFQcWsxiIFlxtZ35eiVg');
 walk([steps.spawn,nursingTop,nursingBottom]);walk([nursingBottom,nursingTop,...bridgeTrail]);
 const height=p=>floorOf(at(p))+lawnDatum(...p);
-// From the public Lawn panorama through the upper landing the grade is level.
+// Library Lawn now has a level library approach; the separate nursing
+// walk rises smoothly to its own stair landing rather than imposing the
+// old 8.3m ridge on the entire library frontage.
 for(let u=253;u<=298.1;u+=.25)for(const v of [-3,0,3]){
- assert(Math.abs(height(nursingPoint(u,v))-8.3)<.025,'raised ridge before first stair at '+[u,v]);
+ assert(Math.abs(height(nursingPoint(u+.1,v))-height(nursingPoint(u,v)))<.12,'continuous approach before first stair at '+[u,v]);
 }
+assert(Math.abs(height(nursingPoint(295))-8.3)<.04);
 assert(height(nursingTop)-height(nursingBottom)>8);
 let last=height(nursingTop),drops=0;
 for(let u=295.02;u<381.3;u+=.02){
