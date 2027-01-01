@@ -505,8 +505,12 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    let r=c.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#1a1109b0');r.addColorStop(.55,'#140d094d');r.addColorStop(1,'#140c0900');c.fillStyle=r;c.fillRect(0,0,64,64)
  }),transparent:true,depthWrite:false});
  function actor(mode,i=0,relative=null){
-   const rider=makeRider(mode,i,i?relative:profile);rider.group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});
-   const shadow=new T.Mesh(plane,blob);shadow.rotation.x=-PI/2;shadow.scale.set(mode==='busTour'?3.1:mode==='vandy'?2.84:mode==='cart'?3:1.45,mode==='busTour'?5.41:mode==='vandy'?5.23:mode==='walk'?1.1:mode==='skate'?1.52:2.9,1);
+   // The lawn projection lifts actor vertices on the GPU, while Three's CPU
+   // frustum still sees the original bounding sphere. Keep explicitly visible
+   // actors and their contact shadows submitted, including in close-up dialogue.
+   // Crowd distance/view budgets below remain responsible for NPC visibility.
+   const rider=makeRider(mode,i,i?relative:profile);rider.group.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;o.receiveShadow=true}});
+   const shadow=new T.Mesh(plane,blob);shadow.frustumCulled=false;shadow.rotation.x=-PI/2;shadow.scale.set(mode==='busTour'?3.1:mode==='vandy'?2.84:mode==='cart'?3:1.45,mode==='busTour'?5.41:mode==='vandy'?5.23:mode==='walk'?1.1:mode==='skate'?1.52:2.9,1);
    scene.add(rider.group,shadow);return {...rider,shadow};
  }
  function shadowAt(plane,x,z,floor,face,lift){
