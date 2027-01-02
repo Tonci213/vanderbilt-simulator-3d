@@ -79,3 +79,13 @@ export const gamePlaySessions=sqliteTable("game_play_sessions",{
  startedAt:integer("started_at"),lastSeen:integer("last_seen").notNull(),endedAt:integer("ended_at"),
  sampleNo:integer("sample_no").notNull(),state:text("state").notNull(),mode:text("mode").notNull(),activeSeconds:integer("active_seconds").notNull(),
 },t=>[index("game_play_recent").on(t.lastSeen),index("game_play_browser").on(t.browserId,t.lastSeen)]);
+
+// Coarse country audience counts, intentionally separate from player IDs and profiles.
+// Domain-separated country-specific pseudonyms are only used for deduplication.
+export const gameGeoDaily=sqliteTable("game_geo_daily",{
+ geoDayId:text("geo_day_id").primaryKey(),
+ geoId:text("geo_id").notNull(),
+ day:text("day").notNull(),
+ country:text("country").notNull(),
+ played:integer("played").notNull(),
+},t=>[index("game_geo_day_country").on(t.day,t.country)]);

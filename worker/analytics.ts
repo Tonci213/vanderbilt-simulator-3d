@@ -31,11 +31,11 @@ async function collectPlay(db:D1Database,browser:string,play:Obj,now:number){
  WHERE game_play_sessions.ended_at IS NULL AND excluded.sample_no>game_play_sessions.sample_no`)
  .bind(id,browser,ended?null:now,now,ended?now:null,play.seq,play.state,play.mode,play.active).run();
 }
-export async function collectGameAnalytics(req:Request,db:D1Database){
+export async function collectGameAnalytics(req:Request,db:D1Database,edgeCountry?:unknown){
  const now=Date.now();
  let d:Obj;try{d=await req.json()}catch{return invalid()}
- if(!object(d)||![2,3].includes(d.version as number)||Object.keys(d).length!==keys.length+(d.version===3?1:0)||keys.some(k=>!Object.hasOwn(d,k))||
-    (d.version===3&&d.play!==null&&!validPlay(d.play))||(d.version===3&&!Object.hasOwn(d,'play'))||
+ if(!object(d)||![2,3,4].includes(d.version as number)||Object.keys(d).length!==keys.length+(d.version!==2?1:0)||keys.some(k=>!Object.hasOwn(d,k))||
+    (d.version!==2&&d.play!==null&&!validPlay(d.play))||(d.version!==2&&!Object.hasOwn(d,'play'))||
     !uuid(d.browser)||!uuid(d.sid)||typeof d.day!=='string'||![gameDay(now),shiftDay(gameDay(now),-1)].includes(d.day)||
     !int(d.clicks,100000)||!int(d.starts,1000)||!int(d.tourStarts,1000)||!int(d.studentStarts,1000)||
     Number(d.tourStarts)+Number(d.studentStarts)!==d.starts||!int(d.tourSeconds,86400)||!int(d.studentSeconds,86400)||
@@ -71,7 +71,16 @@ export async function collectGameAnalytics(req:Request,db:D1Database){
  mission_limit=CASE WHEN excluded.level>0 AND excluded.sample_no>=sample_no THEN excluded.mission_limit ELSE mission_limit END`)
  .bind(key,browser,d.day,now,now,d.clicks,d.starts,d.tourStarts,d.studentStarts,d.tourSeconds,d.studentSeconds,
   d.missionCompletions,d.profileSaved,d.profileNew,d.sample,d.played,d.mode,d.language,d.level,d.level,d.stage,d.year,d.mission,d.limit).run();
- if(d.version===3&&validPlay(d.play))await collectPlay(db,browser,d.play,now);
+ if(d.version!==2&&validPlay(d.play))await collectPlay(db,browser,d.play,now);
+ // Version 4 clients display the country-statistics disclosure; older clients
+ // retain their original collection scope. Never derive country from IP or user headers.
+ if(d.version===4){
+  const country=typeof edgeCountry==='string'&&/^[A-Z]{2}$/.test(edgeCountry)&&edgeCountry!=='XX'?edgeCountry:'ZZ';
+  const geoId=await hash('vandy-country-only-v4:'+country+':'+String(d.browser).toLowerCase());
+  const geoDay=await hash('vandy-country-day-v4:'+geoId+':'+d.day);
+  await db.prepare(`INSERT INTO game_geo_daily (geo_day_id,geo_id,day,country,played) VALUES (?,?,?,?,?)
+   ON CONFLICT(geo_day_id) DO UPDATE SET played=MAX(played,excluded.played)`).bind(geoDay,geoId,d.day,country,d.played).run();
+ }
  return new Response(null,{status:204})
 }
 

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readdirSync,readFileSync} from 'node:fs';
+import {multiplayer} from './worker/multiplayer.ts';
+import {gameDay} from './worker/analytics.ts';
+import {analyticsDashboard} from './worker/analyticsDashboard.ts';
+const sql=new DatabaseSync(':memory:');
+for(const f of readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync('drizzle/'+f,'utf8'));
+const db={prepare(q){const x=sql.prepare(q);return{bind(...a){return{run:()=>x.run(...a),all:()=>({results:x.all(...a)})}}}}};
+const b=crypto.randomUUID(),c=crypto.randomUUID(),d=crypto.randomUUID();
+const base={version:4,browser:b,sid:crypto.randomUUID(),day:gameDay(Date.now()),clicks:0,starts:1,tourStarts:1,studentStarts:0,tourSeconds:0,studentSeconds:0,missionCompletions:0,profileSaved:0,profileNew:0,sample:1,played:1,mode:'tour',language:'en',level:0,stage:'',year:0,mission:0,limit:0,play:null};
+async function send(data,country){
+ const req=new Request('https://sim.test/api/game-analytics',{method:'POST',headers:{Origin:'https://tonci213.github.io','Content-Type':'text/plain','CF-IPCountry':'FR'},body:JSON.stringify(data)});
+ Object.defineProperty(req,'cf',{value:country?{country}:undefined});
+ assert.equal((await multiplayer(req,db)).status,204);
+}
+await send({...base,version:3},'ID');
+assert.equal(sql.prepare('SELECT COUNT(*) n FROM game_geo_daily').get().n,0);
+await send(base,'ID');await send(base,'ID');
+await send({...base,sid:crypto.randomUUID(),sample:2},'ID');
+await send({...base,browser:c,sid:crypto.randomUUID()},'US');
+await send({...base,browser:d,sid:crypto.randomUUID()},undefined);
+const geo=sql.prepare('SELECT * FROM game_geo_daily ORDER BY country').all();
+assert.deepEqual(geo.map(r=>r.country),['ID','US','ZZ']);
+const rows=sql.prepare('SELECT browser_id FROM game_analytics_sessions').all();
+assert(geo.every(g=>!rows.some(r=>r.browser_id===g.geo_id)&&![b,c,d].includes(g.geo_id)));
+const req=new Request('https://sim.test/analytics?days=7&view=players&live=1',{headers:{'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'owner@test.invalid'}});
+const response=await analyticsDashboard(req,db,'owner@test.invalid');assert.equal(response.status,200);
+const html=await response.text();
+assert.match(html,/id="player-progress"/);assert.match(html,/Latest start/);assert.match(html,/End \/ last seen/);assert.match(html,/First browser observation/);assert.match(html,/Last browser observation/);
+assert.match(html,/view=players#player-progress/);assert.match(html,/Audience by country/);assert.match(html,/Indonesia/);assert.match(html,/United States/);assert.match(html,/Unknown \/ unavailable/);assert(!html.includes('France'));for(const g of geo)assert(!html.includes(g.geo_id));
+assert.equal((await analyticsDashboard(new Request('https://sim.test/analytics'),db,'owner@test.invalid')).status,302);
+sql.close();console.log('Country aggregate deduplication, trusted edge metadata only, old-client privacy, owner access, player-row timestamps, and live refresh verified.');

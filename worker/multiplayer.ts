@@ -48,7 +48,7 @@ export async function multiplayer(req:Request, db?:D1Database) {
    const body = new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,used));
    // Both handlers accept only the bounded payload validated above.
    const input = new Request(url,{method:'POST',headers:{'Content-Type':'application/json'},body});
-   const res=await (url.pathname==='/api/game-analytics-name'?collectAnalyticsNickname(input,db):url.pathname==='/api/game-analytics'?collectGameAnalytics(input,db):url.pathname==='/api/visitor-record'?visitorRecord(input,db):url.pathname==='/api/presence'?presence(input,db):whisper(input,db));
+   const res=await (url.pathname==='/api/game-analytics-name'?collectAnalyticsNickname(input,db):url.pathname==='/api/game-analytics'?collectGameAnalytics(input,db,(req as Request & {cf?:{country?:unknown}}).cf?.country):url.pathname==='/api/visitor-record'?visitorRecord(input,db):url.pathname==='/api/presence'?presence(input,db):whisper(input,db));
    headers.set('Content-Type','application/json; charset=utf-8');
    return new Response(res.body,{status:res.status,headers});
  } catch {
