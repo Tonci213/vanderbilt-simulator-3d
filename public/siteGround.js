@@ -1,3 +1,4 @@
+import {phiPorch} from './recExteriorFront.js';
 import {bellviewGallery} from './bellview.js';
 // Vanderbilt Facilities, GreyscaleCampusMap/FeatureServer layers 1 and 4.
 // Source XY is retained at 2 cm precision. Wall heights and stair rises are
@@ -78,7 +79,7 @@ for(const [source,rise,encoded] of survey.stairs){
 const gallery={corners:[...bellviewGallery[0],...bellviewGallery[1].slice().reverse()],h:3.18};
 export function siteFloor(x,z,previousHeight){
  if(previousHeight>2.85&&inside(x,z,gallery.corners))return gallery.h;
- let y=0;
+ let y=x>-296&&x<-284&&z>-144&&z<-128&&inside(x,z,phiPorch)?.495:0;
  for(const s of walking.get(key(x,z))||[]){
   if(!inside(x,z,s.corners))continue;
   const t=s.apron?Math.max(0,Math.min(1,((x-s.start[0])*s.dx+(z-s.start[1])*s.dz)/s.squared)):1;

@@ -1,0 +1,450 @@
+{
+ "203": [
+  "brickGlass",
+  "partial"
+ ],
+ "30": [
+  null,
+  "obscured"
+ ],
+ "31": [
+  "brickGlass",
+  "partial"
+ ],
+ "529": [
+  null,
+  "partial"
+ ],
+ "50": [
+  "stoneSill",
+  "partial"
+ ],
+ "245": [
+  "palePanel",
+  "partial"
+ ],
+ "135": [
+  "lowBrick",
+  "partial"
+ ],
+ "218": [
+  "lowBrick",
+  "partial"
+ ],
+ "136": [
+  null,
+  "obscured"
+ ],
+ "321": [
+  "brickGlass",
+  "partial"
+ ],
+ "255": [
+  null,
+  "partial"
+ ],
+ "248": [
+  "glassGrid",
+  "partial"
+ ],
+ "304": [
+  null,
+  "partial"
+ ],
+ "25": [
+  null,
+  "obscured"
+ ],
+ "215": [
+  null,
+  "partial"
+ ],
+ "299": [
+  null,
+  "obscured"
+ ],
+ "41": [
+  "palePanel",
+  "partial"
+ ],
+ "211": [
+  null,
+  "partial"
+ ],
+ "267": [
+  "palePanel",
+  "partial"
+ ],
+ "251": [
+  null,
+  "partial"
+ ],
+ "209A": [
+  "palePanel",
+  "partial"
+ ],
+ "195A": [
+  "deck",
+  "partial"
+ ],
+ "245A": [
+  "palePanel",
+  "partial"
+ ],
+ "252": [
+  "lowBrick",
+  "partial"
+ ],
+ "557": [
+  "stoneSill",
+  "partial"
+ ],
+ "316": [
+  null,
+  "partial"
+ ],
+ "682": [
+  "stoneSill",
+  "partial"
+ ],
+ "268": [
+  "lowBrick",
+  "partial"
+ ],
+ "202": [
+  "lowBrick",
+  "partial"
+ ],
+ "206": [
+  "concreteBlank",
+  "partial"
+ ],
+ "SC7": [
+  "brickGlass",
+  "partial"
+ ],
+ "500": [
+  "lowBrick",
+  "partial"
+ ],
+ "233C": [
+  "paleBrick",
+  "partial"
+ ],
+ "298": [
+  "redSash",
+  "partial"
+ ],
+ "315": [
+  null,
+  "partial"
+ ],
+ "26": [
+  "redSash",
+  "partial"
+ ],
+ "261": [
+  null,
+  "obscured"
+ ],
+ "SC5": [
+  "brickGlass",
+  "partial"
+ ],
+ "54": [
+  "palePanel",
+  "partial"
+ ],
+ "23B": [
+  null,
+  "partial"
+ ],
+ "23E": [
+  "brickGlass",
+  "partial"
+ ],
+ "149": [
+  "lowBrick",
+  "partial"
+ ],
+ "186": [
+  "brickGlass",
+  "partial"
+ ],
+ "252B": [
+  null,
+  "partial"
+ ],
+ "217": [
+  "lowBrick",
+  "partial"
+ ],
+ "507B": [
+  "lowBrick",
+  "partial"
+ ],
+ "216": [
+  "lowBrick",
+  "partial"
+ ],
+ "213": [
+  null,
+  "obscured"
+ ],
+ "515": [
+  "glassGrid",
+  "partial"
+ ],
+ "677": [
+  "stoneSill",
+  "partial"
+ ],
+ "23A": [
+  null,
+  "unseen"
+ ],
+ "SC4": [
+  null,
+  "obscured"
+ ],
+ "240": [
+  "lowBrick",
+  "partial"
+ ],
+ "254": [
+  "brickGlass",
+  "partial"
+ ],
+ "231": [
+  null,
+  "obscured"
+ ],
+ "89": [
+  "lowBrick",
+  "partial"
+ ],
+ "276": [
+  "lowBrick",
+  "partial"
+ ],
+ "94": [
+  "boardSiding",
+  "partial"
+ ],
+ "250": [
+  null,
+  "partial"
+ ],
+ "93": [
+  null,
+  "partial"
+ ],
+ "190": [
+  "brickGlass",
+  "partial"
+ ],
+ "99": [
+  null,
+  "obscured"
+ ],
+ "241": [
+  "brickGlass",
+  "partial"
+ ],
+ "212": [
+  "lowBrick",
+  "partial"
+ ],
+ "223": [
+  "redSash",
+  "partial"
+ ],
+ "230": [
+  "brickGlass",
+  "partial"
+ ],
+ "60": [
+  "redSash",
+  "partial"
+ ],
+ "62": [
+  "redSash",
+  "partial"
+ ],
+ "309": [
+  "lowBrick",
+  "partial"
+ ],
+ "332": [
+  null,
+  "partial"
+ ],
+ "43": [
+  "redSash",
+  "partial"
+ ],
+ "46": [
+  null,
+  "obscured"
+ ],
+ "100": [
+  null,
+  "obscured"
+ ],
+ "96": [
+  null,
+  "partial"
+ ],
+ "97": [
+  null,
+  "partial"
+ ],
+ "63": [
+  "redSash",
+  "partial"
+ ],
+ "252A": [
+  null,
+  "partial"
+ ],
+ "341": [
+  null,
+  "partial"
+ ],
+ "111": [
+  "redSash",
+  "partial"
+ ],
+ "308": [
+  "boardSiding",
+  "partial"
+ ],
+ "95": [
+  "redSash",
+  "partial"
+ ],
+ "675": [
+  null,
+  "partial"
+ ],
+ "92": [
+  null,
+  "obscured"
+ ],
+ "331": [
+  "redSash",
+  "partial"
+ ],
+ "317": [
+  "brickGlass",
+  "partial"
+ ],
+ "346": [
+  "redSash",
+  "partial"
+ ],
+ "132": [
+  null,
+  "partial"
+ ],
+ "236": [
+  "lowBrick",
+  "partial"
+ ],
+ "292": [
+  "concreteBlank",
+  "partial"
+ ],
+ "90": [
+  "redSash",
+  "partial"
+ ],
+ "199": [
+  "redSash",
+  "partial"
+ ],
+ "329": [
+  "redSash",
+  "partial"
+ ],
+ "343": [
+  "palePanel",
+  "partial"
+ ],
+ "345": [
+  "redSash",
+  "partial"
+ ],
+ "271": [
+  "redSash",
+  "partial"
+ ],
+ "557A": [
+  null,
+  "obscured"
+ ],
+ "330": [
+  null,
+  "obscured"
+ ],
+ "311": [
+  "boardSiding",
+  "partial"
+ ],
+ "344": [
+  "redSash",
+  "partial"
+ ],
+ "333": [
+  "redSash",
+  "partial"
+ ],
+ "189": [
+  "redSash",
+  "partial"
+ ],
+ "153": [
+  "lowBrick",
+  "partial"
+ ],
+ "290": [
+  "redSash",
+  "partial"
+ ],
+ "244": [
+  "redSash",
+  "partial"
+ ],
+ "265": [
+  "lowBrick",
+  "partial"
+ ],
+ "237": [
+  null,
+  "partial"
+ ],
+ "258": [
+  "lowBrick",
+  "partial"
+ ],
+ "S01": [
+  null,
+  "obscured"
+ ],
+ "195": [
+  "deck",
+  "partial"
+ ],
+ "238": [
+  "deck",
+  "partial"
+ ],
+ "248A": [
+  "deck",
+  "partial"
+ ],
+ "206A": [
+  null,
+  "partial"
+ ]
+}

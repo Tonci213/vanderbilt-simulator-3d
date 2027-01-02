@@ -579,7 +579,7 @@ function openMap(initial){
   const photos=imagery(selected);
   $('.picked').innerHTML='<strong>'+esc(selected.name)+' · '+meters+' m</strong>'+
    (selected.survey?'':'<button id="mapGuide">'+icon('sound')+tr('Read & listen','Baca dan dengar','Leer y escuchar')+'</button>')+
-   '<small>'+esc(address)+'</small><div class="mapImages">'+(photos.street?link(photos.street,(photos.year?tr('Street View reference','Referensi Street View','Referencia de Street View'):photos.exact?'Street View':tr('Nearby Street View','Street View sekitar','Street View cercano'))+' · '+surveyDate(photos.month,lang,photos.year)):'<small>'+tr('2026 Street View unconfirmed here','Street View 2026 belum terverifikasi di titik ini','Street View de 2026 sin confirmar aquí')+'</small>')+(photos.alternate?link(photos.alternate,tr('Second angle','Sudut kedua','Otro ángulo')+' · '+surveyDate(photos.alternateMonth,lang,photos.alternateYear)):'')+link(photos.aerial,tr('Satellite','Satelit','Satélite'))+(photos.photo?link(photos.photo,tr('Vanderbilt photo','Foto Vanderbilt','Foto Vanderbilt')):'')+'</div>'+(selected.survey?'':renderStory(selected,lang));
+   '<small>'+esc(address)+'</small><div class="mapImages">'+(photos.street?link(photos.street,(photos.year?tr('Street View reference','Referensi Street View','Referencia de Street View'):photos.exact?'Street View':tr('Nearby Street View','Street View sekitar','Street View cercano'))+' · '+surveyDate(photos.month,lang,photos.year)):'<small>'+tr('2026 Street View unconfirmed here','Street View 2026 belum terverifikasi di titik ini','Street View de 2026 sin confirmar aquí')+'</small>')+(photos.archive?link(photos.archive,tr('Street View · date unverified','Street View · tanggal belum terverifikasi','Street View · fecha sin verificar')):'')+(photos.fieldStatus==='obscured'?'<small>'+tr('The facade is obscured in this view.','Fasad terhalang dari sudut ini.','La fachada queda oculta desde este ángulo.')+'</small>':'')+(photos.alternate?link(photos.alternate,tr('Second angle','Sudut kedua','Otro ángulo')+' · '+surveyDate(photos.alternateMonth,lang,photos.alternateYear)):'')+link(photos.aerial,tr('Satellite','Satelit','Satélite'))+(photos.photo?link(photos.photo,tr('Vanderbilt photo','Foto Vanderbilt','Foto Vanderbilt')):'')+'</div>'+(selected.survey?'':renderStory(selected,lang));
   if(photos.corridor){
    const links=$('.picked .mapImages');
    const choices=[[photos.corridor.across,tr('Opposite sidewalk','Trotoar seberang','Acera de enfrente')],[photos.corridor.next,tr('Next block','Blok berikutnya','Siguiente tramo')]];
@@ -1592,7 +1592,7 @@ async function openCampusLandmark(){
  if(key!==location.hash)return openCampusLandmark();
  if(key==='#21st-avenue')lookout('street');
  else {if(started)teleport(place,true);if(gallery||key==='#godchaux-passage'){s.first=false;s.pitch=-.12}
-  if(['bellview-steps','stambaugh-courtyard','hank-courtyard','east-sunroom'].includes(place.id)){
+  if(['rec-fieldhouse','phi-portico','bellview-steps','stambaugh-courtyard','hank-courtyard','east-sunroom'].includes(place.id)){
    s.first=true;s.pitch=0;s.zoom=1
   }
   tip(place.name,4)}

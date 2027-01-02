@@ -8,6 +8,7 @@ export const exteriorVisits=[
 ];
 // The upper service landings stop at closed doors.
 export const exteriorPieces=[
+ ['rec-end',-349.4,554.1],['rec-bays',-329.3,528],['phi-portico',-290.2,-136.4],
  ['bell-side',-114.05,-371.85],['bell-front',-121.05,-373.25],
  ['porch',534.15,476.8,.994,.109,1],['door',647.74,455.52,.991,.132,1],
  ['door',570.5,430.04,.119,-.993,1]

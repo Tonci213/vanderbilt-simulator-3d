@@ -1,3 +1,4 @@
+import {stopElevation} from './recExteriorFront.js';
 import {bellviewElevation} from './bellview.js';
 import * as T from './three.module.min.js';
 import {siteTiles} from './siteGround.js';
@@ -35,6 +36,7 @@ function tileFaces(items,lite){
  for(const s of items){
   if(s.kind==='facade'){
    if(s.row[0].startsWith('bell-'))bellviewElevation(s.row[0],beam,face);
+   else if(['rec-end','rec-bays','phi-portico'].includes(s.row[0]))stopElevation(s.row[0],beam,face);
    else facadePieces(s.row,beam);
    continue
   }

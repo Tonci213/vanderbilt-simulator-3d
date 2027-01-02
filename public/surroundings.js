@@ -326,7 +326,7 @@ export function addSurroundings(g,records,box,post,node) {
         const style=facingStyle(observation,(a.x+p.x)/2,(a.y+p.y)/2,n.x,n.y);
         const spacing=style?.bay||bay;
         const finish=style&&(!gothic||style.gothic)?batch('wall'+(gothic?5:style.type)+style.wall):walls;
-        const blank=record.passageBase||edge<spacing*.60||height<2.6;
+        const blank=style?.blank||record.passageBase||edge<spacing*.60||height<2.6;
         const u=(seed++%3)/3,v=(seed%2)/2;
         side(style?batch(parseInt(style.base.slice(1),16)):base,a,p,n,low-.07,sill);
         if(record.undercroft&&record.num==='23C'){

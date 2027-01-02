@@ -1,3 +1,4 @@
+import supplemental from './supplementalElevations.json' with {type:'json'};
 import {exteriorVisits} from './surveyedExteriors.js';
 import {cityView} from './nashvilleElevations.js';
 import {cityStops} from './nashville.js';
@@ -96,7 +97,11 @@ const sculptures=sculptureStops.map(work=>{
 const detailedWalks=exteriorVisits.map(([id,name,num,pano,heading])=>{
  const [lat,lon]=cameras2026[pano];return walkingView(id,name,num,lat,lon,pano,heading,0)
 });
-const extra=[...detailedWalks,gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,brickPassage,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops,susanApproach,susanEntrance,magnoliaCurb];
+const archiveWalks=[['rec-fieldhouse','Recreation Center · glazed field house','203'],['phi-portico','Phi Delta Theta · front porch','95']].map(([id,name,num])=>{
+ const [[lat,lon,heading],,pano]=exteriorViews[num];
+ return {...walkingView(id,name,num,lat,lon,pano,heading,0),archiveWalk:true}
+});
+const extra=[...archiveWalks,...detailedWalks,gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,brickPassage,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops,susanApproach,susanEntrance,magnoliaCurb];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));
@@ -107,7 +112,9 @@ export function imagery(p){
   const view=cityView(p.id);
   return {...view,exact:false,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+geoPoint(p.x,p.z)}
  }
- const ref=exteriorViews[p.num]||exteriorViews[buildingNumbers(p)[0]];
+ const code=p.num||buildingNumbers(p)[0],ref=exteriorViews[code];
+ const fieldStatus=supplemental[code]?.[1];
+ const archive=fieldStatus&&ref?.[2]&&(!p.reference||p.archiveWalk)?'https://www.google.com/maps/@?api=1&map_action=pano&pano='+ref[2]+'&heading='+ref[0][2]+'&pitch=0':null;
  const target=geoPoint(p.x,p.z),spawn=p.spawn||[p.x,p.z];
  const nums=p.num?[p.num]:buildingNumbers(p);
  const wings=nums.flatMap(n=>views2026[n]||[]).sort((a,b)=>
@@ -128,7 +135,7 @@ export function imagery(p){
   return {url:'https://www.google.com/maps/@?api=1&map_action=pano&pano='+id+
    '&pitch='+pitch+'&viewpoint='+coordinates+'&heading='+Number(heading).toFixed(2),month};
  });
- return {street:links[0]?.url,month:links[0]?.month,alternate:links[1]?.url,alternateMonth:links[1]?.month,
+ return {archive,fieldStatus,street:links[0]?.url,month:links[0]?.month,alternate:links[1]?.url,alternateMonth:links[1]?.month,
   exact:!!exact,aerial:'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+target,
   photo:ref?.[1]&&!p.reference&&p!==garden&&p!==walkway?'https://vanderbilt.maps.arcgis.com/sharing/rest/content/items/'+ref[1]+'/data':null};
 }

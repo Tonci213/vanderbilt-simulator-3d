@@ -1,3 +1,5 @@
+import supplemental from './supplementalElevations.json' with {type:'json'};
+import {exteriorViews} from './exteriorViews.js';
 import {views2026,cameras2026} from './streetSurvey2026.js';
 // Exterior elevations reviewed in the 2026 survey. Each camera applies only
 // to its facing wall in the original footprint, including partial views of wings.
@@ -85,7 +87,17 @@ function cameraStyle(b){
  const [id,heading]=wing[2][0],[lat,lon]=cameras2026[id];
  return [(lon+86.804)*111320*Math.cos(36.1445*Math.PI/180),(36.1445-lat)*111320,family,heading*Math.PI/180];
 }
+function supplementalFront(b){
+ const family=supplemental[b.num]?.[0],ref=exteriorViews[b.num];
+ if(!family||!ref?.[2])return;
+ const [lat,lon,heading]=ref[0];
+ return [(lon+86.804)*111320*Math.cos(36.1445*Math.PI/180),(36.1445-lat)*111320,family,heading*Math.PI/180]
+}
 const styles={
+ glassGrid:{type:3,wall:'#627d85',bay:2.72,base:'#838785'},
+ boardSiding:{type:1,wall:'#c2c2b6',bay:3.18,base:'#aaa59b'},
+ concreteBlank:{type:3,wall:'#b8ac99',bay:4.2,base:'#99958f',blank:true},
+ paleBrick:{type:0,wall:'#af997c',bay:3.70,base:'#a69885'},
  redSash:{type:0,wall:'#965e50',bay:3.13,base:'#aca698'},
  admissionsBrick:{type:0,wall:'#935d4b',bay:3.24,base:'#a19a89'},
  ingramBrick:{type:0,gothic:true,wall:'#a26d57',bay:3.35,base:'#bca991'},
@@ -98,7 +110,7 @@ const styles={
 };
 export function photographedFront(b){
  if(b.base||b.undercroft||b.works||b.scienceShell||b.magnoliaShell)return;
- return westEndCameras[b.num]||observations[b.num+'/'+b.rings[0][0].join(',')]||cameraStyle(b);
+ return westEndCameras[b.num]||observations[b.num+'/'+b.rings[0][0].join(',')]||cameraStyle(b)||supplementalFront(b);
 }
 export function facingStyle(obs,x,z,nx,nz){
  if(!obs)return;

@@ -1044,7 +1044,7 @@ export function software(canvas,quality=1) {
        for(let j=0;j<count;j+=step){
          const end=min(j+step,count),u=x+(a-x)*j/count,v=z+(d-z)*j/count;
          const c=x+(a-x)*end/count,f=z+(d-z)*end/count;
-         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type:style?.type??type,bay,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor:b.undercroft&&b.num==='23C'?'#b7afa1':style?.wall||wallColor,baseColor:style?.base,upper,plain:b.undercroft&&b.num==='23C'||b.magnoliaShell||b.passageBase,nx,nz,column:j,
+         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type:style?.type??type,bay,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor:b.undercroft&&b.num==='23C'?'#b7afa1':style?.wall||wallColor,baseColor:style?.base,upper,plain:style?.blank||b.undercroft&&b.num==='23C'||b.magnoliaShell||b.passageBase,nx,nz,column:j,
            base:b.base||0,wall:[[u,b.base||0,v],[c,b.base||0,f],[c,H,f],[u,H,v]]});
        }
      }

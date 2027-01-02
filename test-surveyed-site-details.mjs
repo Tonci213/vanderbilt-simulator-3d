@@ -39,3 +39,12 @@ test('specific exterior stops preserve the photographed heading and two-storey r
  const [wing]=measuredWings(house);
  assert(wing.h>6&&wing.h<9);assert(wing.hip[0].some(p=>p[2]>2));
 });
+
+test('supplementary cameras remain accessible with their date left open',()=>{
+ for(const [id,pano] of [['rec-fieldhouse','WLxbrOmKkneAebvonVRXYw'],['phi-portico','NktQBpX_rqAHQktT2twFGg']]){
+  const stop=directoryPlaces.find(s=>s.id===id);
+  const refs=imagery(stop);
+  assert.equal(new URL(refs.archive).searchParams.get('pano'),pano);
+  assert.equal(refs.street,undefined);
+ }
+});
