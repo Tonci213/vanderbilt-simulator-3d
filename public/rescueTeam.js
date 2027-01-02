@@ -138,3 +138,34 @@ export function crewCanvas(pose,t,project,g){
  }
  g.restore();
 }
+
+// Keep the treatment area on the camera side of the ambulance. Once the
+// patient reaches the rear doors, look through the opening from the apron.
+export function treatmentCamera(subject,van,blocked=()=>false){
+ const right=[Math.cos(van.yaw),Math.sin(van.yaw)],rear=[-right[1],right[0]];
+ const dot=(u,v)=>u[0]*v[0]+u[1]*v[1];
+ const delta=[subject.x-van.x,subject.z-van.z];
+ let sx=subject.x,sz=subject.z;
+ if(Math.abs(dot(delta,right))<1.7&&dot(delta,rear)>.5&&dot(delta,rear)<3.6){
+  sx=van.x+rear[0]*3.56;sz=van.z+rear[1]*3.56;
+ }
+ const dx=sx-van.x,dz=sz-van.z;
+ const az=Math.atan2(dz,dx);
+ for(const distance of [3.65,2.7,1.85]){
+  for(const turn of [.27,-.27,.64,-.64,1.05,-1.05,0,1.50,-1.50]){
+   const vx=Math.cos(az+turn),vz=Math.sin(az+turn);
+   let safe=true;
+   for(let j=1;j<=9;j++){
+    const x=sx+vx*distance*j/9,z=sz+vz*distance*j/9,p=[x-van.x,z-van.z];
+    if((Math.abs(dot(p,right))<1.5&&Math.abs(dot(p,rear))<3.32)||blocked(x,z)){
+     safe=false;break;
+    }
+   }
+   if(safe){
+    const x=sx+vx*distance,z=sz+vz*distance;
+    return {x,z,y:2.05,yaw:Math.atan2(sx-x,z-sz),pitch:Math.atan2(.61-2.05,distance),zoom:1};
+   }
+  }
+ }
+ return {x:sx+rear[0]*1.8,z:sz+rear[1]*1.8,y:4.3,yaw:Math.atan2(-rear[0],rear[1]),pitch:-1.11,zoom:1};
+}

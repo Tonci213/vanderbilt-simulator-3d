@@ -1,4 +1,5 @@
-import {rescuePose} from './rescueTeam.js';
+import {collides} from './geography.js';
+import {rescuePose,treatmentCamera} from './rescueTeam.js';
 import {streetRouteAsync,safeRescueTrackAsync,responseDrive} from './rescueRoute.js';
 import {currentTraffic} from './traffic.js';
 import {clinicStop} from './communityStops.js';
@@ -123,9 +124,8 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
    if(f>.85){pos=patient;hidden=false;fall=1}
   }else if(stage<=2){
    team=rescuePose(stage,f,patient,rear,inside,van,apron,target);pos=team.body;hidden=true;
-   const range=stage===1?4.2:4.6;
    const subject=stage===1&&f<.52?team.responders:pos;
-   shot=camera(offset({...subject,yaw:van.yaw},-range,range*.66),2.38,subject,.66);
+   shot=treatmentCamera(subject,van,(x,z)=>collides(x,z,.25,1.6));
    caption.textContent=stage===1?(f<.52?tr('Two responders bring the stretcher.','Dua petugas membawa tandu.','Dos sanitarios traen la camilla.'):tr('The team checks responsiveness, breathing and injuries.','Tim memeriksa respons, napas, dan cedera.','El equipo comprueba respuesta, respiración y lesiones.')):
     f<.4?tr('The crew transfers the patient together.','Kedua petugas memindahkan korban bersama-sama.','Los dos sanitarios trasladan al paciente.'):
     f<.58?tr('Straps fastened. Raising the cot.','Sabuk terpasang. Tandu dinaikkan.','Correas abrochadas. Elevando la camilla.'):
@@ -133,7 +133,7 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   }else if(stage===3){hidden=true;shot=vanCamera}
   else if(stage===4){
    team=rescuePose(stage,f,patient,rear,inside,van,apron,target);pos=team.body;hidden=true;
-   shot=camera(offset({...pos,yaw:van.yaw},-4,3.7),2.4,pos,.82);
+   shot=treatmentCamera(pos,van,(x,z)=>collides(x,z,.25,1.6));
    caption.textContent=tr('The crew unloads the cot and wheels the patient to the entrance.','Petugas menurunkan tandu dan mendorongnya ke pintu masuk.','El equipo descarga la camilla y la lleva a la entrada.');
   }else{
    if(!room){room=createInterior(dest.id,dest.name,s.climate);room.id=dest.id;room.readers=[];room.setEntranceOpen(true)}
