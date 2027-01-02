@@ -329,7 +329,7 @@ export function addSurroundings(g,records,box,post,node) {
         const blank=record.passageBase||edge<spacing*.60||height<2.6;
         const u=(seed++%3)/3,v=(seed%2)/2;
         side(style?batch(parseInt(style.base.slice(1),16)):base,a,p,n,low-.07,sill);
-        if(record.undercroft){
+        if(record.undercroft&&record.num==='23C'){
           // These clipped solids are retaining walls and recessed backing.
           // The adjoining bridge model owns the actual windows and columns.
           side(batch(0xb7afa1),a,p,n,sill,height-cap);

@@ -51,7 +51,8 @@ export function drawTraffic(o,X,Y,Z,polygon,time,dist,project,g){
   }
   return
  }
- const {x,z,vx,vz,kind}=o,body=colors[o.color];
+ const {x,z,kind}=o,angle=o.avoidAngle||0;
+ const vx=o.vx*Math.cos(angle)-o.vz*Math.sin(angle),vz=o.vz*Math.cos(angle)+o.vx*Math.sin(angle),body=colors[o.color];
  const ground=bankHeight(x,z);
  const p=(i,y,j)=>[x-vz*i+vx*j,ground+y,z+vx*i+vz*j];
  const side=(X-x)*(-vz)+(Z-z)*vx>0?1:-1,dir=(X-x)*vx+(Z-z)*vz>0?1:-1;

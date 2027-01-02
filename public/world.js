@@ -1,3 +1,4 @@
+import {crewRenderer} from './rescueTeam.js';
 import {galleryShrubs} from './colonnadePlanting.js';
 import {groundLighting} from './surfaceLight.js';
 import {portraitPass,subjectDistance} from './portraitLens.js';
@@ -494,7 +495,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const updateVerge=terrain(scene,device.terrain,land,rainUniforms,finish,device.terrainSize);await progress(64);
  neighborhood(scene,glass);await progress(72);
  const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms,finish}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
- const updateAmbulance=ambulanceMesh(T,scene);
+ const updateAmbulance=ambulanceMesh(T,scene),updateCrew=crewRenderer(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
  for(let p of places.slice(0,10)){
@@ -719,7 +720,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    s={...s,...e.actor,room:e.room,mode:'walk',steer:0,face:e.actor.yaw,
      zoom:e.camera.zoom,pitch:e.camera.pitch,first:false,compare:false,meeting:null,waveUntil:0}
   }
-  updateAmbulance(s.ambulance);
+  updateAmbulance(s.ambulance);updateCrew(s.crewPose,t,s.room?.scene||scene);
   s=cameraState(s);if(!s.room){transitScene(s,t);parkedVehicles(s);traffic.tick(s,npcs,t)}
   // A narrated stop has its own absolute camera coordinates. Keep the
   // physical vehicle state where it parked until driving resumes.

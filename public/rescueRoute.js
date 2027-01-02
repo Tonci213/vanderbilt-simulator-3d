@@ -176,3 +176,51 @@ export async function safeRescueTrackAsync(points){
  do{v=g.next();if(!v.done)await new Promise(r=>setTimeout(r,0))}while(!v.done);
  return v.value
 }
+
+// Use the widths projected onto both vehicles' axes, including diagonal buses.
+export function vehicleOverlap(p,car,margin=.20){
+ const dx=car.x-p.x,dz=car.z-p.z;
+ const a=p.yaw,b=car.yaw??Math.atan2(car.vx||0,-(car.vz??-1));
+ for(const angle of [a,b]){
+  for(const axis of [angle,angle+Math.PI*.5]){
+   const x=Math.sin(axis),z=-Math.cos(axis);
+   const extent=(yaw,h,w)=>h*Math.abs(Math.cos(yaw-axis))+w*Math.abs(Math.sin(yaw-axis));
+   if(Math.abs(dx*x+dz*z)>extent(a,2.93,1.16)+extent(b,car.half||2.36,car.width||.99)+margin)return false;
+  }
+ }
+ return true;
+}
+export function responseDrive(route,state,dt,traffic,clear=rescueFootprintClear){
+ const m=state.meters,offset=state.offset||0,here=route.pose(m,offset),remaining=Math.max(0,route.length-m);
+ const nearby=traffic.filter(c=>Math.hypot(c.x-here.x,c.z-here.z)<35);
+ const look=Math.min(22,remaining);
+ const approach=(from,to,delta)=>from+Math.sign(to-from)*Math.min(delta,Math.abs(to-from));
+ function room(goal){
+  for(let d=.45;d<look+.45;d+=1){
+   const advance=Math.min(d,remaining);
+   const p=route.pose(m+advance,approach(offset,goal,advance*.48+.08));
+   if(!clear(p)||nearby.some(c=>vehicleOverlap(p,c)))return advance-.45;
+  }
+  return look;
+ }
+ // Retain a clear passing line until the rear of the ambulance has cleared
+ // the obstacle. A small preference for the centre brings it back gradually.
+ let chosen=0,space=nearby.length?room(0):look;
+ if(space<look-.1||offset){
+  let best=space-.25*Math.abs(offset);
+  for(const goal of [state.goal||0,1.4,-1.4,2.8,-2.8,3.55,-3.55]){
+   const gap=room(goal),score=gap-.16*Math.abs(goal)-.25*Math.abs(goal-offset);
+   if(score>best+.035){best=score;chosen=goal;space=gap}
+  }
+ }
+ dt=Math.min(.2,Math.max(0,dt));
+ const limit=Math.min(rescueSpeed(route,m),Math.sqrt(6*remaining),Math.sqrt(5*Math.max(0,space)),chosen?4.5:Infinity);
+ const speed=approach(state.speed||0,limit,dt*(limit<(state.speed||0)?5:2.1));
+ const step=Math.min(remaining,Math.max(0,space),speed*dt);
+ const nextOffset=approach(offset,chosen,dt*(.58+speed*.22));
+ const next=route.pose(m+step,nextOffset);
+ if(!clear(next)||nearby.some(c=>vehicleOverlap(next,c,.06))){
+  return {meters:m,speed:0,offset,goal:chosen};
+ }
+ return {meters:m+step,speed,offset:nextOffset,goal:chosen};
+}

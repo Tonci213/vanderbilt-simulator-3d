@@ -1,3 +1,4 @@
+import {createCprPractice} from './cprPractice.js';
 import {applyViewport} from './viewport.js';
 import {angles,cameraDistance,safeOrbitPitch,movementDelta,keepPlayerInBounds} from './playerCamera.js';
 import {cityLabel} from './nashville.js';
@@ -352,11 +353,13 @@ function help(){
 }
 $('#help').onclick=$('#gamehelp').onclick=help;
 function pause(){
- const guides=(life.active&&!life.sample?
+ const practiceButton=btn(tr('CPR practice','Latihan CPR','Practicar RCP'),'id="pauseCpr"',false);
+ const guides=practiceButton+(life.active&&!life.sample?
   btn(icon('gamepad')+'Rec Center','id="pauseRec"',false)+btn(icon('phone')+tr('Call VUPD (simulation)','Telepon VUPD (simulasi)','Llamar a VUPD (simulación)'),'id="pausePolice"',false)+btn(tr('Safety log','Catatan keselamatan','Registro de seguridad'),'id="pauseSafety"',false):'')+(life.active?btn(icon('heart')+tr('Find Zerfoss Student Health','Cari klinik mahasiswa Zerfoss','Buscar la clínica Zerfoss'),'id="pauseClinic"',false):'')+btn(icon('sound')+tr('Building guides','Panduan gedung','Guías de edificios'),'id="pauseGuides"',false);
  show(title('Vanderbilt Simulator',tr('Paused','Jeda','En pausa'))+'<div class="row"><button class="round glass" data-sound></button><button class="round glass" data-full></button>'+btn(icon('gamepad')+L('controls'),'id="pauseHelp"',false)+'</div><div class="audioCheck">'+audioControls()+'</div>'+guides+btn(tr('Privacy statistics','Privasi statistik','Privacidad de estadísticas'),'id="pauseAnalytics" data-analytics-settings',false)+btn(icon('globe')+languages[lang].name,'id="pauseLang"',false)+btn(icon(life.active?'agenda':'day')+(life.active?tr('My day','Agenda hari ini','Mi día'):skyTitle()),'id="pauseWeather"',false)+btn(icon('shirt')+tr('Customize avatar','Atur avatar','Personalizar avatar'),'id="pauseLook"',false)+btn(icon('heart')+tr('Campus support','Bantuan kampus','Apoyo del campus'),'id="pauseCare"',false)+(life.active?'':family.html('tour'))+'<p>'+progressText()+' · '+(soft?tr('Light renderer','Tampilan ringan','Gráficos ligeros'):(L('graphics')+' · '+L(['low','medium','high'][q])))+'</p><div class="stack">'+btn(L('resume'))+btn(icon('map')+L('map'),'id="pauseMap"',false)+btn(icon('home')+L('main'),'id="backHome"',false)+'</div>');
  paintUI();
  if(!life.active)family.bind('tour',true);
+ $('#pauseCpr').onclick=()=>practice.begin();
  $('#pauseLook').onclick=()=>closet.open(pause);$('#pauseCare').onclick=()=>support.open(null,pause);
  if(life.active)$('#pauseClinic').onclick=care.info;
  if($('#pausePolice'))$('#pausePolice').onclick=care.phone;
@@ -747,7 +750,7 @@ function jump(){roomWalk?.cancel();if(s.mode==='walk'&&s.y<=.01)vy=6.4}
 window.addEventListener('keydown',e=>{
  if(studioActive()||!running||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.code;
- if(cityBus.playing||ambulance.active)return;
+ if(cityBus.playing||ambulance.active||practice.active)return;
  if(safety.animating){e.preventDefault();return}
  if(autoTour.active){
   if((k==='Space'||k==='Enter')&&e.target?.closest?.('button,a'))return;
@@ -1098,6 +1101,11 @@ function advance(){
 function tick(){
  if(!running||recovering)return;
  if(studioActive()){campusSound.silent();last=performance.now();frame=requestAnimationFrame(tick);return}
+ if(practice.active){
+  const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
+  if(!document.hidden){t+=dt;practice.tick(dt,engine,t)}
+  frame=requestAnimationFrame(tick);return
+ }
  if(ambulance.active){
   const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
   campusSound.silent();
@@ -1373,6 +1381,8 @@ const rec=createRecActivities({s,tr,show,close,fx,onFinish:({id,score,record})=>
 }});
 $('#recPlay').onclick=()=>rec.open();
 const ambulance=createAmbulanceTrip({s,life,tr,close,clear,readLines:dialogue.readLines,audible:()=>sound,$});
+const practice=createCprPractice({s,tr,$,close,clear,transport:ambulance.start,
+ location:()=>({x:-258,z:405})});
 const care=createCare({transport:ambulance.start,s,life,show,close,tr,btn,title,$,map:openMap,notice,readLines:dialogue.readLines,
  onRelease:()=>{rental.finish();safety.release();crosswalk.reset();attention.reset();greetings.reset();vy=lastHud=0;last=performance.now();paintUI()},
  route:p=>{if(waypoint!==p){waypoint=p;lastHud=0}},
@@ -1545,6 +1555,11 @@ if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
  const id=key==='#susan-gray-school'?'susan-gray-entrance':key.slice(1);
+ if(key==='#cpr-practice'||key==='#cpr-breathing'){
+  if(ambulance.training)ambulance.stop();
+  if(!running&&!busy)await start('',byId.rec);
+  if(running&&!ambulance.active)practice.begin(key==='#cpr-breathing');return;
+ }
  const gallery=key==='#mrb-colonnade';
  const place=gallery?{...bridgeWest,id:'mrb-colonnade',spawn:bridgeXY(-90,-71.5),yaw:Math.PI/2+Math.atan2(2.3,19.4),name:'MRB III · North colonnade'}:key==='#one-magnolia'?byId.magnolia:directoryPlaces.find(p=>p.survey&&p.id===id);
  if((!place&&key!=='#21st-avenue')||life.active||s.room||s.onBus)return;

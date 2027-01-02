@@ -155,7 +155,7 @@ export function vehicleMeshes(scene,T,quality,bays){
   for(const mesh of all)mesh.count=0;
   function add(p,park){
     if(abs(p.x-s.x)>radius||abs(p.z-s.z)>radius)return;
-    const {x,z,kind,yaw}=p,ground=bankHeight(x,z);
+    const {x,z,kind}=p,yaw=p.yaw+(p.avoidAngle||0),ground=bankHeight(x,z);
     if(park){
       for(const sign of [-1,1]){
        dummy.position.set(x+sign*1.475*cos(yaw),ground+.015,z+sign*1.475*sin(yaw));

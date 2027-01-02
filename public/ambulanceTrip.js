@@ -1,4 +1,5 @@
-import {streetRouteAsync,track,safeRescueTrackAsync,rescueStep} from './rescueRoute.js';
+import {rescuePose} from './rescueTeam.js';
+import {streetRouteAsync,safeRescueTrackAsync,responseDrive} from './rescueRoute.js';
 import {currentTraffic} from './traffic.js';
 import {clinicStop} from './communityStops.js';
 import {createInterior} from './interiors.js';
@@ -15,7 +16,7 @@ const hospital={id:'ed-reception',name:'Vanderbilt Emergency Department',spawn:[
 const words=[
  ['Ambulance leaving Zerfoss','Ambulans berangkat dari Zerfoss','La ambulancia sale de Zerfoss'],
  ['The crew is here','Petugas sudah tiba','El equipo ha llegado'],
- ['Boarding with assistance','Naik bersama petugas','Subida con ayuda'],
+ ['Stretcher transfer','Pemindahan dengan tandu','Traslado en camilla'],
  ['On the way to care','Dalam perjalanan untuk berobat','De camino al centro'],
  ['Arriving at the entrance','Tiba di pintu masuk','Llegada a la entrada'],
  ['Reception','Meja penerimaan','Recepción']
@@ -57,9 +58,12 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   const staff=familyLook(gender==='male'?'father':'mother',{skin:((event.cast||0)+2)%6});
   staff.bag=false;for(const season in staff.wardrobe)Object.assign(staff.wardrobe[season],{top:'vest',color:1,bottom:'cargo',bottomColor:0});
   const roadApproach=Math.max(0,outbound.length-2.2);
+  const reach=Math.hypot(patient.x-pickup.x,patient.z-pickup.z);
+  const arrivalSeconds=Math.max(9,reach/(1.55*.48));
+  const loadingSeconds=Math.max(12,reach/(1.55*.29));
   active={saved,event,done,patient,outbound,roadApproach,ride,pickup,dest,staff,gender,shown:-1,lastSave:0,
-   durations:[duration(roadApproach),4.8,5.8,duration(ride.length),6.2,4.3],
-   roadSpeed:0,roadMeters:saved.roadMeters??(saved.stage===0?roadApproach*clamp(saved.elapsed/duration(roadApproach)):saved.stage===3?ride.length*clamp(saved.elapsed/duration(ride.length)):0)};
+   durations:[duration(roadApproach),arrivalSeconds,loadingSeconds,duration(ride.length),9,4.3],
+   roadSpeed:0,roadOffset:saved.roadOffset||0,roadGoal:0,roadMeters:saved.roadMeters??(saved.stage===0?roadApproach*clamp(saved.elapsed/duration(roadApproach)):saved.stage===3?ride.length*clamp(saved.elapsed/duration(ride.length)):0)};
   speed=1;button.hidden=false;close();clear();hud.hidden=false;$('#game').classList.add('onRescue');life.saveGame();
   button.onclick=()=>{if(active?.saved.stage===5&&active.saved.elapsed>=active.durations[5]){complete();return}speed=speed===1?2:1;refresh()};
   refresh();
@@ -74,7 +78,7 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   hud.dataset.stage=String(stage);
   if(stage===shown)return;
   active.shown=stage;
-  const key=stage===1?'arrival':stage===2?'ready':stage===5?'reception':null;
+  const key=stage===1?'arrival':stage===5&&!active.event.training?'reception':null;
   caption.textContent=key?tr(...rescueWords[key]):stage===0?'Zerfoss Student Health Center':dest.name;
   if(key){
    const voice=stage===2?(s.avatar?.gender||'male'):gender;
@@ -90,65 +94,63 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   let stage=saved.stage;
   if(stage===0||stage===3){
    const route=stage===0?{...run.outbound,length:run.roadApproach}:ride;
-   const step=rescueStep(route,run.roadMeters,run.roadSpeed,Math.min(.2,dt*speed),currentTraffic());
+   const step=responseDrive(route,{meters:run.roadMeters,speed:run.roadSpeed,offset:run.roadOffset,goal:run.roadGoal},dt*speed,currentTraffic());
+   const lateralSpeed=(step.offset-run.roadOffset)/Math.max(.01,dt*speed);
+   const steer=Math.max(-.29,Math.min(.29,Math.atan2(lateralSpeed,Math.max(2.5,step.speed))));
+   run.turn=(run.turn||0)+(steer-(run.turn||0))*(1-Math.exp(-dt*6));
+   run.roadOffset=saved.roadOffset=step.offset;run.roadGoal=step.goal;
    run.roadMeters=step.meters;run.roadSpeed=step.speed;saved.roadMeters=step.meters;
    saved.elapsed=durations[stage]*(route.length?step.meters/route.length:1);
-   if(step.meters>=route.length-.025){saved.elapsed=0;saved.stage++;run.roadSpeed=0;run.roadMeters=0;saved.roadMeters=0;life.saveGame();refresh()}
+   if(step.meters>=route.length-.025){run.roadGoal=run.roadOffset=saved.roadOffset=0;saved.elapsed=0;saved.stage++;run.roadSpeed=0;run.roadMeters=0;saved.roadMeters=0;life.saveGame();refresh()}
   }else{
    saved.elapsed+=dt*speed;
    if(stage<5&&saved.elapsed>=durations[stage]){saved.elapsed=0;saved.stage++;life.saveGame();refresh()}
   }
   stage=saved.stage;const f=clamp(saved.elapsed/durations[stage]),u=smooth(f);
   if(run.lastSave>2.5){life.saveGame();run.lastSave=0}
-  let van=stage===0?run.outbound.pose(run.roadMeters):
-      stage<3?pickup:ride.pose(stage===3?run.roadMeters:ride.length);
+  let van=stage===0?run.outbound.pose(run.roadMeters,run.roadOffset):
+      stage<3?pickup:ride.pose(stage===3?run.roadMeters:ride.length,stage===3?run.roadOffset:0);
   if(stage===0||stage===3){
    caption.textContent=tr('Emergency response · Traffic yields','Respons darurat · Lalu lintas memberi jalan','Respuesta de emergencia · El tráfico cede el paso')+' · '+Math.round(run.roadSpeed*2.237)+' mph';
   }
-  // Turn away from the pickup while the doors close, then join the return lane.
-  if(stage===2){
-   const target=ride.pose(0).yaw,delta=Math.atan2(Math.sin(target-van.yaw),Math.cos(target-van.yaw));
-   van={...van,yaw:van.yaw+delta*smooth((f-.62)/.38)};
-  }
+  if(stage===0||stage===3)van={...van,yaw:van.yaw+(run.turn||0)};
   const rear=offset(van,0,3.7),inside=offset(van,0,2.2);
   const target={x:dest.front[0],z:dest.front[1]},apron={x:dest.spawn[0],z:dest.spawn[1]};
-  let pos=patient,medic=null,shot,hidden=false,walk=0,face=van.yaw,fall=0;
+  let pos=patient,team=null,medic=null,shot,hidden=false,walk=0,face=van.yaw,fall=0;
   const vanCamera=camera(offset(van,-4.2,8.4),4.05,offset(van,0,-1.0),1.1);
   if(stage===0){
    shot=vanCamera;hidden=true;
    if(f>.85){pos=patient;hidden=false;fall=1}
   }else if(stage<=2){
-   const help={x:patient.x+.70,z:patient.z+.28};
-   const boarding=track([[patient.x,patient.z],[rear.x,rear.z],[inside.x,inside.z]]);
-   pos=stage===1?patient:boarding.pose(boarding.length*smooth((f-.08)/.72));
-   medic=stage===1?between(inside,help,smooth((f-.17)/.83)):between(help,inside,smooth((f-.08)/.73));
-   hidden=stage===2&&f>.78;fall=stage===1?1:1-smooth(f/.14);walk=stage===2&&f>.1&&f<.73?1.3:0;
-   face=facing(pos,rear);
-   const center=between(rear,patient,.5),range=Math.max(5.2,Math.hypot(rear.x-patient.x,rear.z-patient.z)*.80);
-   shot=camera(offset({...center,yaw:pickup.yaw},-range,range*.62),3.2,center,.95);
-   if(stage===1&&f<.14||stage===2&&f>.83)medic=null;
+   team=rescuePose(stage,f,patient,rear,inside,van,apron,target);pos=team.body;hidden=true;
+   const range=stage===1?4.2:4.6;
+   const subject=stage===1&&f<.52?team.responders:pos;
+   shot=camera(offset({...subject,yaw:van.yaw},-range,range*.66),2.38,subject,.66);
+   caption.textContent=stage===1?(f<.52?tr('Two responders bring the stretcher.','Dua petugas membawa tandu.','Dos sanitarios traen la camilla.'):tr('The team checks responsiveness, breathing and injuries.','Tim memeriksa respons, napas, dan cedera.','El equipo comprueba respuesta, respiración y lesiones.')):
+    f<.4?tr('The crew transfers the patient together.','Kedua petugas memindahkan korban bersama-sama.','Los dos sanitarios trasladan al paciente.'):
+    f<.58?tr('Straps fastened. Raising the cot.','Sabuk terpasang. Tandu dinaikkan.','Correas abrochadas. Elevando la camilla.'):
+    tr('Rolling to the rear doors and securing the cot inside.','Tandu didorong ke pintu belakang lalu dikunci di dalam ambulans.','Llevan la camilla a las puertas y la fijan dentro.');
   }else if(stage===3){hidden=true;shot=vanCamera}
   else if(stage===4){
-   const walkIn=track([[inside.x,inside.z],[rear.x,rear.z],[apron.x,apron.z],[target.x,target.z]]);
-   const p=walkIn.pose(walkIn.length*smooth((f-.10)/.90));pos=p;face=p.yaw;walk=1.7;
-   hidden=f<.12;
-   if(!hidden)medic=offset(p,.65,-.32);
-   const eye=between(offset(van,-5.3,6.2),{x:apron.x+(apron.x-target.x)*.64+1.3,z:apron.z+(apron.z-target.z)*.64},smooth((f-.48)/.52));
-   shot=camera(eye,2.6,pos,1.12)
+   team=rescuePose(stage,f,patient,rear,inside,van,apron,target);pos=team.body;hidden=true;
+   shot=camera(offset({...pos,yaw:van.yaw},-4,3.7),2.4,pos,.82);
+   caption.textContent=tr('The crew unloads the cot and wheels the patient to the entrance.','Petugas menurunkan tandu dan mendorongnya ke pintu masuk.','El equipo descarga la camilla y la lleva a la entrada.');
   }else{
    if(!room){room=createInterior(dest.id,dest.name,s.climate);room.id=dest.id;room.readers=[];room.setEntranceOpen(true)}
    pos={x:0,z:blend(10.7,-1.0,u)};medic={x:1.0,z:pos.z-.45};face=0;walk=f<1?1.65:0;
    shot=camera({x:2.1,z:Math.min(11.1,pos.z+5.1)},2.45,{x:-.5,z:pos.z-2.5},1.1);
+   hidden=true;medic=null;
+   team={body:pos,cot:pos,responders:pos,hPatient:1.025,lift:.91,secured:1,walk:f<1?1:0,checking:0,yaw:0};
    if(f===1)refresh();
   }
   sound(stage===0||stage===3,stage===0?u:.45);
-  const vanState={...van,siren:stage===0||stage===3,speed:run.roadSpeed,lights:stage<5,flash:Math.floor(t*2)%2===0,door:stage===1?smooth(f*4):stage===2?1-smooth((f-.72)/.14):stage===4?smooth(f*5):0};
+  const vanState={...van,siren:stage===0||stage===3,speed:run.roadSpeed,lights:stage<5,flash:Math.floor(t*2)%2===0,door:stage===1?smooth(f*4):stage===2?1-smooth((f-.98)/.02):stage===4?smooth(f*5):0};
   const view={...s,...(hidden?van:pos),y:0,mode:'walk',yaw:face,face,speed:walk,steer:0,belowBridge:true,viewPreset:null,first:false,
-   safetyEnabled:false,room:stage===5?room:null,entry:null,onBus:null,boardCamera:shot,boardSeated:hidden,ambulance:stage===5?null:vanState,
+   safetyEnabled:false,room:stage===5?room:null,entry:null,onBus:null,boardCamera:shot,boardSeated:hidden,crewPose:team,ambulance:stage===5?null:vanState,
    incident:stage<3?{car:s.incident?.car,shift:0,fall}:null,meeting:null,drone:null};
   const cast=stage===5?[]:locals.filter(p=>p.variant!==38);
   if(medic)cast.push({...medic,variant:38,belowBridge:true,mode:'walk',familyLook:staff,yaw:stage===1?facing(medic,patient):face,speed:stage===5&&f===1?0:1.5});
   engine.render(view,cast,t,s.climate.period)
  }
- return {get active(){return !!active},start,tick,stop}
+ return {get active(){return !!active},get training(){return !!active?.event?.training},start,tick,stop}
 }

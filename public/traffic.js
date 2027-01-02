@@ -298,7 +298,7 @@ export function simulateTraffic(register=false){
   if(!vulnerable)ctx.incoming=null;
   const focus=s.tourShot||s;
   const riding=s.mode==='cart'||s.mode==='vandy'||s.mode==='busTour';
-  const walkers=!riding&&!s.onBus&&!s.drone?[...people,s]:people;
+  const walkers=!s.boardSeated&&!riding&&!s.onBus&&!s.drone?[...people,s]:people;
   ctx.buses=(s.fleet||[]).map(b=>({...b,half:4.1,width:1.26,priority:true}));
   const priority=[...ctx.buses];
   if(s.ambulance){const a=s.ambulance;priority.push({...a,vx:sin(a.yaw),vz:-cos(a.yaw),half:3,width:1.2,priority:true,emergency:true,speed:a.speed||0})}
@@ -315,14 +315,24 @@ export function simulateTraffic(register=false){
    c.reason=rule?.reason;
    const posted=local&&c.route.regional?roadAt(c.x,c.z,c.vx,c.vz)?.mph:0;
    const yielding=emergencyYield(c,s.ambulance);
+   const previousOffset=c.pullOffset||0;
    c.yielding=yielding;yieldPosition(c,yielding,dt,vehicles);
+   const sideSpeed=dt?((c.pullOffset||0)-previousOffset)/dt:0;
+   const steer=Math.max(-.36,Math.min(.36,Math.atan2(sideSpeed,Math.max(2.2,c.speed))));
+   c.avoidAngle=(c.avoidAngle||0)+(steer-(c.avoidAngle||0))*(1-Math.exp(-dt*6));
    // A car already ahead on a narrow stretch can creep to a wider spot
    // rather than trap the emergency vehicle behind an immovable obstacle.
    const aVan=s.ambulance,align=aVan?c.vx*Math.sin(aVan.yaw)-c.vz*Math.cos(aVan.yaw):0;
    const side=aVan?Math.abs((c.x-aVan.x)*Math.cos(aVan.yaw)+(c.z-aVan.z)*Math.sin(aVan.yaw)):Infinity;
-   let clearance=0;
-   if(yielding&&(c.pullOffset||0)<1.85&&(align>.65||Math.abs(align)<.55&&side<2.8))clearance=2.5;
-   const desired=min(c.cruise*(wet?.7:1),posted?posted*.44704:Infinity,sqrt(9*d),yielding?clearance:Infinity);
+   // Once the paths have lateral clearance both streams can roll. A crossing
+   // driver already committed to the junction clears it before the ambulance enters.
+   const along=aVan?(c.x-aVan.x)*Math.sin(aVan.yaw)-(c.z-aVan.z)*Math.cos(aVan.yaw):0;
+   let clearance=Infinity;
+   if(yielding&&along>=-4){
+    const crossing=Math.abs(align)<.52;
+    clearance=side>3.05?Math.min(c.cruise,5.1):crossing||align>.55?2.7:1.15;
+   }
+   const desired=min(c.cruise*(wet?.7:1),posted?posted*.44704:Infinity,sqrt(9*d),clearance);
    if(yielding)c.reason='emergency';
    c.brake=c.speed>desired+.15||d<1.2;
    // When the player steps immediately in front of a car at speed,

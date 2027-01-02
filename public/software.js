@@ -1,3 +1,4 @@
+import {crewCanvas} from './rescueTeam.js';
 import {galleryShrubs} from './colonnadePlanting.js';
 import {subjectDistance} from './portraitLens.js';
 import {galleryCamera} from './galleryCamera.js';
@@ -143,7 +144,7 @@ export function software(canvas,quality=1) {
    if(outdoorLawn)y+=lawnDatum(x,z);
    const dx=x-X,dz=z-Z,d=dx*s-dz*co,dy=y-Y;
    const t=d*cp+dy*sp;
-   return t<.09 ? null : {x:centerX+(dx*co+dz*s)*f/t,y:centerY-(dy*cp-d*sp)*f/t};
+   return t<.09 ? null : {depth:t,x:centerX+(dx*co+dz*s)*f/t,y:centerY-(dy*cp-d*sp)*f/t};
  }
  // Clip against the camera near plane before rasterizing the projected polygon.
  const U=[],V=[],D=[];
@@ -1040,7 +1041,7 @@ export function software(canvas,quality=1) {
        for(let j=0;j<count;j+=step){
          const end=min(j+step,count),u=x+(a-x)*j/count,v=z+(d-z)*j/count;
          const c=x+(a-x)*end/count,f=z+(d-z)*end/count;
-         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type:style?.type??type,bay,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor:b.undercroft?'#b7afa1':style?.wall||wallColor,baseColor:style?.base,upper,plain:b.undercroft||b.magnoliaShell||b.passageBase,nx,nz,column:j,
+         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type:style?.type??type,bay,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor:b.undercroft&&b.num==='23C'?'#b7afa1':style?.wall||wallColor,baseColor:style?.base,upper,plain:b.undercroft&&b.num==='23C'||b.magnoliaShell||b.passageBase,nx,nz,column:j,
            base:b.base||0,wall:[[u,b.base||0,v],[c,b.base||0,f],[c,H,f],[u,H,v]]});
        }
      }
@@ -1699,6 +1700,7 @@ export function software(canvas,quality=1) {
    const {surface,depth}=interior,W=surface.width,H=surface.height;
    g.drawImage(surface,0,0,w,h);
    if(chat)softenBackground();
+   if(state.crewPose)crewCanvas(state.crewPose,now,project,g);
    if(closed)return;
    const actors=[],speaking=chat&&performance.now()<chat.until;
    npcs.forEach((o,i)=>{
@@ -1706,7 +1708,7 @@ export function software(canvas,quality=1) {
      if(chat&&!focused&&hypot(o.x-chat.midX,o.z-chat.midZ)<5)return;
      actors.push({...o,i,y:0,chat:focused,talking:focused&&speaking&&!chat.me})
    });
-   if(chat||follow&&back>=.45)actors.push({...state,i:0,player:true,y:chat?0:state.y||0,chat:!!chat,talking:speaking&&chat.me});
+   if(!state.boardSeated&&(chat||follow&&back>=.45))actors.push({...state,i:0,player:true,y:chat?0:state.y||0,chat:!!chat,talking:speaking&&chat.me});
    for(const a of actors)a.depth=(a.x-X)*s-(a.z-Z)*co;
    actors.sort((a,b)=>b.depth-a.depth);
    for(const o of actors){
@@ -1907,6 +1909,7 @@ export function software(canvas,quality=1) {
     const support=orbit&&cameraFloor>0&&dist<12&&o.pts.every(q=>q[1]<=cameraFloor+.06);
     queue.push({o,dist,sort:support?Math.max(orbit.back+.02,dist):dist+(o.text?-.22:0)});
    }
+   if(state.crewPose&&!state.crewPose.inside)enqueue({...state.crewPose.body,size:2.6,crew:state.crewPose});
    if(state.ambulance)ambulanceFaces(state.ambulance,enqueue);
    traffic.collect(enqueue);
    transport.collect(state,enqueue);
@@ -1928,7 +1931,8 @@ export function software(canvas,quality=1) {
    for(const {o,dist,sort} of queue) {
      if(blurBoundary&&sort<blurBoundary){softenBackground();blurBoundary=0}
      g.globalAlpha=max(.23,1-max(0,dist-56)*.003);
-     if(o.fixture){g.globalAlpha=1;drawRoadFixture(o.fixture,X,Y,Z,polygon,project,g,time,night||dusk)}
+     if(o.crew)crewCanvas(o.crew,time,project,g);
+     else if(o.fixture){g.globalAlpha=1;drawRoadFixture(o.fixture,X,Y,Z,polygon,project,g,time,night||dusk)}
      else if(o.bridge){
        g.globalAlpha=1;
        if(!o.text)polygon(o.pts,tint(o.photoRoof?roofTone(o):o.bridge,min(9,Math.floor(dist/23))));
