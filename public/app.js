@@ -1,3 +1,4 @@
+import {markerLayout} from './labelSafeArea.js';
 import {createCprPractice} from './cprPractice.js';
 import {applyViewport} from './viewport.js';
 import {angles,cameraDistance,safeOrbitPitch,movementDelta,keepPlayerInBounds} from './playerCamera.js';
@@ -973,6 +974,7 @@ function step(dt){
 }
 const cartStop=createCartStop(s,tr,()=>rideCampus('vandy'));
 const crosswalk=createCrosswalk({s,tr,notice,student:()=>life.active&&!life.sample,unsafe:()=>safety.crossing(),now:()=>t,active:()=>running&&!tour.isOn()&&!autoTour.active&&!flight.active});
+const placeMarker=markerLayout();
 function hud(){
  safety.hud();
  if(s.incident)return;
@@ -1042,8 +1044,7 @@ function hud(){
   }
   marker.querySelector('span').textContent=target===quest?(quest.via||r<12?quest.name:life.destination())+(life.arrived()?'':' · '+(remaining()??Math.round(r))+' m'):placeName(target)+' · '+(remaining()??Math.round(r))+' m';
   marker.hidden=target===quest?false:(!waypoint&&!pt)||r<5;
-  const width=marker.offsetWidth/2+12;
-  marker.style.left=min(innerWidth-width,max(width,px))+'px';marker.style.top=min(innerHeight-162,max(132,py))+'px'
+  if(!marker.hidden)placeMarker(marker,px,py)
  }else marker.hidden=true;
  const person=life.active&&!care.pending&&!tour.isOn()&&s.mode==='walk'&&s.y<.4&&npcs.filter(p=>!p.host&&life.knows(p)&&canMeet(s,p)).sort((a,b)=>hypot(a.x-s.x,a.z-s.z)-hypot(b.x-s.x,b.z-s.z))[0];
  const extra=life.active&&!care.pending&&s.mode==='walk'&&s.y<.6&&nearbyPoint(s.x,s.z);
@@ -1266,6 +1267,7 @@ const tour=createTour({s,narrator,onDetail:stampStop,inStory:()=>life.active,lan
  clear:()=>{flight.land();transit.cancel();rental.finish();clear();vy=0;waypoint=null;tipUntil=0;near=activePlace=activeStop=null;folded=false;insightKey=''; $('#insight').hidden=true; lastHud=0;},
  home:returnHome,onExit:()=>{lastHud=0;tipUntil=0;insightKey='';waypoint=null;paintUI()}});
 const climate=climateMenu({show,close,lang:()=>lang,tr,get,save,refresh:paintUI,
+ previewPeriod:new URLSearchParams(location.search).get('period'),
  previewSeason:new URLSearchParams(location.search).get('season'),
  previewWeather:new URLSearchParams(location.search).get('weather')});
 const directory=back=>openDirectory({show,close,tr,lang:()=>lang,back:back||close,visit:life.active?id=>life.select(id):null,
@@ -1563,6 +1565,10 @@ if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
  const id=key==='#susan-gray-school'?'susan-gray-entrance':key.slice(1);
+ if(key==='#consulate-story'){
+  if(!life.active&&!ambulance.active)life.previewMeeting(()=>{history.replaceState(null,'',location.pathname+location.search);close()});
+  return
+ }
  if(key==='#ambulance-21st'||key==='#ambulance-pickup'){
   if(life.active||ambulance.active)return;
   if(practice.active)practice.exit();
@@ -1583,7 +1589,9 @@ async function openCampusLandmark(){
   if(running&&!ambulance.active)practice.begin(key==='#cpr-breathing',key==='#aed-clear'?'clear':key==='#wheelchair-assessment'?'mobilityCheck':'scene');return;
  }
  const gallery=key==='#mrb-colonnade';
- const place=gallery?{...bridgeWest,id:'mrb-colonnade',spawn:bridgeXY(-90,-71.5),yaw:Math.PI/2+Math.atan2(2.3,19.4),name:'MRB III · North colonnade'}:key==='#one-magnolia'?byId.magnolia:directoryPlaces.find(p=>p.survey&&p.id===id);
+ const lantern=key==='#magnolia-lights';
+ const spawn=bridgeXY(35,-12.6),target=bridgeXY(34.5,-3.35);
+ const place=lantern?{...bridgeEast,id:'magnolia-lights',outside:true,spawn,yaw:Math.atan2(target[0]-spawn[0],spawn[1]-target[1]),name:'Magnolia Circle · bridge lantern'}:gallery?{...bridgeWest,id:'mrb-colonnade',spawn:bridgeXY(-90,-71.5),yaw:Math.PI/2+Math.atan2(2.3,19.4),name:'MRB III · North colonnade'}:key==='#one-magnolia'?byId.magnolia:key==='#student-life-center'?byId.slc:directoryPlaces.find(p=>p.survey&&p.id===id);
  if((!place&&key!=='#21st-avenue')||life.active||s.room||s.onBus)return;
  if(running&&modal.open)close();
  const started=running;
@@ -1595,6 +1603,7 @@ async function openCampusLandmark(){
   if(['rec-fieldhouse','phi-portico','bellview-steps','stambaugh-courtyard','hank-courtyard','east-sunroom'].includes(place.id)){
    s.first=true;s.pitch=0;s.zoom=1
   }
+  if(lantern){s.first=true;s.pitch=.12;s.zoom=1}
   tip(place.name,4)}
 }
 window.addEventListener('hashchange',openCampusLandmark);

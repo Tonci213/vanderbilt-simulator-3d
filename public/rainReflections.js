@@ -4,6 +4,8 @@ import {background} from './campusData.js';
 import {distanceFrom,pavingNear} from './geography.js';
 import {lawnDatum} from './lawnRelief.js';
 import {retainedWing,tilesAround,wallColors} from './nashville.js';
+import {approachLamps} from './streetscape.js';
+import {lampLens} from './pathLamp.js';
 import {oldGymLamps} from './oldGymCourt.js';
 import {stripes} from './pavements.js';
 import {fixtureFaces,fixtureTilesNear} from './roadFurniture.js';
@@ -100,7 +102,7 @@ function nearbyScene(x,z){
    if(f.lamp!=null||f.night&&!f.pool)lamps.push(f);
   }
  }
- for(const [u,v] of oldGymLamps)if(Math.hypot(u-x,v-z)<75)lamps.push({x:u,z:v,y:4.5,color:'#ffe5ad',night:true});
+ for(const [u,v] of [...oldGymLamps,...approachLamps])if(Math.hypot(u-x,v-z)<75)lamps.push({x:u,z:v,y:lampLens(u,v)-lawnDatum(x,z),color:'#ffe5ad',night:true});
  return {buildings:buildings.sort((a,b)=>b.distance-a.distance),lamps};
 }
 function loop(ctx,points){
@@ -112,6 +114,8 @@ export function rainField(size=384){
  const canvas=document.createElement('canvas'),mask=document.createElement('canvas');
  canvas.width=canvas.height=mask.width=mask.height=size;
  const g=canvas.getContext('2d'),m=mask.getContext('2d',{willReadFrequently:true}),scale=size/span;
+ const backdrop=document.createElement('canvas');backdrop.width=backdrop.height=size;const bg=backdrop.getContext('2d');
+ let capturedX=Infinity,capturedY=Infinity,capturedZ=Infinity;
  let cx=Infinity,cz=Infinity,items=[],sources=null,last=-Infinity,lastPeriod='',active=false;
  function position(ctx){
   ctx.setTransform(scale,0,0,scale,(half-cx)*scale,(half-cz)*scale);
@@ -136,35 +140,40 @@ export function rainField(size=384){
   if(!items.length)return false;
   active=true;
   if(!moved&&time>=last&&time-last<.12&&climate.period===lastPeriod)return false;
+  const repaint=moved||lastPeriod!==climate.period||Math.hypot(x-capturedX,z-capturedZ)>.62||Math.abs(height-capturedY)>.22;
   last=time;lastPeriod=climate.period;
   const eye={x,z,height},glow=climate.night||climate.period==='sunset';
-  position(g);g.globalCompositeOperation='source-over';
-  g.globalAlpha=1;g.fillStyle=climate.sky[2];g.fillRect(cx-half,cz-half,span,span);
-  const sky=g.createRadialGradient(x,z,0,x,z,24);
+  if(repaint){
+   capturedX=x;capturedY=height;capturedZ=z;
+  position(bg);bg.globalCompositeOperation='source-over';
+  bg.globalAlpha=1;bg.fillStyle=climate.sky[2];bg.fillRect(cx-half,cz-half,span,span);
+  const sky=bg.createRadialGradient(x,z,0,x,z,24);
   sky.addColorStop(0,climate.sky[0]);sky.addColorStop(.38,climate.sky[1]);sky.addColorStop(1,climate.sky[2]);
-  g.fillStyle=sky;g.fillRect(cx-half,cz-half,span,span);
+  bg.fillStyle=sky;bg.fillRect(cx-half,cz-half,span,span);
   for(const b of sources.buildings){
    const top=b.ring.map(([a,c])=>mirrorPoint(eye,a,b.height,c));
    for(let k=0,j=b.ring.length-1;k<b.ring.length;j=k++){
     const [ax,az]=b.ring[j],[bx,bz]=b.ring[k],dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
     if((dz*(x-ax)-dx*(z-az))*b.winding<=0||len<.2)continue;
-    loop(g,[top[j],top[k],b.ring[k],b.ring[j]]);
-    g.fillStyle=climate.night?'#202c41':b.color;g.globalAlpha=.71;g.fill();
+    loop(bg,[top[j],top[k],b.ring[k],b.ring[j]]);
+    bg.fillStyle=climate.night?'#202c41':b.color;bg.globalAlpha=.71;bg.fill();
     // The low glazing bands usually occupy more reflection pixels than the roof.
     if(len<3.2)continue;
     const rows=Math.min(3,Math.floor(b.height/3.4)),bays=Math.min(18,Math.max(1,Math.floor(len/4.2)));
-    g.fillStyle=glow?'#c5ada0':'#4c6778';g.globalAlpha=glow?.67:.73;g.beginPath();
+    bg.fillStyle=glow?'#c5ada0':'#4c6778';bg.globalAlpha=glow?.67:.73;bg.beginPath();
     for(let row=0;row<rows;row++){
      const lo=height/(height+row*3.4+.8),hi=height/(height+row*3.4+2.7);
      for(let bay=0;bay<bays;bay++){
       const u=(bay+.15)/bays,v=(bay+.82)/bays,ux=ax+dx*u-x,uz=az+dz*u-z,vx=ax+dx*v-x,vz=az+dz*v-z;
-      g.moveTo(x+ux*lo,z+uz*lo);g.lineTo(x+vx*lo,z+vz*lo);
-      g.lineTo(x+vx*hi,z+vz*hi);g.lineTo(x+ux*hi,z+uz*hi);g.closePath();
+      bg.moveTo(x+ux*lo,z+uz*lo);bg.lineTo(x+vx*lo,z+vz*lo);
+      bg.lineTo(x+vx*hi,z+vz*hi);bg.lineTo(x+ux*hi,z+uz*hi);bg.closePath();
      }
     }
-    g.fill();
+    bg.fill();
    }
   }
+  }
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(backdrop,0,0);position(g);
   for(const l of sources.lamps){
    if(l.night){
     const [a,b]=mirrorPoint(eye,l.x,l.y,l.z);

@@ -4,6 +4,7 @@ import {architecturalY,wingDatum} from './lawnRelief.js';
 import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
 import {facade} from './exteriorMaterials.js';
 import {roofAtlas,roofUV} from './campusOrtho.js';
+import {safeWings} from './roofSafety.js';
 import {measuredWings} from './surveyRoofs.js';
 import {workSite} from './worksModel.js';
 import {corridorWings} from './hyphens.js';
@@ -215,7 +216,7 @@ function orient(ring,outer){
 // The scene's flatten() pass accepts indexed meshes, then bakes them in world
 // coordinates. Build batches directly, not a scene node for each wall segment.
 export function addSurroundings(g,records,box,post,node) {
-  records=corridorWings(magnoliaWings(records)).flatMap(record=>record.magnoliaShell?[record]:measuredWings(record));
+  records=safeWings(corridorWings(magnoliaWings(records)).flatMap(record=>record.magnoliaShell?[record]:measuredWings(record)));
    const surface=document.createElement('canvas');surface.width=surface.height=2;
   const context=surface.getContext('2d');context.fillStyle='#99958a';context.fillRect(0,0,2,2);
   const atlas=new T.CanvasTexture(surface);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4;
@@ -223,6 +224,21 @@ export function addSurroundings(g,records,box,post,node) {
     const image=new Image();image.onload=()=>{atlas.image=image;atlas.needsUpdate=true};image.src=roofAtlas
   }
   const photographed=new T.MeshLambertMaterial({map:atlas,name:'NAIP campus roofs'});
+  photographed.onBeforeCompile=shader=>{
+   shader.uniforms.winterRoof=g.userData.roofWinter||{value:0};
+   shader.vertexShader='varying vec3 roofPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nroofPoint=position;');
+   shader.fragmentShader='uniform float winterRoof;varying vec3 roofPoint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    vec2 st=roofPoint.xz*vec2(3.2,5.4);
+    st.x+=.5*mod(floor(st.y),2.);
+    float edge=min(fract(st.y),1.-fract(st.y)),aa=fwidth(st.y);
+    float row=(1.-smoothstep(.015,.058+aa,edge))*(1.-smoothstep(.15,.8,aa));
+    float fleck=fract(sin(dot(floor(st),vec2(17.23,39.37)))*4315.);
+    diffuseColor.rgb*=1.+(.07*(fleck-.5)-.12*row)*(1.-smoothstep(.2,1.,aa));
+    float level=abs(normalize(cross(dFdx(roofPoint),dFdy(roofPoint))).y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.71,.76,.77),winterRoof*smoothstep(.75,.97,level)*(.54+.16*sin(roofPoint.x*.7+roofPoint.z*.18)));
+   `);
+  };
+
  const groups=new Map();
   function batch(key){
     if(!groups.has(key))groups.set(key,{pos:[],norm:[],uv:[],ids:[]});
@@ -341,7 +357,9 @@ export function addSurroundings(g,records,box,post,node) {
             side(upperWalls,a,p,n,split,height-cap,leftU,rightU,v+.5,v+floors/2);
           }else side(finish,a,p,n,sill,height-cap,leftU,rightU,v,v+floors/2);
         }
-        side(coping,a,p,n,height-cap,height);
+        const shadowLine=Math.min(.085,cap*.38);
+        side(inner,a,p,n,height-cap,height-cap+shadowLine);
+        side(coping,a,p,n,height-cap+shadowLine,height);
         if(gothic&&edge>4){
           const angle=Math.atan2(a.y-p.y,p.x-a.x),mx=(a.x+p.x)/2,mz=(a.y+p.y)/2;
           for(const [level,depth,dy] of [[height-.34,.32,.17],[height-.09,.44,.18],[1.01,.27,.15],[4.3,.19,.13]]){
@@ -392,7 +410,7 @@ export function addSurroundings(g,records,box,post,node) {
       }
     }
     // Earcut's positive winding in the x/z plane has its normal down in 3D.
-    for(const [a,b,c] of triangles)roof.ids.push(start+a,start+c,start+b);
+    if(!record.hip)for(const [a,b,c] of triangles)roof.ids.push(start+a,start+c,start+b);
     if(low){
       const ceil=batch(0xcec7b7),first=ceil.pos.length/3;
       for(const p of outline.concat(...holes)){
@@ -426,7 +444,7 @@ export function addSurroundings(g,records,box,post,node) {
         }
         b.ids.push(start,start+1,start+2);
       }
-    }else if(!record.magnoliaShell&&!record.measured&&!record.undercroft&&material!=='slate'&&type!==4&&height>4&&area>170){
+    }else if(!record.flatParapet&&!record.magnoliaShell&&!record.measured&&!record.undercroft&&material!=='slate'&&type!==4&&height>4&&area>170){
       const positions=roofSites(outline.concat(...holes),triangles,Math.min(4,1+Math.floor(area/900)));
       positions.forEach((site,i)=>{
         const glazed=i>0&&(i+hash)%3===0;

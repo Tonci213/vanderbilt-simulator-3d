@@ -155,3 +155,13 @@ export function dutyShift({place,show,tr,back,done}){
  }
  round()
 }
+
+export function handover(place,year,step){
+ const job=jobs[place];if(!job)return null;
+ const lead={prompt:job.ask,options:[job.good,job.bad,words('Close the ticket without checking it|Tutup pesanan tanpa memeriksanya|Cerrar el pedido sin revisarlo')],why:job.hint};
+ const received=2+((year+step)%3),requested=received+1;
+ const check={prompt:words('At '+job.office+', your colleague counts '+received+' items on a ticket for '+requested+'. What will you enter in the handover log?|Di '+job.office+', rekanmu menghitung '+received+' barang untuk pesanan '+requested+'. Apa yang kamu tulis saat serah terima?|En '+job.office+' cuentas '+received+' artículos de un pedido de '+requested+'. ¿Qué anotas en el relevo?'),
+  options:[words('Record '+received+' received and one still due|Catat '+received+' diterima dan satu masih kurang|Anotar '+received+' recibidos y uno pendiente'),words('Mark all '+requested+' as received|Tandai '+requested+' sudah diterima|Anotar '+requested+' recibidos'),words('Erase the request and start again|Hapus pesanan dan mulai lagi|Borrar la solicitud y empezar de nuevo')],
+  why:words('The next shift needs both the count and the outstanding item.|Petugas berikutnya perlu tahu jumlah yang diterima dan yang masih kurang.|El siguiente turno necesita el recuento y el artículo pendiente.')};
+ return {count:2,rank:1,label:job.title,heading:words('On shift|Saat bertugas|Durante el turno'),questions:[lead,check]};
+}

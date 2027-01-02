@@ -1,3 +1,4 @@
+import {roofFits,noteCityFallback} from './roofSafety.js';
 import {motleyRoof} from './corridorFacades.js';
 import {measuredRoof} from './nashvilleMeasured.js';
 import {observedShape} from './nashvilleElevations.js';
@@ -133,6 +134,7 @@ export function roofModel(o){
  }
  const u=ring.map(([x,z])=>(x-o[0])*ax+(z-o[1])*az),v=ring.map(([x,z])=>(z-o[1])*ax-(x-o[0])*az);
  const lo=Math.min(...u),hi=Math.max(...u),left=Math.min(...v),right=Math.max(...v),cu=(lo+hi)/2,cv=(left+right)/2;
+ if(!bespoke&&!roofFits(o.rings,lo,hi,left,right)){noteCityFallback(o);return null}
  const world=(a,y,b)=>[o[0]+ax*a-az*b,y,o[1]+az*a+ax*b];
  const faces=[];
  const add=(color,...coords)=>faces.push({color,pts:coords.map(c=>world(...c))});

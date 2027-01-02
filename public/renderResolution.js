@@ -18,7 +18,7 @@ export function renderBudget(quality,compact=false){
   nearFoliage:compact?42:63,
   streamJobs:compact?1:2,
   shadowSize:compact?1024:(q===2?1536:1024),
-  shadowScope:q===2?100:82,
+  shadowScope:q===2?68:46,
   shadowInterval:compact?650:300
  }
 }

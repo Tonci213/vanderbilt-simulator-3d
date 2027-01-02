@@ -10,7 +10,7 @@ import {createVitals} from './vitals.js';
 import {drainTime,workCost,afterWork,recover} from './energy.js';
 import {finishWork} from './workWeek.js';
 import {createArrival} from './arrival.js';
-import {jobs} from './campusJobs.js';
+import {jobs,handover} from './campusJobs.js';
 import {collides} from './geography.js';
 import {cash,savedWallet} from './savedWallet.js';
 import {createFarewells} from './farewells.js';
@@ -195,14 +195,21 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
   if(arrived())return open(),true;
   go();return true
  }
- function showPaperworkAction(html,staff,detail,inWorld){
+ function showPaperworkAction(html,staff,detail,inWorld,story){
   const person=inWorld?partner():null;
   if(inWorld&&(!person||!arrived()||!paperworkStop&&act()?.conversationKey!=='visa'))return go();
   if(inWorld){greetings.dismiss();s.meeting=frameMeeting(s,person)}
-  const greeting=campusLines.default2[lang()],gender=person?classmateLook(person.variant).gender:'female';
-  show(html.replace('<div class="paperStory">','<div class="paperStory"><p class="paperGreeting">'+greeting+'</p>'),inWorld?'meetPanel':'paperworkPanel');
-  const live=()=>document.getElementById('caseAction')!=null&&(!inWorld||!!s.meeting&&(paperworkStop?.id==='paperwork:'+detail.id||act()?.conversationKey==='visa'));
-  conversation.readLines?.([{text:greeting,gender}],live);
+  const variant=person?.variant||story.variant,gender=classmateLook(variant).gender;
+  const key=detail.id==='signed'?'visa1':detail.id==='vunet'?'account2':detail.id==='interview'?'here':detail.id==='booking'?'project2':detail.id==='cv'?'work2':['here','default1','compare'][variant%3];
+  const greeting=campusLines[key][lang()];
+  show(html.replace('<p id="stationLine"', '<small class="stationSpeech" id="stationSpeech"></small><p id="stationLine"'),inWorld?'meetPanel':'paperworkPanel');
+  const container=document.getElementById('stationView');
+  if(!inWorld&&container?.isConnected&&container.append&&typeof window.requestAnimationFrame==='function')
+   import('./encounterRoom.js').then(m=>{if(container.isConnected)m.meetAtStation(container,variant,story.set)}).catch(()=>{});
+  const speech=document.getElementById('stationSpeech');if(speech)speech.textContent=greeting;
+  const live=()=>document.getElementById('stationSpeech')===speech&&(!inWorld||!!s.meeting);
+  conversation.readLines?.([{text:greeting,gender,voiceId:'npc:'+variant}],live);
+
  }
  const arrival=createArrival({state:()=>game,show,tr,lang,save:saveGame,fx,walkTo:walkToPaperwork,clearWalk:clearPaperworkWalk,presentAction:showPaperworkAction});
  const phone=createPhone({s,arrival,callPolice,state:()=>game,tr,lang,show,close,fx,clock,refresh:()=>{clearWay();beginScene()},agenda,go,
@@ -873,10 +880,10 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
     }
     const valid=()=>act()===a&&arrived()&&!!mainScene();
     const commit=()=>{if(valid())finish(i);else go()};
-    const check=academicCheck(a);
+    const check=(d[3]>0?handover(a.place,game.profile?.year||1,game.step):null)||academicCheck(a);
     const completeActivity=()=>check?openAcademicChallenge({challenge:check,title:choose(a.title),show,tr,valid,done:commit,back:activity,seed:game.step+(game.profile?.year||1)}):commit();
     if(a.kind==='register')return registerClass({m:a,game,choice:i,show,tr,valid,done:completeActivity,back:activity});
-    if(d[3]>0&&!arrival.ready(a.place))return arrival.apply(a.place,commit,agenda);
+    if(d[3]>0&&!arrival.ready(a.place))return arrival.apply(a.place,completeActivity,agenda);
     return completeActivity()
    }
   }];
@@ -1098,7 +1105,7 @@ export function createLife({chooseStudent,s,get,save,restoreRoom,show,close,star
  function suspend(){farewells.reset();greetings.reset();if(active)saveGame();vitals.sync(game,false);if(original){game=original;original=null}s.coop=false;s.partner=null;host=null;paperworkStop=null;active=false;last='';saveAt=0;$('#lifeHud').hidden=true}
  window.addEventListener('pagehide',()=>{if(active)saveGame()});
  document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&active)saveGame()});
- return {arrival,farewells,entry,board,bindBoard,setStudent,play:(backTo=welcome)=>active?agenda():launch(backTo),state:()=>game,knows,passing:greetings.passing,dismissGreeting:greetings.dismiss,get active(){return active},get complete(){return !act()},get sample(){return !!original},get sampleDone(){return !!original&&game.practiceDone},phone,partner,checkpoint,cheer(){
+ return {previewMeeting:arrival.previewMeeting,arrival,farewells,entry,board,bindBoard,setStudent,play:(backTo=welcome)=>active?agenda():launch(backTo),state:()=>game,knows,passing:greetings.passing,dismissGreeting:greetings.dismiss,get active(){return active},get complete(){return !act()},get sample(){return !!original},get sampleDone(){return !!original&&game.practiceDone},phone,partner,checkpoint,cheer(){
    if(!active||game.quests.includes('p2'+game.step))return;
    game.quests.push('p2'+game.step);game.values=updateValues(game.values,[4,0,2,0]);game.comfort=cap(game.comfort+3,0);beginScene()
   },select,rehearse,targetRoom,dormDestination:()=>active&&act()?.roomKey||null,destination:()=>act()?partner().name+' · '+where(act()):'',current,clock,step,hud,agenda,activity,arrived,talk,suspend,saveGame,healthVisit,welcome,

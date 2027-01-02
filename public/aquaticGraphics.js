@@ -1,3 +1,4 @@
+import {lampLens} from './pathLamp.js';
 // Real time pool ripples. The flow texture encodes a smooth 2D vector field;
 // lanes stay on the existing 25-yard pool geometry. No authored beach scenery.
 export function flowPixels(n=64){
@@ -73,28 +74,33 @@ export function planarPool(T,renderer,compact=false){
  },dispose(){target?.dispose();flow.dispose();stage=water=null;}};
 }
 
-// A slight volumetric-scattering approximation for the existing path lamps.
-// Cone silhouettes are drawn only near the camera in damp/night conditions.
+// Rain catches a little light immediately below the frosted glass.
 export function lampMist(T,scene,lamps,power,compact){
- const geometry=new T.CylinderGeometry(.11,2.15,3.85,12,1,true),mist={value:0};
- const material=new T.ShaderMaterial({uniforms:{power,mist},side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  vertexShader:`varying vec3 localPoint;varying float fade;void main(){
-    localPoint=position;vec4 p=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);fade=1.-smoothstep(15.,46.,-p.z);
-    gl_Position=projectionMatrix*p;
+ const material=new T.ShaderMaterial({uniforms:{power},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`varying vec2 coord;varying float fade;void main(){
+   vec3 center=instanceMatrix[3].xyz; coord=uv;
+   center.y-=.30+(1.-uv.y)*1.38;
+   vec4 eye=viewMatrix*vec4(center,1.);
+   eye.x+=position.x*1.10;fade=1.-smoothstep(12.,40.,-eye.z);
+   gl_Position=projectionMatrix*eye;
   }`,
-  fragmentShader:`uniform float power,mist;varying vec3 localPoint;varying float fade;void main(){
-   float y=(localPoint.y+1.925)/3.85;
-   float a=mist*power*fade*smoothstep(0.,.25,y)*(1.-smoothstep(.75,1.,y))*.055;
-   gl_FragColor=vec4(1.,.71,.36,a);
+  fragmentShader:`uniform float power;varying vec2 coord;varying float fade;void main(){
+   float x=(coord.x-.5)*2.,down=1.-coord.y;
+   float mist=exp(-x*x/(.08+.14*down))*smoothstep(0.,.09,down)*exp(-3.8*down);
+   mist*=(1.-smoothstep(.65,1.,down))*(1.-smoothstep(.65,1.,abs(x)));
+   gl_FragColor=vec4(.99,.85,.66,.095*power*fade*mist);
   }`});
- const mesh=new T.InstancedMesh(geometry,material,compact?12:24);mesh.frustumCulled=false;mesh.count=0;mesh.visible=false;scene.add(mesh);
- const m=new T.Matrix4();let oldX=1e9,oldZ=1e9;
- return (camera,climate,enabled)=>{
-  mist.value=climate?.wet?.9:climate?.night?.30:0;
-  mesh.visible=enabled&&power.value>.02&&mist.value>0;
-  if(!mesh.visible)return;
-  if(Math.hypot(camera.x-oldX,camera.z-oldZ)<3)return;oldX=camera.x;oldZ=camera.z;
-  const closest=lamps.map(([x,z])=>({x,z,d:(x-camera.x)**2+(z-camera.z)**2})).filter(p=>p.d<46*46).sort((a,b)=>a.d-b.d).slice(0,mesh.instanceMatrix.count);
-  mesh.count=closest.length;for(let i=0;i<closest.length;i++){const {x,z}=closest[i];mesh.setMatrixAt(i,m.makeTranslation(x,2.02,z));}mesh.instanceMatrix.needsUpdate=true;
- };
+ const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),material,compact?8:16);
+ mesh.name='Rain around lantern glass';mesh.frustumCulled=false;mesh.count=0;mesh.visible=false;scene.add(mesh);
+ const sources=lamps.map(([x,z])=>({x,z,y:lampLens(x,z)})),near=[],matrix=new T.Matrix4();
+ let oldX=Infinity,oldZ=Infinity;
+ return (eye,climate,enabled)=>{
+  mesh.visible=!!(enabled&&climate?.wet&&power.value>.02);
+  if(!mesh.visible||Math.hypot(eye.x-oldX,eye.z-oldZ)<3)return;
+  oldX=eye.x;oldZ=eye.z;near.length=0;
+  for(const light of sources){light.d=(eye.x-light.x)**2+(eye.z-light.z)**2;if(light.d<46*46)near.push(light)}
+  near.sort((a,b)=>a.d-b.d);mesh.count=Math.min(mesh.instanceMatrix.count,near.length);
+  for(let i=0;i<mesh.count;i++){const {x,y,z}=near[i];mesh.setMatrixAt(i,matrix.makeTranslation(x,y,z))}
+  mesh.instanceMatrix.needsUpdate=true;
+ }
 }

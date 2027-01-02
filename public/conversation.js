@@ -136,7 +136,7 @@ export function createConversation({s,tr,lang,show,close,support,routeTo,enabled
   const read=i=>{
    if(session!==reading||!live()||!enabled()||!lines[i])return;
    const line=lines[i];
-   speak({...line,lang:language,voiceId:line.castBank||line.gender,enabled:true,live:()=>session===reading&&live()&&enabled(),start:()=>{},done:result=>{
+   speak({...line,lang:language,voiceId:line.voiceId||line.castBank||line.gender,enabled:true,live:()=>session===reading&&live()&&enabled(),start:()=>{},done:result=>{
     if(result==='muted'||result==='cancelled'||!live()||session!==reading||!lines[i+1])return;
     setTimeout(()=>read(i+1),result==='ok'?160:Math.min(5000,Math.max(1700,line.text.length*45)))
    }})

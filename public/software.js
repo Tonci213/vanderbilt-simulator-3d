@@ -1,3 +1,4 @@
+import {lensHeight} from './pathLamp.js';
 import {siteCanvas} from './siteRendering.js';
 import {createPracticeCast} from './practiceCast.js';
 import {crewCanvas} from './rescueTeam.js';
@@ -21,6 +22,7 @@ import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
 import {facade} from './exteriorMaterials.js';
 import {arboretum} from './arboretum.js';
 import {aerialImage,cityAerialImage,cityImageBounds} from './campusOrtho.js';
+import {safeWings} from './roofSafety.js';
 import {measuredWings} from './surveyRoofs.js';
 import {surveyGround} from './surveyGround.js';
 import {ambulanceFaces} from './ambulanceModel.js';
@@ -994,7 +996,7 @@ export function software(canvas,quality=1) {
  const elevationColors=['#9f5240','#ad7751','#bdb7a9','#656970','#989389'];
  const roofColors=['#686666','#776f67','#868885','#666e73','#99938b'];
  const bayWidths=[3.62,3.55,3.35,3.14,5.65];
- for(const b of corridorWings(magnoliaWings(background.length?background.filter(retainedWing):buildings.filter(b=>!b.key))).flatMap(b=>b.magnoliaShell?[b]:measuredWings(b))){
+ for(const b of safeWings(corridorWings(magnoliaWings(background.length?background.filter(retainedWing):buildings.filter(b=>!b.key))).flatMap(b=>b.magnoliaShell?[b]:measuredWings(b)))){
    if(b.key==='alumni')continue;
    if(b.works){worksLite(b,objects,flat);continue}
    const entrance=b.scienceShell||b.roofTier||b.magnoliaShell?null:streetDoor(b);
@@ -1325,9 +1327,18 @@ export function software(canvas,quality=1) {
    for(const part of vehicleFaces(o))polygon(part.points,tint(part.color,light),part.holes)
  }
  function lamppost(o) {
-   const p=project(o.x,0,o.z),q=project(o.x,3.9,o.z);
+   const base=nursingGrade(o.x,o.z),p=project(o.x,base,o.z),q=project(o.x,base+lensHeight,o.z);
    if(!p||!q||q.y>=p.y)return;
-   const t=(p.y-q.y)/100;
+   const t=hypot(q.x-p.x,p.y-q.y)/88.5;
+   if(climate.lamps>.02){
+    const edge=(x,z)=>project(x,nursingGrade(x,z)+.045,z);
+    const a=edge(o.x+3.6,o.z),b=edge(o.x,o.z+3.6);
+    if(a&&b&&p.depth>3.7){
+     g.save();g.transform(a.x-p.x,a.y-p.y,b.x-p.x,b.y-p.y,p.x,p.y);
+     const pool=g.createRadialGradient(0,0,0,0,0,1);pool.addColorStop(0,'#ffe5ac4c');pool.addColorStop(.52,'#ffe5ac22');pool.addColorStop(1,'#ffe5ac00');
+     g.globalAlpha=climate.lamps;g.fillStyle=pool;g.fillRect(-1,-1,2,2);g.restore()
+    }
+   }
    g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(q.x-p.x,p.y-q.y));g.scale(t,t);
    const metal='#243235';
    g.fillStyle=metal;
@@ -1340,9 +1351,9 @@ export function software(canvas,quality=1) {
      g.font='bold 15px Georgia';g.textAlign='center';g.fillText('V',9,-55);g.restore();
    }
    g.fillStyle=night||dusk?'#ffda70':'#fff4cd';g.fillRect(-4.6,-94,9.2,11);
-   if(night||dusk){
-     const glow=g.createRadialGradient(0,-88,2,0,-88,31);
-     glow.addColorStop(0,'#ffdb6caa');glow.addColorStop(1,'#ffe0ad00');
+   if(climate.wet&&climate.lamps>.02){
+     const glow=g.createRadialGradient(0,-84,0,0,-84,16);
+     glow.addColorStop(0,'#ffe5bc35');glow.addColorStop(1,'#ffe0ad00');
      g.fillStyle=glow;g.fillRect(-31,-119,62,62);
    }
    g.restore();

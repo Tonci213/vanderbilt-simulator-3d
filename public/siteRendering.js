@@ -107,7 +107,7 @@ function near(x,z,callback){
  const a=Math.floor(x/tile),b=Math.floor(z/tile);
  for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){
   const k=id(i,j),items=siteTiles.get(k);
-  if(items)callback(k,items)
+  if(items)callback(k,items,i,j)
  }
 }
 // World-space finishes keep a continuous brick bond around short returns.
@@ -147,46 +147,73 @@ function finishMaterial(){
  };
  return material
 }
-export function siteMeshes(scene){
- const cache=new Map(),material=finishMaterial();
- let previous;
+// Keep recently crossed cells in memory and admit nearby features first.
+// A cold neighbourhood must not block a single animation frame.
+function streamTiles(append,finish,remove,visibility){
+ const cache=new Map();let previous,queue=[],visible=[];
  function update(x,z){
-  const k=id(Math.floor(x/tile),Math.floor(z/tile));if(k===previous)return;previous=k;
-  const active=new Set();
-  near(x,z,(key,items)=>{
-   active.add(key);if(cache.has(key))return;
-   const xyz=[],colors=[],finishes=[],color=new T.Color();
-   for(const {pts,color:paint,finish} of tileFaces(items,false)){
-    color.set(paint);
-    const a=pts[0],b=pts[1],c=pts[2];
-    const upward=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);
-    for(let j=1;j<pts.length-1;j++)for(const p of upward<0?[a,pts[j+1],pts[j]]:[a,pts[j],pts[j+1]]){
-     xyz.push(...p);colors.push(color.r,color.g,color.b);finishes.push(finish)
-    }
+  const key=id(Math.floor(x/tile),Math.floor(z/tile));
+  if(key!==previous){
+   previous=key;const wanted=new Set();queue=[];visible=[];
+   near(x,z,(k,items,i,j)=>{
+    wanted.add(k);let row=cache.get(k);
+    if(!row){row={items,index:0,faces:[],done:false};cache.set(k,row)}
+    else {cache.delete(k);cache.set(k,row)}
+    row.distance=((i+.5)*tile-x)**2+((j+.5)*tile-z)**2;
+    visibility(row,true);visible.push(row);if(!row.done)queue.push(row)
+   });
+   for(const [k,row] of cache)if(!wanted.has(k)){
+    visibility(row,false);if(cache.size>64){remove(row);cache.delete(k)}
    }
-   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('siteFinish',new T.Float32BufferAttribute(finishes,1));geometry.computeVertexNormals();
-   const mesh=new T.Mesh(geometry,material);mesh.receiveShadow=true;scene.add(mesh);cache.set(key,mesh)
-  });
-  for(const [key,m] of cache)if(!active.has(key)){scene.remove(m);m.geometry.dispose();cache.delete(key)}
+   queue.sort((a,b)=>a.distance-b.distance);
+  }
+  if(queue.length){
+   const until=performance.now()+2;
+   do{
+    const row=queue[0];append(row,row.items[row.index++]);
+    if(row.index===row.items.length){finish(row);row.done=true;queue.shift()}
+   }while(queue.length&&performance.now()<until)
+  }
+  return visible
  }
- return {update,dispose(){for(const m of cache.values()){scene.remove(m);m.geometry.dispose()}cache.clear();material.dispose()}}
+ return {update,dispose(){for(const row of cache.values())remove(row);cache.clear();queue=[];visible=[]}}
+}
+export function siteMeshes(scene){
+ const material=finishMaterial(),paint=new T.Color();
+ const stream=streamTiles((row,item)=>{
+  const xyz=row.xyz??=[],colors=row.colors??=[],finishes=row.finishes??=[];
+  for(const {pts,color,finish} of tileFaces([item],false)){
+   paint.set(color);
+   const a=pts[0],b=pts[1],c=pts[2];
+   const reverse=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])<0;
+   for(let j=1;j<pts.length-1;j++)for(const p of reverse?[a,pts[j+1],pts[j]]:[a,pts[j],pts[j+1]]){
+    xyz.push(p[0],p[1],p[2]);colors.push(paint.r,paint.g,paint.b);finishes.push(finish)
+   }
+  }
+ },row=>{
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(row.xyz,3));geo.setAttribute('color',new T.Float32BufferAttribute(row.colors,3));
+  geo.setAttribute('siteFinish',new T.Float32BufferAttribute(row.finishes,1));geo.computeVertexNormals();geo.computeBoundingSphere();
+  geo.boundingSphere.radius+=9;row.xyz=row.colors=row.finishes=null;
+  row.mesh=new T.Mesh(geo,material);row.mesh.receiveShadow=true;scene.add(row.mesh)
+ },row=>{if(row.mesh){scene.remove(row.mesh);row.mesh.geometry.dispose()}},(row,on)=>{if(row.mesh)row.mesh.visible=on});
+ return {update:stream.update,dispose(){stream.dispose();material.dispose()}}
 }
 export function siteCanvas(){
- const cache=new Map();let previous;
- return (x,z,enqueue)=>{
-  const current=id(Math.floor(x/tile),Math.floor(z/tile));
-  if(current!==previous){
-   previous=current;const active=new Set();
-   near(x,z,(k,items)=>{
-    active.add(k);if(cache.has(k))return;
-    const faces=tileFaces(items,true).map(({pts,color})=>{
-     const n=pts.length,cx=pts.reduce((a,p)=>a+p[0],0)/n,cz=pts.reduce((a,p)=>a+p[2],0)/n;
-     return {x:cx,z:cz,pts,bridge:color,size:Math.max(1,...pts.map(p=>Math.hypot(p[0]-cx,p[2]-cz)))}
-    });cache.set(k,faces)
-   });
-   for(const k of cache.keys())if(!active.has(k))cache.delete(k)
+ const stream=streamTiles((row,item)=>{
+  for(const {pts,color} of tileFaces([item],true)){
+   let x=0,z=0;
+   for(const p of pts){x+=p[0];z+=p[2]}x/=pts.length;z/=pts.length;
+   const size=Math.max(1,...pts.map(p=>Math.hypot(p[0]-x,p[2]-z)));
+   row.faces.push({x,z,size,pts,bridge:color});
+   row.left=Math.min(row.left??Infinity,x-size);row.right=Math.max(row.right??-Infinity,x+size);
+   row.front=Math.min(row.front??Infinity,z-size);row.back=Math.max(row.back??-Infinity,z+size)
   }
-  for(const faces of cache.values())for(const f of faces)if(Math.abs(f.x-x)<47+f.size&&Math.abs(f.z-z)<47+f.size)enqueue(f)
+ },()=>{},()=>{},()=>{});
+ return (x,z,enqueue)=>{
+  for(const row of stream.update(x,z)){
+   if(x+47<row.left||x-47>row.right||z+47<row.front||z-47>row.back)continue;
+   for(const f of row.faces)if(Math.abs(f.x-x)<47+f.size&&Math.abs(f.z-z)<47+f.size)enqueue(f)
+  }
  }
 }

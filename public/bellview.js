@@ -33,7 +33,13 @@ export function bellviewElevation(id,beam,face){
   panel(u,y+.01,.22,.026,h-.1,.03,'#b5ac96');
   if(door)panel(u+.30,base+.94,.234,.046,.14,.039,'#a49b89');
   panel(u,base-.065,.157,w+.22,.105,.205,stone);
-  panel(u,base+h+.081,.11,w+.16,.082,.115,'#b78772')
+  // A shallow segmental brick arch sits over the tall sash windows.
+  if(!door)for(let i=0;i<9;i++){
+   const t=i/9,T=(i+1)/9;
+   const arch=(s,outer)=>P(u+(s-.5)*(w+.14),base+h+.025+.17*Math.sin(s*Math.PI)+(outer?.074:0),.146);
+   face([arch(t,false),arch(T,false),arch(T,true),arch(t,true)],i%3?'#c2ad91':'#ac9277')
+  }
+  else panel(u,base+h+.081,.11,w+.16,.082,.115,'#b78772')
  }
  if(isFront){
   for(const u of [3.73,5.55,8.10]){opening(u,1.03,u>8);opening(u,3.33,u===5.55)}
@@ -59,6 +65,11 @@ export function bellviewElevation(id,beam,face){
    rod([u,y,out+.18],[mid,peak,out+.18],.103)
   }
   rod([mid-w,y,out],[mid+w,y,out],.105);
+  for(const side of [-1,1])for(let i=0;i<14;i++){
+   const u=mid+side*(i+.5)*w/14,h=peak-(i+.5)*(peak-y)/14;
+   const half=w/28;
+   face([P(u-half,h+.016,out+.20),P(u+half,h+.016,out+.20),P(u+half*.75,h-.065,out+.20),P(u,h-.09,out+.20),P(u-half*.75,h-.065,out+.20)],timber)
+  }
   for(const offset of [-.85,-.45,0,.45,.85]){
    const top=y+(peak-y)*(1-Math.abs(offset)/w);
    rod([mid+offset,y,out+.02],[mid+offset,top,out+.02],.05)

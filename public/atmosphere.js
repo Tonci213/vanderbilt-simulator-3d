@@ -1,3 +1,4 @@
+import {lampGround} from './pathLamp.js';
 import {seasonSheet,drawSeasonSprite} from './seasonSprites.js';
 import {reflectedSky,paintedPanes} from './skyReflection.js';
 // Kept free of Three imports so the Canvas renderer can share the same weather.
@@ -163,52 +164,28 @@ export function drawPrecipitation(g,w,h,climate,time,yaw) {
   g.restore();
 }
 
-// One draw for every light on campus. The upper billboards are depth-tested
-// behind façades, while the lower circles follow the ground at each post.
-export function pathLights(T,scene,lamps,power) {
-  const material=new T.ShaderMaterial({
-    uniforms:{power},
-    depthWrite:false,transparent:true,blending:T.AdditiveBlending,
-    vertexShader:`
-    varying vec2 coord;
-    varying float fade,isBulb;
-    void main(){
-      vec3 center=instanceMatrix[3].xyz;
-      coord=position.xy*2.;
-      isBulb=step(1.,center.y);
-      vec4 p=viewMatrix*vec4(center,1.);
-      fade=1.-smoothstep(85.,234.,-p.z);
-      if(isBulb>.5){
-        p.xy+=position.xy*3.5;
-        p.z+=.3;
-      }else{
-        p=viewMatrix*vec4(center+vec3(position.x,0.,-position.y)*9.6,1.);
-      }
-      gl_Position=projectionMatrix*p;
-    }`,
-    fragmentShader:`
-    uniform float power;
-    varying vec2 coord;
-    varying float fade,isBulb;
-    void main(){
-      float d=length(coord),intensity=1.-smoothstep(.0,.98,d);
-      float glow=.26*intensity*intensity;
-      if(isBulb>.5){
-        glow+=.66*(1.-smoothstep(.057,.175,d))+.24*pow(intensity,6.);
-      }
-      gl_FragColor=vec4(1.,.74,.36,power*glow*fade);
-    }`
-  });
-  const batch=new T.InstancedMesh(new T.PlaneGeometry(1,1),material,lamps.length*2);
-  const matrix=new T.Matrix4();
-  lamps.forEach(([x,z],i)=>{
-    batch.setMatrixAt(i*2,matrix.setPosition(x,.038,z));
-    batch.setMatrixAt(i*2+1,matrix.setPosition(x,4.04,z));
-  });
-  batch.name='Path lighting';
-  batch.frustumCulled=false;
-  scene.add(batch);
-  return batch;
+// Sample the surface under each lantern, including sloping approaches.
+export function pathLights(T,scene,lamps,power){
+ const pos=[],coords=[],indices=[],cells=6,radius=3.7;
+ for(const [x,z] of lamps){
+  const offset=pos.length/3;
+  for(let j=0;j<=cells;j++)for(let i=0;i<=cells;i++){
+   const u=2*i/cells-1,v=2*j/cells-1,px=x+radius*u,pz=z+radius*v;
+   pos.push(px,lampGround(px,pz)+.058,pz);coords.push(u,v);
+   if(i<cells&&j<cells){const k=offset+j*(cells+1)+i;indices.push(k,k+cells+1,k+1,k+1,k+cells+1,k+cells+2)}
+  }
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(coords,2));geometry.setIndex(indices);
+ const material=new T.ShaderMaterial({uniforms:{power},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`varying vec2 coord;void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float power;varying vec2 coord;void main(){
+   float r=length(coord);
+   float soft=exp(-3.6*r*r)*(1.-smoothstep(.58,1.,r));
+   gl_FragColor=vec4(1.,.82,.58,.21*power*soft);
+  }`});
+ const mesh=new T.Mesh(geometry,material);mesh.name='Path lighting';scene.add(mesh);return mesh
 }
 
 // Each elevation texture contains either one window or three across by two
@@ -242,7 +219,7 @@ export function litWindows(scene,power,sky) {
           vec2 room=floor(vMapUv*`+grid+`);
           float r=fract(sin(dot(room,vec2(38.65,118.64)))*9327.);
           float lightness=smoothstep(.029,.118,diffuseColor.b);
-          totalEmissiveRadiance+=lampPower*step(.58,r)*(.22+.6*lightness)*vec3(.99,.57,.23);
+          totalEmissiveRadiance+=lampPower*step(.58,r)*(.23+.71*lightness)*vec3(1.,.64,.34);
         }
       `);
     };

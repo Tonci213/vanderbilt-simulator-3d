@@ -1,3 +1,4 @@
+import {lensHeight} from './pathLamp.js';
 import {siteMeshes} from './siteRendering.js';
 import {planarPool,lampMist} from './aquaticGraphics.js';
 import {roofAtlas} from './campusOrtho.js';
@@ -142,13 +143,14 @@ function flatten(scene,root,glass){
   if(!o.isMesh)return;
   const map=o.material.map,m=o.material;
   const pane=!map&&windowColours.has(m.color.getHex())&&Math.min(o.scale.x,o.scale.z)<.4;
-  const key=map||(pane?'window-pane':'flat');
+  const lens=m.name==='path-lens';
+  const key=map||(lens?'path-lens':pane?'window-pane':'flat');
   if(!materials.has(key)){
-   const material=map?m:masonry(scene.userData.lampPower);
+   const material=map||lens?m:masonry(scene.userData.lampPower);
    if(pane)material.name='window-pane';
    materials.set(key,material);
   }
-  if(m.name==='glass'&&m.emissive)glass.add(m);
+  if((lens||m.name==='glass')&&m.emissive)glass.add(m);
   const pos=o.matrixWorld.elements,cell=geometryCell(pos[12],pos[14]),k=(map?map.id:key)+'|'+cell;
   if(!buckets.has(k))buckets.set(k,{mat:materials.get(key),pos:[],normals:[],uv:[],colors:[],ids:[]});
   const b=buckets.get(k),a=o.geometry.attributes,idx=o.geometry.index;
@@ -302,9 +304,9 @@ function elevation(style){
  });
  return new T.MeshLambertMaterial({map:tex,name:'facade'});
 }
-function neighborhood(scene,glass){
+function neighborhood(scene,glass,roofWinter){
  const walls=[0,1,2,3].map(elevation);
- const g=new T.Group();
+ const g=new T.Group();g.userData.roofWinter=roofWinter;
  function side(parent,x,z,w,h,a,mat){
   let geo=new T.PlaneGeometry(w,h),uv=geo.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*Math.round(w/3.7),uv.getY(i)*Math.round(h/4.25));
@@ -355,7 +357,7 @@ function grounds(scene,quality,glass,device){
   if(fleet.some(p=>Math.hypot(x-p.x,z-p.z)<4.4))return;
   if(keepOpen(x,z)||priorityGrove(x,z))return;
   if(clearView(x,z)||paved(x,z)||nearBridge(x,z,5.8)||tourLane(x,z,3.23))return;
-  if(collides(x,z,2)||distanceFrom(x,z,walks)<2.35||distanceFrom(x,z,streets)<7||trees.some(t=>Math.hypot(t.x-x,t.z-z)<7))return;
+  if(collides(x,z,Math.max(2,h*.48+.42))||distanceFrom(x,z,walks)<2.35||distanceFrom(x,z,streets)<7||trees.some(t=>Math.hypot(t.x-x,t.z-z)<7))return;
   if(places.some(p=>Math.hypot(p.spawn[0]-x,p.spawn[1]-z)<6||Math.hypot(p.door[0]-x,p.door[1]-z)<6))return;
   if(places.some(p=>{
    if(abs(x-p.x)>135||abs(z-p.z)>135)return false;
@@ -390,11 +392,12 @@ function grounds(scene,quality,glass,device){
 
  const iron='#283236',wood='#8d4e2a';
  const lamps=[];
+ const lens=new T.MeshLambertMaterial({color:0xffefce});lens.name='path-lens';
  function lamp(x,z){
   lamps.push([x,z]);
   const base=nursingGrade(x,z);
   post(g,iron,x,base+1.95,z,.068,3.9);post(g,iron,x,base+.36,z,.14,.72);post(g,iron,x,base+.11,z,.22,.21);
-  post(g,iron,x,base+3.69,z,.28,.16);post(g,'#ffefbe',x,base+4.04,z,.24,.63);post(g,iron,x,base+4.38,z,.34,.11);
+  post(g,iron,x,base+3.69,z,.28,.16);post(g,lens,x,base+lensHeight,z,.24,.63);post(g,iron,x,base+4.38,z,.34,.11);
   node(g,new T.ConeGeometry(.35,.34,8),iron,x,base+4.58,z,1,1,1)
  }
  function bench(x,z,a){
@@ -497,8 +500,8 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const {sky,uniforms}=skyDome(scene);
  const hdr=hdrSkyTexture(T);uniforms.hdrImage={value:hdr.texture};
  const sun=new T.DirectionalLight(0xffe4bb,2.18),hemi=new T.HemisphereLight(0xe6f5ff,0xffdfc3,1.62);
- let warmShadow=quality===2?shadowWarmup():null,shadowCooldown=0,shadowEnabledAt=-Infinity;
- sun.castShadow=quality===1;sun.shadow.mapSize.setScalar(device.shadowSize);
+ let warmShadow=quality>0?shadowWarmup():null,shadowCooldown=0,shadowEnabledAt=-Infinity;
+ sun.castShadow=false;sun.shadow.mapSize.setScalar(device.shadowSize);
  const scope=device.shadowScope;
  Object.assign(sun.shadow.camera,{left:-scope,right:scope,top:scope,bottom:-scope,near:1,far:425});sun.shadow.camera.updateProjectionMatrix();
  sun.shadow.normalBias=.056;sun.shadow.bias=-.00024;sun.shadow.radius=2.1;
@@ -511,7 +514,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false;
  const survey=siteMeshes(scene);
  const updateVerge=terrain(scene,device.terrain,land,rainUniforms,finish,device.terrainSize);await progress(64);
- neighborhood(scene,glass);await progress(72);
+ const roofWinter={value:0};neighborhood(scene,glass,roofWinter);await progress(72);
  const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms,finish}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
  const updateAmbulance=ambulanceMesh(T,scene),updateCrew=crewRenderer(T,scene);
  const traffic=createTraffic(scene,T,quality);
@@ -627,7 +630,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    }
    const greens={spring:[.92,1.2,.86],summer:[.74,1.04,.77],fall:[1.23,1.,.8],winter:[1.12,.83,.86]};
    land.meadow.value.setRGB(...(greens[season]||greens.fall)).multiplyScalar(c.wet?.76:1);
-   land.frost.value=+c.snow;
+   land.frost.value=+c.snow;roofWinter.value=c.snow?.71:c.season==='winter'&&!c.wet?.11:0;
    land.wet.value=+c.wet;
    skyVec.set(sin(c.az),c.alt,-cos(c.az)).normalize();
    uniforms.sunDir.value.copy(skyVec);
@@ -670,7 +673,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    animateWeather(c,t);
  }
  const v=new T.Vector3(),skyVec=new T.Vector3();
- const resolution=adaptiveResolution(compact,quality===2?.68:1),resolveOrbit=orbitResolver();
+ const resolution=adaptiveResolution(compact,quality===2?.68:compact?.78:.87),resolveOrbit=orbitResolver();
  let offset=null,viewportKey='',viewWidth=1,viewHeight=1;
  function resize(){
    const {width:w,height:h}=gameViewport(canvasEl),ratio=pixelRatio(w,h,devicePixelRatio,quality,resolution.scale,compact);
@@ -763,7 +766,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
   const stage=s.room?.scene||scene,clothes=s.room?{...s.climate,weather:'clear'}:s.climate;
   if(!s.room)updateSky(s,t,day);
   if(fillLight.parent!==stage)stage.add(fillLight);
-  if(!s.room&&Math.hypot(x-ss,z-sz)>34&&(!sun.castShadow||now-lastShadow>=device.shadowInterval)){
+  if(!s.room&&(Math.hypot(x-ss,z-sz)>8||sun.castShadow&&now-lastShadow>device.shadowInterval*2)&&(!sun.castShadow||now-lastShadow>=device.shadowInterval)){
    lastShadow=now;
    ss=x;sz=z;sun.target.position.set(x,0,z);sun.position.copy(skyVec).multiplyScalar(198).add(sun.target.position);if(sun.castShadow)renderer.shadowMap.needsUpdate=true
   }
@@ -804,7 +807,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
   if(!s.room)camera.position.y+=lawnDatum(camera.position.x,camera.position.z);
   if(!s.room&&!exterior){
    trim(camera.position.x,camera.position.z,camera.position.y,-camera.rotation.y);
-   const left=updateCity(camera.position);
+   const left=updateCity(camera.position,climate);
    updateControls(camera.position,t,['night','sunset'].includes(s.climate?.period));
    // The directional map is an optional high-quality enhancement after
    // input becomes responsive; cheap contact shadows are visible first.
@@ -893,7 +896,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    shadowAt(obj.shadow,p.x,p.z,ground,p.yaw,.046);
   }
   aircraftModel.update(s.drone,t,camera);
-  beams(camera.position,climate,!s.room&&quality>0&&resolution.scale>=.65);
+  beams(camera.position,climate,!s.room);
   aquatic.update(s.room?stage:null,camera,t,quality===2&&!compact&&resolution.scale>=.86&&!e&&!exterior);
   spray(s,climate,t,s.room?0:floorOf(s)+lawnDatum(s.x,s.z));
   if(e?.exit){

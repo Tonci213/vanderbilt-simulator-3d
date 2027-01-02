@@ -115,7 +115,9 @@ export function classmateLook(variant=1){
    const top=season==='fall'&&index%3===0?'spring':season==='spring'&&index%3===1?'summer':season;
    wardrobe[season]={top,bottom,color:outfit,bottomColor:[0,1,7,2,5,6,3,4,7,1,0][index%11]}
   }
-  return {name:'',gender:female?'female':'male',skin,hair,hairColor,outfit,glasses:!!glasses,bag:!!bag,shoe:index%6,pack:[0,1,2,6][index%4],wardrobe};
+  // Face geometry and iris variation remain stable across every encounter.
+  const features={faceShape:[2,1,3,0,1,2,0][index%7],eyes:[1,0,2,2,0][index%5],iris:[2,0,3,1,0,4,0][index%7],frame:index%3,smile:(index*5)%3,capColor:outfit};
+  return {...features,name:'',gender:female?'female':'male',skin,hair,hairColor,outfit,glasses:!!glasses,bag:!!bag,shoe:index%6,pack:[0,1,2,6][index%4],wardrobe};
 }
 
 // Tour relatives are local character presets. The player’s name, college,

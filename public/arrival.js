@@ -1,3 +1,4 @@
+import {stationStory} from "./stationStory.js";
 import {packet,arrivalPlan,hiringPlan,cardPlan,trainingPlan,trainingOptions,tracks} from './intlSteps.js';
 import {jobs} from './campusJobs.js';
 import {icon} from './icons.js';
@@ -49,21 +50,26 @@ export function createArrival({state,lang,tr,save,show,fx,walkTo,clearWalk,prese
   const step=steps[n],station=context.station||stationFor(step,{...context,track:track(),lang:lang()});
   if(!onsite&&station&&walkTo?.(station,step,()=>walk(plan,log,tag,back,done,tip,limit,context,cursor(steps,log)===n)))return;
   const inWorld=onsite&&!!station,visual=stageFor(step.id,lang());
-  const sceneName=inWorld?station.office:visual.location,staff=inWorld?station.role:visual.role;
+  const story=stationStory(step,visual.set,lang(),inWorld?station:null);
+  const sceneName=inWorld?station.office:step.id==='booking'?tr('Appointment rehearsal','Latihan janji temu','Práctica de cita'):visual.location;
+  const staff=inWorld?station.role:story.name+' · '+story.role;
   const escape=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const documents=actionDocuments(step,packet(step.id,track(),lang()),lang());
   const labels=documents.map(escape),total=limit,index=n;
   const details='<a class="paperReference" href="'+escape(step.url)+'" target="_blank" rel="noopener noreferrer">'+tr('Official guide','Panduan resmi','Guía oficial')+' ↗</a>';
-  const stageHint=tr('Tap or drag each practice document onto the desk.','Ketuk atau seret setiap dokumen simulasi ke meja.','Toca o arrastra cada documento de práctica a la mesa.');
-  const wait=['request','signed','booking','fee','ds160','letter','applySSA','optFile','optReceipt','atRequest','cptRequest'].includes(step.id);
-  const nextLabel=wait?tr('Advance simulated review time','Majukan waktu tinjauan simulasi','Avanzar tiempo de revisión simulado'):context.kind==='training'&&n+1===limit?tr('Finish training rehearsal','Selesaikan latihan pelatihan','Finalizar práctica de formación'):tr('Continue the simulation','Lanjutkan simulasi','Continuar la simulación');
-  const noReal=tr('Simulation only · no real personal data, payments, applications or authorization.','Hanya simulasi · tanpa data asli, pembayaran, permohonan atau izin nyata.','Solo simulación · sin datos reales, pagos, solicitudes ni permisos.');
-  const documentTray=labels.length?'<div class="paperWorkspace"><div class="paperSource" aria-label="'+escape(tr('Your practice folder','Map latihanku','Tu expediente de práctica'))+'">'+labels.map((label,i)=>'<button id="paperDoc'+i+'" draggable="true" class="paperDocument"><span>▤</span><b>'+label+'</b><small>'+tr('PRACTICE','SIMULASI','PRÁCTICA')+'</small></button>').join('')+'</div><div class="paperDrop" id="paperDrop" aria-live="polite"><strong>'+tr('Desk / document tray','Meja / baki dokumen','Mesa / bandeja')+'</strong><span id="paperCount">0 / '+labels.length+'</span></div></div><small class="paperInstruction">'+stageHint+'</small>':'';
+  const nextLabel=tr('Say goodbye and continue','Pamit dan lanjutkan','Despedirme y continuar');
+  const noReal=tr('Practice scene · fictional documents','Adegan latihan · dokumen fiktif','Escena de práctica · documentos ficticios');
+  const documentTray=labels.length?'<div class="paperWorkspace"><div class="paperSource">'+labels.map((label,i)=>'<button id="paperDoc'+i+'" draggable="true" class="paperDocument">'+icon('book')+'<span>'+tr('Show','Tunjukkan','Mostrar')+' '+label+'</span></button>').join('')+'</div><div class="paperDrop" id="paperDrop"><span id="paperCount"></span></div></div>':'';
   const timeControl=step.id==='hours'?'<label class="paperHours" for="paperHours">'+tr('Hours to add this week','Jam tambahan pekan ini','Horas adicionales esta semana')+' <output id="paperHourCount">0 · 14 / 19</output><input id="paperHours" type="range" min="0" max="5" value="0" step="1"></label>':'';
-  const stage=inWorld?'':'<div class="paperDiorama" data-set="'+visual.set+'" aria-hidden="true"><div class="paperWall"><b>'+escape(sceneName)+'</b><i></i><i></i><i></i></div>'+(visual.set==='desk'?'':'<img class="paperFigure" alt="" src="arrival-adviser.webp">')+'<div class="paperDesk"><div class="paperScreen"></div><div class="paperStack"></div><div class="paperStamp">✓</div></div><div class="paperFloor"></div></div>';
-  const content=stage+'<section class="paperScene '+(inWorld?'paperInWorld':'paperPreflight')+'"><div class="paperToolbar"><button id="caseBack">'+icon('left')+tr('Back','Kembali','Volver')+'</button><span>'+escape(tag)+' · '+(index+1)+' / '+total+'</span>'+details+'</div><div class="paperProgress"><progress max="'+total+'" value="'+index+'"></progress></div><div class="paperStory"><small>'+escape(staff)+' · '+escape(sceneName)+'</small><h3>'+escape(step.title)+'</h3><p>'+escape(step.scene)+'</p></div>'+documentTray+timeControl+'<div class="paperReceipt" id="paperReceipt" role="status" hidden></div><div class="paperActions"><button id="caseAction" '+(labels.length?'disabled':'')+'>'+icon('check')+'<span>'+escape(step.good)+'</span></button><button id="caseNext" hidden>'+nextLabel+' →</button></div><small class="casePrivacy">'+noReal+'</small></section>';
-  if(presentAction)presentAction(content,staff,step,inWorld);
+  const stage=inWorld?'':'<div class="stationView" id="stationView"><b class="stationName">'+escape(staff)+'</b></div>';
+  const wrong=step.bad?'<button class="stationReply" id="stationWrong">'+escape(step.bad)+'</button>':'';
+  const right='<button id="caseAction">'+escape(step.good)+'</button>';
+  const content=stage+'<section class="paperScene stationStage '+(inWorld?'paperInWorld':'paperPreflight')+'"><div class="paperToolbar"><button id="caseBack">'+icon('left')+tr('Back','Kembali','Volver')+'</button><span>'+escape(tag)+' · '+(index+1)+' / '+total+'</span>'+details+'</div><div class="paperStory"><small>'+escape(staff)+'</small><h3>'+escape(step.title)+'</h3><p id="stationLine" aria-live="polite">'+escape(story.opening)+'</p><button class="stationAsk" id="stationAsk">'+escape(story.question)+'</button></div>'+documentTray+timeControl+'<div class="paperReceipt" id="paperReceipt" role="status" hidden></div><div class="paperActions">'+(index%2?wrong+right:right+wrong)+'<button id="caseNext" hidden>'+nextLabel+' →</button></div><small class="casePrivacy">'+noReal+'</small></section>';
+  if(presentAction)presentAction(content,staff,step,inWorld,story);
   else show(content,'paperworkPanel');
+  const line=$('stationLine');
+  $('stationAsk').onclick=()=>{line.textContent=step.scene;$('stationAsk').hidden=true};
+  if(step.bad)$('stationWrong').onclick=()=>{if(cursor(steps,log)!==n)return;line.textContent=step.scene;$('stationWrong').disabled=true;fx?.('tap')};
   const action=$('caseAction'),next=$('caseNext'),receipt=$('paperReceipt');
   action.disabled=!!labels.length;next.hidden=true;receipt.hidden=true;
   $('caseBack').onclick=back;
@@ -91,7 +97,8 @@ export function createArrival({state,lang,tr,save,show,fx,walkTo,clearWalk,prese
   action.onclick=()=>{
    if(action.disabled||placed.size!==labels.length||cursor(steps,log)!==n||$('caseAction')!==action)return;
    action.disabled=true;action.hidden=true;
-   log.splice(n,log.length,step.id);save();fx?.('bell');
+   log.splice(n,log.length,step.id);if(!context.preview)save();fx?.('bell');
+   line.textContent=story.response;if(step.bad)$('stationWrong').hidden=true;$('stationAsk').hidden=true;
    receipt.hidden=false;receipt.textContent='✓ '+outcomeFor(step.id,lang())+(step.id==='hours'?' · '+($('paperHours').value||0)+' h': '');
    receipt.classList?.add?.('paperStamped');next.hidden=false;
   };
@@ -204,5 +211,9 @@ export function createArrival({state,lang,tr,save,show,fx,walkTo,clearWalk,prese
    options.map(type=>{const plan=trainingPlan(track(),lang(),type),n=cursor(plan.steps,state().training?.[track()]?.[type]);return button('training-'+type,'<span><b>'+type.toUpperCase()+'</b> · '+n+' / '+plan.steps.length+'</span>→')}).join(''),back);
   for(const type of options)$('training-'+type).onclick=()=>train(type,back,done);
  }
- return {choose,chosen,count,displayCount,displayTotal,next:()=>pending()?route()[rawCount()]?.title||'':'',train,reviewMission,trainingMenu,trainingOptions:()=>visiting()?[]:trainingOptions(track()),total:()=>track()?15:0,preflight,journal,followup,start,track,pending,kind,unfinished,needsCard,apply,ready,approved,worked,progress:k=>app(k)?.steps?.length||0};
+ function previewMeeting(back){
+  const plan=arrivalPlan('f',lang(),{visa:'initial',level:'undergrad'}),steps=plan.steps.filter(s=>['booking','interview'].includes(s.id));
+  walk({steps},[],tr('Departure rehearsal','Latihan keberangkatan','Práctica de salida'),back,back,null,steps.length,{preflight:true,preview:true})
+ }
+ return {previewMeeting,choose,chosen,count,displayCount,displayTotal,next:()=>pending()?route()[rawCount()]?.title||'':'',train,reviewMission,trainingMenu,trainingOptions:()=>visiting()?[]:trainingOptions(track()),total:()=>track()?15:0,preflight,journal,followup,start,track,pending,kind,unfinished,needsCard,apply,ready,approved,worked,progress:k=>app(k)?.steps?.length||0};
 }
