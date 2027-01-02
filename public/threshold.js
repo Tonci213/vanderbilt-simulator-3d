@@ -178,14 +178,8 @@ export function createThreshold(id,name,climate={},exiting=false,exitWalk=null){
   tint.addColorStop(.72,night?'#343638':'#506264');
   tint.addColorStop(1,night?'#171f23':'#293738');
   g.fillStyle=tint;g.fillRect(0,0,w,h);
-  // Paint the muted reflections in the textured glass itself. This also
-  // leaves the design independent of the geometry behind closed doors.
-  for(let i=0;i<5;i++){
-   const x=w*(.15+rand()*.77),y=h*(.08+rand()*.21);
-   const halo=g.createRadialGradient(x,y,0,x,y,80);
-   halo.addColorStop(0,night?'#ffeabfc5':'#ffeed39a');halo.addColorStop(1,'#ffd98b00');
-   g.fillStyle=halo;g.fillRect(x-80,y-80,160,160)
-  }
+  // The sky gradient and tree silhouette supply the reflection on the glass.
+  // Lens highlights belong to the lantern emitter, not the painted panes.
   g.fillStyle=night?'#0a121726':'#132c3436';
   g.fillRect(w*.16,h*.46,w*.035,h*.54);
   g.fillRect(w*.68,h*.52,w*.042,h*.48);
