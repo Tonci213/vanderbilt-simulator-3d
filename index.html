@@ -21,7 +21,7 @@ html[lang="en"] .deviceAdvice .deviceCopy>[lang="en"],html[lang="id"] .deviceAdv
 @media(max-width:660px){#home .deviceAdvice{margin-bottom:14px;padding:8px 10px}.deviceAdvice svg{width:27px;height:25px}}
 @media(orientation:landscape) and (max-height:570px){#home .deviceAdvice{margin-bottom:8px}.deviceAdvice{padding:6px 10px;font-size:.75rem;gap:8px}.deviceAdvice svg{width:25px;height:22px}#bootWait,#loading{justify-content:safe center}}
 </style>
-<link rel="modulepreload" href="campus-play-YGYY6IFR.js"><link rel="stylesheet" href="campus-style-123e88649839.css">
+<link rel="stylesheet" href="campus-style-123e88649839.css">
 </head>
 <body>
 <div id="bootWait" role="status"><img src="compass.svg" alt="" width="58" height="58"><strong>Vanderbilt</strong><span>Menyiapkan kampus · Loading campus</span><i></i><p class="loadDisclaimer">I’m excited to share my campus and a glimpse of student and residence hall life at Vanderbilt. This independent student project is not affiliated with, endorsed by, or sponsored by Vanderbilt University.</p><aside class="deviceAdvice" aria-label="Device recommendation"><svg viewBox="0 0 36 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="2" width="25" height="18" rx="2"/><path d="M13.5 20v6M8.5 26h10"/><rect x="23" y="11" width="12" height="17" rx="2" fill="#172c3e"/><path d="M28 25h2"/></svg><div class="deviceCopy"><span lang="en"><b>Best graphics experience:</b> For the best visual quality, we recommend playing on a desktop PC, laptop, or iPad. Smartphones are supported too.</span><span lang="id"><b>Pengalaman grafis terbaik:</b> Untuk kualitas visual terbaik, kami menyarankan bermain di PC, laptop, atau iPad. Smartphone juga tetap bisa digunakan.</span><span lang="es"><b>Mejor experiencia gráfica:</b> Para disfrutar de la mejor calidad visual, recomendamos jugar en PC, portátil o iPad. También puedes jugar en tu teléfono.</span></div></aside><a href="" onclick="location.reload();return false">Muat ulang · Reload</a></div>
@@ -168,5 +168,63 @@ html[lang="en"] .deviceAdvice .deviceCopy>[lang="en"],html[lang="id"] .deviceAdv
  <div id="tourProgress"></div>
 </section>
 <dialog id="modal"><div class="panel"><button class="close round" aria-label="Close"><i data-icon="x"></i></button><div id="inside"></div></div></dialog>
-<script type="module" src="campus-play-YGYY6IFR.js"></script>
+<dialog id="rescueRecovery" aria-labelledby="recoveryTitle">
+ <h2 id="recoveryTitle"></h2><p></p>
+ <button type="button" data-retry></button>
+ <a href="stretcher-transfer.mp4" data-recording></a>
+ <button type="button" data-home></button>
+</dialog>
+<style>
+ #rescueRecovery{box-sizing:border-box;width:min(90vw,27rem);padding:1.5rem;border:1px solid #46605b;border-radius:1rem;background:#142322;color:#f5f2e9}
+ #rescueRecovery::backdrop{background:#0b1417e8}
+ #rescueRecovery h2{font-size:1.4rem;margin:0 0 .5rem}
+ #rescueRecovery p{line-height:1.5;margin:0 0 1rem}
+ #rescueRecovery button,#rescueRecovery a{display:block;box-sizing:border-box;width:100%;margin:.45rem 0 0;padding:.7rem;text-align:center;border:1px solid #738e85;border-radius:.5rem;color:inherit;background:#243b36;font:inherit}
+ #rescueRecovery a[hidden],#rescueRecovery button[hidden]{display:none}
+</style>
+<script type="module" id="campusEntry" data-src="campus-play-Q4F72R5U.js">
+ const entry=document.getElementById('campusEntry');
+ const route=location.hash.toLowerCase();
+ const rescue=['#stretcher-transfer','#ambulance-pickup','#ambulance-21st'].includes(route);
+ const appleTouch=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const guarded=rescue&&appleTouch;
+ const key='vu-rescue-start:'+route;
+ const storage={
+  read(){try{return Number(sessionStorage.getItem(key))||0}catch{return 0}},
+  mark(){try{sessionStorage.setItem(key,String(Date.now()))}catch{}},
+  clear(){try{sessionStorage.removeItem(key)}catch{}}
+ };
+ const recovery=document.getElementById('rescueRecovery');
+ function showRecovery(){
+  const language=(navigator.language||'en').split('-')[0];
+  const copy=({
+   id:['Adegan terputus','Coba buka kembali adegan atau tonton rekaman permainannya.','Coba lagi','Tonton rekaman permainan','Ke menu utama','Halaman game gagal dibuka. Coba muat ulang.'],
+   es:['La escena se interrumpió','Puedes volver a abrir la escena o ver la grabación del juego.','Reintentar','Ver la grabación','Volver al inicio','No se pudo abrir el juego. Puedes volver a intentarlo.']
+  })[language]||['Scene interrupted','You can try the scene again or watch the gameplay recording.','Try again','Watch gameplay','Return home','The game could not load. You can try again.'];
+  recovery.querySelector('h2').textContent=copy[0];
+  recovery.querySelector('p').textContent=rescue?copy[1]:copy[5];
+  const retry=recovery.querySelector('[data-retry]'),video=recovery.querySelector('[data-recording]'),home=recovery.querySelector('[data-home]');
+  retry.textContent=copy[2];video.textContent=copy[3];home.textContent=copy[4];
+  video.hidden=!rescue;home.hidden=!rescue;
+  retry.onclick=()=>{storage.clear();location.reload()};
+  home.onclick=()=>{storage.clear();history.replaceState(null,'',location.pathname+location.search);location.reload()};
+  recovery.oncancel=e=>e.preventDefault();
+  if(!recovery.open)recovery.showModal();
+ }
+ const age=Date.now()-storage.read();
+ if(guarded&&age>=0&&age<10*60*1000){
+  showRecovery();
+ }else{
+  if(guarded){
+   document.documentElement.dataset.rescueRenderer='canvas';
+   storage.mark();
+   window.addEventListener('pagehide',storage.clear,{once:true});
+   window.addEventListener('campus-rescue-ready',storage.clear,{once:true});
+  }
+  import(new URL(entry.dataset.src,document.baseURI).href).catch(error=>{
+   console.error('Campus startup failed',error);
+   showRecovery();
+  });
+ }
+</script>
 </body></html>
