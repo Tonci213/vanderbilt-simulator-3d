@@ -178,28 +178,38 @@ export async function safeRescueTrackAsync(points){
 }
 
 // Use the widths projected onto both vehicles' axes, including diagonal buses.
-export function vehicleOverlap(p,car,margin=.20){
- const dx=car.x-p.x,dz=car.z-p.z;
- const a=p.yaw,b=car.yaw??Math.atan2(car.vx||0,-(car.vz??-1));
- for(const angle of [a,b]){
-  for(const axis of [angle,angle+Math.PI*.5]){
-   const x=Math.sin(axis),z=-Math.cos(axis);
-   const extent=(yaw,h,w)=>h*Math.abs(Math.cos(yaw-axis))+w*Math.abs(Math.sin(yaw-axis));
-   if(Math.abs(dx*x+dz*z)>extent(a,2.93,1.16)+extent(b,car.half||2.36,car.width||.99)+margin)return false;
-  }
- }
- return true;
+function bodyClearance(p,car){
+ const dx=car.x-p.x,dz=car.z-p.z,a=p.yaw,b=car.yaw??Math.atan2(car.vx||0,-(car.vz??-1));
+ const align=Math.abs(Math.cos(b-a)),cross=Math.abs(Math.sin(b-a));
+ const h=car.half||2.36,w=car.width||.99;
+ const af=Math.sin(a),ar=Math.cos(a),bf=Math.sin(b),br=Math.cos(b);
+ return Math.max(
+  Math.abs(dx*af-dz*ar)-2.93-h*align-w*cross,
+  Math.abs(dx*ar+dz*af)-1.16-h*cross-w*align,
+  Math.abs(dx*bf-dz*br)-h-2.93*align-1.16*cross,
+  Math.abs(dx*br+dz*bf)-w-2.93*cross-1.16*align);
 }
+export function vehicleOverlap(p,car,margin=.20){return bodyClearance(p,car)<=margin}
 export function responseDrive(route,state,dt,traffic,clear=rescueFootprintClear){
  const m=state.meters,offset=state.offset||0,here=route.pose(m,offset),remaining=Math.max(0,route.length-m);
  const nearby=traffic.filter(c=>Math.hypot(c.x-here.x,c.z-here.z)<35);
+ // At pickup a queued bumper can already touch the departure envelope.
+ // Permit increasing separation from an existing contact, while preventing
+ // deeper contact or entry into a new occupied footprint.
+ const contacts=nearby.map(car=>bodyClearance(here,car));
+ function occupied(p,margin=.20){
+  return nearby.some((car,i)=>{
+   const gap=bodyClearance(p,car);
+   return gap<=margin&&(contacts[i]>margin||gap<=contacts[i]+.000001);
+  });
+ }
  const look=Math.min(22,remaining);
  const approach=(from,to,delta)=>from+Math.sign(to-from)*Math.min(delta,Math.abs(to-from));
  function room(goal){
   for(let d=.45;d<look+.45;d+=1){
    const advance=Math.min(d,remaining);
    const p=route.pose(m+advance,approach(offset,goal,advance*.48+.08));
-   if(!clear(p)||nearby.some(c=>vehicleOverlap(p,c)))return advance-.45;
+   if(!clear(p)||occupied(p))return advance-.45;
   }
   return look;
  }
@@ -223,11 +233,11 @@ export function responseDrive(route,state,dt,traffic,clear=rescueFootprintClear)
     const nextOffset=offset+side*lateral;
     if(Math.abs(nextOffset)>5.25)break;
     const sidePose=route.pose(m,nextOffset);
-    if(!clear(sidePose)||nearby.some(c=>vehicleOverlap(sidePose,c,.08)))break;
+    if(!clear(sidePose)||occupied(sidePose,.08))break;
     let reach=0;
     for(let d=.25;d<=Math.min(8,remaining);d+=.5){
      const p=route.pose(m+d,nextOffset);
-     if(!clear(p)||nearby.some(c=>vehicleOverlap(p,c,.16)))break;
+     if(!clear(p)||occupied(p,.16))break;
      reach=d;
     }
     if(reach-lateral*.30>best+.10){best=reach-lateral*.30;chosen=nextOffset}
@@ -239,7 +249,7 @@ export function responseDrive(route,state,dt,traffic,clear=rescueFootprintClear)
  const step=Math.min(remaining,Math.max(0,space),speed*dt);
  const nextOffset=approach(offset,chosen,dt*(.58+speed*.22));
  const next=route.pose(m+step,nextOffset);
- if(!clear(next)||nearby.some(c=>vehicleOverlap(next,c,.06))){
+ if(!clear(next)||occupied(next,.06)){
   return {meters:m,speed:0,offset,goal:chosen};
  }
  return {meters:m+step,speed,offset:nextOffset,goal:chosen};

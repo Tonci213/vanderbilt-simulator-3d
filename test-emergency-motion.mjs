@@ -53,3 +53,10 @@ for(let i=0;i<420&&squeezed.meters<75;i++){
  assert(!queue.some(c=>vehicleOverlap(route.pose(squeezed.meters,squeezed.offset),c,.03)));
 }
 assert(squeezed.meters>75,'can clear the queue on the paved outer edge');
+
+// A car stopped against the rear bumper at pickup must not lock departure.
+const bumper={x:110.6,z:164.55,yaw:0,half:2.35,width:.99};
+let departure={meters:0,speed:0,offset:0};
+assert(vehicleOverlap(route.pose(0),bumper,0));
+for(let i=0;i<100;i++)departure=responseDrive(route,departure,.1,[bumper],()=>true);
+assert(departure.meters>30&&!vehicleOverlap(route.pose(departure.meters,departure.offset),bumper));

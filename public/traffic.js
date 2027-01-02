@@ -340,6 +340,10 @@ export function simulateTraffic(register=false){
   ctx.buses=(s.fleet||[]).map(b=>({...b,half:4.1,width:1.26,priority:true}));
   const priority=[...ctx.buses];
   if(s.ambulance){const a=s.ambulance;priority.push({...a,vx:sin(a.yaw),vz:-cos(a.yaw),half:3,width:1.2,priority:true,emergency:true,speed:a.speed||0})}
+  if(s.rescueDeparture){
+   const a=s.rescueDeparture;
+   priority.push({...a,vx:sin(a.yaw),vz:-cos(a.yaw),half:3.12,width:1.21,priority:true,emergency:true,speed:0});
+  }
   if(riding)priority.push({...s,priority:true,width:1.29,half:2.6});
   if(s.tourParked)priority.push({...s.tourParked,priority:true,width:1.29,half:2.6});
   const near=cars.filter(c=>abs(c.x-focus.x)<375&&abs(c.z-focus.z)<375);

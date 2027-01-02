@@ -167,7 +167,7 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   sound(stage===0||stage===3,stage===0?u:.45);
   const vanState={...van,siren:stage===0||stage===3,speed:run.roadSpeed,lights:stage<5,flash:Math.floor(t*2)%2===0,door:stage===1?smooth(f*4):stage===2?1-smooth((f-.98)/.02):stage===4?smooth(f*5):0};
   const view={...s,...(hidden?van:pos),y:0,mode:'walk',yaw:face,face,speed:walk,steer:0,belowBridge:true,viewPreset:null,first:false,
-   safetyEnabled:false,responseTrafficAdvanced:wasDriving,room:stage===5?room:null,entry:null,onBus:null,boardCamera:shot,boardSeated:hidden,crewPose:team,ambulance:stage===5?null:vanState,
+   safetyEnabled:false,responseTrafficAdvanced:wasDriving,rescueDeparture:stage===1||stage===2?ride.pose(0):null,room:stage===5?room:null,entry:null,onBus:null,boardCamera:shot,boardSeated:hidden,crewPose:team,ambulance:stage===5?null:vanState,
    incident:stage<3?{car:s.incident?.car,shift:0,fall}:null,meeting:null,drone:null};
   const cast=stage===5?[]:castOnRoad;
   if(medic)cast.push({...medic,variant:38,belowBridge:true,mode:'walk',familyLook:staff,yaw:stage===1?facing(medic,patient):face,speed:stage===5&&f===1?0:1.5});
