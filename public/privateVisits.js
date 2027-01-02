@@ -53,7 +53,7 @@ export function applyAnalyticsTick(row,{now,previous,lastInteraction,running,stu
  return {running:!!running,progress:p}
 }
 let row=null,opts=null,session=null,browser=null,previous=0,lastInteraction=0,prior={running:false,progress:null},timer=null,sending=false,dirty=false;
-let opted=false,profileSaved=false;
+let opted=false,profileSaved=false,play=null;
 export function shareNameEnabled(){return opted&&permitted()&&!!local(nameKey)}
 export function nameSharingAvailable(){return opted&&permitted()}
 function savedName(){try{return JSON.parse(local(nameKey)||'null')}catch{return null}}
@@ -83,7 +83,7 @@ async function syncAlias(){
 function rotateBrowser(){
  if(!opted)return false;
  const next=uuid(),sid=uuid();if(!next||!sid)return false;
- tick();send(row,true);browser=next;session=sid;put(browserKey,browser);row=null;setRow();dirty=true;return true
+ tick();send(row,true);browser=next;session=sid;play=null;put(browserKey,browser);row=null;setRow();dirty=true;return true
 }
 function configureNickname(name,share){
  const previous=savedName(),v=typeof name==='string'?name.normalize('NFC').trim():'';
@@ -108,15 +108,34 @@ function setRow(now=Date.now()){
  row.profileSaved=Number(profileSaved);
  previous=now;prior={running:false,progress:null}
 }
-function tick(){
+// One random ID per entry to the playable world; no personal account or client clock.
+// A hidden/closed tab does not prove the player clicked Exit.
+export function advancePlaySession(current,{running,student,hidden,paused,delta},newId=uuid){
+ const mode=student?'student':'tour';
+ if(!running){
+  if(current&&current.state!=='ended')return {...current,seq:current.seq+1,state:'ended'};
+  return current;
+ }
+ const state=hidden?'hidden':paused?'paused':'playing';
+ if(!current||current.state==='ended'){
+  const id=newId();return id?{id,seq:1,state,mode,active:0}:null;
+ }
+ return {...current,seq:current.seq+1,state,mode,active:Math.min(172800,current.active+Math.max(0,delta))};
+}
+function tick(forceHidden=false){
  if(!opted||!row)return;
- const now=Date.now(),snap=getGame();
+ const now=Date.now(),snap=getGame(),hidden=forceHidden||!!document.hidden;
  setRow(now);
- prior=applyAnalyticsTick(row,{now,previous,lastInteraction,running:!!snap.running,student:!!snap.student,hidden:!!document.hidden,paused:!!snap.paused,lang:opts.lang(),game:snap.game},prior);
- previous=now;row.sample++;dirty=true
+ const seconds=row.studentSeconds+row.tourSeconds;
+ prior=applyAnalyticsTick(row,{now,previous,lastInteraction,running:!!snap.running,student:!!snap.student,hidden,paused:!!snap.paused,lang:opts.lang(),game:snap.game},prior);
+ const old=play;
+ play=advancePlaySession(play,{running:!!snap.running,student:!!snap.student,hidden,paused:!!snap.paused,delta:row.studentSeconds+row.tourSeconds-seconds});
+ previous=now;row.sample++;dirty=true;
+ // Send transitions promptly, while normal 20-second heartbeats cover active play.
+ if(play&&(!old||play.id!==old.id||play.state!==old.state))send(row,true);
 }
 function payload(r){
- return {version:2,browser,sid:r.sid,day:r.day,clicks:integer(r.clicks,100000),starts:integer(r.starts,1000),
+ return {version:3,browser,sid:r.sid,day:r.day,play:play?{...play,active:integer(play.active,172800)}:null,clicks:integer(r.clicks,100000),starts:integer(r.starts,1000),
   tourStarts:integer(r.tourStarts,1000),studentStarts:integer(r.studentStarts,1000),tourSeconds:integer(r.tourSeconds,86400),
   studentSeconds:integer(r.studentSeconds,86400),missionCompletions:integer(r.missionCompletions,2000),
   profileSaved:r.profileSaved?1:0,profileNew:r.profileNew?1:0,sample:integer(r.sample,1000000),played:r.played?1:0,mode:r.mode,language:r.language,...r.progress}
@@ -149,7 +168,7 @@ function disable(persist=true){
  revokeName();
  // Stop sending immediately. Keep prior server-side aggregate records;
  // discard the local identifier so future re-enabling is a new browser key.
- opted=false;clearInterval(timer);timer=null;row=null;browser=session=null;dirty=false;
+ opted=false;clearInterval(timer);timer=null;row=null;play=null;browser=session=null;dirty=false;
  if(persist)put(consentKey,'no');put(browserKey,null);put(savedKey,null);profileSaved=false;renderDisclosure()
 }
 function interaction(e){
@@ -169,7 +188,7 @@ function renderDisclosure(){
   settingsButton.className='glass analyticsSettings';settingsButton.onclick=()=>{if(opted)disable();else enable(true)};
   disclosure.append(noticeText,settingsButton);foot.append(disclosure)
  }
- noticeText.textContent=opted?t('Game statistics: random browser ID, clicks, active time and level.','Statistik gim: ID browser acak, klik, waktu aktif dan level.','Estadísticas: ID aleatorio del navegador, clics, tiempo activo y nivel.'):
+ noticeText.textContent=opted?t('Game statistics: random browser ID, clicks, session times, active time and level.','Statistik gim: ID browser acak, klik, jam sesi, waktu aktif dan level.','Estadísticas: ID aleatorio del navegador, clics, horas de sesión, tiempo activo y nivel.'):
    t('Anonymous statistics are off.','Statistik anonim nonaktif.','Las estadísticas anónimas están desactivadas.');
  settingsButton.textContent=opted?t('Turn off','Nonaktifkan','Desactivar'):t('Turn on','Aktifkan','Activar');
  settingsButton.disabled=!opted&&!analyticsAllowed('yes',globalThis.navigator||{});
@@ -181,7 +200,7 @@ export function startVisits(options){
  for(const ev of ['click','pointerdown','pointermove','touchmove','keydown'])document.addEventListener(ev,e=>{if(ev!=='pointermove'||e.buttons)interaction(e)},{capture:true,passive:true});
  window.addEventListener('online',flush);
  document.addEventListener('visibilitychange',()=>{if(!opted)return;if(document.hidden){tick();send(row,true)}else {previous=Date.now();lastInteraction=0;flush()}});
- window.addEventListener('pagehide',()=>{if(opted){tick();send(row,true)}});
+ window.addEventListener('pagehide',()=>{if(opted){tick(true);send(row,true)}});
  setInterval(flush,20000);
  // Language changes update the label without opening a selection panel.
  window.addEventListener('focus',renderDisclosure);
@@ -200,7 +219,7 @@ export function savePrivateProfile(profile,study,shareNickname=false){
 
 export function openAnalyticsSettings({show,back}){
  const label=t('Privacy statistics','Privasi statistik','Privacidad de estadísticas');
- show('<h3>'+label+'</h3><p>'+t('First-party browser-linked statistics are counted automatically by default: a random browser ID, clicks, active playtime and game progress. Nickname sharing is optional in your avatar profile; if enabled, only the game owner can see it alongside future activity. No email, avatar appearance, location or chat data. Turn this off anytime to stop future reporting; previous records stay. Gameplay remains available.','Statistik pihak pertama terkait browser dihitung otomatis: ID browser acak, klik, durasi aktif dan progres gim. Nama panggilan opsional di profil avatar; jika diaktifkan, hanya pemilik gim yang melihatnya bersama aktivitas berikutnya. Tanpa email, avatar, lokasi atau percakapan. Nonaktifkan kapan saja untuk menghentikan pelaporan berikutnya; catatan sebelumnya tetap ada. Permainan tetap tersedia.','Las estadísticas propias vinculadas al navegador se cuentan automáticamente: ID aleatorio, clics, tiempo de juego activo y progreso. El apodo es opcional en tu perfil y solo el propietario lo verá junto con la actividad futura. Sin correo, apariencia, ubicación ni chat. Puedes desactivarlas para detener futuros envíos; los registros anteriores se conservan. Puedes seguir jugando.')+'</p><p>'+t('Current choice: ','Pilihan saat ini: ','Elección actual: ')+(opted?t('Sharing enabled','Berbagi aktif','Compartir activado'):t('Not sharing','Tidak berbagi','No compartir'))+'</p><div class="stack"><button class="primary" id="analyticsAllow" data-analytics-settings>'+t('Turn on anonymous stats','Aktifkan statistik anonim','Activar estadísticas anónimas')+'</button><button class="neutral" id="analyticsDeny" data-analytics-settings>'+t('Stop sharing','Hentikan berbagi','Dejar de compartir')+'</button><button class="neutral" id="analyticsBack" data-analytics-settings>'+t('Back','Kembali','Volver')+'</button></div>');
+ show('<h3>'+label+'</h3><p>'+t('First-party browser-linked statistics are counted automatically by default: a random browser ID, clicks, observed session start/end times, active playtime and game progress. Nickname sharing is optional in your avatar profile; if enabled, only the game owner can see it alongside future activity. No email, avatar appearance, location or chat data. Turn this off anytime to stop future reporting; previous records stay. Gameplay remains available.','Statistik pihak pertama terkait browser dihitung otomatis: ID browser acak, klik, waktu mulai/selesai sesi yang teramati, durasi aktif dan progres gim. Nama panggilan opsional di profil avatar; jika diaktifkan, hanya pemilik gim yang melihatnya bersama aktivitas berikutnya. Tanpa email, avatar, lokasi atau percakapan. Nonaktifkan kapan saja untuk menghentikan pelaporan berikutnya; catatan sebelumnya tetap ada. Permainan tetap tersedia.','Las estadísticas propias vinculadas al navegador se cuentan automáticamente: ID aleatorio, clics, horas observadas de inicio/fin de sesión, tiempo de juego activo y progreso. El apodo es opcional en tu perfil y solo el propietario lo verá junto con la actividad futura. Sin correo, apariencia, ubicación ni chat. Puedes desactivarlas para detener futuros envíos; los registros anteriores se conservan. Puedes seguir jugando.')+'</p><p>'+t('Current choice: ','Pilihan saat ini: ','Elección actual: ')+(opted?t('Sharing enabled','Berbagi aktif','Compartir activado'):t('Not sharing','Tidak berbagi','No compartir'))+'</p><div class="stack"><button class="primary" id="analyticsAllow" data-analytics-settings>'+t('Turn on anonymous stats','Aktifkan statistik anonim','Activar estadísticas anónimas')+'</button><button class="neutral" id="analyticsDeny" data-analytics-settings>'+t('Stop sharing','Hentikan berbagi','Dejar de compartir')+'</button><button class="neutral" id="analyticsBack" data-analytics-settings>'+t('Back','Kembali','Volver')+'</button></div>');
  const allow=document.getElementById('analyticsAllow');allow.disabled=!analyticsAllowed('yes',globalThis.navigator||{});allow.onclick=()=>{enable(true);back()};
  document.getElementById('analyticsDeny').onclick=()=>{disable();back()};
  document.getElementById('analyticsBack').onclick=back

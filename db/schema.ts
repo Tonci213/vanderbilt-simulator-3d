@@ -65,3 +65,17 @@ export const gameAnalyticsSessions=sqliteTable("game_analytics_sessions",{
  mode:text("mode").notNull(),language:text("language").notNull(),level:integer("level").notNull(),reachedLevel:integer("reached_level").notNull(),
  stage:text("stage").notNull(),year:integer("year").notNull(),mission:integer("mission").notNull(),missionLimit:integer("mission_limit").notNull(),
 },t=>[index("game_analytics_day").on(t.day),index("game_analytics_player").on(t.browserId,t.lastSeen)]);
+
+// Explicit player-name sharing only. No legacy names or private avatar data.
+export const gameAnalyticsNames=sqliteTable("game_analytics_names",{
+ browserId:text("browser_id").primaryKey(),
+ nickname:text("nickname").notNull(),
+ revoked:integer("revoked").notNull().default(0),
+});
+
+// Pseudonymous gameplay sessions: server-observed events only, independent of day buckets.
+export const gamePlaySessions=sqliteTable("game_play_sessions",{
+ playId:text("play_id").primaryKey(),browserId:text("browser_id").notNull(),
+ startedAt:integer("started_at"),lastSeen:integer("last_seen").notNull(),endedAt:integer("ended_at"),
+ sampleNo:integer("sample_no").notNull(),state:text("state").notNull(),mode:text("mode").notNull(),activeSeconds:integer("active_seconds").notNull(),
+},t=>[index("game_play_recent").on(t.lastSeen),index("game_play_browser").on(t.browserId,t.lastSeen)]);

@@ -1,6 +1,6 @@
 // The only external site that hosts this client. The API has no cookies,
 // account tokens or implicit user identity. A game ticket lives in tab memory.
-import {collectGameAnalytics} from './analytics.ts';
+import {collectGameAnalytics,collectAnalyticsNickname} from './analytics.ts';
 import {visitorRecord} from './visitorRecords.ts';
 import {presence} from './presence.ts';
 import {whisper} from './whisper.ts';
@@ -27,12 +27,12 @@ export async function multiplayer(req:Request, db?:D1Database) {
      return new Response(null,{headers,status:204});
    }
  }
- if (req.method !== 'POST' || url.search || !['/api/presence','/api/whisper','/api/visitor-record','/api/game-analytics'].includes(url.pathname)) return error(403,'denied');
+ if (req.method !== 'POST' || url.search || !['/api/presence','/api/whisper','/api/visitor-record','/api/game-analytics','/api/game-analytics-name'].includes(url.pathname)) return error(403,'denied');
  const mime = (req.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
  if (mime!=='application/json' && !(pages && mime==='text/plain'))return error(415,'invalid');
  if (!db)return error(503,'unavailable');
  // Bound the body even when the client has not sent a Content-Length header.
- const limit=url.pathname==='/api/game-analytics'?1400:url.pathname==='/api/visitor-record'?4096:url.pathname==='/api/presence'?550:1300;
+ const limit=url.pathname==='/api/game-analytics-name'?450:url.pathname==='/api/game-analytics'?1400:url.pathname==='/api/visitor-record'?4096:url.pathname==='/api/presence'?550:1300;
  if(Number(req.headers.get('content-length'))>limit)return error(413,'invalid');
  const stream=req.body?.getReader();
  if(!stream)return error(400,'invalid');
@@ -48,7 +48,7 @@ export async function multiplayer(req:Request, db?:D1Database) {
    const body = new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,used));
    // Both handlers accept only the bounded payload validated above.
    const input = new Request(url,{method:'POST',headers:{'Content-Type':'application/json'},body});
-   const res=await (url.pathname==='/api/game-analytics'?collectGameAnalytics(input,db):url.pathname==='/api/visitor-record'?visitorRecord(input,db):url.pathname==='/api/presence'?presence(input,db):whisper(input,db));
+   const res=await (url.pathname==='/api/game-analytics-name'?collectAnalyticsNickname(input,db):url.pathname==='/api/game-analytics'?collectGameAnalytics(input,db):url.pathname==='/api/visitor-record'?visitorRecord(input,db):url.pathname==='/api/presence'?presence(input,db):whisper(input,db));
    headers.set('Content-Type','application/json; charset=utf-8');
    return new Response(res.body,{status:res.status,headers});
  } catch {

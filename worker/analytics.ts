@@ -13,10 +13,29 @@ async function hash(value:string){
  return Array.from(new Uint8Array(raw),n=>n.toString(16).padStart(2,'0')).join('')
 }
 const invalid=()=>Response.json({error:'invalid'},{status:400});
+function validPlay(v:unknown):v is Obj {
+ return object(v)&&Object.keys(v).length===5&&uuid(v.id)&&int(v.seq,1000000)&&Number(v.seq)>0&&
+  ['playing','paused','hidden','ended'].includes(String(v.state))&&['tour','student'].includes(String(v.mode))&&int(v.active,172800);
+}
+async function collectPlay(db:D1Database,browser:string,play:Obj,now:number){
+ const id=await hash('vandy-analytics-play-v3:'+browser+':'+String(play.id).toLowerCase());
+ const ended=play.state==='ended';
+ // Server receipt times, never a client clock. An end-only packet cannot prove a start.
+ await db.prepare(`INSERT INTO game_play_sessions (play_id,browser_id,started_at,last_seen,ended_at,sample_no,state,mode,active_seconds)
+ VALUES (?,?,?,?,?,?,?,?,?)
+ ON CONFLICT(play_id) DO UPDATE SET
+ started_at=COALESCE(game_play_sessions.started_at,excluded.started_at),
+ last_seen=MAX(game_play_sessions.last_seen,excluded.last_seen),
+ ended_at=excluded.ended_at,sample_no=excluded.sample_no,state=excluded.state,mode=excluded.mode,
+ active_seconds=MAX(game_play_sessions.active_seconds,excluded.active_seconds)
+ WHERE game_play_sessions.ended_at IS NULL AND excluded.sample_no>game_play_sessions.sample_no`)
+ .bind(id,browser,ended?null:now,now,ended?now:null,play.seq,play.state,play.mode,play.active).run();
+}
 export async function collectGameAnalytics(req:Request,db:D1Database){
  const now=Date.now();
  let d:Obj;try{d=await req.json()}catch{return invalid()}
- if(!object(d)||Object.keys(d).length!==keys.length||keys.some(k=>!Object.hasOwn(d,k))||d.version!==2||
+ if(!object(d)||![2,3].includes(d.version as number)||Object.keys(d).length!==keys.length+(d.version===3?1:0)||keys.some(k=>!Object.hasOwn(d,k))||
+    (d.version===3&&d.play!==null&&!validPlay(d.play))||(d.version===3&&!Object.hasOwn(d,'play'))||
     !uuid(d.browser)||!uuid(d.sid)||typeof d.day!=='string'||![gameDay(now),shiftDay(gameDay(now),-1)].includes(d.day)||
     !int(d.clicks,100000)||!int(d.starts,1000)||!int(d.tourStarts,1000)||!int(d.studentStarts,1000)||
     Number(d.tourStarts)+Number(d.studentStarts)!==d.starts||!int(d.tourSeconds,86400)||!int(d.studentSeconds,86400)||
@@ -52,5 +71,22 @@ export async function collectGameAnalytics(req:Request,db:D1Database){
  mission_limit=CASE WHEN excluded.level>0 AND excluded.sample_no>=sample_no THEN excluded.mission_limit ELSE mission_limit END`)
  .bind(key,browser,d.day,now,now,d.clicks,d.starts,d.tourStarts,d.studentStarts,d.tourSeconds,d.studentSeconds,
   d.missionCompletions,d.profileSaved,d.profileNew,d.sample,d.played,d.mode,d.language,d.level,d.level,d.stage,d.year,d.mission,d.limit).run();
+ if(d.version===3&&validPlay(d.play))await collectPlay(db,browser,d.play,now);
+ return new Response(null,{status:204})
+}
+
+// A separately requested, one-word player alias. A revoked ID is permanently
+// tombstoned against late/retried share requests; statistics remain anonymous.
+export async function collectAnalyticsNickname(req:Request,db:D1Database){
+ let d:Obj;try{d=await req.json()}catch{return invalid()}
+ if(!object(d)||Object.keys(d).length!==3||!uuid(d.browser)||!['share','remove'].includes(String(d.op))||typeof d.nickname!=='string')return invalid();
+ const name=d.nickname.normalize('NFC').trim();
+ if(d.op==='share'&&(!name||[...name].length>20||!/^\p{L}[\p{L}\p{M}]*(?:-\p{L}[\p{L}\p{M}]*)*$/u.test(name)))return invalid();
+ if(d.op==='remove'&&name)return invalid();
+ const browser=await hash('vandy-analytics-browser-v2:'+String(d.browser).toLowerCase());
+ if(d.op==='remove')await db.prepare(`INSERT INTO game_analytics_names (browser_id,nickname,revoked) VALUES (?,'',1)
+ ON CONFLICT(browser_id) DO UPDATE SET nickname='',revoked=1`).bind(browser).run();
+ else await db.prepare(`INSERT INTO game_analytics_names (browser_id,nickname,revoked) VALUES (?,?,0)
+ ON CONFLICT(browser_id) DO UPDATE SET nickname=excluded.nickname WHERE revoked=0`).bind(browser,name).run();
  return new Response(null,{status:204})
 }
