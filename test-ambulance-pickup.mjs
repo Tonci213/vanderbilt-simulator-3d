@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import {bridgeXY} from './public/peabodyFrame.js';
-import {safeRescueTrack,streetRoute,responseDrive} from './public/rescueRoute.js';
+import {junctionPickupTrack} from './public/junctionResponse.js';
+import {bridgeXY,bridgeUV} from './public/peabodyFrame.js';
+import {safeRescueTrack,streetRoute,responseDrive,rescueFootprintClear} from './public/rescueRoute.js';
 import {simulateTraffic} from './public/traffic.js';
 
 // Reproduce the original gridlock: opposing queues with almost no room
@@ -45,3 +46,11 @@ assert(state.meters>=approach.length-.025,'ambulance clears the congested turn')
 assert(yielded.size>=3&&resumed.size>=3,'individual cars move aside and subsequently rejoin traffic');
 assert(longestStop<15,'no permanent right-of-way deadlock');
 console.log('21st Avenue pickup reached. Cars observed yielding and subsequently resuming:',resumed.size);
+
+// The dispatch case must stay on the paved carriageway through the bend
+// and finish in the right-hand southbound lane beside the patient.
+const pickup=junctionPickupTrack();
+for(let m=0;m<pickup.length;m+=.4)assert(rescueFootprintClear(pickup.pose(m)));
+const end=pickup.pose(pickup.length-2.2);
+const [across,along]=bridgeUV(end.x,end.z);
+assert(across<0&&Math.abs(along-26)<2);

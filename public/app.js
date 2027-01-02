@@ -1569,11 +1569,11 @@ async function openCampusLandmark(){
   if(!running&&!busy)await start('',bridgeEast);
   if(!running||location.hash!==key||ambulance.active)return;
   if(key==='#ambulance-pickup'){
-   const [x,z]=bridgeXY(11.3,26);
+   const [x,z]=bridgeXY(-9.5,26);
    await ambulance.start({training:true,junctionPickup:true,destination:'ed',phase:'dispatch',cast:0,transport:{x,z,stage:0,elapsed:0}},()=>{});return
   }
   const [x,z]=bridgeXY(36,-14.55);
-  await ambulance.start({training:true,startOnRoad:true,destination:'ed',phase:'ride',cast:0,
+  await ambulance.start({training:true,startOnRoad:true,junctionDrive:true,destination:'ed',phase:'ride',cast:0,
    transport:{x,z,stage:3,elapsed:0}},()=>{});
   return;
  }

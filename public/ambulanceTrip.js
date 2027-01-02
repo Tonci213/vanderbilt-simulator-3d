@@ -1,3 +1,4 @@
+import {junctionPickupTrack} from './junctionResponse.js';
 import {bridgeXY} from './peabodyFrame.js';
 import {collides} from './geography.js';
 import {rescuePose,treatmentCamera} from './rescueTeam.js';
@@ -58,11 +59,8 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   caption.textContent=tr('The crew is checking the roads.','Petugas memeriksa jalur jalan.','El equipo comprueba las calles.');
   button.hidden=true;skip.hidden=true;
   await new Promise(r=>setTimeout(r,0));
-  let outbound,junctionRoute;
-  if(event.training&&event.junctionPickup){
-   const route=await safeRescueTrackAsync(await streetRouteAsync(bridgeXY(36,-14.55),hospital.spawn));
-   junctionRoute=route;outbound={...route,length:Math.min(route.length,78)};
-  }else outbound=event.training&&event.startOnRoad?track([[patient.x,patient.z]]):await safeRescueTrackAsync(await streetRouteAsync(clinicStop.spawn,[patient.x,patient.z]));
+  const outbound=event.training&&event.junctionPickup?junctionPickupTrack():
+   event.training&&event.startOnRoad?track([[patient.x,patient.z]]):await safeRescueTrackAsync(await streetRouteAsync(clinicStop.spawn,[patient.x,patient.z]));
   if(active!==pending)return;
   if(event.junctionPickup){
    // Set up traffic once when the training case begins. Every subsequent
@@ -81,9 +79,12 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
    }
   }
   const pickup=outbound.pose(Math.max(0,outbound.length-2.2));
-  const pickupDistance=Math.max(0,outbound.length-2.2);
-  const ride=junctionRoute?{length:junctionRoute.length-pickupDistance,pose:(m,offset=0)=>junctionRoute.pose(pickupDistance+m,offset)}:
-   await safeRescueTrackAsync(await streetRouteAsync([pickup.x,pickup.z],dest.spawn));
+  let ride;
+  if(event.training&&event.junctionDrive){
+   const approach=junctionPickupTrack(),end=approach.pose(approach.length);
+   const onward=await streetRouteAsync([end.x,end.z],dest.spawn);
+   ride=await safeRescueTrackAsync([...approach.points,...onward])
+  }else ride=await safeRescueTrackAsync(await streetRouteAsync([pickup.x,pickup.z],dest.spawn));
   if(active!==pending)return;
   const duration=len=>Math.max(4,len/7);
   const gender=helperFor(event).gender==='male'?'female':'male';
@@ -168,8 +169,8 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
    if(run.event.junctionPickup){
     heading.textContent=tr('21st Avenue · Ambulance response','21st Avenue · Respons ambulans','21st Avenue · Respuesta de ambulancia');
     if(run.roadMeters>15&&run.roadMeters<61){
-     const [x,z]=bridgeXY(7,-27),[tx,tz]=bridgeXY(4,-15);
-     shot=camera({x,z},6.3,{x:tx*.48+van.x*.52,z:tz*.48+van.z*.52},.9);
+     const [x,z]=bridgeXY(1,-31),[tx,tz]=bridgeXY(4,-15);
+     shot=camera({x,z},9.2,{x:tx*.48+van.x*.52,z:tz*.48+van.z*.52},.9);
     }
    }else if(f>.85){pos=patient;hidden=false;fall=1}
   }else if(stage<=2){
