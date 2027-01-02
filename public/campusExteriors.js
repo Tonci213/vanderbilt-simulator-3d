@@ -68,6 +68,8 @@ const galleryStairs=walkingView('mrb-gallery-stairs','MRB III · gallery stairs'
  36.1444014885,-86.8000983895,'qV3UIghCQPDMCqm9Hnhd4w',24,-25);
 const terraceCorner=walkingView('mrb-terrace-corner','MRB III · terrace corner','23C',
  36.14460723,-86.80006712,'nU6mZO6pze1JdSIJ8LvymA',7,-8);
+const brickPassage=walkingView('godchaux-passage','Godchaux Hall · MRB III passage','22',
+ 36.14467921,-86.80038833,'0XjrIam4TR8tVjCm3EGJdg',97,0);
 const gardenWalk=walkingView('godchaux-colonnade','Godchaux · planted courtyard walk','23C',
  36.14470535,-86.80061136,'w3qZKeC-q2UmsxGDif-BjA',276,0);
 const playCourt=walkingView('magnolia-play-court','Susan Gray School · Magnolia Circle playground','',
@@ -90,7 +92,7 @@ const sculptures=sculptureStops.map(work=>{
  p.x=work.x;p.z=work.z;p.artist=work.artist;
  return p;
 });
-const extra=[gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops,susanApproach,susanEntrance,magnoliaCurb];
+const extra=[gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,brickPassage,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops,susanApproach,susanEntrance,magnoliaCurb];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));

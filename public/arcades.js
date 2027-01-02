@@ -1,4 +1,4 @@
-import {bridgeXY} from './peabodyFrame.js';
+import {bridgeXY,bridgeUV} from './peabodyFrame.js';
 // FIS blocks 23C and 22 include upper floors over the public walks.
 // These are the lower walls clipped to a 4.8 m arcade over paths 29837,
 // 30087 and 28464. Retain the original survey rings above the openings.
@@ -17,5 +17,12 @@ export function terraceWings(b){
  if(!walls)return [b];
  const soffit=b.num==='23C'?10.75:9.45;
  const lower=b.num==='23C'?plinths.map(rings=>({...b,rings,h:5.61,undercroft:true})):[];
- return [...lower,...walls.map(rings=>({...b,rings,h:soffit,undercroft:true})),{...b,base:soffit}];
+ // Align the upper facade with the two walls flanking the open slot.
+ const upper={...b,base:soffit,rings:b.rings?.map(ring=>ring.map(p=>{
+  const [u,v]=bridgeUV(...p);
+  if(b.num==='22'&&u>=-66.3&&u<=-53.1&&v>-73&&v<-72)return bridgeXY(u,-73.52);
+  if(b.num==='23C'&&u>=-70&&u<=-32&&v>-71&&v<-70.5)return bridgeXY(u,-69.55);
+  return p;
+ }))};
+ return [...lower,...walls.map(rings=>({...b,rings,h:soffit,undercroft:true})),upper];
 }

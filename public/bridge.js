@@ -1,3 +1,4 @@
+import {passageDetails,passageFinishes,brickStart,brickEnd,brickFace,stoneFace} from './godchauxPassage.js';
 import {sculptureDetails} from './campusSculptures.js';
 import {mathFront} from './stevensonQuad.js';
 import {parkingEnclosure} from './oldGymCourt.js';
@@ -105,6 +106,7 @@ function surface(u,v=0){
 export function bridgeHeight(x,z){
  if(x<279||x>435||z< -73||z>70)return 0;
  const [u,v]=deckLocal(x,z);
+ if(u>=-70.35&&u<=-30.65&&v>=((u<=brickEnd)?brickFace:plaza-W)&&v<=stoneFace)return level;
  if(abs(v)<=W&&u>=left-W&&u<=right||abs(u-left)<=W&&v>=plaza-W&&v<=W||
     abs(v-plaza)<=W&&u>=west-W&&u<=inner+1e-6||stairBay(u,v))return surface(u,v);
  return 0;
@@ -122,7 +124,7 @@ const parapetEdges=[
  [parapetStart,plaza-W,inner,plaza-W],[inner,plaza-W,inner,landingHead]
 ];
 const terraceEdges=[
- [-68,plaza-W,parapetStart,plaza-W],[-68,plaza+W,left-W,plaza+W],
+ [brickEnd,plaza-W,parapetStart,plaza-W],
  ...parapetEdges,[inner,stairHead,inner,-W],
  [left-W,plaza+W,left-W,W],
  [inner,landingHead,outer,landingHead],[outer,landingHead,outer,stairFoot]
@@ -141,6 +143,7 @@ function edgeWall([a,b,e,f],width,top){
  return [(start[0]+end[0])/2,(start[1]+end[1])/2,width,hypot(dx,dz),atan2(dx,dz),top];
 }
 export const bridgeWalls=[
+ ...[[brickStart,brickFace,brickEnd,brickFace],[-70.35,stoneFace-.43,-30.65,stoneFace-.43]].map(edge=>edgeWall(edge,.10,level+4.8)),
  ...terraceEdges.flatMap(edge=>{
   const stone=parapetEdges.includes(edge);
   return edgeSections(edge).map(section=>edgeWall(section,stone?parapetThickness+.03:.13,level+(stone?parapetHeight:.5)));
@@ -310,9 +313,13 @@ export function bridgeParts(draw,sign,lite=false){
    const a=front+(end-front)*i/32,b=front+(end-front)*(i+1)/32;
    box(b>parapetStart?galleryStone:slab,(a+b)/2,level-.13,plaza,b-a,.26,2*W+.08);
    if(!lite)box('#958b79',a,level+.005,plaza,.021,.009,2*W);
-   for(const k of [-1,1]){
-    const l=max(a,-68),r=min(b,k>0?left-W:parapetStart);
-    if(r>l)guards([l,plaza+k*W],[r,plaza+k*W],level,level);
+   const l=max(a,brickEnd),r=min(b,parapetStart);
+   if(r>l)guards([l,plaza-W],[r,plaza-W],level,level);
+   const lo=max(a,-70.35),hi=min(b,-30.65);
+   if(hi>lo){
+    box(galleryStone,(lo+hi)/2,level-.132,(plaza+W+stoneFace+.30)/2,hi-lo,.26,stoneFace+.30-plaza-W+.035);
+    const endAt=min(hi,brickEnd);
+    if(endAt>lo)box(galleryStone,(lo+endAt)/2,level-.132,(brickFace+plaza-W)/2,endAt-lo,.26,plaza-W-brickFace+.035);
    }
   }
 
@@ -429,6 +436,7 @@ export function bridgeParts(draw,sign,lite=false){
   }
  }
  terrace();
+ passageDetails(box,lite,level);
  // A low curb and short black fence separate the lawn from the colonnade.
  for(let i=0;i<8;i++){
   const a=-96+i*3.55,b=a+3.55,v=plaza-2.70;
@@ -798,6 +806,7 @@ export function buildBridge(g,T,{box,node,canvas,group}){
    c.fillRect(0,i,256,1);c.fillRect(0,255-i,256,1)
   }
  });
+ const passageMaterials=passageFinishes(T,canvas);
  const paving=new T.MeshLambertMaterial({map:concrete});
  const galleryPaving=new T.MeshLambertMaterial({map:concrete,color:'#d6e1e8'});
  // Collect the narrow pickets as open metal channels. Their end caps
@@ -831,7 +840,11 @@ export function buildBridge(g,T,{box,node,canvas,group}){
    if(depth<.04&&height>.5&&dx<.04&&dy===0&&dz===0)return picket((x+u)/2,y,v,dx,height,depth);
   }
   let mesh;
-  if(material===slab||material===galleryStone){
+  if(passageMaterials.has(material)){
+   const {material:finish,sx,sy}=passageMaterials.get(material),geom=new T.BoxGeometry(),uv=geom.attributes.uv;
+   for(let i=0;i<uv.count;i++){const face=Math.floor(i/4);uv.setXY(i,uv.getX(i)*(face<2?depth:length)/sx,uv.getY(i)*(face===2||face===3?depth:height)/sy)}
+   mesh=node(root,geom,finish,(x+u)/2,(y+h)/2,(v+z)/2,length+.008,height,depth);
+  }else if(material===slab||material===galleryStone){
    const geo=new T.BoxGeometry(),uv=geo.attributes.uv;
    const start=(abs(dx)>abs(dz)?u:v)/3.22;
    for(let i=0;i<uv.count;i++)uv.setXY(i,start+uv.getX(i)*length/3.22,uv.getY(i));

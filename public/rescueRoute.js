@@ -208,12 +208,32 @@ export function responseDrive(route,state,dt,traffic,clear=rescueFootprintClear)
  let chosen=0,space=nearby.length?room(0):look;
  if(space<look-.1||offset){
   let best=space-.25*Math.abs(offset);
-  for(const goal of [state.goal||0,1.4,-1.4,2.8,-2.8,3.55,-3.55]){
+  for(const goal of [state.goal||0,1.4,-1.4,2.8,-2.8,3.55,-3.55,4.30,-4.30,5.15,-5.15]){
    const gap=room(goal),score=gap-.16*Math.abs(goal)-.25*Math.abs(goal-offset);
    if(score>best+.035){best=score;chosen=goal;space=gap}
   }
  }
  dt=Math.min(.2,Math.max(0,dt));
+ // If the nose is boxed in, let the steering use the remaining paved
+ // shoulder before asking for another forward step. Check the whole sweep.
+ if(space<1.1&&nearby.length){
+  let best=space;
+  for(const side of [-1,1]){
+   for(let lateral=.24;lateral<=1.45;lateral+=.24){
+    const nextOffset=offset+side*lateral;
+    if(Math.abs(nextOffset)>5.25)break;
+    const sidePose=route.pose(m,nextOffset);
+    if(!clear(sidePose)||nearby.some(c=>vehicleOverlap(sidePose,c,.08)))break;
+    let reach=0;
+    for(let d=.25;d<=Math.min(8,remaining);d+=.5){
+     const p=route.pose(m+d,nextOffset);
+     if(!clear(p)||nearby.some(c=>vehicleOverlap(p,c,.16)))break;
+     reach=d;
+    }
+    if(reach-lateral*.30>best+.10){best=reach-lateral*.30;chosen=nextOffset}
+   }
+  }
+ }
  const limit=Math.min(rescueSpeed(route,m),Math.sqrt(6*remaining),Math.sqrt(5*Math.max(0,space)),chosen?4.5:Infinity);
  const speed=approach(state.speed||0,limit,dt*(limit<(state.speed||0)?5:2.1));
  const step=Math.min(remaining,Math.max(0,space),speed*dt);

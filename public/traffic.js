@@ -114,15 +114,34 @@ function stoppedGap(a,b,vx,vz,ux,uz,half,width,otherHalf,otherWidth){
  }
  return enter
 }
-function detect(c,state,walkers,vehicles,half=2.35){
+// Reserve the part of the crossing the ambulance is approaching. A driver
+// whose bumper is already over that line must clear it before the next enters.
+export function responseCrossing(c,van){
+ if(!van?.siren)return null;
+ const fx=sin(van.yaw),fz=-cos(van.yaw),rx=-fz,rz=fx;
+ const lateral=c.vx*rx+c.vz*rz;
+ if(abs(lateral)<.78)return null;
+ const dx=c.x-van.x,dz=c.z-van.z,side=dx*rx+dz*rz;
+ const until=-side/lateral,forward=dx*fx+dz*fz+until*(c.vx*fx+c.vz*fz);
+ if(forward< -3||forward>32||until>30)return null;
+ const reach=(c.half??2.35)+1.62/abs(lateral);
+ if(until < -reach-.45)return null;
+ if(until <= reach+.15)return {clearing:true,remaining:Infinity};
+ return {clearing:false,remaining:Math.max(0,until-reach-.50)};
+}
+function detect(c,state,walkers,vehicles,half=2.35,crossing=null){
  const {x,z,vx,vz,speed}=c;
  let remaining=lineStop(x,z,vx,vz,state.time,half+.34,speed);
  let reason=Number.isFinite(remaining)?'red':null;
  const mapped=roadBraking(c,state.time,vehicles,walkers,half+.27);
  if(mapped&&mapped.remaining<remaining){remaining=mapped.remaining;reason=mapped.reason}
+ // Signals gate entry. A car inside the conflict area does not queue there
+ // for another phase. Pedestrians and occupied space still take precedence.
+ if(crossing?.clearing){remaining=Infinity;reason=null}
  function limit(d,kind){
    if(d<remaining){remaining=max(0,d);reason=kind}
  }
+ if(crossing&&!crossing.clearing)limit(crossing.remaining,'emergency');
  if(reserved){
    const hit=passAt(c,reserved,half);
    if(hit&&!hit.occupied&&hit.distance<=38)limit(hit.distance-1.15,'walker');
@@ -140,6 +159,14 @@ function detect(c,state,walkers,vehicles,half=2.35){
  for(const p of vehicles){
    if(p===c||abs(p.x-x)>36||abs(p.z-z)>36)continue;
    const a=p.x-x,b=p.z-z,along=a*vx+b*vz,side=a*vz-b*vx;
+   if(p.emergency||crossing?.clearing){
+    const tx=p.vx??sin(p.yaw),tz=p.vz??-cos(p.yaw);
+    if(along<=0)continue;
+    // At a stopped junction use the real body clearance, including diagonal
+    // buses, rather than predicting a conflict with the waiting ambulance.
+    limit(stoppedGap(a,b,vx,vz,tx,tz,half,c.width??.99,p.half??2.36,p.width??.99),'vehicle');
+    continue;
+   }
    if(p.turn&&p.priority&&!c.priority){
     const dx=p.turn.x-p.x,dz=p.turn.z-p.z,den=vx*dz-vz*dx;
     if(abs(den)>2){
@@ -257,7 +284,14 @@ function yieldPosition(c,target,dt,vehicles){
  // stopped vehicles; if the shoulder is unavailable, hold and brake.
  const d=Math.max(-dt*1.5,Math.min(dt*1.5,goal-offset)),next=offset+d;
  const x=baseX+Math.cos(c.yaw)*next,z=baseZ+Math.sin(c.yaw)*next;
- if((!d||paved(x,z)&&!collides(x,z,1.12))&&!vehicles.some(p=>p!==c&&!p.emergency&&Math.hypot(p.x-x,p.z-z)<2.4&&Math.abs((p.x-x)*c.vz-(p.z-z)*c.vx)<2.0))c.pullOffset=next;
+ if((!d||paved(x,z)&&!collides(x,z,1.12))&&!vehicles.some(p=>{
+  if(p===c)return false;
+  if(p.emergency){
+   const oldGap=Math.hypot(p.x-c.x,p.z-c.z),newGap=Math.hypot(p.x-x,p.z-z);
+   return newGap<oldGap&&stoppedGap(p.x-x,p.z-z,c.vx,c.vz,p.vx,p.vz,2.35,.99,3,1.2)===0;
+  }
+  return Math.hypot(p.x-x,p.z-z)<2.4&&Math.abs((p.x-x)*c.vz-(p.z-z)*c.vx)<2.0;
+ }))c.pullOffset=next;
 }
 export function simulateTraffic(register=false){
  let serial=0;
@@ -291,7 +325,11 @@ export function simulateTraffic(register=false){
  }};
  let last=null,lastBeep=-12;
  function tick(s,people=[],t=0){
-  const dt=last===null?.016:min(.12,max(0,t-last));last=t;
+  if(s.responseTrafficAdvanced){last=t;return}
+  advance(s,people,t,last===null?.016:min(.12,max(0,t-last)));
+ }
+ function advance(s,people,t,dt){
+  last=t;
   ctx.time=t;ctx.people=people;
   const stoppedCar=s.incident?.car;
   const vulnerable=s.safetyEnabled&&streetActor(s);
@@ -310,13 +348,14 @@ export function simulateTraffic(register=false){
   for(const c of cars){
    if(c===stoppedCar){c.speed=0;c.brake=true;continue}
    const local=abs(c.x-focus.x)<340&&abs(c.z-focus.z)<340;
-   const rule=local?detect(c,ctx,walkers,vehicles):null;
+   const crossing=local?responseCrossing(c,s.ambulance):null;
+   const rule=local?detect(c,ctx,walkers,vehicles,2.35,crossing):null;
    const d=rule?.remaining??Infinity;
    c.reason=rule?.reason;
    const posted=local&&c.route.regional?roadAt(c.x,c.z,c.vx,c.vz)?.mph:0;
    const yielding=emergencyYield(c,s.ambulance);
    const previousOffset=c.pullOffset||0;
-   c.yielding=yielding;yieldPosition(c,yielding,dt,vehicles);
+   c.yielding=yielding;yieldPosition(c,yielding&&!crossing,dt,vehicles);
    const sideSpeed=dt?((c.pullOffset||0)-previousOffset)/dt:0;
    const steer=Math.max(-.36,Math.min(.36,Math.atan2(sideSpeed,Math.max(2.2,c.speed))));
    c.avoidAngle=(c.avoidAngle||0)+(steer-(c.avoidAngle||0))*(1-Math.exp(-dt*6));
@@ -329,8 +368,7 @@ export function simulateTraffic(register=false){
    const along=aVan?(c.x-aVan.x)*Math.sin(aVan.yaw)-(c.z-aVan.z)*Math.cos(aVan.yaw):0;
    let clearance=Infinity;
    if(yielding&&along>=-4){
-    const crossing=Math.abs(align)<.52;
-    clearance=side>3.05?Math.min(c.cruise,5.1):crossing||align>.55?2.7:1.15;
+    clearance=crossing?.clearing?Math.min(c.cruise,5.1):side>3.05?Math.min(c.cruise,5.1):Math.abs(align)<.52||align>.55?2.7:1.15;
    }
    const desired=min(c.cruise*(wet?.7:1),posted?posted*.44704:Infinity,sqrt(9*d),clearance);
    if(yielding)c.reason='emergency';
@@ -369,9 +407,10 @@ export function simulateTraffic(register=false){
    }
   }
  }
- ctx.tick=tick;if(register)active=ctx;
+ ctx.tick=tick;ctx.advance=advance;if(register)active=ctx;
  return ctx
 }
+export function advanceResponseTraffic(view,people,t,dt){active?.advance(view,people,t,dt)}
 export function createTraffic(scene,T,quality){
  const model=simulateTraffic(),paint=vehicleMeshes(scene,T,quality,model.parked);
  active=model;

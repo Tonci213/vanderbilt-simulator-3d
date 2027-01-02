@@ -44,3 +44,32 @@ const still=Array.from({length:30},()=>step(0,1.32));
 assert(Math.max(...still)-Math.min(...still)<.002,'pushing into a wall must not keep cycling the feet');
 assert.equal(subjectDistance({meeting:{distance:3.5}},null),3.5);
 console.log('Covered bike camera, planting clearance, focus distance, road normals and foot contacts pass.');
+
+// March east-facing panorama. The brick wing screens the north edge until
+// its return. Only the exposed overlook has pickets, in both renderers.
+const {bridgeParts,bridgeRail,bridgeHeight}=await import('./public/bridge.js');
+const {canAdvance}=await import('./public/geography.js');
+const {directoryPlaces,imagery}=await import('./public/campusExteriors.js');
+const {grilleMaterial,brickMaterial}=await import('./public/godchauxPassage.js');
+const passage=directoryPlaces.find(p=>p.id==='godchaux-passage');
+assert.equal(new URL(imagery(passage).street).searchParams.get('pano'),'0XjrIam4TR8tVjCm3EGJdg');
+const walkerAt=(u,v)=>{const [x,z]=bridgeXY(u,v);return {x,z,mode:'walk'}};
+for(const u of [-64,-60,-57,-54]){
+ assert(!bridgeRail(...bridgeXY(u,-73.1),.12));
+ assert(!bridgeRail(...bridgeXY(u,-69.9),.12));
+ assert(bridgeHeight(...bridgeXY(u,-73.19))>5.7);
+ assert(canAdvance(walkerAt(u,-71.5),...bridgeXY(u,-72.73),.32));
+ assert(!canAdvance(walkerAt(u,-72.73),...bridgeXY(u,-73.43),.32));
+}
+assert(bridgeRail(...bridgeXY(-49,-73.1),.16));
+for(const lite of [false,true]){
+ let brick=0,grilles=0,guard=0;
+ bridgeParts((color,a,b,h)=>{
+   if(color===grilleMaterial)grilles++;
+   if(color===brickMaterial)brick++;
+   if(color!=='#25262a'||Math.abs(a[2]+73.1)>.04||a[1]<5.80)return;
+   const u=(a[0]+b[0])/2;if(u>-66&&u<-53.35)assert.fail('iron overlaps the Godchaux wall');
+   if(u>-52.8&&u<-41)guard++;
+ },()=>{},lite);
+ assert(brick>=2&&grilles>=9&&guard>4);
+}

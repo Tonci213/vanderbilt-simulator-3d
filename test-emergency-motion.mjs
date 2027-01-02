@@ -34,3 +34,22 @@ for(const stage of [1,2,4]){
 const loaded=rescuePose(2,.80,patient,rear,inside,v,apron,door);
 assert(loaded.secured>.99&&loaded.lift>.87&&loaded.body===loaded.cot);
 console.log('Opposing traffic, stop/restart, parallel travel and supported stretcher transfer pass.');
+
+// A crossing driver already within the reserved space keeps moving while
+// waiting drivers remain behind the entry line, irrespective of frame rate.
+const {responseCrossing}=await import('./public/traffic.js');
+const priority={x:0,z:0,yaw:0,siren:true};
+assert(responseCrossing({x:-.9,z:-7,vx:1,vz:0},priority).clearing);
+assert(responseCrossing({x:-9,z:-7,vx:1,vz:0},priority).remaining>4);
+assert.equal(responseCrossing({x:12,z:-7,vx:1,vz:0},priority),null);
+assert.equal(responseCrossing({x:0,z:-8,vx:0,vz:-1},priority),null);
+
+// The old 3.55 m offset stopped beside two cars, even though a further
+// half-metre of paved width was available. Keep both bumpers clear.
+const queue=[10,16,22,28].map(d=>({x:111.6,z:154-d,yaw:0,half:2.35,width:.99}));
+let squeezed={meters:7,speed:0,offset:3.9,goal:3.9};
+for(let i=0;i<420&&squeezed.meters<75;i++){
+ squeezed=responseDrive(route,squeezed,.1,queue,p=>Math.abs(p.x-110)<5.1);
+ assert(!queue.some(c=>vehicleOverlap(route.pose(squeezed.meters,squeezed.offset),c,.03)));
+}
+assert(squeezed.meters>75,'can clear the queue on the paved outer edge');

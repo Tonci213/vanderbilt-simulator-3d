@@ -64,7 +64,7 @@ import {nearbyChat} from './nearbyChat.js';
 import {speak,stopSpeech,warmVoices,prime} from './speaker.js';
 import {campusLines} from './campusVoice.js';
 import {playbackSession} from './audioActivation.js';
-import {bridgeXY,bridgeEast,bridgeWest,bridgeHeight,nearBridge} from './bridge.js';
+import {bridgeXY,bridgeUV,bridgeEast,bridgeWest,bridgeHeight,nearBridge} from './bridge.js';
 import {createCloset} from './closet.js';
 import {createSupport} from './support.js';
 import {badge,createConversation} from './conversation.js';
@@ -1109,7 +1109,12 @@ function tick(){
  if(ambulance.active){
   const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
   campusSound.silent();
-  if(!document.hidden){t+=dt;try{if(life.active)transit.tick(dt);ambulance.tick(dt,engine,t,safety.actor?[...npcs,safety.actor]:npcs)}catch(err){console.error(err);recover();return}}
+  if(!document.hidden){try{
+   const elapsed=dt*ambulance.rate;t+=elapsed;
+   if(life.active)transit.tick(elapsed);
+   if(ambulance.roadFocus){crowd.update({...s,...ambulance.roadFocus},t,elapsed);npcs=crowd.people}
+   ambulance.tick(dt,engine,t,safety.actor?[...npcs,safety.actor]:npcs);
+  }catch(err){console.error(err);recover();return}}
   frame=requestAnimationFrame(tick);return
  }
  if(!modal.open&&!tour.isOn()&&!care.pending&&cityBus.resume()){
@@ -1308,11 +1313,13 @@ function viewBar(){
  const show=!life.active&&!tour.isOn()&&!s.room&&!s.entry&&!s.drone&&s.mode==='walk'&&(more||hall||span);
  nav.hidden=!show;if(!show)return;
  const view=s.viewPreset||(hall?'hall':bridgeHeight(s.x,s.z)&&!s.belowBridge?'west':'street');
- const key=lang+':'+landmark+':'+view;if(lastView===key)return;lastView=key;
+ const [passageU,passageV]=span?bridgeUV(s.x,s.z):[0,0];
+ const passage=passageU>=-70.4&&passageU<=-41&&Math.abs(passageV+71.5)<3.2;
+ const key=lang+':'+landmark+':'+view+':'+passage;if(lastView===key)return;lastView=key;
  const picks=(more||[]).map(([id,label])=>[id,label[lang]]);
  const choices=more&&landmark!=='alumni'?picks:hall?[['hall',tr('Front','Depan','Frente')],['terrace',tr('Terrace','Teras','Terraza')],...(picks.length?picks:extraViews.alumni.map(([id,label])=>[id,label[lang]])),['street',tr('Bridge','Jembatan','Puente')]]:
  [['street','21st Ave'],['west',tr('To Peabody','Ke Peabody','A Peabody')],['east',tr('To main campus','Ke kampus utama','Al campus')],['hall','Alumni Hall']];
- const source=span&&!hall?directoryPlaces.find(p=>p.id===(view==='east'?'magnolia-bridge':'stevenson-walkway')):directoryPlaces.find(p=>p.id===landmark);
+ const source=span&&!hall?directoryPlaces.find(p=>p.id===(passage?'godchaux-passage':view==='east'?'magnolia-bridge':'stevenson-walkway')):directoryPlaces.find(p=>p.id===landmark);
  const survey=source&&imagery(source);
  const photo=survey?.street||facadeAlbum[landmark]|| (hall?(view==='side'?hallPhotos:view==='terrace'?terracePhoto:frontPhoto):view==='street'?bridgePhoto:deckPhoto);
  nav.setAttribute('aria-label',tr('Viewpoints','Sudut pandang','Vistas'));
@@ -1555,8 +1562,18 @@ if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
  const id=key==='#susan-gray-school'?'susan-gray-entrance':key.slice(1);
+ if(key==='#ambulance-21st'){
+  if(life.active||ambulance.active)return;
+  if(practice.active)practice.exit();
+  if(!running&&!busy)await start('',bridgeEast);
+  if(!running||location.hash!==key||ambulance.active)return;
+  const [x,z]=bridgeXY(36,-14.55);
+  await ambulance.start({training:true,startOnRoad:true,destination:'ed',phase:'ride',cast:0,
+   transport:{x,z,stage:3,elapsed:0}},()=>{});
+  return;
+ }
+ if(ambulance.training&&ambulance.active)ambulance.stop();
  if(key==='#cpr-practice'||key==='#cpr-breathing'){
-  if(ambulance.training)ambulance.stop();
   if(!running&&!busy)await start('',byId.rec);
   if(running&&!ambulance.active)practice.begin(key==='#cpr-breathing');return;
  }
@@ -1569,7 +1586,7 @@ async function openCampusLandmark(){
  if(!running)return;
  if(key!==location.hash)return openCampusLandmark();
  if(key==='#21st-avenue')lookout('street');
- else {if(started)teleport(place,true);if(gallery){s.first=false;s.pitch=-.12}tip(place.name,4)}
+ else {if(started)teleport(place,true);if(gallery||key==='#godchaux-passage'){s.first=false;s.pitch=-.12}tip(place.name,4)}
 }
 window.addEventListener('hashchange',openCampusLandmark);
 openCampusLandmark();

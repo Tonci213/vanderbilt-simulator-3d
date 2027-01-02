@@ -49,6 +49,7 @@ import {alumniLite} from './alumniLite.js';
 import {corridorWings} from './hyphens.js';
 import {schoolFaces} from './schoolFacades.js';
 import {cornerHeights} from './medicalCorner.js';
+import {brickMaterial,grilleMaterial} from './godchauxPassage.js';
 import {bridgeFaces,nearBridge,bridgeHeight,floorOf} from './bridge.js';
 import {skinColors,hairColors,resolveWear,classmateLook,defaultLook} from './looks.js';
 import {meetingLens,followDistance} from './meeting.js';
@@ -1088,9 +1089,9 @@ export function software(canvas,quality=1) {
  }
  const brickPatterns=new Map();
  function masonryFinish(o,dist){
-  if(!['brick','stone','ashlar'].includes(o.finish)||dist>54||o.len<1||o.H<.5)return;
+  if(!['brick','stone','ashlar','grille'].includes(o.finish)||dist>54||o.len<1||o.H<.5)return;
   const base=o.wall[0],end=o.wall[1],u=(end[0]-base[0])/o.len,v=(end[2]-base[2])/o.len;
-  const cx=o.x,cz=o.z,mid=Math.min(o.H/2,3.0),a=project(cx,mid,cz),b=project(cx+u,mid,cz+v),c=project(cx,mid+1,cz);
+  const cx=o.x,cz=o.z,mid=o.mid??Math.min(o.H/2,3.0),a=project(cx,mid,cz),b=project(cx+u,mid,cz+v),c=project(cx,mid+1,cz);
   if(!a||!b||!c||Math.hypot(b.x-a.x,b.y-a.y)<4||!trace(o.wall))return;
   let pattern=brickPatterns.get(o.finish);
   if(!pattern){
@@ -1103,9 +1104,16 @@ export function software(canvas,quality=1) {
     ctx.fillStyle=brick?'rgba(235,219,188,.34)':'rgba(75,67,53,.32)';
     ctx.fillRect(x,y,128/cols,brick?.85:.62);ctx.fillRect(x,y,brick?.66:.53,128/rows)
    }
+   if(o.finish==='grille'){
+    ctx.clearRect(0,0,128,128);
+    for(let y=0;y<128;y+=32)for(let x=0;x<128;x+=32){
+     ctx.fillStyle='#97a5a677';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+32,y);ctx.lineTo(x+16,y+16);ctx.fill();
+     ctx.fillStyle='#1c272873';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+16,y+16);ctx.lineTo(x,y+32);ctx.fill();
+    }
+   }
    pattern=g.createPattern(tile,'repeat');brickPatterns.set(o.finish,pattern)
   }
-  const k=o.finish==='brick'?.012:.040;
+  const k=o.finish==='grille'?.0046:o.finish==='brick'?.012:.040;
   g.save();g.clip();g.transform((b.x-a.x)*k,(b.y-a.y)*k,(a.x-c.x)*k,(a.y-c.y)*k,a.x,a.y);
   g.fillStyle=pattern;g.fillRect(-o.len/k,-(o.H+3)/k,2*o.len/k,(2*o.H+10)/k);g.restore()
  }
@@ -1935,7 +1943,13 @@ export function software(canvas,quality=1) {
      else if(o.fixture){g.globalAlpha=1;drawRoadFixture(o.fixture,X,Y,Z,polygon,project,g,time,night||dusk)}
      else if(o.bridge){
        g.globalAlpha=1;
-       if(!o.text)polygon(o.pts,tint(o.photoRoof?roofTone(o):o.bridge,min(9,Math.floor(dist/23))));
+       if(!o.text){
+        const painted=polygon(o.pts,tint(o.photoRoof?roofTone(o):o.bridge,min(9,Math.floor(dist/23))));
+        if(painted&&dist<35&&(o.bridge===brickMaterial||o.bridge===grilleMaterial)){
+         const [a,b,c]=o.pts,len=hypot(b[0]-a[0],b[2]-a[2]),height=c[1]-b[1];
+         if(height>.4)masonryFinish({finish:o.bridge===brickMaterial?'brick':'grille',wall:o.pts,len,H:height,mid:(c[1]+b[1])/2,x:o.x,z:o.z},dist);
+        }
+       }
        else{
         const [a,b,d]=o.pts.map(p=>project(...p));
         if(!a||!b||!d||b.x-a.x<6)continue;

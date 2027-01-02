@@ -6,7 +6,7 @@ export function galleryCamera(s, blocked){
   if(s.first||s.room||s.belowBridge||s.entry||s.meeting||s.boardCamera||s.tourShot||s.drone||s.onBus||s.incident)return null;
   if(!['walk','bike','scooter','skate'].includes(s.mode))return null;
   const [u,v]=bridgeUV(s.x,s.z);
-  const north=u>=-105&&u<=-68&&Math.abs(v+71.5)<2.5;
+  const north=u>=-105&&u<=-30&&Math.abs(v+71.5)<2.5;
   const east=Math.abs(u+27.35)<3.2&&v>=-64&&v<=-35;
   if(!north&&!east)return null;
   const yaw=s.yaw, target=s.mode==='bike'?1.10:1.17;
