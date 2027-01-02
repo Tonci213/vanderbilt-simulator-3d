@@ -1,3 +1,4 @@
+import {overPixel} from './pixelBlend.js';
 import {lensHeight} from './pathLamp.js';
 import {siteCanvas} from './siteRendering.js';
 import {createPracticeCast} from './practiceCast.js';
@@ -22,7 +23,7 @@ import {magnoliaWings,hasMagnoliaFacing} from './magnoliaExterior.js';
 import {facade} from './exteriorMaterials.js';
 import {arboretum} from './arboretum.js';
 import {aerialImage,cityAerialImage,cityImageBounds} from './campusOrtho.js';
-import {safeWings} from './roofSafety.js';
+import {safeWings} from './roofGenerator.js';
 import {measuredWings} from './surveyRoofs.js';
 import {surveyGround} from './surveyGround.js';
 import {ambulanceFaces} from './ambulanceModel.js';
@@ -1377,7 +1378,7 @@ export function software(canvas,quality=1) {
    if(t>h*.04)return;
    g.save();g.translate(p.x,p.y);g.scale(t,t);
    const bike=o.mode==='bike', cart=o.mode==='cart', board=o.mode==='scooter',skate=o.mode==='skate',walk=!bike&&!cart&&!board&&!skate;
-   const swing=walk?footSwing(o):sin(now*8+o.i)*min(1,abs(o.speed||0)*.9);
+   const swing=skate?0:walk?footSwing(o):sin(now*8+o.i)*min(1,abs(o.speed||0)*.9);
    const look=o.player?o.avatar||defaultLook:o.familyLook||classmateLook(o.variant);
    const raincoat=(bike||board||skate)&&climate.wet;
    const clothes=resolveWear(look,climate);
@@ -1395,7 +1396,7 @@ export function software(canvas,quality=1) {
    if(o.player&&o.incident?.fall){
      const k=o.incident.fall;g.translate(0,-12*k);g.rotate(-k*1.47)
    }
-   const kick=skate&&o.skatePush?Math.max(0,sin(now*6.42))*min(1,o.speed):0;
+   const kick=skate?Math.sin(Math.PI*(o.skatePhase||0))**2:0;
    if(skate){
      const finish=decks[deckId(o.skateFinish)];
      for(const n of [-1,1]){
@@ -1619,8 +1620,8 @@ export function software(canvas,quality=1) {
          }
          if(!blend){pixels[at]=col;depth[at]=d}
          else{
-           const alpha=col>>>24,old=pixels[at],rev=256-alpha;
-           pixels[at]=0xff000000|((((col&0xff00ff)*alpha+(old&0xff00ff)*rev)>>>8)&0xff00ff)|((((col&0xff00)*alpha+(old&0xff00)*rev)>>>8)&0xff00)
+           pixels[at]=overPixel(col,pixels[at]);
+
          }
        }
      }

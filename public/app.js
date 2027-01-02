@@ -1,4 +1,4 @@
-import {markerLayout} from './labelSafeArea.js';
+import {markerLayout,positionNotice} from './hudLayout.js';
 import {createCprPractice} from './cprPractice.js';
 import {applyViewport} from './viewport.js';
 import {angles,cameraDistance,safeOrbitPitch,movementDelta,keepPlayerInBounds} from './playerCamera.js';
@@ -58,7 +58,7 @@ import {indoorUI} from './indoors.js';
 import {createPeers} from './peers.js';
 import {portal,building,roomKey,doorNear} from './doors.js';
 import {loadStep} from './lobby.js';
-import {createRentals} from './rentals.js';
+import {createRentals,firstRentalCents} from './rentals.js';
 import {guide,hint,remaining} from './navigate.js';
 import {openDirectory} from './directory.js';
 import {nearbyChat} from './nearbyChat.js';
@@ -204,12 +204,13 @@ function paintUI(){
  const activeMode=studentTravel?({skate:'own',cart:'car'}[moving]||moving):moving;
  const cardTitle=tr('My card','Kartuku','Mi tarjeta');
  const strip=$('#modes');
- strip.hidden=false;strip.classList.toggle('studentTravel',studentTravel);
+ strip.hidden=!!s.room;strip.classList.toggle('studentTravel',studentTravel);
  strip.setAttribute('role','group');strip.setAttribute('aria-label',tr('Transportation','Transportasi','Transporte'));
  strip.innerHTML=modeList.map(m=>{
   const name=vehicleNames[m],key=shortcuts[m],label=m==='bus'?tr('VandyRide bus','Bus VandyRide','Bus VandyRide'):name;
   return '<button data-mode="'+m+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+(activeMode===m)+'">'+(key?'<small>'+key+'</small>':'')+icon(glyphs[m]||m)+'<span>'+name+'</span></button>'
  }).join('')+'<button id="idGame" aria-label="'+cardTitle+'"><small>4</small>'+icon('studentid')+'<span>'+cardTitle+'</span></button>';
+ lastFare='';syncFares();
  $('#idGame').hidden=!life.active;$('#idGame').onclick=()=>{if(life.active)pass.open()};
  $('#tourMobility').innerHTML=icon('heli')+'<span>'+tr('Explore','Jelajah','Explorar')+'</span>';
  $('#idStart').innerHTML=icon('studentid')+cardTitle;
@@ -686,6 +687,26 @@ const rental=createRentals({bank:shop,
 });
 // The scooter shortcut uses the player's scooter when owned. The shared
 // scooter entry in Ride continues to open the rental service explicitly.
+function unaffordable(mode){
+ if(!life.active||life.sample||s.rentalKind||!['scooter','bike'].includes(mode))return false;
+ if(mode==='scooter'&&life.state().kit?.scooter)return false;
+ return shop.cents()<firstRentalCents;
+}
+const fareHint=()=>tr('Rental requires $1.45','Sewa membutuhkan $1,45','El alquiler cuesta $1,45');
+let lastFare='';
+function syncFares(){
+ const signature=[life.active,life.sample,s.rentalKind,life.state()?.kit?.scooter,life.active&&shop.cents(),lang].join('/');
+ if(lastFare===signature)return;
+ lastFare=signature;
+ for(const b of all('#modes [data-mode="scooter"],#modes [data-mode="bike"]')){
+  const blocked=unaffordable(b.dataset.mode);
+  b.disabled=blocked;b.title=blocked?fareHint():b.getAttribute('aria-label');
+  b.classList.toggle('fareLocked',blocked);
+  let price=b.querySelector('.minimumFare');
+  if(blocked&&!price){price=document.createElement('span');price.className='minimumFare';price.textContent='$1.45';b.append(price)}
+  if(!blocked)price?.remove();
+ }
+}
 function selectTransport(mode){
  if(mode==='scooter'&&life.active&&!life.sample&&!rental.active&&life.state().kit?.scooter)return changeMode('personalScooter');
  return changeMode(mode)
@@ -694,6 +715,8 @@ function changeMode(m,paid=false){
  if(care.pending&&m!=='walk')return care.info();
  if(waypoint?.ride&&m==='walk')waypoint=null;
  narrator.stop();attention.reset();if(life.active)life.dismissGreeting();
+ if(s.room&&m==='own')return;
+ if(!paid&&unaffordable(m))return notice(fareHint());
  if(m==='own')return shop.rides();
  if(m==='store')return shop.store();
  if(s.room&&life.active&&['bus','wego','bike','scooter','personalScooter','car'].includes(m)){
@@ -895,6 +918,8 @@ stick=makeStick($('#stick'),{admit:manualInput,advance,turn:()=>tour.turn()});
 $('#jump').onpointerdown=e=>{if(e.button===0&&manualInput()){e.preventDefault();jump()}};
 $('#jump').onclick=e=>{if(e.detail===0&&manualInput())jump()};
 const key=k=>Number(keys.has(k)||(held.size>0&&[...held.values()].includes(k)));
+import {newStroke,advanceStroke} from './skateboardLocomotion.js';
+let boardStroke=null;
 let gait=0;
 function step(dt){
  if(stick.held&&!manualInput())stick.reset();
@@ -905,7 +930,11 @@ function step(dt){
  const freeStick=!!control&&s.mode==='walk'&&!s.drone&&!flight.active;
  const throttle=control?control.y:key('ArrowUp')-key('ArrowDown');
  const skateboard=s.mode==='skate'?skateDrive(s,dt,throttle,key('ShiftLeft')||key('ShiftRight')):null;
- if(skateboard)s.skatePush=skateboard.pushing;
+ if(skateboard){
+  boardStroke??=newStroke();
+  s.skatePhase=advanceStroke(boardStroke,dt,s.speed,skateboard.pushing,s.skateBlocked);
+ }else{boardStroke=null;s.skatePhase=0}
+ s.skateBlocked=false;
  const fw=skateboard?.throttle??throttle,side=control?(freeStick?0:control.x):key('ArrowRight')-key('ArrowLeft');
  const strafe=freeStick?control.x:0;
  if(roomWalk.active){
@@ -1022,8 +1051,9 @@ function hud(){
  let target=waypoint||quest||(s.y<18&&!atGate&&!activeStop&&!activePlace&&d<48?place:null),marker=$('#marker');
  const chosen=waypoint&&!waypoint.bus&&building(roomKey(waypoint));
  const dest=arrivalPoint(waypoint)||quest?.spot,trail=guide({s,engine,lang,target:waypoint||quest,point:dest,active:!!dest&&!tour.isOn()&&(!life.arrived()||!!waypoint),t});
- trip=dest?{door:dest,trail,name:waypoint?.name||(life.active?life.destination():''),id:waypoint?.id||(life.active?life.current()?.id:''),meters:remaining()}:null;life.hud(!waypoint?remaining():null,waypoint?.name);care.hud(trip?.meters);
+ trip=dest?{distanceInHud:true,door:dest,trail,name:waypoint?.name||(life.active?life.destination():''),id:waypoint?.id||(life.active?life.current()?.id:''),meters:remaining()}:null;life.hud(!waypoint?remaining():null,waypoint?.name);care.hud(trip?.meters);
  if(t-lastHud>(touch()?.13:.095)||lastHud===0){
+  if(life.active)syncFares();
   updateAudioGate();
   const groundArea=nursingArea(s.x,s.z);
   const nursingName=groundArea==='steps'?tr('Library–Nursing steps','Tangga Library–Nursing','Escaleras Library–Nursing'):
@@ -1042,7 +1072,7 @@ function hud(){
    let diff=atan2(x-s.x,s.z-z)-s.yaw;
    px=sin(diff)>0?innerWidth-25:25;py=innerHeight*.52
   }
-  marker.querySelector('span').textContent=target===quest?(quest.via||r<12?quest.name:life.destination())+(life.arrived()?'':' · '+(remaining()??Math.round(r))+' m'):placeName(target)+' · '+(remaining()??Math.round(r))+' m';
+  marker.querySelector('span').textContent=target===quest?(quest.via||r<12?quest.name:life.destination()):placeName(target)+(dest?'':' · '+Math.round(r)+' m');
   marker.hidden=target===quest?false:(!waypoint&&!pt)||r<5;
   if(!marker.hidden)placeMarker(marker,px,py)
  }else marker.hidden=true;
@@ -1275,7 +1305,7 @@ const directory=back=>openDirectory({show,close,tr,lang:()=>lang,back:back||clos
 const support=createSupport({show,close,lang:()=>lang,tr,directory});
 let noticeTimer;
 function notice(message){
- const box=$('#savedNotice');box.hidden=false;box.textContent=message;clearTimeout(noticeTimer);
+ const box=$('#savedNotice');box.hidden=false;box.textContent=message;positionNotice(box);clearTimeout(noticeTimer);
  noticeTimer=setTimeout(()=>box.hidden=true,6600)
 }
 const hallPhotos='https://www.reviewwindows.com/projects/vanderbilt-university-campus-alumni-hall/';
@@ -1565,6 +1595,17 @@ if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
  const id=key==='#susan-gray-school'?'susan-gray-entrance':key.slice(1);
+ if(key==='#buttrick-exit'||key==='#kirkland-exit'){
+  if(life.active||s.onBus||s.entry||s.room||busy)return;
+  const hall=building(key.slice(1,-5));
+  if(!running)await start('',hall);
+  if(!running||location.hash!==key)return;
+  const q=portal(hall);
+  Object.assign(s,{x:q.x,z:q.z,yaw:q.heading??hall.yaw,mode:'walk',speed:0});
+  indoors.restore({id:hall.id,x:0,z:10.3,yaw:Math.PI});
+  if(s.room)indoors.approach(1,false);
+  return;
+ }
  if(key==='#consulate-story'){
   if(!life.active&&!ambulance.active)life.previewMeeting(()=>{history.replaceState(null,'',location.pathname+location.search);close()});
   return

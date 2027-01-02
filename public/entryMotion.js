@@ -52,7 +52,7 @@ const tapX=readerFace.x-.365,tapZ=readerFace.z+.550;
 const walkAt=2.06,walkFor=2.34,accel=.135;
 export function startEntry(s,q,room,npcs){
  const a=q.heading??q.p.yaw??0,dx=s.x-q.x,dz=s.z-q.z;
- const block=s.tryRestricted||q.restricted?'blue':s.tryDenied?'red':null;
+ const block=q.afterHours?'blue':s.tryRestricted||q.restricted?'blue':s.tryDenied?'red':null;
  return sampleEntry({
   id:q.id,name:q.name,local:true,room,npcs,portal:q,block,
   reader:readerFace,time:0,duration:block?3.05:walkAt+walkFor,
@@ -71,6 +71,8 @@ export function sampleEntry(e,seconds,portrait=false){
  e.light=read?(e.block||'green'):'yellow';
  e.open=allowed?smooth(t,1.46,2.16):0;
  e.phase=t<.77?'approach':e.block&&read?e.block:!allowed?'scan':t<1.55?'granted':t<walkAt?'open':'enter';
+ e.state=t<.77?'APPROACH':!read?'TAP_CARD':e.portal.afterHours?'AFTER_HOURS_LOCKED':e.block?'ACCESS_DENIED':'ENTERING';
+ if(e.state==='AFTER_HOURS_LOCKED')e.phase='afterHours';
  e.blend=smooth(t,0,.39)*(e.block?1-smooth(t,2.6,e.duration):1);
  e.finish=e.block?0:smooth(t,e.duration-.55,e.duration);
  const u=clamp(t/.815),ease=1-(1-u)**2;
@@ -175,6 +177,7 @@ function sampleExit(e,seconds){
  const ground=flight&&d>0?floorOf({x:mix(e.portal.x,e.goal.x,p),z:mix(e.portal.z,e.goal.z,p)}):e.heights[0];
  e.tread=e.stairs.filter(a=>d>=a).length;
  e.actor={x,y:ground-e.heights[0],z,yaw:angleMix(e.face,PI,smooth(u,.06,.92)),speed};
+ e.state=travel<=0?'APPROACH':'EXITING';
  e.light='yellow';e.tap=0;e.finish=0;
  const closed=flight?smooth(d,2.62,3.86):smooth(travel,1.74,2.35);
  e.open=smooth(u,.035,.945)*(1-closed);

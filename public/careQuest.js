@@ -1,3 +1,4 @@
+import {careDirections} from './interiorLayout.js';
 import {rescueCast,helperFor,rescueWords} from './rescueCast.js';
 import {clinicStop as clinic} from './communityStops.js';
 import {careSteps,careRooms,careStations,visitStages,normalizeStage,nextVisitStage,visitGoal,nearVisit} from './careVisit.js';
@@ -197,7 +198,7 @@ export function createCare({s,life,close,tr,$,map,route,newDay,notice,deliverToC
    const voice=e.visitStage==='diagnosis'&&e.destination==='clinic'?(e.severity==='minor'?{...talk('staff','exam'),gender:'male',castBank:'staff-male'}:{...talk('staff','review'),gender:'male',castBank:'staff-male'}):careVoice(caption,step);
    paintField(key,heading,caption,[],fiction(),voice);return
   }
-  const caption=ready?tr(...step.action):tr('Walk to the highlighted care station.','Jalan menuju pos perawatan yang ditandai.','Camina hasta la estación de atención marcada.');
+  const caption=ready?tr(...step.action):tr(...careDirections[e.visitStage]);
   const act=ready?()=>perform():()=>walkCare?.(goal());
   paintField(key,heading,caption,[[ready?'careAction':'careWalkStation',ready?tr(...step.action):goal().label,act]],fiction())
  }

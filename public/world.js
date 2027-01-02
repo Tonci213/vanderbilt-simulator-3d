@@ -689,6 +689,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  function disposeEntrance(){
   if(!entrance)return;
   if(entrance.outdoor){entrance.outdoor.width=entrance.outdoor.height=1;entrance.outdoor.remove()}
+  for(const [light,value] of entrance.lights)light.intensity=value;
   entrance.reader.dispose();entrance.door.dispose();entrance=null
  }
  // Capture only a view of this building's own surroundings. No external
@@ -723,7 +724,8 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
     e.room.scene.add(door.group,reader.group);
     outdoor.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     canvasEl.after(outdoor);
-    entrance={motion:e,door,reader,outdoor}
+    const lights=e.exit?e.room.scene.children.filter(o=>o.isLight).map(o=>[o,o.intensity]):[];
+    entrance={motion:e,door,reader,outdoor,lights}
    }
    if(entrance.outdoor){
     entrance.outdoor.style.opacity=1-e.blend;
@@ -732,6 +734,9 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    entrance.door.update(e.open);
    if(e.exit){
     const frame=exteriorFrame(s,e);
+    const night=s.climate?.period==='night',dusk=s.climate?.period==='sunset';
+    const outsideLight=1-(night?.64:dusk?.35:.13)*Math.min(1,Math.max(0,(e.actor.z-11.4)/2.2));
+    for(const [light,value] of entrance.lights)light.intensity=value*outsideLight;
     // Render the live outside once. The second pass draws just the room,
     // swinging door and student; no saved screenshot or second set of lights.
     render(frame.state,s.outdoorCrowd||[],t,day,frame);
@@ -858,9 +863,9 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    const face=chat?.facing??s.face;
    if(visible){
     if(p.group.parent!==stage)stage.add(p.group,p.shadow);
-    p.group.position.set(x,floor+(chat?0:y),z);p.group.rotation.y=-face;
+    p.group.position.set(x,floor+(chat||m==='skate'?0:y),z);p.group.rotation.y=-face;
     p.group.userData.feet=m==='walk'&&!s.room?feet(s,floor,face):null;
-    p.update(chat?talkingTime:t,chat?0:s.speed,chat?0:s.steer,clothes,{boarding:!!s.boardCamera,fall:s.incident?.fall,talking:speaking&&chat.me,waving:!chat&&s.waveUntil>t,conversation:!!chat,viseme:speaking&&chat.me?amplitude:undefined,gaze:chat?chat.facing-chat.bearing:0,skateFinish:s.skateFinish,skatePush:s.skatePush,rentalColor:s.rentalColor,familySize:s.familySize,familyRoles:s.familyRoles,reverse:s.reverse},e||s.busTap);
+    p.update(chat?talkingTime:t,chat?0:s.speed,chat?0:s.steer,clothes,{boarding:!!s.boardCamera,fall:s.incident?.fall,talking:speaking&&chat.me,waving:!chat&&s.waveUntil>t,conversation:!!chat,viseme:speaking&&chat.me?amplitude:undefined,gaze:chat?chat.facing-chat.bearing:0,skateFinish:s.skateFinish,skatePhase:s.skatePhase??0,rentalColor:s.rentalColor,familySize:s.familySize,familyRoles:s.familyRoles,reverse:s.reverse},e||s.busTap);
     shadowAt(p.shadow,x,z,e?.exit?y:floor,face,.065);
    }
   }

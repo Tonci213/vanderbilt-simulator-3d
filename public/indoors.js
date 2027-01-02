@@ -1,3 +1,5 @@
+import {officeLocked} from './missionState.js';
+import {markerLayout} from './hudLayout.js';
 import {chapterHtml} from './campusChapters.js';
 import {compareCard} from './photoAtlas.js';
 import {building,buildings,doorNear,portal,roomKey,roomName} from './doors.js';
@@ -134,6 +136,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
  }
  function toggle(room){
   $('game').classList.toggle('indoors',!!room);
+  $('modes').hidden=!!room;
   for(const el of [action,entry,info,guide,$('marker'),$('partnerBadge')])el.hidden=true;
   reset();if(life.active)save()
  }
@@ -185,7 +188,9 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   s.entry=startEntry(s,q,room,room.readers);entering(true);indicate(s.entry);return true
  }
  const status=$('entryStatus');
+ const placeIndoorLabel=markerLayout();
  const phrase={
+  afterHours:()=>tr('After hours · office opens at 08:00 in the simulation','Di luar jam layanan · kantor simulasi buka pukul 08.00','Fuera de horario · la oficina simulada abre a las 08:00'),
   approach:()=>tr('Approaching the door','Mendekati pintu','Acercándote a la puerta'),
   scan:()=>tr('Scanning card','Memindai kartu','Leyendo tarjeta'),
   blue:()=>tr('Restricted area','Di luar izin akses kartu','Acceso restringido'),
@@ -208,12 +213,16 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   $('hud').inert=active;status.hidden=!active;
   if(active)$('world').focus({preventScroll:true})
  }
+ let refused=null;
  function approach(forward,touring,strafe=0){
   const exiting=!!s.room;
   if(exiting&&s.room.carePortal&&!s.room.careExitReady)return;
   if(exiting&&(!leaving(s,forward,touring,strafe)||levels?.exit?.(s.room)))return;
-  const q=exiting?(s.room.carePortal||portal(building(s.room.id),s.room.outside)):approaching(s,forward,touring,strafe);
-  if(!q)return;
+  if(refused&&(hypot(s.x-refused.x,s.z-refused.z)>3.5||!officeLocked(refused.id,s.climate?.hour)))refused=null;
+  let q=exiting?(s.room.carePortal||portal(building(s.room.id),s.room.outside)):approaching(s,forward,touring,strafe);
+  if(!q||!exiting&&refused?.id===q.id)return;
+  const closed=!exiting&&life.active&&!life.sample&&officeLocked(q.id,s.climate?.hour);
+  if(closed){q={...q,afterHours:true};refused=q}
   const room=s.room||makeRoom(q),npcs=[...room.readers];
   room.setEntranceOpen(true);
   if(life.targetRoom()===room.id&&!life.dormDestination?.()){
@@ -276,7 +285,7 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
      if(pt&&pt.x>=0&&pt.x<=window.innerWidth&&pt.y>=0&&pt.y<=window.innerHeight){entry.hidden=false;
       entry.style.left='clamp(min(103px, 46vw), '+pt.x+'px, max(54vw, 100% - 103px))';
       entry.style.top=pt.y+'px';
-      entry.textContent=(hypot(d.x-s.x,d.z-s.z)<6?tr('Walk to enter','Dekati pintu','Camina para entrar'):tr('Entrance','Pintu masuk','Entrada'))+' · '+round(hypot(d.x-s.x,d.z-s.z))+' m'}
+      entry.textContent=(life.active&&!life.sample&&officeLocked(d.id,s.climate?.hour)?phrase.afterHours():hypot(d.x-s.x,d.z-s.z)<6?tr('Walk to enter','Dekati pintu','Camina para entrar'):tr('Entrance','Pintu masuk','Entrada'))+' · '+round(hypot(d.x-s.x,d.z-s.z))+' m';placeIndoorLabel(entry,pt.x,pt.y)}
     }
    }
    return
@@ -290,12 +299,12 @@ export function indoorUI({s,life,narrator,fx,clear,show,close,tr,lang,reset,save
   if(!exit||d>1.4){
    if(pt&&pt.x>20&&pt.x<innerWidth-20&&pt.y>64&&pt.y<innerHeight-80){
     marker.hidden=false;marker.classList.toggle('taskPin',true);marker.classList.toggle('closeEnough',!!friend&&(r.carePortal?d<=1.35:life.arrived()));
-    marker.querySelector('span').textContent=(friend?.name||outside())+' · '+round(d)+' m';
-    marker.style.left=min(innerWidth-65,max(65,pt.x))+'px';marker.style.top=pt.y+'px'
+    marker.querySelector('span').textContent=(friend?.name||outside());
+    placeIndoorLabel(marker,pt.x,pt.y)
    }
    if(exit||!pt||d>3){
     guide.hidden=false;guide.querySelector('svg').style.transform='rotate('+bearing+'rad)';
-    guide.querySelector('span').textContent=(friend?tr('Find ','Cari ','Busca a ')+friend.name:outside())+' · '+round(d)+' m'
+    guide.querySelector('span').textContent=(friend?tr('Find ','Cari ','Busca a ')+friend.name:outside())+(life.active&&!r.carePortal?'':' · '+round(d)+' m')
    }
   }
   life.hud(round(d));sketch($('mini'),s,friend);

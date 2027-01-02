@@ -16,7 +16,7 @@ const noop=()=>{};
 const node=()=>({focus:noop,style:{},dataset:{},classList:{toggle:noop,add:noop,remove:noop},setAttribute:noop,isConnected:true});
 // Drive the game's own handlers. Only rendering, the clock between conversations,
 // and movement to the next host are substituted.
-function load(store,locale=1){
+function load(store,locale=1,clockNow=()=>Date.UTC(2027,0,2,18)){
  let elements={},markup='',academicButtons=[];
  const modal=node(),seen={},hud={};
  globalThis.window={addEventListener:noop};
@@ -33,7 +33,7 @@ function load(store,locale=1){
   if(elements.academicNext)elements.academicNext.hidden=true
  };
  const s={x:gateStart.spawn[0],z:gateStart.spawn[1],yaw:0,y:0,avatar:normalizeLook({}),mode:'walk',bookstoreShift:noop};
- const life=createLife({chooseStudent:chooseProfile,s,get:(k,d)=>store[k]??d,save:(k,v)=>store[k]=v,
+ const life=createLife({clockNow,chooseStudent:chooseProfile,s,get:(k,d)=>store[k]??d,save:(k,v)=>store[k]=v,
   show,close:()=>show(''),lang:()=>locale,tr:(...a)=>a[locale],
   start:async()=>{life.saveGame();return true},back:noop,fx:noop,refresh:noop,settings:noop,
   conversation:{open:x=>seen.meeting=x},support:{},clearWay:noop,notice:noop,findWay:noop,directory:noop,
@@ -108,7 +108,7 @@ function load(store,locale=1){
   assert(seen.meeting,'No meeting at step '+life.state().step);
   return seen.meeting
  }
- return {s,life,click,select,answers,academic,meet,visible:id=>!!elements[id],html:()=>markup}
+ return {s,life,click,select,answers,academic,meet,meeting:()=>seen.meeting,visible:id=>!!elements[id],html:()=>markup}
 }
 
 function tidy(ui,m,id){
@@ -419,4 +419,26 @@ test('A prospective field sets the second walking destination and each branch en
    }
   }
  }
+});
+
+test('00:08 Nashville arrival defers office and lunch, then restores the daytime mission at 08:00',async()=>{
+ const stamp=()=>Date.UTC(2027,0,2,6,8);
+ const state={arrival:{track:'local'},profile:{role:'undergrad',background:'domestic',year:1},
+  stage:'undergrad',step:0,log:[],values:[78,0,0,.65],invited:'picnic'};
+ const store={campusLife1:JSON.stringify(state)};
+ let ui=load(store,0,stamp);
+ await ui.life.play();
+ assert.equal(ui.life.clock().dateKey,'2027-01-02');
+ assert.equal(ui.life.clock().season,'winter');
+ assert.equal(ui.life.targetRoom(),null);
+ assert.equal(ui.life.partner().name,'Maya');
+ ui.life.agenda();
+ assert.match(ui.html(),/After-hours arrival/);assert.doesNotMatch(ui.html(),/Lunch on Alumni Lawn/);
+ const p=ui.life.partner();ui.s.x=p.x;ui.s.z=p.z;
+ ui.life.activity();const talk=ui.meeting();assert.equal(talk.activity.id,'night-arrival');
+ talk.buttons(0)[0].act();
+ assert.equal(ui.life.clock().hour,8);assert.equal(ui.life.state().step,0);
+ assert.equal(ui.life.state().values[3],.65);
+ ui.life.suspend();ui=load(store,0,stamp);await ui.life.play();
+ assert.equal(ui.life.clock().hour,8);
 });

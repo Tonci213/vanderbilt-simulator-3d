@@ -163,7 +163,8 @@ export function guide({s,engine,lang=1,target,point,active,t=0}){
   const {rad,label}=directions(s,lang);
   needle.style.transform='rotate('+rad+'rad)';
   if(message.textContent!==label)message.textContent=label;
-  const meters=round(r.left)+' m';
+  const meters=s.rentalsEnabled&&(target.host||target.via)?'':round(r.left)+' m';
+  meterText.hidden=!meters;
   if(meterText.textContent!==meters)meterText.textContent=meters;
  }
  for(let i=0;i<marks.length;i++){

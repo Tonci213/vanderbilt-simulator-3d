@@ -8,7 +8,9 @@ import {floorOf} from './bridge.js';
 import {ridingSurface} from './bikeSafety.js';
 import {vandyLine,vumcLine,vandyStops} from './rideRoute.js';
 const {sin,cos,hypot,PI,floor}=Math;
-const UNLOCK=100, MINUTE=45, FIRST=UNLOCK+MINUTE, ALLOWANCE=1200;
+const UNLOCK=100, MINUTE=45, ALLOWANCE=1200;
+export const firstRentalCents=UNLOCK+MINUTE;
+const FIRST=firstRentalCents;
 const colors=['#ace445','#ff8439'];
 const landmarks=[
  ['Old Gym',-43.81,-455.76,2.95],

@@ -40,6 +40,7 @@ export function encounter(s,x,z,people){
 // particular, do not let a slide bypass a blocked stair, wall or wheel permit.
 // Warn only after a successful movement onto grass, never on a failed attempt.
 // Inputs are already divided into short steps by the movement loop.
+import {warnSurface} from './skateboardLocomotion.js';
 const brakes=new WeakMap();
 export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision,roadTest=()=>false,onGrass=()=>{},clock=()=>performance.now()){
  if(s.rentalLocked)return false;
@@ -51,7 +52,8 @@ export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision,roadTe
  const terrain=rideGround(s,x,z);
  if(!terrain){
   const now=clock();
-  if(now>=state.edgeAt){state.edgeAt=now+5100;onEdge()}
+  if(s.mode==='skate'){s.skateBlocked=true;if(warnSurface(state,true,now))onEdge()}
+  else if(now>=state.edgeAt){state.edgeAt=now+5100;onEdge()}
   return false
  }
  function tryMove(u,v,surface){
@@ -64,6 +66,7 @@ export function rollingStep(s,dx,dz,people,move,permit,onEdge,onCollision,roadTe
   if((s.mode==='scooter'||s.mode==='skate')&&!permit(u,v))return false;
   if(!move(u,v))return null;
   const distance=Math.hypot(u-s.x,v-s.z);s.x=u;s.z=v;
+  if(s.mode==='skate'&&distance>1e-5)warnSurface(state,false,clock());
   if(surface==='grass'&&distance>1e-5){
    const now=clock();
    if(now>=state.grassAt){state.grassAt=now+15000;onGrass()}

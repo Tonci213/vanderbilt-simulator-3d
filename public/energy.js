@@ -4,15 +4,18 @@ const streak = g => Number.isSafeInteger(g.workStreak) ? Math.max(0,Math.min(3,g
 const hungry = g => g.meal<32;
 const stressed = g => g.comfort<44;
 
-export function drainTime(g,dt,moving) {
+export function drainTime(g,dt,moving,cold=false) {
   if(!g?.profile || !Number.isFinite(dt) || dt<=0 || globalThis.document?.hidden) return;
   let seconds = Number.isFinite(g.activeSeconds) ? Math.max(0,Math.min(60,g.activeSeconds)) : 0;
   let walking = Number.isFinite(g.movingSeconds) ? Math.max(0,Math.min(seconds,g.movingSeconds)) : 0;
   // Track the share of each active minute spent moving, independent of FPS.
   // The game clock caps dt below one second. Never replay hours of absence.
+  let exposure=Number.isFinite(g.coldSeconds)?g.coldSeconds:0;
   let remaining = Math.min(dt,60);
   while(remaining>0) {
     const part = Math.min(60-seconds,remaining);
+    if(cold)exposure+=part;
+    if(exposure>=60){g.values[0]=clamp(g.values[0]-1);exposure-=60}
     seconds+=part;
     if(moving) walking+=part;
     remaining-=part;
@@ -21,6 +24,7 @@ export function drainTime(g,dt,moving) {
     g.values[0]=clamp(g.values[0]-(hungry(g)?2:0)-(stressed(g)?2:0));
     seconds=walking=0;
   }
+  g.coldSeconds=exposure;
   g.activeSeconds=seconds;
   g.movingSeconds=walking;
 }

@@ -13,3 +13,11 @@
  #modal.map{width:min(95vw,1080px,max(850px,124dvh))} #modal.map .maplayout{grid-template-columns:minmax(0,1fr) clamp(270px,27vw,315px)} #modal.map #search{font-size:1.07rem;height:46px} #modal.map .destlist{top:56px} #modal.map .destlist button{font-size:1.02rem;line-height:1.32} #modal.map .destlist button small{font-size:.9rem} #modal.map .mapfoot p,#modal.map .mapfoot button{font-size:1.06rem}
  #modal.meetPanel .subtitles{width:min(1120px,94vw)} #modal.meetPanel .speechLine{font-size:clamp(1.18rem,1.35vw,1.32rem);line-height:1.43} #modal.meetPanel .speechLine small{font-size:1rem} #modal.meetPanel .subToolbar strong{font-size:1.15rem} #modal.meetPanel .subToolbar small,#modal.meetPanel .subToolbar button{font-size:.96rem} #modal.meetPanel .speechActions>button{font-size:1.07rem;line-height:1.35;min-height:47px} #modal.meetPanel .speechActions>button small,#modal.meetPanel #subStatus{font-size:.95rem} #modal.meetPanel .onSet>div{font-size:1.12rem} #modal.meetPanel .decisionPrompt{font-size:1.06rem}
 }
+
+#game.indoors :is(#modes,#mobileTravel,#tourMobility,#rideMonitor,#busAction),
+#game.entering :is(#modes,#mobileTravel,#tourMobility,#rideMonitor){display:none!important}
+#game #modes button.fareLocked{opacity:.52}
+#game #hud #savedNotice{top:var(--notice-top,5rem);bottom:auto}
+body:has(#modal[open] #meetNames) #lifeVitals{visibility:hidden}
+
+#game #modes .minimumFare{font-size:.68em;line-height:1.1}

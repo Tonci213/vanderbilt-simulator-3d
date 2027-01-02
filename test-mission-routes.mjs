@@ -29,7 +29,7 @@ for(const level of degreeLevels)for(const program of programs[level]){
   // Load the real mission. Old Gym and Alumni Lawn have outdoor targets.
   const s={x:origin[0],z:origin[1],mode:'walk',y:0,yaw:0};
   const game={profile,stage,missionEdition:'10x20',graduateMissionEdition:1,editionFrom:0,difficultyFrom:0,step,log:Array(step).fill(0),values:[80,50,50,25],arrival:{track:'local',steps:[],card:[]}};
-  const life=createLife({s,get:(k,f)=>k==='campusLife1'?JSON.stringify(game):f,
+  const life=createLife({clockNow:()=>Date.UTC(2027,0,2,18),s,get:(k,f)=>k==='campusLife1'?JSON.stringify(game):f,
    save:noop,show:noop,close:noop,start:async()=>true,tr:t=>t,lang:()=>0,
    fx:noop,refresh:noop,clearWay:noop,notice:noop,conversation:{}});
   await life.play();

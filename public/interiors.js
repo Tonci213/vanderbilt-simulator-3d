@@ -1,3 +1,4 @@
+import {encloseExamRoom} from './interiorLayout.js';
 import * as T from './three.module.min.js';
 import {buildRecRoom,recBounds,welcomeRec} from './recInterior.js';
 import {furnishDorm} from './dormActivity.js';
@@ -671,6 +672,7 @@ export function createInterior(id,name,climate=localClimate(),level=null){
     careDesk(-3.7,5.8,3.15);plaque(-3.7,2.74,4.65,2.9,.46,'01 · RECEPTION',0x2b6264);
     careDesk(4.65,.5,2.15);plaque(4.65,2.72,-.6,2.82,.46,'02 · TRIAGE',0x2b6264);
     careDesk(5.5,-6.3,2.8);plaque(5.5,2.74,-7.6,3.2,.46,'04 · CARE PLAN',0x2b6264);
+    encloseExamRoom(box,solid);
     // Examination couch, curtain on the far side, stool, examination lamp.
     box(-5.5,.54,-4.4,1.34,.25,3.05,0x73888b);box(-5.5,.79,-4.4,1.45,.27,3.11,0xd8e5df);solid(-5.5,-4.4,1.45,3.11);
     box(-5.5,.96,-5.48,1.18,.14,.58,0xf1f4e8);

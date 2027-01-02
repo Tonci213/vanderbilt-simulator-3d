@@ -494,6 +494,7 @@ function scooter(root,variant,profile){
 }
 
 // Kicktail cruiser. Trucks steer in opposite directions, independently of deck roll.
+import {newStroke,advanceStroke} from './skateboardLocomotion.js';
 function skateboard(root,variant,profile){
   const radius=.034,d=decks[0],deck=node(root,0,.105),plank=parts(deck),trucks=[],wheels=[];
   deck.name='Skate deck';
@@ -559,7 +560,8 @@ function skateboard(root,variant,profile){
     side.thigh.rotation.order='ZXY';
     side.shoe.name=side.s>0?'Lead ankle':'Push ankle'
   }
-  let phase=0,turn=0,finish=0;
+  const previewStroke=newStroke();
+  let turn=0,finish=0;
   const ease=(x)=>{const n=clamp(x);return n*n*(3-2*n)};
   return (t,speed,steer,dt,climate,person)=>{
     pose(t,climate,person,speed);
@@ -578,16 +580,14 @@ function skateboard(root,variant,profile){
     const moving=ease(speed/2.6),lean=turn*moving;
     for(const w of wheels)w.rotation.x=(w.rotation.x-dt*speed/radius)%TAU;
     for(const axle of trucks)axle.rotation.y=Math.sign(axle.position.z)*.16*lean;
-    deck.rotation.z=-.07*lean;
-    // Finish a push after the key is released, then glide with both feet planted.
-    if(phase>0||speed>.08&&person?.skatePush!==false)phase+=dt*(.855+.047*speed);
-    if(phase>=1)phase=0;
+    const phase=person?.skatePhase??advanceStroke(previewStroke,dt,speed,!!person?.skatePush);
+    const ankleY=deck.position.y+.089;
     const off=ease(phase/.18)*(1-ease((phase-.51)/.18));
     const press=ease((phase-.11)/.15)*(1-ease((phase-.43)/.15));
     const back=ease((phase-.215)/.29);
     const yaw=1.09-.55*off,shift=.034+.012*off+.042*lean;
     hips.rotation.y=yaw;
-    hips.position.set(shift,.962-.038*moving-.103*press-.021*off+.003*sin(t*3),-.048*off);
+    hips.position.set(shift,deck.position.y+.819-.089*press-.015*off,-.048*off);
     torso.rotation.set(-.055-.139*moving-.077*press,-.48+.29*off,-.183*lean-.08*press);
     head.rotation.set(.026+.119*moving,-yaw-torso.rotation.y-.18*turn,.074*lean);
     for(const side of sides){
@@ -597,7 +597,7 @@ function skateboard(root,variant,profile){
       const angle=front?.53-.34*off:1.37*(1-off);
       const x=front?.032:.055+.175*off;
       const z=front?-.183:.229+off*(-.334+.443*back);
-      const y=front?.194:.194+.059*off-.164*press;
+      const y=ankleY+(front?0:.059*off-.164*press);
       const rx=x-hips.position.x,rz=z-hips.position.z;
       const dx=cos(yaw)*rx-sin(yaw)*rz-side.s*.097,dz=sin(yaw)*rx+cos(yaw)*rz;
       const rise=hips.position.y-y;

@@ -36,6 +36,10 @@ export function chatScene({phase,mission,activity,custom,stage,lang,avatar,frien
  const row=(me,key)=>[me,campusLines[key][lang]];
  const pair=(a,b,first=false)=>[row(first,a),row(!first,b)];
  const covered=rows=>rows.length>=2&&rows.some(r=>r[0])&&rows.some(r=>!r[0])&&rows.every(([me,text,recording])=>clipFor({lang,gender:me?avatar:friend,text,recording}));
+ if(activity?.id==='night-arrival'){
+  const line=['The offices are closed. I’ve marked your arrival. Would you like to rest until the morning desk opens at eight?','Kantor sudah tutup. Kedatanganmu sudah kucatat. Mau istirahat sampai meja layanan buka pukul delapan?','Las oficinas están cerradas. Ya registré tu llegada. ¿Quieres descansar hasta que abra la oficina a las ocho?'];
+  return {intro:[row(false,'here'),[false,line[lang]]],answers:[pair('yesPlan','yesTogether',true),pair('later','bye',true)],indices:[0,1]};
+ }
  if(phase!=null){
   const context=setting(mission||activity,stage);
   const played=mission&&mission.kind!=='housing'?missionOpening(mission,lang):[];

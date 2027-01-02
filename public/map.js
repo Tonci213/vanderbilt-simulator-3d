@@ -454,7 +454,7 @@ export function drawMap(canvas,s,stamps,target,big=false,selected=null,zoom=1,la
   clipMini(c,w,h);
   const button=canvas.parentElement;
   if(button?.id==='minimap'){
-   const distance=Number.isFinite(target?.meters)?Math.round(target.meters)+' m':'';
+   const distance=Number.isFinite(target?.meters)&&!target.distanceInHud?Math.round(target.meters)+' m':'';
    if(button.dataset.distance!==distance)button.dataset.distance=distance
   }
  }

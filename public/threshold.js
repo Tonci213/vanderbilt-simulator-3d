@@ -118,20 +118,24 @@ export function createThreshold(id,name,climate={},exiting=false,exitWalk=null){
  plane(group,'Exit',exitSign,0,3.44,-.568,1.22,.431,0,PI);
  // Fixed mounting bracket on the stone jamb, clear of the moving leaves.
  block(iron,1.682,1.30,.195,.336,.526,.065);
- // The campus lens cannot move behind the outer wall. Carry the
- // measured treads into the doorway pass until that lens clears the jamb.
- if(exiting&&exitWalk?.stairs.length){
+ // The exterior pass supplies the path. The room camera only needs the
+ // measured stair faces between the sill and the last physical nosing.
+ if(exiting&&exitWalk?.stairs?.length){
   const {stairs,heights,len}=exitWalk;
-  let start=0,top=0;
-  const end=Math.min(5.8,len);
-  for(const edge of [...stairs,end]){
-   const stop=Math.min(end,edge);
-   if(stop-start>.005){
-    block(0xe3d9c7,0,top-.094,(start+stop)/2,4.2,.188,stop-start);
-    if(stop<end)block(0x9e8973,0,top+.001,stop-.021,4.2,.004,.039)
+  const tones=night?[0x555959,0x56595a,0x595c5b]:[0x92928b,0x909089,0x96958e];
+  let z=0,y=0;
+  for(const edge of stairs){
+   const end=Math.min(edge,len);
+   const next=heights[Math.min(180,Math.round(edge*180/len))]-heights[0];
+   const run=end-z,drop=y-next;
+   if(run>.005&&drop>.012){
+    // Stone joints and darker risers catch the grazing light. Stop at the
+    // actual grade, with no sheet projecting out onto the campus pavement.
+    const halfWidth=1.72,span=halfWidth/2;
+    block(night?0x414649:0x757771,0,(y+next)/2,(z+end)/2,halfWidth*2,drop,run);
+    for(let i=0;i<4;i++)block(tones[(i+Math.round(end*10))%3],-halfWidth+(i+.5)*span,y-.004,(z+end)/2,span-.006,.014,run-.004);
    }
-   if(edge>=end)break;
-   start=stop;top=heights[Math.ceil(edge*180/len)]-heights[0]
+   z=end;y=next;
   }
  }
  if(!exiting){
@@ -258,7 +262,7 @@ export function createThreshold(id,name,climate={},exiting=false,exitWalk=null){
    for(const t of sides)block(iron,l+.085*t,2.285,.417,.209,.04,.304,-t*.502);
    bead(group,brass,l,1.714,.417,.053)
   }
-  plane(group,'Lantern glow',glow,l,2.035,.596,night?1.37:.838,night?1.55:.982)
+  if(night&&!exiting)plane(group,'Lantern glow',glow,l,2.035,.596,night?1.37:.838,night?1.55:.982)
  }
  block(jamb,0,3.011,.033,3.613,.107,.338);
  block(lip,0,2.991,.21,3.128,.046,.051);
