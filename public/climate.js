@@ -43,11 +43,16 @@ export function localClimate(date=new Date()){
  if(weather==='rain'){degrees-=2;if(season==='winter'&&degrees<=1)weather='snow'}
  return {season,period,weather,hour:h,degrees,dayNumber,dateKey,month:p.month,year:p.year,day:p.day}
 }
-export function climateMenu({show,close,lang,tr,get,save,refresh}){
+export function climateMenu({show,close,lang,tr,get,save,refresh,previewWeather}){
  let prefs={season:get('season','fall'),period:get('day','day'),weather:get('weather','clear'),local:get('nashville','1')==='1'};
  if(!seasons.includes(prefs.season))prefs.season='fall';
  if(!periods.includes(prefs.period))prefs.period='day';
  if(![...skies,'auto'].includes(prefs.weather))prefs.weather='auto';
+ // A shared weather link previews free exploration without writing a preference.
+ if(skies.includes(previewWeather)){
+  const season=prefs.local?localClimate().season:prefs.season;
+  prefs={season:previewWeather==='snow'?'winter':season,period:'day',weather:previewWeather,local:false};
+ }
  let current=null,lastUpdate=0;
  function read(){
   if(!current||(prefs.local&&Date.now()-lastUpdate>12000)){

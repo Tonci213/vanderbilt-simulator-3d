@@ -231,6 +231,15 @@ for(const k of ['drive','street','parking','sidewalk','brick','athletic'])for(co
   groundIndex.get(id).push(poly)
  }
 }
+export function pavingNear(x,z,radius){
+ const records=new Set();
+ for(let i=Math.floor((x-radius)/24);i<=Math.floor((x+radius)/24);i++){
+  for(let j=Math.floor((z-radius)/24);j<=Math.floor((z+radius)/24);j++){
+   for(const record of groundIndex.get(i*1000+j)||[])records.add(record);
+  }
+ }
+ return records;
+}
 export function paved(x,z,usage='all'){
  const local=groundIndex.get(tile(x,z))?.some(o=>(usage==='all'||o.type!=='athletic'&&(usage!=='park'||o.type!=='street'))&&inside(o,x,z,0));
  if(local||onForecourt(x,z))return true;

@@ -1,3 +1,4 @@
+import {rainField,wetRoadShader} from './rainReflections.js';
 import {gameViewport} from './viewport.js';
 import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
 import {pixelRatio,adaptiveResolution,compactRenderer,renderBudget,geometryCell,foliageTier,visibleActor,shadowWarmup} from './renderResolution.js';
@@ -158,7 +159,7 @@ function flatten(scene,root,glass){
   const m=new T.Mesh(geo,b.mat);m.castShadow=m.receiveShadow=true;scene.add(m);
  }
 }
-function terrain(scene,quality,land,size=quality===0?2048:4096){
+function terrain(scene,quality,land,rainUniforms,size=quality===0?2048:4096){
  const updateVerge=installVerge(T,scene,quality,land);
  const tex=canvas(size,size,(c,w,h)=>{
   c.scale(w/2000,h/2000);c.translate(1075,970);
@@ -246,6 +247,7 @@ function terrain(scene,quality,land,size=quality===0?2048:4096){
  }
  diffuseColor.rgb*=.5+.58*gr;
  }`);
+  wetRoadShader(s,rainUniforms,'pavementWorld','true');
  };
  const ground=new T.Mesh(recLandscape(T),mat);ground.receiveShadow=true;scene.add(ground);
  // Draw the distant ground before the measured road tiles. Subdividing the
@@ -470,9 +472,11 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  scene.add(hemi,sun,sun.target);
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
- const updateVerge=terrain(scene,device.terrain,land,device.terrainSize);await progress(64);
+ const rainUniforms={rainRoadMap:{value:null},rainOrigin:{value:new T.Vector2()},rainVisible:{value:0}};
+ let roadFilm;
+ const updateVerge=terrain(scene,device.terrain,land,rainUniforms,device.terrainSize);await progress(64);
  neighborhood(scene,glass);await progress(72);
- const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
+ const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
  const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
@@ -779,6 +783,21 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
     if(shade)shade.visible=false
    }
   }
+  rainUniforms.rainVisible.value=0;
+  if(climate.wet&&!s.room&&!e&&!exterior){
+   if(!roadFilm){
+    roadFilm=rainField(compact?256:384);
+    const tex=new T.CanvasTexture(roadFilm.canvas);
+    tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
+    rainUniforms.rainRoadMap.value=tex;
+   }
+   const eye=camera.position;
+   if(roadFilm.update(eye.x,eye.y,eye.z,t,climate)){
+    rainUniforms.rainRoadMap.value.needsUpdate=true;
+    rainUniforms.rainOrigin.value.set(roadFilm.x,roadFilm.z);
+   }
+   rainUniforms.rainVisible.value=Number(roadFilm.active);
+  }
   updateVerge(camera.position,!s.room);
   sky.position.copy(camera.position);
   fillLight.position.copy(camera.position);fillLight.position.y+=1.2;
@@ -857,7 +876,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
   try{
    scene.traverse(o=>{if(o.skeleton)skeletons.add(o.skeleton);if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map)}});
    for(const sk of skeletons)sk.dispose();for(const g of geometries)g.dispose();for(const tex of textures)tex.dispose();for(const m of materials)m.dispose();
-   uniforms.clouds.value.dispose();sun.shadow.dispose();
+   rainUniforms.rainRoadMap.value?.dispose();uniforms.clouds.value.dispose();sun.shadow.dispose();
   }finally{renderer.dispose();canvasEl.onwebglcontextlost=null;renderer.forceContextLoss()}
  }
  function releaseRoom(){

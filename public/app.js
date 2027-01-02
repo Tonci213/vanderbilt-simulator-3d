@@ -1250,7 +1250,8 @@ const narrator=createNarrator({unmute:unmuteGuide,lang:()=>lang,canPlay:()=>!lif
 const tour=createTour({s,narrator,onDetail:stampStop,inStory:()=>life.active,lang:()=>lang,languages,show,close,languageMenu,buildings:()=>openMap(),begin:name=>start(name),state:()=>running,modal,
  clear:()=>{flight.land();transit.cancel();rental.finish();clear();vy=0;waypoint=null;tipUntil=0;near=activePlace=activeStop=null;folded=false;insightKey=''; $('#insight').hidden=true; lastHud=0;},
  home:returnHome,onExit:()=>{lastHud=0;tipUntil=0;insightKey='';waypoint=null;paintUI()}});
-const climate=climateMenu({show,close,lang:()=>lang,tr,get,save,refresh:paintUI});
+const climate=climateMenu({show,close,lang:()=>lang,tr,get,save,refresh:paintUI,
+ previewWeather:new URLSearchParams(location.search).get('weather')});
 const directory=back=>openDirectory({show,close,tr,lang:()=>lang,back:back||close,visit:life.active?id=>life.select(id):null,
  mark:running&&!tour.isOn()&&!s.room?p=>{waypoint=p;close();notice(L('guide')+' · '+p.name)}:null});
 const support=createSupport({show,close,lang:()=>lang,tr,directory});

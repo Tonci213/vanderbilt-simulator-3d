@@ -1,3 +1,4 @@
+import {wetRoadShader} from './rainReflections.js';
 import {reflectedSky} from './skyReflection.js';
 import {streamSlice,nearestFirst} from './renderResolution.js';
 import {corridorFace} from './corridorFacades.js';
@@ -8,7 +9,7 @@ import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {cellSize,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
 
-export function addNashville(T,scene,{jobs=2,sky}={}){
+export function addNashville(T,scene,{jobs=2,sky,rainUniforms}={}){
  const cityMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const photoReady={value:0},photo=new T.TextureLoader().load(cityAtlas,()=>{photoReady.value=1});
  photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=4;
@@ -73,6 +74,12 @@ export function addNashville(T,scene,{jobs=2,sky}={}){
     }
    }`);
   reflectedSky(shader,sky,'paneMask');
+  if(rainUniforms){
+   shader.vertexShader='varying float roadReceiver;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nroadReceiver=float(abs(normal.y)>.94 && position.y<.09 && (facade.z==-5. || facade.z==-6. || facade.z==-10.));');
+   shader.fragmentShader='varying float roadReceiver;\n'+shader.fragmentShader;
+   wetRoadShader(shader,rainUniforms,'cityFacade.xy','roadReceiver>.99');
+  }
  };
  const cache=new Map();
  const finishCode={brick:-2,ashlar:-3,stone:-4,asphalt:-5,slab:-6,siding:-7,orthoRoof:-8,lawn:-9,parking:-10,glass:-11};

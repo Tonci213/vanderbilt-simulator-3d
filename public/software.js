@@ -1,3 +1,4 @@
+import {rainField,drawRainRoad} from './rainReflections.js';
 import {gameViewport} from './viewport.js';
 import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
 import {pixelRatio} from './renderResolution.js';
@@ -116,6 +117,7 @@ function foliage(palette,r) {
 }
 export function software(canvas,quality=1) {
  const g=canvas.getContext('2d',{alpha:false});
+ let roadFilm;
  let w,h,f,s,co,sp,cp,X,Y,Z,night,dusk,now,centerX,centerY,climate,canopy;
  const resize=()=>{
    const size=gameViewport(canvas);w=size.width;h=size.height;
@@ -1834,6 +1836,11 @@ export function software(canvas,quality=1) {
    }
    const slope=max(centerX,w-centerX)/f;
    drawCity(X,Y,Z,polygon,queue,enqueue);
+   if(climate.wet&&!approach){
+    roadFilm??=rainField(256);
+    roadFilm.update(X,Y,Z,time,climate);
+    if(roadFilm.active)drawRainRoad(g,roadFilm,project,X,Z);
+   }
    enqueueFurniture(X,Z,queue);
    for(const b of wings){
      const dx=b.x-X,dz=b.z-Z;
