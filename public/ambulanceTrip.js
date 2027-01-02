@@ -1,5 +1,5 @@
 import {junctionPickupTrack} from './junctionResponse.js';
-import {bridgeXY} from './peabodyFrame.js';
+import {bridgeXY,bridgeUV} from './peabodyFrame.js';
 import {collides} from './geography.js';
 import {rescuePose,treatmentCamera} from './rescueTeam.js';
 import {streetRouteAsync,safeRescueTrackAsync,responseDrive,track} from './rescueRoute.js';
@@ -176,7 +176,13 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   }else if(stage<=2){
    team=rescuePose(stage,f,patient,rear,inside,van,apron,target);pos=team.body;hidden=true;
    const subject=stage===1&&f<.52?team.responders:pos;
-   shot=treatmentCamera(subject,van,(x,z)=>collides(x,z,.25,1.6));
+   if(run.event.junctionPickup){
+    // Watch from the west sidewalk. Cars can continue along the curb lane
+    // without passing through the camera during the assessment or lift.
+    const [u,v]=bridgeUV(subject.x,subject.z),load=stage===2?smooth((f-.57)/.39):0;
+    const [x,z]=bridgeXY(Math.min(-10.2,u-2.55),v-2.25-1.20*load);
+    shot=camera({x,z},2.02+load*.24,subject,.56+.25*load);
+   }else shot=treatmentCamera(subject,van,(x,z)=>collides(x,z,.25,1.6));
    caption.textContent=stage===1?(f<.52?tr('Two responders bring the stretcher.','Dua petugas membawa tandu.','Dos sanitarios traen la camilla.'):tr('The team checks responsiveness, breathing and injuries.','Tim memeriksa respons, napas, dan cedera.','El equipo comprueba respuesta, respiración y lesiones.')):
     f<.4?tr('The crew transfers the patient together.','Kedua petugas memindahkan korban bersama-sama.','Los dos sanitarios trasladan al paciente.'):
     f<.58?tr('Straps fastened. Raising the cot.','Sabuk terpasang. Tandu dinaikkan.','Correas abrochadas. Elevando la camilla.'):

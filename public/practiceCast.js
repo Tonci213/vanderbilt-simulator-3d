@@ -185,9 +185,15 @@ export function createPracticeCast(detail=true){
     if(!actor.model.visible)continue;
     const side=i?1:-1,walking=seated?(travel>0?1:0):p.walk||0,k=seated?(p.step==='mobilityCheck'?.76*p.examKneel:0):p.checking||0;
     helper(actor,k,0,0,side,'check',t);
-    const x=seated?mix(-1.07,.26,slide):off.x+side*mix(.54,.46,k);
-    const z=seated?mix(-.13,.58,slide)-travel:off.z+side*.40;
-    actor.model.position.set(x,0,z);actor.model.rotation.y=seated?mix(-pi*.4,0,slide):side*pi/2;
+    let x=seated?mix(-1.07,.26,slide):off.x+side*mix(.54,.46,k);
+    let z=seated?mix(-.13,.58,slide)-travel:off.z+side*.40;
+    // The second responder assesses at the head while the cot stands beside
+    // the patient. Keep their boots and knees outside the cot's footprint.
+    const fromHead=!seated&&i===1?k:0;
+    if(fromHead){
+     x=mix(x,off.x+.13,fromHead);z=mix(z,off.z-.98,fromHead)
+    }
+    actor.model.position.set(x,0,z);actor.model.rotation.y=seated?mix(-pi*.4,0,slide):mix(side*pi/2,pi-.22,fromHead);
     if(!seated&&walking>.1&&Number.isFinite(p.travelYaw)){
      const turn=p.travelYaw-(p.yaw||0),forward=-turn;
      const base=side*pi/2,delta=Math.atan2(Math.sin(forward-base),Math.cos(forward-base));
@@ -203,7 +209,9 @@ export function createPracticeCast(detail=true){
       if(slide>.82)target=v(.26+limb.s*.245,.965,.33-travel);
       else target=v(patient.model.position.x-.17,.83+a*.21,limb.s*.09-travel)
      }else if(k>.2){
-      const approach=rel(p.responders);target=v(approach.x+side*.17,p.hPatient+.19,approach.z+side*.31+limb.s*.07)
+      const approach=rel(p.responders);
+      target=fromHead>.3?v(approach.x+limb.s*.11,p.hPatient+.20,approach.z-.57):
+       v(approach.x+side*.17,p.hPatient+.19,approach.z+side*.31+limb.s*.07)
      }else{
       const deck=rel(p.cot);target=v(deck.x+side*.34,p.lift+.17,deck.z+side*.34+limb.s*.10)
      }
