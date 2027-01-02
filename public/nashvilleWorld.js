@@ -1,4 +1,4 @@
-import {triangulationRings,eaveStrip} from './worldFootprints.js';
+import {triangulationRings,trimSide,eaveStrip} from './worldFootprints.js';
 import {wetRoadShader} from './rainReflections.js';
 import {reflectedSky} from './skyReflection.js';
 import {streamSlice,nearestFirst} from './renderResolution.js';
@@ -157,16 +157,19 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
    const fronts=detailed&&frontageModel(o,h),entries=detailed&&entryFaces(o),finish=faceFinish(o);
    if(roof)for(const f of roof.faces)detail(f);
    cap(o.rings,roof?h-.045:h,k===4?'#778181':'#8e8882','orthoRoof');
-   for(const ring of o.rings)for(let i=0;i<ring.length;i++){
+   for(const ring of o.rings){
+    const side=trimSide(ring,ring===o.rings[0]);
+    for(let i=0;i<ring.length;i++){
     const [x,z]=ring[i],[a,b]=ring[(i+1)%ring.length],w=Math.max(1,Math.round(Math.hypot(x-a,z-b)/(k===5?4.9:3.65))),floors=Math.max(1,Math.round(h/(k===5?3.52:3.7)));
     const pts=[[x,0,z],[a,0,b],[a,h,b],[x,h,z]];
-    for(const strip of eaveStrip(x,z,a,b,h,o.flatParapet))face(strip.pts,strip.color);
+    for(const strip of eaveStrip(x,z,a,b,h,o.flatParapet,side))face(strip.pts,strip.color);
     const seen=ring===o.rings[0]&&corridorFace(o,i);
     if(fronts){
      detail({pts,color:seen?.wall||o.profile.wall,finish:seen?.finish||finish});
      if(ring===o.rings[0])for(const f of fronts[i])detail(f);
     }else face(pts,seen?.wall||o.profile?.wall||wallColors[k],[[0,0,k],[w,0,k],[w,floors,k],[0,floors,k]]);
     if(entries&&ring===o.rings[0])for(const f of entries[i])detail(f)
+    }
    }
   }
   for(const [x,z,originalHeight] of [...tile.trees,...(streetTile(tile.i,tile.j)?.trees||[])]){

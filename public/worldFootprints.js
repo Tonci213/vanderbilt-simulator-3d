@@ -22,12 +22,13 @@ export function worldParts(tile,fromRings) {
 }
 // Earcut takes one outer clockwise ring and counterclockwise holes. Preserve
 // the surveyed edge sequence elsewhere because facade/door observations index it.
+export function trimSide(ring,outer){
+ let area=0;
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++)area+=ring[j][0]*ring[i][1]-ring[i][0]*ring[j][1];
+ return (area<0)===outer?1:-1;
+}
 export function triangulationRings(rings){
- return rings.map((ring,k)=>{
-  let area=0;
-  for(let i=0,j=ring.length-1;i<ring.length;j=i++)area+=ring[j][0]*ring[i][1]-ring[i][0]*ring[j][1];
-  return (area<0)===(k===0)?ring:ring.slice().reverse()
- });
+ return rings.map((ring,k)=>trimSide(ring,k===0)>0?ring:ring.slice().reverse());
 }
 export function canopyHeight(x,z,height,footprints){
  for(const o of footprints){
@@ -38,10 +39,10 @@ export function canopyHeight(x,z,height,footprints){
 }
 // Coplanar paint bands flicker. Lift the cap and offset the outside face
 // along the wall normal; both triangles stay in the existing tile draw call.
-export function eaveStrip(x,z,a,b,height,parapet){
+export function eaveStrip(x,z,a,b,height,parapet,side=1){
  const length=Math.hypot(a-x,b-z);
  if(length<.035||height<1)return [];
- const nx=(z-b)*.045/length,nz=(a-x)*.045/length;
+ const nx=side*(z-b)*.045/length,nz=side*(a-x)*.045/length;
  const pt=(end,y)=>[(end?a:x)+nx,y,(end?b:z)+nz];
  return [{color:'#605b57',pts:[pt(false,height-.22),pt(true,height-.22),pt(true,height-.13),pt(false,height-.13)]},
   {color:'#9a9288',pts:[pt(false,height-.13),pt(true,height-.13),pt(true,height+(parapet?.22:.035)),pt(false,height+(parapet?.22:.035))]}];

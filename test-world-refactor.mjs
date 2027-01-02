@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {cityTiles,cityStops} from './public/nashville.js';
 import repairs from './public/worldOutlineRepairs.json' with {type:'json'};
-import {triangulationRings,canopyHeight} from './public/worldFootprints.js';
+import {triangulationRings,canopyHeight,trimSide,eaveStrip} from './public/worldFootprints.js';
 import {roofModel} from './public/nashvilleModel.js';
 import {createCrowd} from './public/crowd.js';
 import {gateStart} from './public/geography.js';
@@ -29,6 +29,11 @@ for(const tile of cityTiles.values()){
  }
 }
 assert(buildings>9000&&parts>9000);
+for(const ring of [[[0,0],[0,1],[1,1],[1,0]],[[0,1],[0,0],[1,0],[1,1]]]){
+ const [[x,z],[a,b]]=ring;
+ assert(eaveStrip(x,z,a,b,4,true,trimSide(ring,true))[0].pts[0][0]<0);
+ assert(eaveStrip(x,z,a,b,4,true,trimSide(ring,false))[0].pts[0][0]>0);
+}
 assert.equal(canopyHeight(0,0,10,[[0,0,2,2]]),0);
 assert(canopyHeight(3,0,10,[[0,0,2,2]])*.51<=2-.48);
 for(const [place,where] of [['Old Gym',gateStart.spawn],['bridge',bridgeXY(0)],['downtown',cityStops.find(b=>b.id==='ryman').spawn]]){
