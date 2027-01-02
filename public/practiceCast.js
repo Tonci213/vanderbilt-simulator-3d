@@ -187,11 +187,19 @@ export function createPracticeCast(detail=true){
     helper(actor,k,0,0,side,'check',t);
     let x=seated?mix(-1.07,.26,slide):off.x+side*mix(.54,.46,k);
     let z=seated?mix(-.13,.58,slide)-travel:off.z+side*.40;
-    // The second responder assesses at the head while the cot stands beside
-    // the patient. Keep their boots and knees outside the cot's footprint.
+    // Approach on the outsides of the rails. To examine the head, the
+    // second responder walks around the end before moving in laterally.
     const fromHead=!seated&&i===1?k:0;
-    if(fromHead){
-     x=mix(x,off.x+.13,fromHead);z=mix(z,off.z-.98,fromHead)
+    if(!seated){
+     const deck=rel(p.cot);
+     if(i===0)x=Math.min(x,deck.x-.64);
+     else{
+      const outside=Math.max(x,deck.x+.66),besideHead=off.x+.13;
+      const roundEnd=T.MathUtils.smoothstep(fromHead,0,.53);
+      const comeInside=T.MathUtils.smoothstep(fromHead,.55,1);
+      z=mix(z,Math.min(off.z-.98,deck.z-1.30),roundEnd);
+      x=mix(outside,besideHead,comeInside);
+     }
     }
     actor.model.position.set(x,0,z);actor.model.rotation.y=seated?mix(-pi*.4,0,slide):mix(side*pi/2,pi-.22,fromHead);
     if(!seated&&walking>.1&&Number.isFinite(p.travelYaw)){
