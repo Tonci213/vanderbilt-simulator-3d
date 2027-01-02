@@ -1,3 +1,4 @@
+import {createPracticeCast} from './practiceCast.js';
 // One joint and equipment pose is consumed by the GPU and Canvas renderers.
 const mix=(a,b,k)=>a+(b-a)*k;
 export const ease=n=>{const t=Math.max(0,Math.min(1,n));return t*t*(3-2*t)};
@@ -22,7 +23,9 @@ export function rescuePose(stage,f,patient,rear,inside,van,apron,target){
   cot=point(point(point(inside,rear,out),apron,park),target,arrive);
   body=responders=cot;lift=.91;hPatient=lift+.115;secured=1;walk=out>0?1:0;fold=1-out;
  }
- return {cot,body,responders,lift,hPatient,secured,checking,walk,yaw,fold,inside:stage===2&&f>.975||stage===4&&f<.10};
+ const travel=stage===1?[rear,patient]:stage===2?[side,rear]:[apron,target];
+ const travelYaw=Math.atan2(travel[1].x-travel[0].x,travel[0].z-travel[1].z);
+ return {cot,body,responders,lift,hPatient,secured,checking,walk,yaw,travelYaw,fold,inside:stage===2&&f>.975||stage===4&&f<.10};
 }
 const uniform='#217984', navy='#243849', trim='#e8c96c', metal='#acbfc1', skin='#a87353',purple='#766997';
 export function rescueParts(p,t,emit){
@@ -104,7 +107,14 @@ export function rescueParts(p,t,emit){
 export function crewRenderer(T,scene){
  const group=new T.Group(),shape=new T.SphereGeometry(1,10,8),up=new T.Vector3(0,1,0),dir=new T.Vector3(),meshes=[],mats=new Map();
  group.name='Emergency care team';scene.add(group);
+ let practice;
  return (pose,t,stage=scene)=>{
+  if(pose?.body&&pose.responders){
+   practice??=createPracticeCast();
+   if(practice.group.parent!==stage)stage.add(practice.group);
+   practice.group.visible=true;group.visible=false;practice.update(pose,t);return
+  }
+  if(practice)practice.group.visible=false;
   group.visible=!!pose;if(!pose)return;
   if(group.parent!==stage)stage.add(group);
   let i=0;

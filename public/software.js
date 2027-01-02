@@ -1,3 +1,4 @@
+import {createPracticeCast} from './practiceCast.js';
 import {crewCanvas} from './rescueTeam.js';
 import {galleryShrubs} from './colonnadePlanting.js';
 import {subjectDistance} from './portraitLens.js';
@@ -1708,7 +1709,8 @@ export function software(canvas,quality=1) {
    const {surface,depth}=interior,W=surface.width,H=surface.height;
    g.drawImage(surface,0,0,w,h);
    if(chat)softenBackground();
-   if(state.crewPose)crewCanvas(state.crewPose,now,project,g);
+   if(state.crewPose?.body&&state.crewPose.responders)drawPractice(state.crewPose,now);
+   else if(state.crewPose)crewCanvas(state.crewPose,now,project,g);
    if(closed)return;
    const actors=[],speaking=chat&&performance.now()<chat.until;
    npcs.forEach((o,i)=>{
@@ -1789,6 +1791,27 @@ export function software(canvas,quality=1) {
     g.globalAlpha=1-alpha;g.drawImage(entryView.outdoor,0,0,w,h)
    }
    g.restore()
+ }
+ let practice;
+ function drawPractice(pose,time){
+   if(!practice){
+     const cast=createPracticeCast(false),surface=document.createElement('canvas');
+     practice={cast,compile:bakeCabin(cast.group),surface,ctx:surface.getContext('2d'),batches:[],time:-Infinity}
+   }
+   if(pose.inside)return;
+   if(!pose.practice||pose.mobility||practice.step!==pose.step||time-practice.time>=1/22||practice.w!==w||practice.h!==h||time<practice.time){
+     practice.cast.update(pose,time);
+     rasterize(practice,'cpr',practice.compile(),0,true,true);
+     Object.assign(practice,{step:pose.step,time,w,h})
+   }
+   // Contact shadows are projected onto the pavement underneath the cast.
+   for(const [x,z,r] of pose.practice&&!pose.mobility?[[0,0,.23],[-.85,-.30,.14],...(pose.aed?[[.85,-.37,.14]]:[])]:[]){
+     const a=project(pose.body.x+x,.081,pose.body.z+z),b=project(pose.body.x+x+r,.081,pose.body.z+z);
+     if(!a||!b)continue;
+     const rr=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+     g.save();g.fillStyle='rgba(40,36,31,.14)';g.beginPath();g.ellipse(a.x,a.y,rr*1.45,rr*.8,0,0,Math.PI*2);g.fill();g.restore()
+   }
+   g.drawImage(practice.surface,0,0,w,h)
  }
  const transport=liteTransit(),traffic=liteTraffic();
  function render(state,npcs,time,day) {
@@ -1939,7 +1962,8 @@ export function software(canvas,quality=1) {
    for(const {o,dist,sort} of queue) {
      if(blurBoundary&&sort<blurBoundary){softenBackground();blurBoundary=0}
      g.globalAlpha=max(.23,1-max(0,dist-56)*.003);
-     if(o.crew)crewCanvas(o.crew,time,project,g);
+     if(o.crew?.body&&o.crew.responders)drawPractice(o.crew,time);
+     else if(o.crew)crewCanvas(o.crew,time,project,g);
      else if(o.fixture){g.globalAlpha=1;drawRoadFixture(o.fixture,X,Y,Z,polygon,project,g,time,night||dusk)}
      else if(o.bridge){
        g.globalAlpha=1;

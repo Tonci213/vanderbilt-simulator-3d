@@ -119,6 +119,15 @@ function stoppedGap(a,b,vx,vz,ux,uz,half,width,otherHalf,otherWidth){
 export function responseCrossing(c,van){
  if(!van?.siren)return null;
  const fx=sin(van.yaw),fz=-cos(van.yaw),rx=-fz,rz=fx;
+ // Drivers already inside the upcoming turn must leave the swept path.
+ // Test the curve as well as the current heading so a red queue cannot
+ // settle across the reserved exit while the ambulance brakes for it.
+ if(van.corridor&&van.corridor.some(q=>{
+  const x=c.x-q.x,z=c.z-q.z,fx=sin(q.yaw),fz=-cos(q.yaw);
+  const side=abs(x*(-fz)+z*fx),ahead=abs(x*fx+z*fz);
+  const cross=abs(c.vx*(-fz)+c.vz*fx),align=abs(c.vx*fx+c.vz*fz);
+  return align>.73&&side<1.48+2.35*cross+.99*align&&ahead<3.2+2.35*align+.99*cross
+ }))return {clearing:true,remaining:Infinity};
  const lateral=c.vx*rx+c.vz*rz;
  if(abs(lateral)<.78)return null;
  const dx=c.x-van.x,dz=c.z-van.z,side=dx*rx+dz*rz;
@@ -126,8 +135,8 @@ export function responseCrossing(c,van){
  if(forward< -3||forward>32||until>30)return null;
  const reach=(c.half??2.35)+1.62/abs(lateral);
  if(until < -reach-.45)return null;
- if(until <= reach+.15)return {clearing:true,remaining:Infinity};
- return {clearing:false,remaining:Math.max(0,until-reach-.50)};
+ if(until <= reach+(van.corridor?-.72:.15))return {clearing:true,remaining:Infinity};
+ return {clearing:false,remaining:Math.max(0,until-reach-(van.corridor?2.4:.50))};
 }
 function detect(c,state,walkers,vehicles,half=2.35,crossing=null){
  const {x,z,vx,vz,speed}=c;
@@ -293,6 +302,38 @@ function yieldPosition(c,target,dt,vehicles){
   return Math.hypot(p.x-x,p.z-z)<2.4&&Math.abs((p.x-x)*c.vz-(p.z-z)*c.vx)<2.0;
  }))c.pullOffset=next;
 }
+// Resolve bumper-to-bumper gridlock when two stopped vehicles at a turn
+// each need the other's space. The crossing queue creates a small gap,
+// starting with the last car that actually has pavement free behind it.
+function releaseBlockedTurn(van,cars,walkers,otherVehicles,t,dt){
+ if(!van?.siren||van.speed>.85)return;
+ const near=cars.filter(c=>c.route&&Math.hypot(c.x-van.x,c.z-van.z)<29);
+ const align=c=>Math.abs(c.vx*Math.sin(van.yaw)-c.vz*Math.cos(van.yaw));
+ function gap(c,o,reverse=false){
+  const k=reverse?-1:1,a=o.x-c.x,b=o.z-c.z,vx=c.vx*k,vz=c.vz*k;
+  if(a*vx+b*vz<0)return Infinity;
+  return stoppedGap(a,b,vx,vz,o.vx??Math.sin(o.yaw||0),o.vz??-Math.cos(o.yaw||0),2.35,.99,o.half??2.36,o.width??.99)
+ }
+ const waiting=new Set();
+ for(const c of near){
+  if(c.roomAhead>.15||c.speed>.35||align(c)>.8)continue;
+  if(near.some(o=>o!==c&&align(o)>align(c)+.3&&o.roomAhead<.15&&gap(c,o)<.15&&gap(o,c)<.15)){
+   waiting.add(c);
+   for(const f of near){
+    const x=c.x-f.x,z=c.z-f.z;
+    if(x*c.vx+z*c.vz>0&&Math.abs(x*c.vz-z*c.vx)<1.25&&c.vx*f.vx+c.vz*f.vz>.9&&f.speed<.45)waiting.add(f);
+   }
+  }
+ }
+ const emergency={...van,half:3,width:1.2};
+ for(const c of waiting){
+  if(!(c.reverseUntil>t)){c.reverseGoal=Math.max(0,c.d-.95);c.reverseUntil=t+3}
+  const obstacles=[...near.filter(o=>o!==c),...otherVehicles,emergency,...walkers.filter(w=>Math.hypot(c.x-w.x,c.z-w.z)<7).map(w=>({...w,half:.44,width:.44}))];
+  const room=obstacles.reduce((d,o)=>Math.min(d,gap(c,o,true)),Infinity);
+  const back=Math.min(dt*.78,room,Math.max(0,c.d-c.reverseGoal));
+  if(back>0)c.d-=back;
+ }
+}
 export function simulateTraffic(register=false){
  let serial=0;
  const cars=[],parked=parkingSpots();
@@ -359,7 +400,7 @@ export function simulateTraffic(register=false){
    const posted=local&&c.route.regional?roadAt(c.x,c.z,c.vx,c.vz)?.mph:0;
    const yielding=emergencyYield(c,s.ambulance);
    const previousOffset=c.pullOffset||0;
-   c.yielding=yielding;yieldPosition(c,yielding&&!crossing,dt,vehicles);
+   c.yielding=yielding;yieldPosition(c,yielding&&(!crossing||crossing.clearing&&Math.abs(c.vx*Math.sin(s.ambulance.yaw)-c.vz*Math.cos(s.ambulance.yaw))>.72),dt,vehicles);
    const sideSpeed=dt?((c.pullOffset||0)-previousOffset)/dt:0;
    const steer=Math.max(-.36,Math.min(.36,Math.atan2(sideSpeed,Math.max(2.2,c.speed))));
    c.avoidAngle=(c.avoidAngle||0)+(steer-(c.avoidAngle||0))*(1-Math.exp(-dt*6));
@@ -392,8 +433,10 @@ export function simulateTraffic(register=false){
      ctx.beepUntil=t+.3;lastBeep=t;
    }
   }
+  releaseBlockedTurn(s.ambulance,near,walkers,ctx.buses,t,dt);
   for(const c of cars){
    if(c===stoppedCar)continue;
+   if(c.reverseUntil>t&&s.ambulance?.siren){c.speed=0;c.brake=true}
    const x0=c.x,z0=c.z;
    c.d+=min(dt*c.speed,c.roomAhead??Infinity);
    if(c.route.regional&&c.d>=c.route.total)c.d%=c.route.total;

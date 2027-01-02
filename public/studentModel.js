@@ -236,13 +236,15 @@ function atelier(root,close,tops,bottoms){
   root.add(mesh);
   root.updateWorldMatrix(true,true);
   mesh.bind(new T.Skeleton(bones),mesh.matrixWorld);
-  let season,rain;
+  let season,rain,exposure;
   return (climate={})=>{
    const key=climate.season||'fall',wet=climate.weather==='rain';
-   if(season===key&&rain===wet)return;
+   const exposed=climate.cprExposure===true&&tops.has('practiceChest');
+   if(season===key&&rain===wet&&exposure===exposed)return;
+   exposure=exposed;
    season=key;rain=wet;
    const outfit=resolveWear(look,climate);
-   const {top,bottom}=outfit;
+   const {bottom}=outfit,top=exposed?'practiceChest':outfit.top;
    let offset=shared;
    function use(k){const slot=ranges[k];buf.set(slot,offset);offset+=slot.length}
    if(top!=='winter')use('bare');
@@ -678,7 +680,7 @@ function face(head,at,palette,bike,close,blendShape){
   // Three unequal intervals and an occasional half blink. The pupil shift
   // is constrained inside the sclera even during fast double blinks.
   const phase=(ph+.23)%11.73;
-  const blink=max(pulse(phase-2.87,.113),pulse(phase-6.11,.089),pulse(phase-10.63,.119),.63*pulse(phase-10.895,.072));
+  const blink=person?.eyesClosed?1:max(pulse(phase-2.87,.113),pulse(phase-6.11,.089),pulse(phase-10.63,.119),.63*pulse(phase-10.895,.072));
   const glance=pulse((ph%5.81)-3.21,talking?.69:.36);
   const gaze=person?.gaze||0,side=Math.sign(gaze)||1;
   lids.scale.y=eyeHeight*(1-.936*blink)*(1-.093*attend*glance);
@@ -702,7 +704,8 @@ function upper(torso,at,wear,palette,cart,close){
  const t=at(torso);
  const rib=tint(coat,.42),trim=contrast(coat),soft=mix(coat,cream,.28);
  t.cut(pants,[[-.075,.147,.097],[.009,.166,.114],[.092,.149,.107]],close?16:10,.66);
- t.cut(skin,[[.452,.078,.073],[.519,woman?.052:.066,.061],[.56,woman?.05:.063,.059,-.006],[.596,.064,.069,-.012],[.635,.071,.066,-.01]],14,1);
+ if(palette.practice)t.cut(skin,[[.452,.068,.063],[.507,.054,.052],[.547,.049,.048],[.57,.048,.047,-.003]],14,1);
+ else t.cut(skin,[[.452,.078,.073],[.519,woman?.052:.066,.061],[.56,woman?.05:.063,.059,-.006],[.596,.064,.069,-.012],[.635,.071,.066,-.01]],14,1);
  for(const id of palette.bags){
   wear(packLayer(id));bagModel(t,id,close,tint);
  }
@@ -789,6 +792,11 @@ function upper(torso,at,wear,palette,cart,close){
   const basic=['fall','winter','summer','spring','rain'].includes(kind);
   if(basic)continue;
   wear(kind);
+  if(kind==='practiceChest'){
+   shell(skin,.041,-.004);
+   t.cut(coat,[[.026,.171,.121],[.051,.174,.127],[.073,.168,.122],[.086,.165,.119]]);
+   continue;
+  }
   const bulk={tank:-.006,vandyhood:.006,cabana:.004,batik:.004,vest:.003,polo:-.003,striped:-.003,bomber:.012,jersey:.002,trench:.011,blazer:.006,
    denim:.004,fleece:.013,gown:.01,shirt:.004,sweater:.008,cardigan:.005}[kind]??0;
   const hem={vandyhood:.03,cabana:.01,batik:.01,blouse:.045,bomber:.084,shirt:.008,denim:.068,blazer:-.046,trench:-.02,gown:-.021}[kind]??.02;
@@ -1132,10 +1140,10 @@ function limbs(hips,torso,at,wear,palette,close){
    for(const y of [-.285,-.255])top.line(light,[[-.073,y-.005,-.087],[-.038,y+.004,-.111],[0,y+.015,-.115],[.038,y+.022,-.111],[.072,y+.028,-.087]],.005,5);
    top.line(cream,[[-s*.054,-.026,-.109],[-s*.066,-.066,-.104],[-s*.043,-.104,-.117]],.004,5);
   }
-  const short=['summer','polo','striped','shirt','jersey','tank','vandytee','vandyjersey','blouse','batik','cabana','vest'];
+  const short=['practiceChest','summer','polo','striped','shirt','jersey','tank','vandytee','vandyjersey','blouse','batik','cabana','vest'];
   for(const kind of palette.tops)if(short.includes(kind)){
   wear(kind);
-  if(kind==='tank'||kind==='vandyjersey'){
+  if(kind==='practiceChest'||kind==='tank'||kind==='vandyjersey'){
    upper.cut(skin,[[-.303,.048,.054],[-.231,.052,.059],[-.171,.057,.064],[-.083,.066,.071],[-.039,.066,.076],[.01,.063,.071],[.034,.051,.062],[.051,.031,.037]],n,1);
    upper.ball(skin,-s*.018,.002,0,.068,.052,.07,0,0,0,n);
   }else{
@@ -1199,23 +1207,27 @@ function limbs(hips,torso,at,wear,palette,close){
   return {s,thigh,calf,shoe,shoulder,arm,wrist};
  });
 }
-export function student(root,variant,mode,profile){
+export function student(root,variant,mode,profile,detail=true){
  const look=(profile||!variant)?normalizeLook(profile):classmateLook(variant);
- const close=!variant||!!profile;
+ const close=detail&&(!variant||!!profile);
  const palette={cyclist:mode==='bike',woman:look.gender==='female',skin:new T.Color(skinColors[look.skin]).getHex(),hair:new T.Color(hairColors[look.hairColor]).getHex(),style:look.hair,glasses:look.glasses,
   beard:look.beard,shades:look.shades,hoops:look.hoops,faceShape:look.faceShape,
   eyes:look.eyes,iris:look.iris,frame:look.frame,smile:look.smile,
   capColor:new T.Color(outfitColors[look.capColor]||0x797448).getHex(),
   coat:dye(w=>mix(w.color,0x414048,.135)),pants:dye(w=>w.bottomColor),
   variant};
+ if(mode.startsWith('practice-')){
+  palette.practice=true;palette.skin=[0xc99877,0x623625,0xd09b78][variant-1]??palette.skin;
+ }
  const hips=bone(root),torso=bone(hips),head=bone(torso,0,.552,-.012);
  const outfits=['winter','spring','summer','fall'].map(season=>resolveWear(look,{season}));
  palette.shoes=new Set(outfits.map(f=>f.shoe));
  palette.bags=new Set(outfits.filter(f=>f.bag).map(f=>f.pack));
  palette.tops=new Set(['rain',...outfits.map(fit=>fit.top)]);
+ if(mode==='practice-patient')palette.tops.add('practiceChest');
  palette.bottoms=new Set(outfits.map(fit=>fit.bottom));
  const {at,wear,finish,blendShape}=atelier(root,close,palette.tops,palette.bottoms);
- const expressions=face(head,at,palette,mode==='bike',close,blendShape);
+ const expressions=mode.startsWith('practice-')?()=>{}:face(head,at,palette,mode==='bike',close,blendShape);
  upper(torso,at,wear,palette,mode==='cart',close);
  const sides=limbs(hips,torso,at,wear,palette,close);
  // The skirt and long coat panels follow both thighs while seated or cycling.

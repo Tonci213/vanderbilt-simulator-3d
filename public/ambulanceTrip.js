@@ -1,3 +1,4 @@
+import {bridgeXY} from './peabodyFrame.js';
 import {collides} from './geography.js';
 import {rescuePose,treatmentCamera} from './rescueTeam.js';
 import {streetRouteAsync,safeRescueTrackAsync,responseDrive,track} from './rescueRoute.js';
@@ -57,10 +58,32 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   caption.textContent=tr('The crew is checking the roads.','Petugas memeriksa jalur jalan.','El equipo comprueba las calles.');
   button.hidden=true;skip.hidden=true;
   await new Promise(r=>setTimeout(r,0));
-  const outbound=event.training&&event.startOnRoad?track([[patient.x,patient.z]]):await safeRescueTrackAsync(await streetRouteAsync(clinicStop.spawn,[patient.x,patient.z]));
+  let outbound,junctionRoute;
+  if(event.training&&event.junctionPickup){
+   const route=await safeRescueTrackAsync(await streetRouteAsync(bridgeXY(36,-14.55),hospital.spawn));
+   junctionRoute=route;outbound={...route,length:Math.min(route.length,78)};
+  }else outbound=event.training&&event.startOnRoad?track([[patient.x,patient.z]]):await safeRescueTrackAsync(await streetRouteAsync(clinicStop.spawn,[patient.x,patient.z]));
   if(active!==pending)return;
+  if(event.junctionPickup){
+   // Set up traffic once when the training case begins. Every subsequent
+   // steering, braking and re-entry decision uses the live traffic simulation.
+   const cross=bridgeXY(1,-14),vehicles=currentTraffic().filter(c=>c.route?.point&&c.id!=null);
+   for(const lane of new Set(vehicles.map(c=>c.route))){
+    let nearest=Infinity,at=0;
+    for(let d=0;d<lane.total;d+=2){
+     const [x,z]=lane.point(d),dist=Math.hypot(x-cross[0],z-cross[1]);if(dist<nearest){nearest=dist;at=d}
+    }
+    if(nearest>6.6)continue;
+    const cars=vehicles.filter(c=>c.route===lane);
+    for(const [i,c] of cars.slice(0,2).entries()){
+     c.d=(at-17-i*9+lane.total)%lane.total;c.speed=2.8;c.pullOffset=0;lane.place(c)
+    }
+   }
+  }
   const pickup=outbound.pose(Math.max(0,outbound.length-2.2));
-  const ride=await safeRescueTrackAsync(await streetRouteAsync([pickup.x,pickup.z],dest.spawn));
+  const pickupDistance=Math.max(0,outbound.length-2.2);
+  const ride=junctionRoute?{length:junctionRoute.length-pickupDistance,pose:(m,offset=0)=>junctionRoute.pose(pickupDistance+m,offset)}:
+   await safeRescueTrackAsync(await streetRouteAsync([pickup.x,pickup.z],dest.spawn));
   if(active!==pending)return;
   const duration=len=>Math.max(4,len/7);
   const gender=helperFor(event).gender==='male'?'female':'male';
@@ -111,7 +134,7 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
    const travelTime=dt*speed,count=Math.max(1,Math.ceil(travelTime/.10)),sub=travelTime/count;
    for(let i=0;i<count;i++){
     const pose=route.pose(run.roadMeters,run.roadOffset);
-    const van={...pose,siren:true,speed:run.roadSpeed};
+    const van={...pose,siren:true,speed:run.roadSpeed,corridor:[3,6,9,12,15,18].map(d=>route.pose(Math.min(route.length,run.roadMeters+d),run.roadOffset))};
     const view={...s,...pose,mode:'walk',boardSeated:true,safetyEnabled:false,ambulance:van,incident:stage===0?s.incident:null};
     advanceResponseTraffic(view,castOnRoad,t-(count-1-i)*sub,sub);
     const step=responseDrive(route,{meters:run.roadMeters,speed:run.roadSpeed,offset:run.roadOffset,goal:run.roadGoal},sub,currentTraffic());
@@ -142,7 +165,13 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   const vanCamera=camera(offset(van,-4.2,8.4),4.05,offset(van,0,-1.0),1.1);
   if(stage===0){
    shot=vanCamera;hidden=true;
-   if(f>.85){pos=patient;hidden=false;fall=1}
+   if(run.event.junctionPickup){
+    heading.textContent=tr('21st Avenue · Ambulance response','21st Avenue · Respons ambulans','21st Avenue · Respuesta de ambulancia');
+    if(run.roadMeters>15&&run.roadMeters<61){
+     const [x,z]=bridgeXY(7,-27),[tx,tz]=bridgeXY(4,-15);
+     shot=camera({x,z},6.3,{x:tx*.48+van.x*.52,z:tz*.48+van.z*.52},.9);
+    }
+   }else if(f>.85){pos=patient;hidden=false;fall=1}
   }else if(stage<=2){
    team=rescuePose(stage,f,patient,rear,inside,van,apron,target);pos=team.body;hidden=true;
    const subject=stage===1&&f<.52?team.responders:pos;
@@ -164,6 +193,7 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
    team={body:pos,cot:pos,responders:pos,hPatient:1.025,lift:.91,secured:1,walk:f<1?1:0,checking:0,yaw:0};
    if(f===1)refresh();
   }
+  if(team)team.interior=stage===5;
   sound(stage===0||stage===3,stage===0?u:.45);
   const vanState={...van,siren:stage===0||stage===3,speed:run.roadSpeed,lights:stage<5,flash:Math.floor(t*2)%2===0,door:stage===1?smooth(f*4):stage===2?1-smooth((f-.98)/.02):stage===4?smooth(f*5):0};
   const view={...s,...(hidden?van:pos),y:0,mode:'walk',yaw:face,face,speed:walk,steer:0,belowBridge:true,viewPreset:null,first:false,
