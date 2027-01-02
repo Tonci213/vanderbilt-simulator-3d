@@ -203,7 +203,23 @@ function atelier(root,close,tops,bottoms){
    for(const p of points)vertex(...p,n.x,n.y,n.z,c);
    for(let i=2;i<points.length;i++)layer.push(start,start+i-(flip?0:1),start+i-(flip?1:0));
   }
-  return {box,pipe,line,arc,ball,ring,cut,pleats,applique};
+  // Apply the shoe last in ankle-local space to every piece of footwear,
+  // including the side details. Keep the flat contact plane used by ride IK.
+  function onShoeLast(side,build){
+   const first=position.length;
+   build();
+   for(let i=first;i<position.length;i+=3){
+    if(joint[i/3*4]!==id)continue; // Boot shafts stay fitted to the calf.
+    const x=position[i]-origin.x,z=position[i+2]-origin.z;
+    const fore=T.MathUtils.clamp((.053-z)/.19,0,1);
+    const width=.67+.17*fore,offset=-side*.012*fore*fore;
+    const slope=(fore>0&&fore<1)?(-.17*x+.024*side*fore)/.19:0;
+    position[i]=origin.x+x*width+offset;
+    v.set(normal[i]/width,normal[i+1],normal[i+2]-slope*normal[i]/width).normalize();
+    normal[i]=v.x;normal[i+1]=v.y;normal[i+2]=v.z;
+   }
+  }
+  return {box,pipe,line,arc,ball,ring,cut,pleats,applique,onShoeLast};
  }
  function finish(look,torso,cart){
   const g=new T.BufferGeometry(),count=position.length/3;
@@ -962,6 +978,12 @@ function upper(torso,at,wear,palette,cart,close){
     band(.061,.02,lace);break;
    }
    case 'vest':
+    if(palette.responder){
+     collar(navy,.078);zip(charcoal,.09,.013);
+     band(.20,.027,0xd0d4bf);band(.23,.009,0xd3af55);
+     for(const s of [-1,1])seam(0xcbd2bc,[[s*.11,.455],[s*.11,.342]],.023);
+     pocket(-1,.29,navy);break;
+    }
     facing(white,.306);
     lapels(white);
     for(const s of [-1,1]){
@@ -1080,12 +1102,24 @@ function limbs(hips,torso,at,wear,palette,close){
   const upper=at(shoulder),lower=at(arm),top=at(thigh),bottom=at(calf),foot=at(shoe);
   const n=close?14:8;
   for(const id of palette.shoes){
-   wear(shoeLayer(id));shoeModel(foot,bottom,s,id,skin,close);
+   wear(shoeLayer(id));foot.onShoeLast(s,()=>shoeModel(foot,bottom,s,id,skin,close));
   }
   wear('bare');
-  palm.ball(skin,0,-.041,-.006,.036,.056,.044,0,0,0,n);
-  palm.ball(skin,-.024*s,-.043,-.039,.017,.033,.019,.47,0,-s*.27,close?10:6);
-  for(let k=0;k<4;k++)palm.ball(skin,-.006*s,-.085+.005*(k-1)**2,(k-1.88)*.019,.019,.037,.011,.03,0,-s*.21,close?8:5);
+  const handColor=palette.responder?dye(w=>w.top==='vest'?0x689eaf:skin):skin;
+  palm.ball(handColor,0,-.041,-.006,.036,.056,.044,0,0,0,n);
+  palm.ball(handColor,-.024*s,-.043,-.039,.017,.033,.019,.47,0,-s*.27,close?10:6);
+  const grip=palette.responder?bone(wrist,0,-.065,-.006):null;
+  const fingertips=grip?bone(grip,0,-.027,0):null;
+  if(grip){
+   const knuckle=at(grip),tips=at(fingertips);
+   for(let k=0;k<4;k++){
+    const z=(k-1.5)*.019;
+    knuckle.ball(handColor,0,-.014,z,.012,.022,.0105,0,0,0,close?8:5);
+    tips.ball(handColor,0,-.013+.002*(k-1)**2,z,.010,.019,.009,0,0,0,close?8:5);
+   }
+  }else{
+   for(let k=0;k<4;k++)palm.ball(skin,-.006*s,-.085+.005*(k-1)**2,(k-1.88)*.019,.019,.037,.011,.03,0,-s*.21,close?8:5);
+  }
   if(palette.bottoms.has('pants')){
   wear('pants');
   bottom.ball(pants,0,0,0,.062,.059,.07,0,0,0,n);
@@ -1204,7 +1238,7 @@ function limbs(hips,torso,at,wear,palette,close){
    }
   }
   wear('base');
-  return {s,thigh,calf,shoe,shoulder,arm,wrist};
+  return {s,thigh,calf,shoe,shoulder,arm,wrist,grip,fingertips};
  });
 }
 export function student(root,variant,mode,profile,detail=true){
@@ -1217,7 +1251,7 @@ export function student(root,variant,mode,profile,detail=true){
   coat:dye(w=>mix(w.color,0x414048,.135)),pants:dye(w=>w.bottomColor),
   variant};
  if(mode.startsWith('practice-')){
-  palette.practice=true;palette.skin=[0xc99877,0x623625,0xd09b78][variant-1]??palette.skin;
+  palette.responder=mode==='practice-staff';palette.practice=true;palette.skin=[0xc99877,0x623625,0xd09b78][variant-1]??palette.skin;
  }
  const hips=bone(root),torso=bone(hips),head=bone(torso,0,.552,-.012);
  const outfits=['winter','spring','summer','fall'].map(season=>resolveWear(look,{season}));

@@ -1610,14 +1610,14 @@ async function openCampusLandmark(){
   if(!life.active&&!ambulance.active)life.previewMeeting(()=>{history.replaceState(null,'',location.pathname+location.search);close()});
   return
  }
- if(key==='#ambulance-21st'||key==='#ambulance-pickup'){
+ if(['#ambulance-21st','#ambulance-pickup','#stretcher-transfer'].includes(key)){
   if(life.active||ambulance.active)return;
   if(practice.active)practice.exit();
   if(!running&&!busy)await start('',bridgeEast);
   if(!running||location.hash!==key||ambulance.active)return;
-  if(key==='#ambulance-pickup'){
+  if(key==='#ambulance-pickup'||key==='#stretcher-transfer'){
    const [x,z]=bridgeXY(-9.5,26);
-   await ambulance.start({training:true,junctionPickup:true,destination:'ed',phase:'dispatch',cast:0,transport:{x,z,stage:0,elapsed:0}},()=>{});return
+   await ambulance.start({training:true,junctionPickup:true,destination:'ed',phase:'dispatch',cast:0,transport:{x,z,stage:key==='#stretcher-transfer'?1:0,elapsed:0}},()=>{});return
   }
   const [x,z]=bridgeXY(36,-14.55);
   await ambulance.start({training:true,startOnRoad:true,junctionDrive:true,destination:'ed',phase:'ride',cast:0,

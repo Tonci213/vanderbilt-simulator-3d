@@ -70,13 +70,15 @@ export function shoeArt({solid,line},wear,skin){
   if(wear.shoe===2)line('M5 110h2m1-2h2M44 110h-2m-1-2h-2',a,2)
  }
 }
-export function liveShoe(block,wear,dx,dy,skin,bare,side){
+export function liveShoe(block,wear,dx,dy,skin,bare,side,oval=(x,y,w,h,color)=>block(x-w,y-h,2*w,2*h,color)){
  const {color:c,accent:a,sole,kind}=shoes[wear.shoe];
  const sandal=open(kind),heel=kind==='boot'||kind==='high';
  if(bare&&!sandal)block(dx-4,-13+dy,8,7,milk);
  if(heel)block(dx-5,-13+dy,10,8,c);
- block(dx-6,-7+dy,12,6,sandal&&kind!=='clog'?skin:c);
- block(dx-6,-3+dy,12,2,sole);
+ const toe=dx-side*.65;
+ oval(toe,-2.55+dy,5.05,1.58,sole);
+ oval(toe,-4.35+dy,4.85,2.34,sandal&&kind!=='clog'?skin:c);
+ oval(dx,-6.15+dy,3.65,2.15,sandal&&kind!=='clog'?skin:c);
  if(sandal&&kind!=='clog'){
   block(dx-5,-6+dy,10,1.6,c);
   if(kind!=='flip')block(dx-3,-8+dy,6,1.5,c);

@@ -1453,7 +1453,7 @@ export function software(canvas,quality=1) {
        block(dx-5,-26,10,1.5,'#ffefd4');block(dx-5,-24,10,2,'#171a2d6c');
        block(dx+k*4-1,-41,2,17,'#ffefd4')
      }
-     liveShoe(block,clothes,dx,dy,skin,bare,k);
+     liveShoe(block,clothes,dx,dy,skin,bare,k,ellipse);
      if(board){
        block(k*15-3,-71,6,18,sleeve);ellipse(k*15,-53,3.8,4.8,winter?'#263644':skin)
      }else if(skate){

@@ -1,3 +1,4 @@
+import {transferCaption} from './transferMotion.js';
 import {junctionPickupTrack} from './junctionResponse.js';
 import {bridgeXY,bridgeUV} from './peabodyFrame.js';
 import {collides} from './geography.js';
@@ -93,7 +94,7 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   const roadApproach=Math.max(0,outbound.length-2.2);
   const reach=Math.hypot(patient.x-pickup.x,patient.z-pickup.z);
   const arrivalSeconds=Math.max(9,reach/(1.55*.48));
-  const loadingSeconds=Math.max(12,reach/(1.55*.29));
+  const loadingSeconds=Math.max(32,reach/(1.55*.13));
   active={saved,event,done,patient,outbound,roadApproach,ride,pickup,dest,staff,gender,shown:-1,lastSave:0,
    durations:[duration(roadApproach),arrivalSeconds,loadingSeconds,duration(ride.length),9,4.3],
    roadSpeed:0,roadOffset:saved.roadOffset||0,roadGoal:0,roadMeters:saved.roadMeters??(saved.stage===0?roadApproach*clamp(saved.elapsed/duration(roadApproach)):saved.stage===3?ride.length*clamp(saved.elapsed/duration(ride.length)):0)};
@@ -181,12 +182,11 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
     // without passing through the camera during the assessment or lift.
     const [u,v]=bridgeUV(subject.x,subject.z),load=stage===2?smooth((f-.57)/.39):0;
     const [x,z]=bridgeXY(Math.min(-10.2,u-2.55),v-2.25-1.20*load);
-    shot=camera({x,z},2.02+load*.24,subject,.56+.25*load);
+    const backView=offset(van,2.0,8.4),round=smooth((f-.78)/.15)*(stage===2?1:0);
+    shot=camera(between({x,z},backView,round),2.02+load*.24,subject,.56+.25*load);
    }else shot=treatmentCamera(subject,van,(x,z)=>collides(x,z,.25,1.6));
    caption.textContent=stage===1?(f<.52?tr('Two responders bring the stretcher.','Dua petugas membawa tandu.','Dos sanitarios traen la camilla.'):tr('The team checks responsiveness, breathing and injuries.','Tim memeriksa respons, napas, dan cedera.','El equipo comprueba respuesta, respiración y lesiones.')):
-    f<.4?tr('The crew transfers the patient together.','Kedua petugas memindahkan korban bersama-sama.','Los dos sanitarios trasladan al paciente.'):
-    f<.58?tr('Straps fastened. Raising the cot.','Sabuk terpasang. Tandu dinaikkan.','Correas abrochadas. Elevando la camilla.'):
-    tr('Rolling to the rear doors and securing the cot inside.','Tandu didorong ke pintu belakang lalu dikunci di dalam ambulans.','Llevan la camilla a las puertas y la fijan dentro.');
+    tr(...transferCaption(f));
   }else if(stage===3){hidden=true;shot=vanCamera}
   else if(stage===4){
    team=rescuePose(stage,f,patient,rear,inside,van,apron,target);pos=team.body;hidden=true;
@@ -197,7 +197,7 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
    pos={x:0,z:blend(10.7,-1.0,u)};medic={x:1.0,z:pos.z-.45};face=0;walk=f<1?1.65:0;
    shot=camera({x:2.1,z:Math.min(11.1,pos.z+5.1)},2.45,{x:-.5,z:pos.z-2.5},1.1);
    hidden=true;medic=null;
-   team={body:pos,cot:pos,responders:pos,hPatient:1.025,lift:.91,secured:1,walk:f<1?1:0,checking:0,yaw:0};
+   team={stage:5,progress:f,body:pos,cot:pos,responders:pos,hPatient:1.09,lift:.91,secured:1,walk:f<1?1:0,checking:0,yaw:0};
    if(f===1)refresh();
   }
   if(team)team.interior=stage===5;

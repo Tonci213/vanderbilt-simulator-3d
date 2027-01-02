@@ -1,3 +1,4 @@
+import {transferMotion,supportHeight} from './transferMotion.js';
 import {createPracticeCast} from './practiceCast.js';
 // One joint and equipment pose is consumed by the GPU and Canvas renderers.
 const mix=(a,b,k)=>a+(b-a)*k;
@@ -5,27 +6,53 @@ export const ease=n=>{const t=Math.max(0,Math.min(1,n));return t*t*(3-2*t)};
 const phase=(n,a,b)=>ease((n-a)/(b-a));
 export function rescuePose(stage,f,patient,rear,inside,van,apron,target){
  const point=(a,b,k)=>({x:mix(a.x,b.x,k),z:mix(a.z,b.z,k)});
- const side={x:patient.x+.72*Math.cos(van.yaw),z:patient.z+.72*Math.sin(van.yaw)};
+ const side={x:patient.x+.92*Math.cos(van.yaw),z:patient.z+.92*Math.sin(van.yaw)};
  const arrival=phase(f,.04,.52);
- let cot,body,responders,lift=.23,hPatient=.12,secured=0,checking=0,walk=0,yaw=van.yaw,fold=0;
+ // Stay alongside the vehicle until the full cot and the head-end
+ // responder have cleared its back corner, then line up with the doors.
+ const forward={x:-Math.sin(van.yaw),z:Math.cos(van.yaw)};
+ const rearClear={x:rear.x+.98*forward.x,z:rear.z+.98*forward.z};
+ const dz=(rearClear.x-side.x)*forward.x+(rearClear.z-side.z)*forward.z;
+ const corner={x:side.x+dz*forward.x,z:side.z+dz*forward.z};
+ function besideVan(k){
+  const path=[side,corner,rearClear,rear];
+  const lengths=path.slice(1).map((q,i)=>Math.hypot(q.x-path[i].x,q.z-path[i].z));
+  const d=k*lengths.reduce((a,b)=>a+b,0);
+  let start=0;
+  for(let i=0;i<lengths.length;i++){
+   const length=lengths[i],next=start+length;
+   if(i<lengths.length-1){
+    const r=Math.min(.48,length*.45,lengths[i+1]*.45);
+    if(r>.0001&&Math.abs(d-next)<=r){
+     const a=point(path[i],path[i+1],1-r/length),b=point(path[i+1],path[i+2],r/lengths[i+1]);
+     const u=(d-next+r)/(2*r);
+     return point(point(a,path[i+1],u),point(path[i+1],b,u),u);
+    }
+   }
+   if(d<=next&&length>.0001)return point(path[i],path[i+1],(d-start)/length);
+   start=next;
+  }
+  return rear;
+ }
+ let motion,cot,body,responders,lift=.23,hPatient=.12,secured=0,checking=0,walk=0,yaw=van.yaw,fold=0;
  if(stage===1){
-  cot=point(rear,side,arrival);body=patient;responders=point(rear,patient,arrival);
-  checking=phase(f,.49,.69);walk=1-arrival;
+  cot=besideVan(1-arrival);body=patient;responders=point(rear,patient,arrival);
+  checking=phase(f,.51,.82);walk=1-arrival;lift=.23+.57*(1-phase(f,.49,.62));
  }else if(stage===2){
-  const transfer=phase(f,.12,.34),raise=phase(f,.38,.57),roll=phase(f,.58,.87),load=phase(f,.87,1);
-  cot=point(point(side,rear,roll),inside,load);lift=.23+.68*raise;
-  body=transfer<1?point(patient,side,transfer):cot;
-  hPatient=mix(.12,lift+.115,transfer)+Math.sin(transfer*Math.PI)*.10;
-  responders=point(patient,cot,transfer);secured=phase(f,.32,.42);
+  motion=transferMotion(f);
+  const {cross,raise,roll,load,cotBelt}=motion;
+  cot=point(besideVan(roll),inside,load);lift=.23+.68*raise;
+  body=cross<1?point(patient,side,cross):cot;
+  hPatient=supportHeight(motion,lift);responders=body;secured=cotBelt;
   checking=1-raise;walk=roll>0&&load<1?1:0;fold=load;
  }else{
   const out=phase(f,.09,.32),park=phase(f,.32,.76),arrive=phase(f,.76,1);
   cot=point(point(point(inside,rear,out),apron,park),target,arrive);
-  body=responders=cot;lift=.91;hPatient=lift+.115;secured=1;walk=out>0?1:0;fold=1-out;
+  body=responders=cot;lift=.91;hPatient=lift+.18;secured=1;walk=out>0?1:0;fold=1-out;
  }
  const travel=stage===1?[rear,patient]:stage===2?[side,rear]:[apron,target];
  const travelYaw=Math.atan2(travel[1].x-travel[0].x,travel[0].z-travel[1].z);
- return {cot,body,responders,lift,hPatient,secured,checking,walk,yaw,travelYaw,fold,inside:stage===2&&f>.975||stage===4&&f<.10};
+ return {stage,progress:f,motion,cot,body,responders,lift,hPatient,secured,checking,walk,yaw,travelYaw,fold,inside:stage===2&&f>.998||stage===4&&f<.10};
 }
 const uniform='#217984', navy='#243849', trim='#e8c96c', metal='#acbfc1', skin='#a87353',purple='#766997';
 export function rescueParts(p,t,emit){

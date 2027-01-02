@@ -8,11 +8,16 @@ export function shoeModel(foot,calf,s,id,skin,close){
  const {kind,color:c,accent:a,sole}=shoes[id];
  const n=close?16:8,boot=kind==='boot',high=kind==='high',clog=kind==='clog';
  const open=['flip','slide','sandal','clog'].includes(kind);
- const floor=-.089,h=kind==='flip'?-.072:open?-.064:kind==='runner'?-.047:-.056;
+ const floor=-.086,h=kind==='flip'?-.072:open?-.064:kind==='runner'?-.047:-.056;
  // Beveled sole with a narrower waist and a slightly lifted toe cap.
  foot.cut(sole,[[floor,.065,.125,-.054],[-.083,.072,.135,-.054],[h-.005,.073,.137,-.054],[h,.072,.133,-.054]],n,clog?.78:.63);
  if(!open||kind==='sandal')foot.cut(boot||kind==='runner'||kind==='sandal'?ink:c,[[-.088,.068,.13,-.054],[-.081,.074,.138,-.054]],n,.63);
- if(!close){
+ // Heel and forefoot pads share the same ground plane. A recessed waist
+ // breaks up the otherwise uninterrupted oval seen from the foot of the cot.
+ const pad=boot?ink:open?sole:(id===1?'#aa8055':ink);
+ foot.cut(pad,[[-.089,.049,.035,.030],[-.085,.054,.038,.030]],n,.75);
+ for(const z of [-.084,-.114,-.144])foot.cut(pad,[[-.089,.054,.010,z],[-.085,.057,.012,z]],close?10:6,.77);
+ if(!close&&!open){
   foot.cut(c,[[h-.002,.072,.136,-.054],[-.024,.07,.12,-.05],[.032,.055,.069]],n,.67);
   foot.box(a,s*.068,-.024,-.053,.007,.019,.093,.36);
   calf.cut(milk,[[-.41,.043,.046],[-.343,.045,.048]],n);
@@ -53,7 +58,7 @@ export function shoeModel(foot,calf,s,id,skin,close){
  const dark=id===11,canvas=high||id===2,runner=kind==='runner';
  const piping=dark?a:canvas?ink:runner?milk:a;
  foot.cut(piping,[[h-.009,.073,.137,-.054],[h-.005,.073,.137,-.054]],n,.63);
- if(boot)for(let i=0;i<5;i++)foot.box(ink,0,-.082,-.151+i*.048,.144,.012,.024);
+ 
  const u=boot?-.018:high?-.019:-.025;
  foot.cut(c,[[h-.002,.071,.134,-.054],[u,.068,.123,-.053],[.004,.063,.09,-.019],[.033,.056,.07,.001],[.039,.049,.06,.003]],n,.73);
  const collar=boot?-.273:high?-.313:-.342;

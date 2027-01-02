@@ -1,3 +1,4 @@
+import {poseTransferCrew} from './transferRig.js';
 // The same articulated campus characters are posed in WebGL and Canvas.
 import * as T from './three.module.min.js';
 import {stretcher,wheelchair} from './mobilityEquipment.js';
@@ -37,9 +38,17 @@ function addPortrait(head,id){
 function character(group,id,gender,skin,hair,top,color,detail){
  const model=new T.Group(),wardrobe={};
  for(const season of ['winter','spring','summer','fall'])wardrobe[season]={top,bottom:'pants',color,bottomColor:0};
- const actor=student(model,id,id===1?'practice-patient':'practice-staff',{gender,skin,hair,hairColor:1,beard:0,smile:0,bag:false,shoe:id===1?1:0,wardrobe},detail);
+ const gear={};
+ if(id>1){wardrobe.spring={top:'vest',bottom:'cargo',color:id===2?7:2,bottomColor:0};gear.spring={shoe:11,bag:false}}
+ const actor=student(model,id,id===1?'practice-patient':'practice-staff',{gender,skin,hair,hairColor:1,beard:0,smile:0,bag:false,shoe:id===1?1:0,wardrobe,gear},detail);
  model.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false});
  const eyes=addPortrait(actor.head,id);
+ model.name=['','Patient','Head-end responder','Foot-end responder'][id];
+ if(id>1)for(const limb of actor.sides){
+  // IK uses limb lengths in metres; keep the responder bones unscaled.
+  limb.shoulder.scale.setScalar(1);limb.thigh.scale.setScalar(1);
+  limb.wrist.name=limb.s<0?'Left wrist':'Right wrist';
+ }
  group.add(model);
  return {...actor,model,eyes}
 }
@@ -106,15 +115,16 @@ function helper(actor,kneel,work,press,side,step,t){
  const {model,hips,torso,head,sides}=actor;
  model.position.set(side*mix(.88,.48,kneel),0,side<0?-.30:-.37);
  model.rotation.y=side*pi/2;
- hips.position.y=mix(.909,.446,kneel)-.030*press;
- torso.rotation.x=mix(-.045,-.53-.61*work,kneel)-.05*press;
- head.rotation.x=mix(-.33,.40,kneel);
+ hips.position.set(0,mix(.909,.446,kneel)-.030*press,0);hips.rotation.set(0,0,0);
+ torso.rotation.set(mix(-.045,-.53-.61*work,kneel)-.05*press,0,0);
+ head.rotation.set(mix(-.33,.40,kneel),0,0);
  const workOrigin=model.parent;
  for(const limb of sides){
   const s=limb.s;
+  if(limb.grip){limb.grip.rotation.z=0;limb.fingertips.rotation.z=0}
   limb.thigh.rotation.set(.52*kneel,0,s*(.075+.065*kneel));
   limb.calf.rotation.set(-2.04*kneel,0,0);
-  limb.shoe.rotation.x=1.02*kneel;
+  limb.shoe.rotation.set(1.02*kneel,0,0);
   limb.shoulder.rotation.set(.03*kneel,0,s*.11);
   limb.arm.rotation.set(.26+.55*(1-kneel),0,0);
   limb.wrist.rotation.set(0,0,0);
@@ -151,7 +161,7 @@ export function createPracticeCast(detail=true){
  let previous,when=0,levels=[0,0];
  function update(p,t){
   const dt=Math.min(.1,Math.max(0,t-when));when=t;
-  cot.group.visible=chair.group.visible=bench.visible=false;group.rotation.y=0;
+  cot.group.visible=cot.scoop.visible=chair.group.visible=bench.visible=false;group.rotation.y=0;
   patient.model.position.set(0,0,0);patient.model.rotation.y=0;patient.model.visible=true;
   primary.model.visible=true;
   for(const mesh of shadows)mesh.visible=p.practice&&!p.mobility;
@@ -173,57 +183,28 @@ export function createPracticeCast(detail=true){
     hips.rotation.set(0,-.16*Math.sin(pi*slide),0,'YXZ');hips.position.set(0,mix(.58,.91,a),.02);
     torso.rotation.x=-.18*Math.sin(a*pi);head.rotation.y=-.31*(1-slide);head.rotation.x=.022*Math.sin(t*2);
    }else{
-    cot.update(p,rel);hips.position.set(0,p.hPatient+.041,0);hips.rotation.set(pi/2,pi,0,'YXZ');
+    cot.update(p,rel);torso.scale.z=1+.014*Math.sin(t*1.48);hips.position.set(0,p.hPatient+.041,0);hips.rotation.set(pi/2,pi,0,'YXZ');
    }
    for(const limb of sides){
     const {s}=limb;limb.thigh.rotation.set(seated?mix(1.53,.06,a):.015,0,s*.055);
-    limb.calf.rotation.set(seated?mix(-1.52,-.12,a):-.032,0,0);limb.shoe.rotation.x=seated?.08:.14;
+    limb.calf.rotation.set(seated?mix(-1.52,-.12,a):-.032,0,0);limb.shoe.rotation.set(seated?.08:.28,0,seated?0:-s*.095);
     limb.shoulder.rotation.set(seated?.18:.027,0,s*(seated?.11:.15));limb.arm.rotation.set(seated?1.08:.09,0,0);limb.wrist.rotation.set(0,0,0)
    }
-   const off=seated?v():rel(p.responders);partner.model.visible=!seated;
-   for(const [i,actor] of [primary,partner].entries()){
-    if(!actor.model.visible)continue;
-    const side=i?1:-1,walking=seated?(travel>0?1:0):p.walk||0,k=seated?(p.step==='mobilityCheck'?.76*p.examKneel:0):p.checking||0;
-    helper(actor,k,0,0,side,'check',t);
-    let x=seated?mix(-1.07,.26,slide):off.x+side*mix(.54,.46,k);
-    let z=seated?mix(-.13,.58,slide)-travel:off.z+side*.40;
-    // Approach on the outsides of the rails. To examine the head, the
-    // second responder walks around the end before moving in laterally.
-    const fromHead=!seated&&i===1?k:0;
-    if(!seated){
-     const deck=rel(p.cot);
-     if(i===0)x=Math.min(x,deck.x-.64);
-     else{
-      const outside=Math.max(x,deck.x+.66),besideHead=off.x+.13;
-      const roundEnd=T.MathUtils.smoothstep(fromHead,0,.53);
-      const comeInside=T.MathUtils.smoothstep(fromHead,.55,1);
-      z=mix(z,Math.min(off.z-.98,deck.z-1.30),roundEnd);
-      x=mix(outside,besideHead,comeInside);
-     }
-    }
-    actor.model.position.set(x,0,z);actor.model.rotation.y=seated?mix(-pi*.4,0,slide):mix(side*pi/2,pi-.22,fromHead);
-    if(!seated&&walking>.1&&Number.isFinite(p.travelYaw)){
-     const turn=p.travelYaw-(p.yaw||0),forward=-turn;
-     const base=side*pi/2,delta=Math.atan2(Math.sin(forward-base),Math.cos(forward-base));
-     actor.model.rotation.y=base+delta*walking;
-    }
-    actor.hips.position.y-=walking*.016*(1-Math.cos(t*8));
-    if(!seated)actor.torso.rotation.x-=.23*k;
-    for(const limb of actor.sides){
-     const stride=Math.sin(t*7+limb.s*1.57+i);
-     if(walking){limb.thigh.rotation.x+=.32*walking*stride;limb.calf.rotation.x-=.37*walking*Math.max(0,stride);limb.shoe.rotation.x+=.12*walking*stride}
-     let target;
-     if(seated){
-      if(slide>.82)target=v(.26+limb.s*.245,.965,.33-travel);
-      else target=v(patient.model.position.x-.17,.83+a*.21,limb.s*.09-travel)
-     }else if(k>.2){
-      const approach=rel(p.responders);
-      target=fromHead>.3?v(approach.x+limb.s*.11,p.hPatient+.20,approach.z-.57):
-       v(approach.x+side*.17,p.hPatient+.19,approach.z+side*.31+limb.s*.07)
-     }else{
-      const deck=rel(p.cot);target=v(deck.x+side*.34,p.lift+.17,deck.z+side*.34+limb.s*.10)
-     }
-     reach(limb,group.localToWorld(target),group.localToWorld(v(x+side*.31,1.06,z+limb.s*.33)))
+   partner.model.visible=!seated;
+   if(!seated){
+    const deck=rel(p.cot);
+    [primary,partner].forEach((actor,i)=>poseTransferCrew(group,actor,i,p,deck,t));
+   }else{
+    const walking=travel>0?1:0,k=p.step==='mobilityCheck'?.76*p.examKneel:0;
+    helper(primary,k,0,0,-1,'check',t);
+    const x=mix(-1.07,.26,slide),z=mix(-.13,.58,slide)-travel;
+    primary.model.position.set(x,0,z);primary.model.rotation.y=mix(-pi*.4,0,slide);
+    primary.hips.position.y-=walking*.016*(1-Math.cos(t*8));
+    for(const limb of primary.sides){
+     const stride=Math.sin(t*7+limb.s*1.57);
+     limb.thigh.rotation.x+=.32*walking*stride;limb.calf.rotation.x-=.37*walking*Math.max(0,stride);
+     const target=slide>.82?v(.26+limb.s*.245,.965,.33-travel):v(patient.model.position.x-.17,.83+a*.21,limb.s*.09-travel);
+     reach(limb,group.localToWorld(target),group.localToWorld(v(x-.31,1.06,z+limb.s*.33)))
     }
    }
    previous=undefined;return
