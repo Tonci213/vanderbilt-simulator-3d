@@ -941,13 +941,21 @@ export function createInterior(id,name,climate=localClimate(),level=null){
     }
     signY=H-.924
   }else if(program==='climb'){
+    // Displace the decorative hold mesh, not the collision-tested panels.
+    const hold=keep(new T.SphereGeometry(1,14,10)),points=hold.getAttribute('position');
+    for(let k=0;k<points.count;k++){
+      const x=points.getX(k),y=points.getY(k),z=points.getZ(k);
+      const r=1+.10*Math.sin(x*8.2+y*6.4)*Math.cos(z*7.6)+.045*Math.sin(z*15.+x*12.);
+      points.setXYZ(k,x*r,y*r,z*r);
+    }
+    hold.computeVertexNormals();
     for(const s of sides){
       for(let i=0;i<5;i++){
         const x=s*(.783+i*1.65),col=pick([0xcb916b,0xb89674,0x939697]);
         box(x,3.754,-10.711,1.647,7.504,.479,col,0,0,-.087);
         for(let k=0;k<18;k++){
           const y=rand()*6.538+.553;
-          ball(x+(rand()-.5)*1.222,y,-10.425-(y-3.754)*.087,.126,.085,.152,pick([gold,0x7d3753,0x3c7357,0x306483,white]),rand()*PI)
+          put(hold,diffuse,pick([gold,0x7d3753,0x3c7357,0x306483,white]),x+(rand()-.5)*1.222,y,-10.425-(y-3.754)*.087,.126,.085,.152,0,0,rand()*PI)
         }
       }
     }

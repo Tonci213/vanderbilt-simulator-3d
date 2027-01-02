@@ -230,6 +230,7 @@ function pool(t){
    g.quadraticCurveTo(x+14,y-7*sin(i*.22),x+19+14*cos(i),y+3);g.stroke()
   }
  },true);
+ if(water.map)water.name='Rec animated pool water';
  sheet(0,-.16,z,36,22.86,water,0,true);block(0,z,36,22.86);
  for(let i=0;i<=16;i++){
   const x=-18+2.25*i;

@@ -204,6 +204,14 @@ function prototype(id,q,shrub) {
     for(const side of [-1,1]) {
       const bud=end(mid,angle+side,.032+rng()*.039);
       branch(twig,rng,[mid,bud],[.002,.00065],3);
+      // Bounded recursive terminal fork only in near High detail. No extra
+      // draw calls; distant foliage keeps its existing measured silhouettes.
+      if(q===2){
+        const end1=end(bud,angle+side*.65,.023+rng()*.017);
+        const end2=end(bud,angle+side*1.35,.019+rng()*.014);
+        branch(twig,rng,[bud,end1],[.0007,.00025],3);
+        branch(twig,rng,[bud,end2],[.0007,.00025],3);
+      }
     }
   }
   const radius = .018+.011*r();

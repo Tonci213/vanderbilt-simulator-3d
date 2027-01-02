@@ -1,3 +1,4 @@
+import {planarPool,lampMist} from './aquaticGraphics.js';
 import {roofAtlas} from './campusOrtho.js';
 import {cinematicPass,cinematicSettings,hdrSkyTexture,tireSpray} from './cinematic.js';
 import {crewRenderer} from './rescueTeam.js';
@@ -505,7 +506,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const rainUniforms={rainRoadMap:{value:null},rainOrigin:{value:new T.Vector2()},rainVisible:{value:0}};
  let roadFilm;
- const finish=groundLighting(T,background),portrait=portraitPass(T,renderer),cinema=cinematicPass(T,renderer);
+ const finish=groundLighting(T,background),portrait=portraitPass(T,renderer),cinema=cinematicPass(T,renderer),aquatic=planarPool(T,renderer,compact);
  const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false;
  const updateVerge=terrain(scene,device.terrain,land,rainUniforms,finish,device.terrainSize);await progress(64);
  neighborhood(scene,glass);await progress(72);
@@ -525,7 +526,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
   if(p.i%3===2)await progress(73+p.i)
  }
  const {fallen,lamps}=grounds(scene,quality,glass,device);await progress(86);
- const pathGlow=pathLights(T,scene,lamps,power);
+ const pathGlow=pathLights(T,scene,lamps,power),beams=lampMist(T,scene,lamps,power,compact);
  litWindows(scene,power,uniforms);
  const disposeLawn=installLawnProjection(T,scene);
  const animateWeather=precipitation(T,scene,quality),spray=tireSpray(T,scene,compact);
@@ -890,6 +891,8 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    shadowAt(obj.shadow,p.x,p.z,ground,p.yaw,.046);
   }
   aircraftModel.update(s.drone,t,camera);
+  beams(camera.position,climate,!s.room&&quality>0&&resolution.scale>=.65);
+  aquatic.update(s.room?stage:null,camera,t,quality===2&&!compact&&resolution.scale>=.86&&!e&&!exterior);
   spray(s,climate,t,s.room?0:floorOf(s)+lawnDatum(s.x,s.z));
   if(e?.exit){
    const background=stage.background,auto=renderer.autoClear;
@@ -912,7 +915,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    return {x:(v.x+1)*viewWidth/2,y:(1-v.y)*viewHeight/2};
  }
  function dispose(){
-  portrait.dispose();cinema.dispose();hdr.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
+  portrait.dispose();cinema.dispose();aquatic.dispose();hdr.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
   const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
   try{
    scene.traverse(o=>{if(o.skeleton)skeletons.add(o.skeleton);if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map)}});

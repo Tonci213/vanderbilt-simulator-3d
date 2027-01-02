@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {flowPixels,planarPool,lampMist} from './public/aquaticGraphics.js';
+import * as T from './public/three.module.min.js';
+const p=flowPixels(32);assert.equal(p.length,32*32*4);assert(new Set(p).size>25);assert.deepEqual(p,flowPixels(32));
+let draws=0,target=null;
+const renderer={clippingPlanes:[],getRenderTarget:()=>target,setRenderTarget:t=>target=t,render(scene,view){
+ draws++;assert(view.position.y<-.16);assert(!water.visible);assert(renderer.clippingPlanes.length===1);
+}};
+const scene=new T.Scene(),map=new T.DataTexture(new Uint8Array([0,150,200,255]),1,1),mat=new T.MeshBasicMaterial({map});
+mat.name='Rec animated pool water';const water=new T.Mesh(new T.PlaneGeometry(10,10),mat);scene.add(water);
+const camera=new T.PerspectiveCamera(65,1.5,.09,100);camera.position.set(0,2,5);camera.lookAt(0,0,0);
+const pool=planarPool(T,renderer,false);pool.update(scene,camera,0,false);assert.equal(draws,0);
+let shader={uniforms:{},vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader};
+mat.onBeforeCompile(shader);assert(shader.fragmentShader.includes('poolFlow'));assert(shader.vertexShader.includes('poolWorld'));
+pool.update(scene,camera,1,true);assert(draws===1&&water.visible&&target===null&&renderer.clippingPlanes.length===0);
+pool.update(scene,camera,1.01,true);assert.equal(draws,1);pool.update(scene,camera,1.2,true);assert.equal(draws,2);
+pool.update(scene,camera,2,false);assert.equal(draws,2);pool.dispose();
+const mist=lampMist(T,scene,[[0,0],[4,5],[100,0]],{value:1},true);
+mist(new T.Vector3(0,0,0),{wet:true},true);const batch=scene.children.at(-1);assert.equal(batch.count,2);
+mist(new T.Vector3(0,0,0),{wet:false,night:false},true);assert(!batch.visible);
+console.log('Flow texture, mirrored camera, clip restoration, reflection refresh budget and bounded lamp mist validated.');
