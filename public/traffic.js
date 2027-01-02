@@ -1,3 +1,4 @@
+import {upcomingTurn,movingIndex,followingBuffer} from './trafficFlow.js';
 import {regionalCircuits} from './cityCircuits.js';
 import {roadBraking,roadAt,inCityCrossing,approachingLine,roadPhase} from './roadControls.js';
 // Cars follow right-hand offsets of mapped city streets. The timer and
@@ -196,7 +197,8 @@ function detect(c,state,walkers,vehicles,half=2.35,crossing=null){
     const meet=(side)/(w*vx-v*vz);
     if(meet<0||meet>max(4,p.speed||0)*1.4||!p.priority&&meet>along)continue;
    }
-   limit(along-half-len*align-cross-1.5,'vehicle');
+   const buffer=align>.9&&!crossing&&!state.emergency?followingBuffer(speed,p.speed||0,state.wet):1.5;
+   limit(along-half-len*align-cross-buffer,'vehicle');
  }
  return {reason,remaining}
 }
@@ -354,6 +356,7 @@ export function simulateTraffic(register=false){
    const row=grids.get(k);
    if(!row.includes(p))row.push(p);
  }
+ const moving=movingIndex(cars);
  const ctx={cars,parked,time:0,incoming:null,
  nearby(x,z,wide){
   const list=cars.filter(c=>abs(c.x-x)<(wide?18:4.5)&&abs(c.z-z)<(wide?18:4.5));
@@ -362,7 +365,7 @@ export function simulateTraffic(register=false){
   }else list.push(...(grids.get(key(x,z))||[]));
   return list
  },people:[],buses:[],beepUntil:-1,blocked(x,z,r=.4){
-   return cars.some(c=>occupied(c,x,z,r))||!!grids.get(key(x,z))?.some(c=>occupied(c,x,z,r))
+   return moving.hits(x,z,r+4,c=>occupied(c,x,z,r))||!!grids.get(key(x,z))?.some(c=>occupied(c,x,z,r))
  }};
  let last=null,lastBeep=-12;
  function tick(s,people=[],t=0){
@@ -389,7 +392,7 @@ export function simulateTraffic(register=false){
   if(s.tourParked)priority.push({...s.tourParked,priority:true,width:1.29,half:2.6});
   const near=cars.filter(c=>abs(c.x-focus.x)<375&&abs(c.z-focus.z)<375);
   const vehicles=[...priority,...near];
-  const wet=s.climate?.weather==='rain'||s.climate?.weather==='snow';
+  const wet=s.climate?.weather==='rain'||s.climate?.weather==='snow';ctx.wet=wet;ctx.emergency=!!s.ambulance?.siren;
   for(const c of cars){
    if(c===stoppedCar){c.speed=0;c.brake=true;continue}
    const local=abs(c.x-focus.x)<340&&abs(c.z-focus.z)<340;
@@ -399,8 +402,13 @@ export function simulateTraffic(register=false){
    c.reason=rule?.reason;
    const posted=local&&c.route.regional?roadAt(c.x,c.z,c.vx,c.vz)?.mph:0;
    const yielding=emergencyYield(c,s.ambulance);
+   if(local&&(!(c.nextIndicator>t)||c.nextIndicator>t+.4)){
+    c.indicator=upcomingTurn(c);c.nextIndicator=t+.25;
+   }
    const previousOffset=c.pullOffset||0;
    c.yielding=yielding;yieldPosition(c,yielding&&(!crossing||crossing.clearing&&Math.abs(c.vx*Math.sin(s.ambulance.yaw)-c.vz*Math.cos(s.ambulance.yaw))>.72),dt,vehicles);
+   c.blinkSide=Math.abs((c.pullOffset||0)-previousOffset)>.002?Math.sign((c.pullOffset||0)-previousOffset):c.indicator||0;
+   c.blinkOn=!!c.blinkSide&&(t+c.id*.071)%1<.50;
    const sideSpeed=dt?((c.pullOffset||0)-previousOffset)/dt:0;
    const steer=Math.max(-.36,Math.min(.36,Math.atan2(sideSpeed,Math.max(2.2,c.speed))));
    c.avoidAngle=(c.avoidAngle||0)+(steer-(c.avoidAngle||0))*(1-Math.exp(-dt*6));
@@ -453,6 +461,7 @@ export function simulateTraffic(register=false){
     if(event&&!event.blocked){if(s.mode==='walk')event.fault=!!s.againstSignal||!!s.offCrossing&&!protectedStep(s.x,s.z);ctx.incoming=event;c.brake=true;c.speed=0}
    }
   }
+  moving.reset();
  }
  ctx.tick=tick;ctx.advance=advance;if(register)active=ctx;
  return ctx

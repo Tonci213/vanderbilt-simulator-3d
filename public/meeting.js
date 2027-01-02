@@ -9,10 +9,10 @@ function pathOpen(x,z,fx,fz,r=.2,room){
  for(let i=1;i<=count;i++)if(room?!room.clear(x+(fx-x)*i/count,z+(fz-z)*i/count,r):collides(x+(fx-x)*i/count,z+(fz-z)*i/count,r))return false;
  return true
 }
-export function canMeet(s,person){
+export function canMeet(s,person,reach=2.85){
  if(!person||!s.room&&Math.abs(floorOf(s)-floorOf(person))>1||s.y>.38)return false;
  const d=hypot(s.x-person.x,s.z-person.z);
- return d<=2.85&&pathOpen(s.x,s.z,person.x,person.z,.14,s.room);
+ return d<=reach&&pathOpen(s.x,s.z,person.x,person.z,.14,s.room);
 }
 export function findHost(step,p,character){
  if(!p)return null;

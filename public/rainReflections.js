@@ -94,7 +94,7 @@ function nearbyScene(x,z){
  }
  for(const b of campus)add(b.rings[0],b.h,wallColors[b.t]);
  for(const tile of tilesAround(x,z,130)){
-  for(const b of tile.houses)add(b.rings[0],b.h,b.profile?.wall||wallColors[b.style]);
+  for(const b of tile.outlines||tile.houses)add(b.rings[0],b.h,b.profile?.wall||wallColors[b.style]);
  }
  for(const tile of fixtureTilesNear(x,z,80))for(const p of tile.items){
   if((p.kind!=='mast'&&p.kind!=='lamp')||Math.hypot(p.x-x,p.z-z)>80)continue;

@@ -1122,7 +1122,7 @@ function advance(){
  if(life.active&&!care.locked&&!tour.isOn()&&!modal.open&&!s.drone&&s.mode==='walk'){
   const stop=life.checkpoint(),host=stop?null:life.partner(),friends=npcs.filter(life.knows);
   const next=!waypoint?.bus&&greetings.find(s,care.pending?null:host,friends,t,firstMove,waypoint);
-  life.passing(next?.host?null:next,friends,t,firstMove,waypoint);
+  life.passing(next?.host?null:next,friends,t,firstMove,waypoint,next?.host?[]:npcs);
   const resident=stop?.dormObject?life.partner():null;
   // Campus ambience stays non-verbal. Spoken chatter belongs to an active
   // dorm scene, an explicit greeting, or a mission interaction.

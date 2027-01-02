@@ -1,6 +1,9 @@
 // Populate the visible neighbourhood from Vanderbilt's pedestrian network.
 // The graph is shared between visitors. No route is drawn across an open quad
 // simply because its endpoints happen to be near two academic buildings.
+import {scheduledCrowd,extraNames,campusRole} from './crowdSchedule.js';
+import {cityWalks,cityObstacles} from './nashville.js';
+import {bridgeHeight} from './bridge.js';
 import {trafficBlocked} from './traffic.js';
 import {floorOf} from './bridge.js';
 import {halfWidth,halfLength,gap} from './tourSafety.js';
@@ -14,28 +17,42 @@ function store(grid,k,o){
  if(!items)grid.set(k,items=[]);
  items.push(o);
 }
-let walkway;
+let walkway,cityBlocks;
+// The survey tiles can contain hundreds of outlines. Build tighter bins once,
+// shared by all crowds, instead of testing a whole tile for every footstep.
+function indexCity(){
+ if(cityBlocks)return;
+ cityBlocks=new Map();
+ for(const o of cityObstacles){
+  for(let i=cell(o[0]-o[2]/2-1.2);i<=cell(o[0]+o[2]/2+1.2);i++)
+  for(let j=cell(o[1]-o[3]/2-1.2);j<=cell(o[1]+o[3]/2+1.2);j++)store(cityBlocks,key(i,j),o);
+ }
+}
 function network(){
  if(walkway)return walkway;
+ indexCity();
  const nodes=new Map(),grid=new Map();
- const vertex=([x,z])=>{
-   const id=round(x*10)*100000+round(z*10);
+ const vertex=([x,z],ground)=>{
+   const id=(round(x*10)*100000+round(z*10))*2+(ground&&bridgeHeight(x,z)>0?1:0);
    if(!nodes.has(id))nodes.set(id,{x,z,links:[]});
    return nodes.get(id);
  };
- for(const line of walks)for(let i=1;i<line.length;i++){
-   const a=vertex(line[i-1]),b=vertex(line[i]);
+ const lower=new Set(cityWalks);
+ for(const line of walks)if(line[0][0]===354.5||line[0][0]===383&&line[0][1]===62.7)lower.add(line);
+ for(const line of [...walks,...cityWalks])for(let i=1;i<line.length;i++){
+   const ground=lower.has(line),a=vertex(line[i-1],ground),b=vertex(line[i],ground);
+   if(a.links.some(link=>link.to===b))continue;
    const len=hypot(b.x-a.x,b.z-a.z);
    if(len<.08)continue;
    const ux=(b.x-a.x)/len,uz=(b.z-a.z)/len;
-   a.links.push({to:b,ux,uz,len});
-   b.links.push({to:a,ux:-ux,uz:-uz,len});
+   a.links.push({to:b,ux,uz,len,ground});
+   b.links.push({to:a,ux:-ux,uz:-uz,len,ground});
    if(len<4)continue;
    // Divide long paths into evenly spaced potential arrival points.
    const n=max(1,round(len/8.5));
    for(let j=0;j<n;j++){
      const f=(j+.5)/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f;
-     store(grid,key(cell(x),cell(z)),{a,b,x,z,f,len,ux,uz});
+     store(grid,key(cell(x),cell(z)),{a,b,x,z,f,len,ux,uz,ground});
    }
  }
  walkway=grid;
@@ -51,11 +68,7 @@ function population(s,c){
    if(dd<d){d=dd;nearest=id}
  }
  const near=d<93;
- let score=near?30:21;
- if(hour>=23||hour<6)score=5;
- else if(c.period==='night')score=11;
- else if(c.period==='sunset')score-=4;
- else if(c.period==='morning')score-=hour<7.5?8:2;
+ let score=scheduledCrowd(hour,near);
  const season=c.season||'fall';
  if(near){
    if(['library','peabodylib'].includes(nearest)&&hour>=18&&hour<23)score+=6;
@@ -68,7 +81,7 @@ function population(s,c){
  }
  const calendar={fall:1.05,spring:1,summer:.74,winter:.87};
  const sky={clear:1,cloudy:.95,rain:.8,snow:.66};
- return max(3,min(34,round(score*(calendar[season]||1)*(sky[c.weather]||1))));
+ return max(8,min(60,round(score*(calendar[season]||1)*(sky[c.weather]||1))));
 }
 
 export function createCrowd(){
@@ -86,9 +99,11 @@ export function createCrowd(){
       for(let z=cell(o[1]-r);z<=cell(o[1]+r);z++)store(blocks,key(x,z),o);
    }
  }
- function blocked(x,z,r=.35){
-   if(edges(x,z)||trafficBlocked(x,z,r)&&floorOf({x,z})<1)return true;
-   const nearby=blocks.get(key(cell(x),cell(z)));
+ function blocked(x,z,r=.35,ground=false){
+   if(edges(x,z)||trafficBlocked(x,z,r)&&(ground||floorOf({x,z})<1))return true;
+   const k=key(cell(x),cell(z)),houses=cityBlocks.get(k);
+   if(houses)for(const o of houses)if(inside(o,x,z,r))return true;
+   const nearby=blocks.get(k);
    if(nearby)for(const o of nearby)if(inside(o,x,z,r))return true;
    return false;
  }
@@ -106,7 +121,7 @@ export function createCrowd(){
    const side=g.chat?g.verge:p.lane;
    const along=g.chat?p.lane*1.65:p.lag;
    yielding.delete(p);
-   p.x=x-uz*side+ux*along;
+   p.belowBridge=!!g.ground&&bridgeHeight(x,z)>0;p.roadClearance=p.belowBridge?0:bridgeHeight(x,z);p.x=x-uz*side+ux*along;
    p.z=z+ux*side+uz*along;
    p.yaw=atan2(ux,-uz)+(g.chat&&along>0?PI:0);
    p.speed=g.chat?0:g.speed;
@@ -125,6 +140,13 @@ export function createCrowd(){
        if(!coldStart&&d<36&&view>.15)continue;
        if(groups.some(h=>h!==g&&h.active&&(h.x-a.x)**2+(h.z-a.z)**2<28))continue;
        let rank=d*(.7+rng()*.6);
+       if(!s.belowBridge&&bridgeHeight(s.x,s.z)>2&&!a.ground&&bridgeHeight(a.x,a.z)>2){
+        // A family of cyclists occupies the full width. Spawn more walkers
+        // on the approaches so the deck has room for both directions.
+        const cycling=s.familySize||(s.mode==='vandy'&&s.tourVehicle);
+        if(cycling&&g.id>2&&d<32)continue;
+        rank*=cycling?.85:.13;
+       }
        if(coldStart&&view>.68)rank*=g.id<5?.23:.73;
        if(!coldStart&&view>.61)rank*=.79;
        options.push({a,rank,d});
@@ -133,14 +155,14 @@ export function createCrowd(){
    options.sort((a,b)=>a.rank-b.rank);
    let fallback;
    for(const {a,d} of options){
-     if(blocked(a.x,a.z,1.01))continue;
+     if(blocked(a.x,a.z,1.01,a.ground))continue;
      if(!fallback)fallback=a;
      if(!coldStart||sight(s,a,d)){fallback=a;break}
    }
    if(!fallback)return false;
    const {a,b,ux,uz,x,z}=fallback,sign=rng()>.5?1:-1;
    const chat=g.members.length>1&&g.id%4===2&&!wet&&fallback.len>6;
-   Object.assign(g,{x,z,speed:1.08+rng()*.53,verge:rng()>.5?.82:-.82,
+   Object.assign(g,{ground:fallback.ground,x,z,speed:1.08+rng()*.53,verge:rng()>.5?.82:-.82,
     from:sign>0?a:b,to:sign>0?b:a,ux:ux*sign,uz:uz*sign,chat,active:true,rest:18+rng()*33});
    for(const p of g.members)pose(g,p,x,z,g.ux,g.uz);
    if(g.members.some(p=>blocked(p.x,p.z))){
@@ -156,10 +178,10 @@ export function createCrowd(){
      const v=l.ux*g.ux+l.uz*g.uz+1.3*rng();
      if(v>score){score=v;best=l.to}
    }
-   const prev=g.from;g.from=g.to;g.to=best||prev;
+   const prev=g.from;g.from=g.to;g.to=best||prev;g.ground=g.from.links.find(l=>l.to===g.to)?.ground;
  }
  function walk(g,s,dt,weather){
-  if(g.members.some(p=>p.waving)){for(const p of g.members)p.speed=0;return}
+  if(g.members.some(p=>p.waving&&!p.passingWave)){for(const p of g.members)p.speed=0;return}
    if(g.chat){
      g.rest-=dt;
      if(g.rest>0&&weather!=='rain'&&weather!=='snow'){
@@ -174,13 +196,13 @@ export function createCrowd(){
    if(dist<.15){choose(g);return}
    const step=min(pace*dt,dist),ux=dx/dist,uz=dz/dist;
    const x=g.x+ux*step,z=g.z+uz*step;
-   if(blocked(x,z,.33)){
+   if(blocked(x,z,.33,g.ground)){
      const tmp=g.to;g.to=g.from;g.from=tmp;return
    }
    g.x=x;g.z=z;g.ux=ux;g.uz=uz;
    for(const p of g.members){
      if(s.mode==='vandy'&&yielding.get(p)?.step)continue;
-     let shift=p.lane;
+     p.belowBridge=!!g.ground&&bridgeHeight(x,z)>0;p.roadClearance=p.belowBridge?0:bridgeHeight(p.x,p.z);let shift=p.lane;
      const px=s.x-x,pz=s.z-z;
      if(s.y<3&&px*px+pz*pz<6){
        // A small step aside keeps the first-person view clear.
@@ -188,11 +210,11 @@ export function createCrowd(){
        shift+=((lateral<p.lane)?1:-1)*.71*max(0,1-hypot(px,pz)/2.5);
      }
      let tx=x-uz*shift+ux*p.lag,tz=z+ux*shift+uz*p.lag;
-     if(blocked(tx,tz)){tx=x;tz=z}
+     if(blocked(tx,tz,.35,g.ground)){tx=x;tz=z}
      const rx=tx-p.x,rz=tz-p.z,r=hypot(rx,rz);
      const f=r>1e-6?min(1,(pace+.54)*dt/r):0;
      const nx=p.x+rx*f,nz=p.z+rz*f;
-     if(!blocked(nx,nz,.24)){p.x=nx;p.z=nz}
+     if(!blocked(nx,nz,.24,g.ground)){p.x=nx;p.z=nz}
      const turn=atan2(ux,-uz)-p.yaw;
      p.yaw+=atan2(sin(turn),cos(turn))*min(1,dt*7.8);
      p.speed=r*f/max(.0001,dt);
@@ -202,7 +224,7 @@ export function createCrowd(){
  // displayed actors move aside; the navigation graph stays unchanged.
  function moveAside(p,dx,dz){
    const x=p.x+dx,z=p.z+dz;
-   if(!blocked(x,z,.245)){p.x=x;p.z=z}
+   if(!blocked(x,z,.245,p.belowBridge)){p.x=x;p.z=z}
  }
  // A walker crossing the path keeps right of way. Only a group standing
  // or walking *along* the route needs to make room for the stopped vehicle.
@@ -290,7 +312,7 @@ export function createCrowd(){
      const a=people[i];
      for(let j=i+1;j<people.length;j++){
        const b=people[j],dx=a.x-b.x,dz=a.z-b.z;
-       if(abs(dx)>=width||abs(dz)>=width)continue;
+       if(abs(dx)>=width||abs(dz)>=width||a.belowBridge!==b.belowBridge&&Math.abs(floorOf(a)-floorOf(b))>1)continue;
        const d=hypot(dx,dz);
        if(d>=width)continue;
        const push=(width-d)*.505;
@@ -359,8 +381,8 @@ export function createCrowd(){
        const g={id,members:[]};
        for(let i=0;i<(paired?2:1);i++){
          const n=people.length+i;
-         g.members.push({name:names[n],lane:paired?(i?.46:-.46):.24,lag:i?-.20:0,
-           companion:paired?(i?-1:1):0,variant:n+1});
+         g.members.push({name:names[n]||extraNames[n-names.length],role:campusRole(n),crowdId:n,lane:paired?(i?.46:-.46):.24,lag:i?-.20:0,
+           companion:paired?(i?-1:1):0,variant:n<names.length?n+1:80+n});
        }
        if(!place(g,s,reload||!groups.length,wet))break;
        groups.push(g);people.push(...g.members);

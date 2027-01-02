@@ -72,7 +72,7 @@ export function conflictAt(l,actor,traffic,people=[]){
   const ahead=-dx*vx-dz*vz;
   if(d<5.9||ahead>0&&ahead<Math.max(5,(p.speed||0)*2.2)&&Math.abs(dx*vz-dz*vx)<8)return true
  }
- return people.some(p=>Math.hypot(p.x-x,p.z-z)<22&&inCityCrossing(p.x,p.z)&&!p.room&&!p.onBus&&!(p.y>1.5))
+ return people.some(p=>Math.hypot(p.x-x,p.z-z)<22&&inCityCrossing(p.x,p.z)&&!p.room&&!p.onBus&&!(p.y>1.5)&&!(p.roadClearance>1.7))
 }
 const driverStops=new WeakMap();
 export function roadBraking(actor,time,traffic,people,half){

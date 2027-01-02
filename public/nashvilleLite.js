@@ -1,8 +1,9 @@
+import {eaveStrip} from './worldFootprints.js';
 import {corridorFace} from './corridorFacades.js';
 import {requestMeasuredRoofs} from './nashvilleMeasured.js';
 import {entryFaces,frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
 import {streetDetails,streetTile} from './nashvilleStreet.js';
-import {tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
+import {tilesAround,cityTreeHeight,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
 const raised=(ring,h)=>ring.map(([x,z])=>[x,h,z]);
 const face=(pts,color)=>({pts,bridge:color,x:pts.reduce((v,p)=>v+p[0],0)/pts.length,z:pts.reduce((v,p)=>v+p[2],0)/pts.length});
@@ -18,7 +19,7 @@ export function cityLite(){
    if(f.ground)ground.push({pts:f.pts,color:f.color});else pitches.push(face(f.pts,f.color))
   }
   const measured=[];
-  for(const b of tile.houses){
+  for(const b of tile.outlines||tile.houses){
    if(b.style===6)continue;
    const model=roofModel(b),h=model?.eave??observedShape(b)?.eave??b.h,style=b.style,fronts=frontageModel(b,h),doors=entryFaces(b);
    if(model?.skirts){
@@ -41,6 +42,7 @@ export function cityLite(){
     for(let i=0;i<ring.length;i++){
      const [x,z]=ring[i],[a,endZ]=ring[(i+1)%ring.length],len=Math.hypot(a-x,endZ-z);
      if(!len)continue;
+     for(const strip of eaveStrip(x,z,a,endZ,h,b.flatParapet))pitches.push(face(strip.pts,strip.color));
      const seen=!k&&corridorFace(b,i);
      walls.push({x:(a+x)/2,z:(endZ+z)/2,nx:sign*(endZ-z)/len,nz:sign*(x-a)/len,len,H:h,base:0,anchor:0,
       type:Math.min(4,style),storeys:Math.max(1,Math.round(h/3.65)),column:0,bay:style===5?4.9:3.7,finish:seen?.finish||(b.profile?faceFinish(b):style<2?'brick':style===2?'stone':null),wallColor:seen?.wall||b.profile?.wall||wallColors[style],
@@ -48,7 +50,12 @@ export function cityLite(){
       wall:[[x,0,z],[a,0,endZ],[a,h,endZ],[x,h,z]]});
     }
    })
-  }return {ground,walls,roofs,pitches,measured,revision:tile.roofRevision||0}
+  }
+  const trees=[];
+  for(const [x,z,h] of [...tile.trees,...(streetTile(tile.i,tile.j)?.trees||[])]){
+   const size=cityTreeHeight(x,z,h);if(size>=2.1)trees.push({x,z,size,tree:true,index:Math.abs(Math.round(x+z))%3});
+  }
+  return {ground,walls,roofs,pitches,measured,trees,revision:tile.roofRevision||0}
  }
  return function draw(x,y,z,polygon,queue,enqueue){
   const near=new Set(tilesAround(x,z,380));
@@ -71,7 +78,7 @@ export function cityLite(){
     for(const o of group.faces){const dist=Math.hypot(o.x-x,o.z-z);queue.push({o,dist,sort:dist-.06})}
    }
    for(const o of batch.roofs)if(y>o.h){const dist=Math.hypot(o.x-x,o.z-z);queue.push({o:{cityRoof:o},dist,sort:dist-.01})}
-   for(const [a,b,size] of [...tile.trees,...(streetTile(tile.i,tile.j)?.trees||[])])enqueue({x:a,z:b,size,tree:true,index:Math.abs(Math.round(a+b))%3});
+   for(const tree of batch.trees)enqueue(tree);
   }
   if(Math.abs(x-temple[0].x)<360&&Math.abs(z-temple[0].z)<360)for(const o of temple){
    const d=Math.hypot(o.x-x,o.z-z);if(d<(o.text?65:285))queue.push({o,dist:d,sort:d-(o.text?1:0)})

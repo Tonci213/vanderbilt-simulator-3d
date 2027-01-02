@@ -1,3 +1,4 @@
+import {noteOutlineFallback} from './roofGenerator.js';
 // Detailed USGS 3DEP returns are fetched regionally. Heights remain available offline in the bundle.
 import survey from './nashvilleHeights.json' with {type:'json'};
 const [heights,regions]=survey,requests=new Map(),models=new WeakMap();
@@ -64,7 +65,21 @@ export function measuredRoof(o){
  if(models.has(o))return models.get(o);
  const [eave,data,triangles,lengths]=o.roofSamples,points=new DataView(bytes(data).buffer);
  const origin=o.rings[0][0],v=[],faces=[],skirts=[];
+ function flat(reason){
+  o.flatParapet=true;noteOutlineFallback(o,reason);
+  // Render a narrow positive-height coping. Both renderers triangulate the
+  // flat deck with its original courtyards in their shared building path.
+  const level=Math.max(2,o.h),faces=[];
+  for(const ring of o.rings)for(let i=0;i<ring.length;i++){
+   const [x,z]=ring[i],[a,b]=ring[(i+1)%ring.length];
+   faces.push({color:'#918a81',pts:[[x,level,z],[a,level,b],[a,level+.18,b],[x,level+.18,z]]});
+  }
+  const roof={eave:level,faces,fallback:true};models.set(o,roof);return roof;
+ }
+ if(!Number.isFinite(eave)||points.byteLength%6||!points.byteLength)return flat('invalid measured vertices');
  for(let i=0;i<points.byteLength;i+=6)v.push([origin[0]+points.getInt16(i,true)/2,eave+points.getInt16(i+4,true)/5,origin[1]+points.getInt16(i+2,true)/2]);
+ if(v.some(([x,y,z])=>Math.abs(x-o[0])>o[2]/2+1.6||Math.abs(z-o[1])>o[3]/2+1.6||
+  y<-.3||y>Math.max(o.h+26,o.h*1.65)))return flat('measured roof outside envelope');
  const levels=o.h>20?towerLevels(v,eave):null;
  const steps=levels?.slice(1).map((v,i)=>(v+levels[i])/2);
  const wallColor=o.profile?.wall||['#aa7360','#b89980','#b4ada0','#a69f93','#8196a1','#b5a58d'][o.style]||'#aaa292';
@@ -74,9 +89,11 @@ export function measuredRoof(o){
   skirts.push(f);faces.push(f)
  };
  const idx=new DataView(bytes(triangles).buffer),wide=v.length>=256,step=wide?2:1,at=i=>wide?idx.getUint16(i,true):idx.getUint8(i);
+ if(!idx.byteLength||idx.byteLength%(3*step)||lengths.reduce((n,v)=>n+v,0)>v.length)return flat('invalid measured faces');
  for(let i=0;i<idx.byteLength;i+=3*step){
   // Delaunay is CCW in x/z. Reverse it for upward normals in Three.js.
   const pts=[v[at(i)],v[at(i+2*step)],v[at(i+step)]];
+  if(pts.some(p=>!p))return flat('invalid measured index');
   if(levels){
    for(let n=0;n<levels.length;n++){
     const low=steps[n-1],high=steps[n];

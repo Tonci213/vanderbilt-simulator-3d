@@ -1,3 +1,5 @@
+import {worldParts,canopyHeight,campusTreeHeight} from './worldFootprints.js';
+import {noteOutlineFallback} from './roofGenerator.js';
 import {corridorBuildings} from './corridorFacades.js';
 import entries from './nashvilleDoors.json' with {type:'json'};
 import {setSurveyHeights} from './nashvilleMeasured.js';
@@ -67,7 +69,7 @@ function fitOutline(original){
 }
 for(const [i,j,records,ground,trees,markings=[],lanes=[]] of survey.tiles){
  const houses=records.map(([h,style,rings,roofType=0])=>Object.assign(fitOutline(polygon(rings)),{h,style,roofType}));
- for(const o of houses)obstacle(o)
+
  cityTiles.set(key(i,j),{i,j,houses,trees,markings,lanes,ground:ground.map(([kind,rings])=>Object.assign(polygon(rings),{kind})).sort((a,b)=>surfaceHeight[a.kind]-surfaceHeight[b.kind])});
 }
 // Hand the same outline and collision contour to the detailed city renderer.
@@ -78,11 +80,25 @@ for(const b of [...background].sort((a,b)=>additions(a)-additions(b))){
  if(!profile||b.num||b.key||replace.has(id))continue;
  const o=Object.assign(fitOutline(fromRings(b.rings)),{h:b.h||8,style:b.t||0,roofType:0,profile});
  const i=floor(o[0]/cellSize),j=floor(o[1]/cellSize),tile=cityTiles.get(key(i,j));
- if(tile){tile.houses.push(o);obstacle(o);replace.add(id)}
+ if(tile){tile.houses.push(o);replace.add(id)}
 }
 for(const tile of cityTiles.values()){
  setSurveyHeights(tile);
  tile.houses.forEach((house,i)=>{house.entries=house.realigned?undefined:entries[tile.i+'/'+tile.j+'/'+i]})
+}
+for(const tile of cityTiles.values()){
+ tile.outlines=worldParts(tile,fromRings);
+ for(const b of tile.outlines)obstacle(b);
+ for(const b of tile.houses)if(b.outlineRepair)noteOutlineFallback(b,b.outlineRepair);
+}
+// Index the entire possible crown radius across tile boundaries once per tree.
+export function cityTreeHeight(x,z,height){
+ const reach=height*.51+.48,seen=new Set();
+ for(let i=floor((x-reach)/cellSize);i<=floor((x+reach)/cellSize);i++)
+ for(let j=floor((z-reach)/cellSize);j<=floor((z+reach)/cellSize);j++){
+  for(const o of blocks.get(key(i,j))||[])seen.add(o);
+ }
+ return campusTreeHeight(x,z,canopyHeight(x,z,height,seen));
 }
 // Some athletic blocks belong entirely to the campus renderer. Make their
 // separately surveyed street furnishings available to both renderers as well.

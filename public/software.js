@@ -1,3 +1,4 @@
+import {cityTreeHeight} from './nashville.js';
 import {overPixel} from './pixelBlend.js';
 import {lensHeight} from './pathLamp.js';
 import {siteCanvas} from './siteRendering.js';
@@ -354,6 +355,7 @@ export function software(canvas,quality=1) {
    return index;
  }
  function plant(x,z,height,index) {
+   height=cityTreeHeight(x,z,height);if(height<2.1)return;
    if(priorityGrove(x,z)||clearView(x,z)||nearBridge(x,z,5.6)||tourLane(x,z,3.23))return;
    objects.push({x,z,size:height,tree:true,index});
    shade(x-height*.17,z-height*.08,height*.42);
@@ -1234,7 +1236,7 @@ export function software(canvas,quality=1) {
  }
 
  let n=0;
- plantGardens((x,z,h,habit)=>{objects.push({x,z,size:h,tree:true,index:treeIndex(habit,(n++)%3)});shade(x,z,h*.36)},
+ plantGardens((x,z,h,habit)=>{h=cityTreeHeight(x,z,h);if(h<2.1)return;objects.push({x,z,size:h,tree:true,index:treeIndex(habit,(n++)%3)});shade(x,z,h*.36)},
  (x,z,h)=>objects.push({x,z,size:h,shrub:images[5]}));
  for(const {x,z,h,baseY} of galleryShrubs)objects.push({x,z,size:h,baseY,shrub:images[5]});
  setTourTrees(objects.filter(o=>o.tree));

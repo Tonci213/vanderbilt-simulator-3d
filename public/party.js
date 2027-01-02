@@ -199,7 +199,7 @@ function cycleFamily(s,group,dt,people){
  }
  // A player who has made a sharp turn will ease off while the last rider
  // catches up. Coasting still lets the leader clear a bottleneck.
- s.familyPace=max(.15,min(1,1-(far-4.1)*.42));
+ s.familyPace=max(0,min(1,(7.05-far)*.55,1-(far-4.1)*.23));
  s.familyBikes=visible;
  return visible
 }

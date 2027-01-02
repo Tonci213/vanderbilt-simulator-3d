@@ -2,7 +2,7 @@ import {cityTiles,tilesAround} from './nashville.js';
 const fill=['#53805e','#6a7974','#79918a','#899995','#c6c7b0','#d8c9a9','#437786'];
 function build(tile){
  const layers=Array.from({length:8},()=>new Path2D());
- for(const o of [...tile.ground,...tile.houses]){
+ for(const o of [...tile.ground,...(tile.outlines||tile.houses)]){
   const path=layers[o.kind??7];
   for(const ring of o.rings){
    path.moveTo(...ring[0]);for(let j=1;j<ring.length;j++)path.lineTo(...ring[j]);path.closePath()

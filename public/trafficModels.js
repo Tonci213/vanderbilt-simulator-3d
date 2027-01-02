@@ -176,14 +176,15 @@ export function vehicleMeshes(scene,T,quality,bays){
     put(sets[kind][0],paints[p.color]);put(sets[kind][1]);
     dummy.rotation.set(-PI/2,-yaw,0,'YXZ');dummy.scale.set(1.29,2.63,1);dummy.position.y=ground+.035;
     put(shadow);
-    if(!park&&(night||p.brake)){
+    if(!park&&(night||p.brake||p.blinkOn)){
       dummy.rotation.set(0,-yaw,0);dummy.scale.set(.39,.148,.063);
       for(const dir of [-1,1]){
-       if(dir===1&&!night)continue;
+       
        const d=dir*(kind===0?2.29:kind===1?2.335:2.095);
        for(const sign of [-1,1]){
         dummy.position.set(x+sin(yaw)*d+cos(yaw)*sign*.668,ground+(kind===1?.91:.781),z-cos(yaw)*d+sin(yaw)*sign*.668);
-        put(lamps,dir>0?0xfff8c3:p.brake?0xff3219:0xed3028)
+        const amber=p.blinkOn&&p.blinkSide===sign;
+        if(amber||night||dir<0&&p.brake)put(lamps,amber?0xffa217:dir>0?0xfff8c3:p.brake?0xff3219:0xed3028)
        }
       }
     }

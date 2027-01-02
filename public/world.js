@@ -347,6 +347,7 @@ function neighborhood(scene,glass,roofWinter){
  flatten(scene,g,glass);
 
 }
+import {cityTreeHeight} from './nashville.js';
 function grounds(scene,quality,glass,device){
  const trees=[],bushes=[],g=new T.Group();
  let localSeed=745;
@@ -372,6 +373,7 @@ function grounds(scene,quality,glass,device){
   if(trees.length>=treeLimit)break;
   tree(x,z,h,habit)
  }
+ for(let i=trees.length-1;i>=0;i--){const t=trees[i];t.h=cityTreeHeight(t.x,t.z,t.h);if(t.h<2.1)trees.splice(i,1)}
  for(let t of trees)obstacles.push([t.x,t.z,.64,.64]);
  setTourTrees(trees);
  grove(scene,trees,bushes,device.foliage,quality===2);

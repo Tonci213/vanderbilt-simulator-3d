@@ -69,7 +69,7 @@ export function drawTraffic(o,X,Y,Z,polygon,time,dist,project,g){
     if(dist>34&&r<.16)continue;
     polygon(Array.from({length:10},(_,k)=>p(side,.34+Math.sin(k*.62832)*r,j+Math.cos(k*.62832)*r)),c)
    }
-   panel(i*.47,y1-.23,i*.85,y1-.074,z1*dir,dir>0?'#fff7ca':o.brake?'#ff3527':'#cc3433')
+   panel(i*.47,y1-.23,i*.85,y1-.074,z1*dir,o.blinkOn&&o.blinkSide===i?'#ffb329':dir>0?'#fff7ca':o.brake?'#ff3527':'#cc3433')
   }
   panel(-.2,.44,.2,.59,z1*dir,'#e5ebe8')
  }

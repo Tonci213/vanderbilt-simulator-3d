@@ -85,7 +85,9 @@ export function passageFinishes(T,canvas){
   ctx.fillStyle='#283639';ctx.fillRect(0,0,128,128);
   for(let y=0;y<128;y+=32)for(let x=0;x<128;x+=32){
    ctx.fillStyle='#65747a';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+32,y);ctx.lineTo(x+16,y+16);ctx.fill();
-   ctx.fillStyle='#414f51';ctx.beginPath();ctx.moveTo(x+32,y);ctx.lineTo(x+32,y+32);ctx.lineTo(x+16,y+16);ctx.fill();
+   ctx.fillStyle='#788288';ctx.beginPath();ctx.moveTo(x+32,y);ctx.lineTo(x+32,y+32);ctx.lineTo(x+16,y+16);ctx.fill();
+   ctx.fillStyle='#333d40';ctx.beginPath();ctx.moveTo(x,y+32);ctx.lineTo(x+32,y+32);ctx.lineTo(x+16,y+16);ctx.fill();
+   ctx.fillStyle='#414f51';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+32);ctx.lineTo(x+16,y+16);ctx.fill();
   }
  });
  const limestone=surface(512,512,ctx=>{

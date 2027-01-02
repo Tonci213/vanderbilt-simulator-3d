@@ -281,6 +281,8 @@ function polyDistance(rings,x,z,r){
  }
  return interior?0:Math.sqrt(best)
 }
+import {indexCampusBounds} from './worldFootprints.js';
+indexCampusBounds(obstacles);
 export const obstacleCount=obstacles.length;
 export function inside(o,x,z,r=0){
  const a=x-o[0],b=z-o[1],c=o.c??1,s=o.s??0;

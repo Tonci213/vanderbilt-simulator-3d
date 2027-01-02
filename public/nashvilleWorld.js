@@ -1,3 +1,4 @@
+import {triangulationRings,eaveStrip} from './worldFootprints.js';
 import {wetRoadShader} from './rainReflections.js';
 import {reflectedSky} from './skyReflection.js';
 import {streamSlice,nearestFirst} from './renderResolution.js';
@@ -6,20 +7,21 @@ import {cityAtlas} from './campusOrtho.js';
 import {requestMeasuredRoofs} from './nashvilleMeasured.js';
 import {entryFaces,frontageModel,observedShape,faceFinish} from './nashvilleElevations.js';
 import {streetDetails,streetTile} from './nashvilleStreet.js';
-import {cellSize,cityObstaclesAt,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
+import {cellSize,cityTreeHeight,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
 
 export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
  const cityMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ const night={value:0};
  const seasons={value:0},frost={value:0};
  const photoReady={value:0},photo=new T.TextureLoader().load(cityAtlas,()=>{photoReady.value=1});
  photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=4;
  cityMaterial.addEventListener('dispose',()=>photo.dispose());
  cityMaterial.onBeforeCompile=shader=>{
-  shader.uniforms.citySeason=seasons;shader.uniforms.cityFrost=frost;
+  shader.uniforms.cityNight=night;shader.uniforms.citySeason=seasons;shader.uniforms.cityFrost=frost;
   shader.uniforms.cityPhoto={value:photo};shader.uniforms.cityPhotoReady=photoReady;
   shader.vertexShader='varying vec3 cityFacade; attribute vec3 facade;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncityFacade=facade;');
-  shader.fragmentShader='uniform float citySeason;uniform float cityFrost;uniform sampler2D cityPhoto; uniform float cityPhotoReady; varying vec3 cityFacade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='uniform float cityNight;uniform float citySeason;uniform float cityFrost;uniform sampler2D cityPhoto; uniform float cityPhotoReady; varying vec3 cityFacade;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    float paneMask=0.;
    if(cityFacade.z < -1.5){
@@ -90,6 +92,9 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.53,.47),visible*clamp(slab+rail,0.,1.));
     }
    }`);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   float roomHash=fract(sin(dot(floor(cityFacade.xy),vec2(17.27,41.13)))*935.41);
+   totalEmissiveRadiance+=vec3(.40,.235,.105)*cityNight*step(.69,roomHash)*paneMask;`);
   finish?.apply(shader,'cityFacade.xy','float(cityFacade.z==-5. || cityFacade.z==-6. || cityFacade.z==-10.)');
   reflectedSky(shader,sky,'paneMask');
   if(rainUniforms){
@@ -136,7 +141,7 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
    face(f.pts,f.color,code?f.pts.map(([x,y,z])=>flat||code===-8?[x,z,code]:[(x-p0[0])*dx/l+(z-p0[2])*dz/l,y,code]):undefined)
   }
   function cap(rings,y,c,finish){
-   const rr=rings.map(r=>r.map(([x,z])=>new T.Vector2(x,z)));
+   const rr=triangulationRings(rings).map(r=>r.map(([x,z])=>new T.Vector2(x,z)));
    const tri=T.ShapeUtils.triangulateShape(rr[0],rr.slice(1));
    const pts=rr.flat().map(p=>[p.x,y,p.y]),code=finishCode[finish];
    const off=vertices(pts,c,code?pts.map(([x,,z])=>[x,z,code]):undefined);
@@ -146,7 +151,7 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
   for(const f of streetDetails(tile))detail(f);
   for(const line of tile.lanes)for(const pts of lanePaint(line))face(pts,'#d2b369');
   for(const crossing of tile.markings)for(const pts of crossingPaint(crossing))face(pts,'#d9d5c5');
-  for(const o of tile.houses){
+  for(const o of tile.outlines||tile.houses){
    if(o.style===6){for(const f of templeFaces)face(f.pts,f.color);continue}
    const roof=roofModel(o),h=roof?.eave??observedShape(o)?.eave??o.h,k=o.style;
    const fronts=detailed&&frontageModel(o,h),entries=detailed&&entryFaces(o),finish=faceFinish(o);
@@ -155,6 +160,7 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
    for(const ring of o.rings)for(let i=0;i<ring.length;i++){
     const [x,z]=ring[i],[a,b]=ring[(i+1)%ring.length],w=Math.max(1,Math.round(Math.hypot(x-a,z-b)/(k===5?4.9:3.65))),floors=Math.max(1,Math.round(h/(k===5?3.52:3.7)));
     const pts=[[x,0,z],[a,0,b],[a,h,b],[x,h,z]];
+    for(const strip of eaveStrip(x,z,a,b,h,o.flatParapet))face(strip.pts,strip.color);
     const seen=ring===o.rings[0]&&corridorFace(o,i);
     if(fronts){
      detail({pts,color:seen?.wall||o.profile.wall,finish:seen?.finish||finish});
@@ -164,12 +170,7 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
    }
   }
   for(const [x,z,originalHeight] of [...tile.trees,...(streetTile(tile.i,tile.j)?.trees||[])]){
-   let h=originalHeight;
-   for(const footprint of cityObstaclesAt(x,z)){
-    const dx=Math.abs(x-footprint[0])-footprint[2]/2,dz=Math.abs(z-footprint[1])-footprint[3]/2;
-    const gap=Math.hypot(Math.max(0,dx),Math.max(0,dz))-.38;
-    h=Math.min(h,gap/.46);
-   }
+   const h=cityTreeHeight(x,z,originalHeight);
    if(h<2.1)continue;
    const seed=Math.abs(Math.sin(x*12.47+z*7.16)),n=6,rot=seed*5;
    const point=(angle,y,r,ox=0,oz=0)=>[x+ox+Math.cos(angle)*r,y,z+oz+Math.sin(angle)*r];
@@ -220,6 +221,7 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
  let lastI,lastJ,lastUpdate=0,queue=[],roofs=[];
  return (p,climate)=>{
   seasons.value=climate?.season==='winter'?2:climate?.season==='fall'?1:0;
+  night.value=climate?.period==='night'?1:climate?.period==='sunset'?.38:0;
   frost.value=climate?.snow?.56:climate?.season==='winter'&&!climate?.wet?.065:0;
   const i=Math.floor(p.x/cellSize),j=Math.floor(p.z/cellSize);
   const now=performance.now();
