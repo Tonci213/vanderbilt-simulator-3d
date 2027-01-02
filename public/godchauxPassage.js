@@ -70,8 +70,14 @@ export function passageFinishes(T,canvas){
   ctx.fillStyle='#b3a18d';ctx.fillRect(0,0,1024,512);
   for(let r=0;r<16;r++)for(let col=-1;col<8;col++){
    const x=col*128+(r%2)*64,y=r*32,d=Math.floor(rnd()*27);
-   ctx.fillStyle='rgb('+(120+d)+','+(67+d)+','+(59+d)+')';ctx.fillRect(x+2,y+2,125,29);
-   ctx.fillStyle='#593e3844';ctx.fillRect(x+2,y+28,124,2);
+   const burnt=rnd()<.15?18:0,top=1+Math.floor(rnd()*2);
+   ctx.fillStyle='rgb('+(124+d-burnt)+','+(68+d-burnt*.55)+','+(56+d-burnt*.24)+')';
+   ctx.fillRect(x+2,y+top,125,30-top);
+   for(let fleck=0;fleck<24;fleck++){
+    ctx.fillStyle=fleck%3?'#492c2527':'#d49e792f';
+    ctx.fillRect(x+4+rnd()*106,y+top+rnd()*23,2+rnd()*14,1+rnd()*2)
+   }
+   ctx.fillStyle='#593e3850';ctx.fillRect(x+2,y+28,124,2);
   }
   for(let i=0;i<49000;i++){ctx.fillStyle=i%2?'#45363228':'#e2ccae35';ctx.fillRect(rnd()*1024,rnd()*512,rnd()*4+.6,rnd()*1.8+.5)}
  });
@@ -82,5 +88,13 @@ export function passageFinishes(T,canvas){
    ctx.fillStyle='#414f51';ctx.beginPath();ctx.moveTo(x+32,y);ctx.lineTo(x+32,y+32);ctx.lineTo(x+16,y+16);ctx.fill();
   }
  });
- return new Map([[brickMaterial,{material:brick,sx:2.05,sy:1.14}],[grilleMaterial,{material:grille,sx:.59,sy:.60}]]);
+ const limestone=surface(512,512,ctx=>{
+  let seed=17;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  ctx.fillStyle='#c9c6b9';ctx.fillRect(0,0,512,512);
+  for(let i=0;i<19000;i++){
+   ctx.fillStyle=i%3?'#928c7c2c':'#f6f1dc51';
+   ctx.fillRect(rand()*512,rand()*512,.7+rand()*2,.55+rand()*1.3)
+  }
+ });
+ return new Map([['#cbc9be',{material:limestone,sx:1.4,sy:1.4}],[brickMaterial,{material:brick,sx:2.05,sy:1.14}],[grilleMaterial,{material:grille,sx:.59,sy:.60}]]);
 }

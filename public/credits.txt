@@ -264,3 +264,5 @@ The campus pavement survey locates the parking bays. The March 2026 panorama sho
 https://www.google.com/maps/@?api=1&map_action=pano&pano=va7Ka_dykf6U7kf3dlmVwQ&heading=155&pitch=0
 
 Emergency practice characters incorporate head geometry, skin colors and fitted hairstyles adapted from the CC0 MakeHuman system assets, including textures for young Asian male, middle-aged African female and middle-aged Caucasian male characters, and short02, short03 and short04 hair. Data sources: https://github.com/makehumancommunity/makehuman and https://github.com/lolgg313/Heaven3D/tree/main/packages/mh_characters/assets .
+
+Campus site details. Wall polygons and linear amenities (handrails, fences and step edges) are adapted from Vanderbilt Facilities Information Services, GreyscaleCampusMap, layers 4 and 1. Coordinates are clipped to the game map and its playable entrances. Wall heights and most grades are estimates informed by USGS 3DEP terrain. Street View, March 2026, is used as a visual reference for visible elevations. The in-game views link to the corresponding Google panoramas.

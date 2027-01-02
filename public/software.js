@@ -1,3 +1,4 @@
+import {siteCanvas} from './siteRendering.js';
 import {createPracticeCast} from './practiceCast.js';
 import {crewCanvas} from './rescueTeam.js';
 import {galleryShrubs} from './colonnadePlanting.js';
@@ -208,7 +209,7 @@ export function software(canvas,quality=1) {
  }
 
  const updateVerge=liteVerge(g,quality,project);
- const drawCity=cityLite();
+ const drawCity=cityLite(),drawSite=siteCanvas();
  const surfaces=[],objects=[],clouds=[],stars=[],span=bridgeFaces().concat(schoolFaces());
  // Shared architecture also contains public art well beyond the crossing.
  // Index stationary faces once so distant pieces cost no draw calls.
@@ -1907,6 +1908,7 @@ export function software(canvas,quality=1) {
     roadFilm.update(X,Y,Z,time,climate);
     if(roadFilm.active)drawRainRoad(g,roadFilm,project,X,Z);
    }
+   drawSite(X,Z,enqueue);
    enqueueFurniture(X,Z,queue);
    for(const b of wings){
      const dx=b.x-X,dz=b.z-Z;

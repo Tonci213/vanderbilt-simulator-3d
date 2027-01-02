@@ -1,3 +1,4 @@
+import {siteMeshes} from './siteRendering.js';
 import {planarPool,lampMist} from './aquaticGraphics.js';
 import {roofAtlas} from './campusOrtho.js';
 import {cinematicPass,cinematicSettings,hdrSkyTexture,tireSpray} from './cinematic.js';
@@ -508,6 +509,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  let roadFilm;
  const finish=groundLighting(T,background),portrait=portraitPass(T,renderer),cinema=cinematicPass(T,renderer),aquatic=planarPool(T,renderer,compact);
  const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false;
+ const survey=siteMeshes(scene);
  const updateVerge=terrain(scene,device.terrain,land,rainUniforms,finish,device.terrainSize);await progress(64);
  neighborhood(scene,glass);await progress(72);
  const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms,finish}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
@@ -738,7 +740,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
      zoom:e.camera.zoom,pitch:e.camera.pitch,first:false,compare:false,meeting:null,waveUntil:0}
   }
   updateAmbulance(s.ambulance);updateCrew(s.crewPose,t,s.room?.scene||scene);
-  s=cameraState(s);if(!s.room){transitScene(s,t);parkedVehicles(s);traffic.tick(s,npcs,t)}
+  s=cameraState(s);if(!s.room){survey.update(s.x,s.z);transitScene(s,t);parkedVehicles(s);traffic.tick(s,npcs,t)}
   // A narrated stop has its own absolute camera coordinates. Keep the
   // physical vehicle state where it parked until driving resumes.
   const shot=s.tourShot;
@@ -915,7 +917,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    return {x:(v.x+1)*viewWidth/2,y:(1-v.y)*viewHeight/2};
  }
  function dispose(){
-  portrait.dispose();cinema.dispose();aquatic.dispose();hdr.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
+  survey.dispose();portrait.dispose();cinema.dispose();aquatic.dispose();hdr.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
   const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
   try{
    scene.traverse(o=>{if(o.skeleton)skeletons.add(o.skeleton);if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map)}});

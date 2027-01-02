@@ -1,3 +1,4 @@
+import {siteFloor} from './siteGround.js';
 import {passageDetails,passageFinishes,brickStart,brickEnd,brickFace,stoneFace} from './godchauxPassage.js';
 import {sculptureDetails} from './campusSculptures.js';
 import {mathFront} from './stevensonQuad.js';
@@ -112,7 +113,7 @@ export function bridgeHeight(x,z){
  return 0;
 }
 export function floorOf(actor){
- return actor.belowBridge?0:bridgeHeight(actor.x,actor.z)||walkingTerrain(actor.x,actor.z);
+ return actor.belowBridge?0:bridgeHeight(actor.x,actor.z)||walkingTerrain(actor.x,actor.z)||((!actor.mode||['walk','bike','scooter','skate'].includes(actor.mode))&&!actor.tourVehicle?siteFloor(actor.x,actor.z,actor.siteElevation):0);
 }
 // Use separate lower and upper navigation surfaces at the actual overpass.
 // Never let a student leave the deck through a guardrail, even at a corner.

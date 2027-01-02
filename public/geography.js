@@ -1,3 +1,4 @@
+import {siteFloor,siteObstacles} from './siteGround.js';
 import {lawnDatum} from './lawnRelief.js';
 import {onForecourt} from './nashvilleStreet.js';
 import {cityBounds,cityObstaclesAt,groundKind,retainedWing} from './nashville.js';
@@ -217,6 +218,15 @@ for(const p of corridorWings(background.filter(retainedWing))){
  const place=byId[p.key]||features[p.key];
  if(place)(place.wings??=[]).push(o);
 }
+// Narrow survey barriers use the same walk-planning obstacle format as mapped wings.
+export const mappedSiteSolids=siteObstacles.map(row=>obstacle(row.rings,row.h,'site'));
+const siteCells=new Map();
+for(const o of mappedSiteSolids){
+ for(let i=Math.floor((o[0]-o[2]/2-1)/16);i<=Math.floor((o[0]+o[2]/2+1)/16);i++)
+ for(let j=Math.floor((o[1]-o[3]/2-1)/16);j<=Math.floor((o[1]+o[3]/2+1)/16);j++){
+  const key=i*4096+j;if(!siteCells.has(key))siteCells.set(key,[]);siteCells.get(key).push(o)
+ }
+}
 // Index actual paved polygons so both wheels can be checked without
 // scanning the entire campus on every step. Sports turf is not a path.
 const groundIndex=new Map();
@@ -381,15 +391,23 @@ export function canAdvance(actor,x,z,r=.42){
  const dx=x-actor.x,dz=z-actor.z,n=max(1,Math.ceil(hypot(dx,dz)/.10));
  if(!Number.isFinite(n)||n>10000)return false;
  const probe={x:actor.x,z:actor.z,belowBridge:actor.belowBridge};
+ const bellview=actor.x> -128&&actor.x< -110&&actor.z> -384&&actor.z< -365&&(!actor.mode||actor.mode==='walk');
+ let galleryHeight=bellview?siteFloor(actor.x,actor.z,actor.siteElevation):0;
  let h=walkingTerrain(probe.x,probe.z)+lawnDatum(probe.x,probe.z);
  for(let i=1;i<=n;i++){
   const u=actor.x+dx*i/n,v=actor.z+dz*i/n;
-  if(collides(u,v,r)||!bridgeStep(probe,u,v,r))return false;
+  if((siteCells.get(Math.floor(u/16)*4096+Math.floor(v/16))||[]).some(o=>inside(o,u,v,r))||
+     collides(u,v,r)||!bridgeStep(probe,u,v,r))return false;
   const next=walkingTerrain(u,v)+lawnDatum(u,v);
   if(['bike','scooter','skate'].includes(actor.mode)&&nursingSteps(u,v))return false;
   if(abs(next-h)>.255||(actor.mode==='cart'&&next>h+.08))return false;
+  if(bellview){
+   const surface=siteFloor(u,v,galleryHeight);
+   if(Math.abs(surface-galleryHeight)>.28)return false;
+   galleryHeight=surface
+  }
   h=next;probe.x=u;probe.z=v;
  }
- actor.belowBridge=probe.belowBridge;
+ actor.siteElevation=galleryHeight;actor.belowBridge=probe.belowBridge;
  return true;
 }

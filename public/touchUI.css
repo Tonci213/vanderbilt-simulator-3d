@@ -60,7 +60,7 @@
  #game #hud #roomTools{bottom:var(--b);transform:translateX(-50%);left:50%;right:auto;max-width:calc(100vw - var(--l) - var(--r));width:max-content}
  #game #hud #roomTools button{padding:8px;font-size:.78rem;min-height:43px}
  #game.indoors #hud #roomInfo{bottom:calc(var(--controlY) + 78px);right:var(--r);top:auto;left:auto}
- #game #hud #views{left:calc(var(--l) + var(--dial) + 19px);right:var(--r);bottom:calc(var(--controlY) + 78px);max-width:none;transform:none;overflow-x:auto;white-space:nowrap;touch-action:pan-x}
+ #game #hud #views{top:auto;height:max-content;left:calc(var(--l) + var(--dial) + 19px);right:var(--r);bottom:calc(var(--controlY) + 78px);max-width:none;transform:none;overflow-x:auto;white-space:nowrap;touch-action:pan-x}
  #game.guided #hud #stick{bottom:auto;top:calc(var(--stack) + 57px);width:min(25vmin,126px);height:min(25vmin,126px)}
  #modal:not(.meetPanel){max-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));overscroll-behavior:contain}
  #modal:not(.meetPanel) .panel{overflow-wrap:anywhere}

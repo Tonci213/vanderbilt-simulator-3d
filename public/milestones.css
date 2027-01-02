@@ -31,6 +31,7 @@
 
 /* Every completed mission celebrates once, then offers the actual next stop. */
 .missionVictory{--victory-mint:#aff3d2;--victory-gold:#f8d28a;color:#f4f7e9}
+.missionVictory>.victoryTop{inset:auto;width:100%;min-width:0;box-sizing:border-box;justify-content:center}
 .victoryTop{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(18px,4vw,32px) 18px 16px;background:linear-gradient(160deg,#082934ce,#112f3dec),var(--victory-image) center/cover;border-bottom:1px solid #82c9b761}
 .victoryBadge{width:clamp(58px,15vmin,86px);height:clamp(58px,15vmin,86px);display:grid;place-items:center;margin-bottom:10px;border:3px solid #e4fff0;border-radius:50%;background:radial-gradient(circle at 32% 22%,#e3ffed,#71d8a8 70%);color:#073b30;box-shadow:0 0 0 7px #aff3d238,0 8px 26px #0005;animation:victoryPop .55s cubic-bezier(.25,.95,.22,1.35) both;z-index:1}
 .victoryBadge svg{width:58%;height:58%;stroke-width:3}

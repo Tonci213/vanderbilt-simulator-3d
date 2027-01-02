@@ -1,5 +1,5 @@
 #home .homeTools{flex-wrap:wrap;column-gap:16px;row-gap:4px}
-#views{left:50%;bottom:calc(var(--padding) + 87px);display:flex;align-items:center;width:max-content;max-width:calc(100% - 24px);border-radius:22px;padding:4px;pointer-events:auto;transform:translateX(-50%);z-index:3;box-shadow:0 3px 12px #1112}
+#views{height:max-content;left:50%;bottom:calc(var(--padding) + 87px);display:flex;align-items:center;width:max-content;max-width:calc(100% - 24px);border-radius:22px;padding:4px;pointer-events:auto;transform:translateX(-50%);z-index:3;box-shadow:0 3px 12px #1112}
 #views a,#views button{padding:8px 13px;border-radius:20px;font-size:.84rem;line-height:1.22;text-decoration:none;color:#f9f5ea;white-space:nowrap;font-weight:550}
 #views a{color:#ffdfa1}
 #views button[aria-pressed=true]{background:#f3d396;color:#181f22}

@@ -1,3 +1,4 @@
+import {exteriorVisits} from './surveyedExteriors.js';
 import {cityView} from './nashvilleElevations.js';
 import {cityStops} from './nashville.js';
 // Public buildings beyond the narrated tour. Pick a sidewalk viewpoint near
@@ -92,7 +93,10 @@ const sculptures=sculptureStops.map(work=>{
  p.x=work.x;p.z=work.z;p.artist=work.artist;
  return p;
 });
-const extra=[gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,brickPassage,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops,susanApproach,susanEntrance,magnoliaCurb];
+const detailedWalks=exteriorVisits.map(([id,name,num,pano,heading])=>{
+ const [lat,lon]=cameras2026[pano];return walkingView(id,name,num,lat,lon,pano,heading,0)
+});
+const extra=[...detailedWalks,gymSidewalk,garden,walkway,court,stairs,eastWalk,scienceCourt,libraryLawn,sidewalkView(oldGymLot,[-54,-440],309*Math.PI/180),...others,biologyWalk,streetGallery,galleryStairs,brickPassage,gardenWalk,playCourt,...sculptures,terraceCorner,...cityStops,susanApproach,susanEntrance,magnoliaCurb];
 extra.forEach((p,i)=>{p.i=mapPlaces.length+i});
 export const directoryPlaces=[...mapPlaces,...extra];
 const indexed=new Map(others.map(p=>[p.num,p]));

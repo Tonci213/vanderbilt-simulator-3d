@@ -1,3 +1,4 @@
+import {mappedSiteSolids} from './geography.js';
 import {nursingSteps} from './nursingWalk.js';
 import {cityRoads,cityWalks,cityObstacles} from './nashville.js';
 // Navigation uses metres in Vanderbilt GIS space, matching the campus renderers.
@@ -87,7 +88,7 @@ function rebuild(r,mode){
  numObjects=obstacles.length;lastObj=obstacles.at(-1);radius=r;wheelRouting=wheels;grid=road.slice();bins.clear();
  grid.fill(0,0,W);grid.fill(0,N-W);
  for(let j=1;j<Z-1;j++)grid[j*W]=grid[j*W+W-1]=0;
- for(const o of [...obstacles,...cityObstacles]){
+ for(const o of [...obstacles,...cityObstacles,...mappedSiteSolids]){
   const reach=(o.radius||1)+3;
   const rx=o.rings?o[2]/2+3:reach,rz=o.rings?o[3]/2+3:reach;
   if(o[0]+rx<L||o[0]-rx>R||o[1]+rz<T||o[1]-rz>B)continue;

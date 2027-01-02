@@ -1,3 +1,4 @@
+import {views2026,cameras2026} from './streetSurvey2026.js';
 // Exterior elevations reviewed in the 2026 survey. Each camera applies only
 // to its facing wall in the original footprint, including partial views of wings.
 const observations={
@@ -65,7 +66,27 @@ const westEndCameras={
  '42':[[-131.51,-442.62,'admissionsBrick'],[-79.58,-473.50,'admissionsBrick']],
  '296':[[-36.57,-497.10,'ingramBrick'],[15.65,-528.70,'ingramBrick'],[58.66,-554.81,'ingramBrick']]
 };
+// Facing elevations in the numbered March 2026 walks. Distant, obscured
+// or side-on views are left without a style assignment.
+const seen={};
+for(const [family,numbers] of Object.entries({
+ redSash:'2 3 4 7 9 10 11 18 24 27 28 35 53A 53B 53C 53D 53E 102 110 137 138 140 141 142 143 144 145 146 147 156 274 275 280 281 295B',
+ brickGlass:'48 121 123 125 130 131 133 139 160 182 200 239 269 273 295C',
+ lowBrick:'122A 122B 122C 122D 122E 126A 126B 126C 126D 126E 150 150A 151A 187 205A 205B 205C 205D 278 279 283 307B',
+ palePanel:'13 16 152 214 282',deck:'209 242 287 507A 547',
+ stoneSill:'17 151B 152A 295A'
+}))for(const num of numbers.split(' '))seen[num]=family;
+function cameraStyle(b){
+ const rows=views2026[b.num],family=seen[b.num];
+ if(!rows||!family)return;
+ const ring=b.rings[0],x=ring.reduce((s,p)=>s+p[0],0)/ring.length,z=ring.reduce((s,p)=>s+p[1],0)/ring.length;
+ const wing=rows.reduce((a,r)=>Math.hypot(x-r[0],z-r[1])<Math.hypot(x-a[0],z-a[1])?r:a);
+ if(Math.hypot(x-wing[0],z-wing[1])>48)return;
+ const [id,heading]=wing[2][0],[lat,lon]=cameras2026[id];
+ return [(lon+86.804)*111320*Math.cos(36.1445*Math.PI/180),(36.1445-lat)*111320,family,heading*Math.PI/180];
+}
 const styles={
+ redSash:{type:0,wall:'#965e50',bay:3.13,base:'#aca698'},
  admissionsBrick:{type:0,wall:'#935d4b',bay:3.24,base:'#a19a89'},
  ingramBrick:{type:0,gothic:true,wall:'#a26d57',bay:3.35,base:'#bca991'},
  stoneSill:{type:0,wall:'#945e4e',bay:3.18,base:'#b6aa99'},
@@ -77,13 +98,14 @@ const styles={
 };
 export function photographedFront(b){
  if(b.base||b.undercroft||b.works||b.scienceShell||b.magnoliaShell)return;
- return westEndCameras[b.num]||observations[b.num+'/'+b.rings[0][0].join(',')];
+ return westEndCameras[b.num]||observations[b.num+'/'+b.rings[0][0].join(',')]||cameraStyle(b);
 }
 export function facingStyle(obs,x,z,nx,nz){
  if(!obs)return;
  const cams=Array.isArray(obs[0])?obs:[obs];
- for(const [cx,cz,family] of cams){
+ for(const [cx,cz,family,bearing] of cams){
   const dx=cx-x,dz=cz-z,d=Math.hypot(dx,dz);
+  if(bearing!==undefined&&(-dx*Math.sin(bearing)+dz*Math.cos(bearing))<d*.72)continue;
   if(d<=54&&dx*nx+dz*nz>d*.36)return styles[family]
  }
 }

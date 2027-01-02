@@ -7,6 +7,14 @@ const upper={"23/255.2,7.5":[[35.0,[[[140.7,74.2],[133.0,83.4],[133.0,98.0],[136
 export function measuredWings(b){
  if(b.undercroft||b.base||b.scienceShell)return [b];
  const key=b.num+'/'+b.rings[0][0].join(','),h=eaves[key];
+ // The 2022 point sample assigns a 65 m elevation to Cumberland House.
+ // March 2026 views at PSHxGHQ1QK3iqH6ZN-3qCw and TFlmiOUoF89SrHZmlBdTmg
+ // show a two-storey brick house with a pitched roof above the exterior stair.
+ if(b.num==='53B'&&b.rings[0].length===4){
+  const ring=b.rings[0],points=ring.map(([x,z])=>[x,z,0]);
+  for(const [a,c] of [[0,1],[3,2]])points.push([(ring[a][0]+ring[c][0])/2,(ring[a][1]+ring[c][1])/2,2.24]);
+  return [{...b,h:7.45,hip:[points,[[0,4,5],[0,5,3],[4,1,2],[4,2,5],[0,1,4],[2,3,5]]],eaveEdges:[[0,4],[4,1],[1,2],[2,5],[5,3],[3,0]]}]
+ }
  const fit=fittedRoof(b,key);if(fit)return [fit];
  if(!h)return [b];
  const record={...b,h,measured:true};

@@ -1591,7 +1591,11 @@ async function openCampusLandmark(){
  if(!running)return;
  if(key!==location.hash)return openCampusLandmark();
  if(key==='#21st-avenue')lookout('street');
- else {if(started)teleport(place,true);if(gallery||key==='#godchaux-passage'){s.first=false;s.pitch=-.12}tip(place.name,4)}
+ else {if(started)teleport(place,true);if(gallery||key==='#godchaux-passage'){s.first=false;s.pitch=-.12}
+  if(['bellview-steps','stambaugh-courtyard','hank-courtyard','east-sunroom'].includes(place.id)){
+   s.first=true;s.pitch=0;s.zoom=1
+  }
+  tip(place.name,4)}
 }
 window.addEventListener('hashchange',openCampusLandmark);
 openCampusLandmark();

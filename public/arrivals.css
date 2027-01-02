@@ -89,9 +89,8 @@
 .paperWall b{position:absolute;top:2%;left:0;right:0;text-align:center;color:#f9efcc;font-size:clamp(11px,3vw,18px)}
 .paperWall i{width:25%;height:59%;border:5px solid #b5c8c7;border-radius:4px;background:linear-gradient(155deg,#ddf4ef,#88b8c8 58%,#38606f);box-shadow:0 5px 12px #14252855}
 .paperFloor{position:absolute;left:-20%;right:-20%;height:65%;bottom:-25%;transform:rotateX(65deg);background:repeating-linear-gradient(90deg,#70827d 0 1px,transparent 1px 65px),repeating-linear-gradient(0deg,#85988e 0 1px,#536861 1px 60px);z-index:-1}
-.paperFigure{position:absolute;bottom:24%;left:58%;width:15%;height:47%;display:grid;justify-items:center;z-index:1}
-.paperFigure span{height:31%;aspect-ratio:.86;border-radius:47% 47% 43% 43%;background:linear-gradient(80deg,#8b675a,#e5bca2);box-shadow:0 -6px 0 -2px #42342a}
-.paperFigure i{height:95%;width:95%;background:linear-gradient(90deg,#3d5262,#8196a2,#2d414e);border-radius:35% 35% 8% 8%;margin-top:-1%}
+.paperFigure{position:absolute;bottom:7%;left:53%;width:26%;height:71%;object-fit:contain;object-position:center bottom;z-index:1}
+.paperDiorama[data-set=desk] .paperWall i{border-radius:0;border-color:#b4a38a;background:linear-gradient(155deg,#edf1e7,#abc4c6 54%,#668381)}
 .paperDesk{position:absolute;left:15%;right:10%;height:29%;bottom:7%;background:linear-gradient(#c0a477,#82674c);border-top:6px solid #e2c18c;border-radius:4px;box-shadow:1px 12px 16px #20332b77;transform:rotateX(8deg)}
 .paperScreen{position:absolute;width:20%;height:110%;bottom:100%;left:15%;border:6px solid #384b53;border-radius:4px;background:linear-gradient(120deg,#7de1cb,#205269);box-shadow:2px 5px 7px #142c3b}
 .paperStack{position:absolute;width:21%;height:12%;left:44%;top:-17%;background:#fbf1d5;transform:skewX(-20deg);border:2px solid #b9a27b;box-shadow:0 3px 0 #dec29c}
