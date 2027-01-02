@@ -93,7 +93,15 @@ export function vehicleMeshes(scene,T,quality,bays){
    if(col!==undefined)obj.setColorAt(obj.count,brush.set(col));obj.count++
  }
  const sets=[0,1,2].map(i=>shell(T,i).map((geo,j)=>batch(geo,solid,510,j?'Car windows and wheels':'Car paint')));
- const shadow=batch(new T.CircleGeometry(1,13),new T.MeshBasicMaterial({color:0x101822,transparent:true,opacity:.43,depthWrite:false}),1450,'Contact shadow');
+ // Soft contact AO beneath each car, dark in the centre and transparent at
+ // the edge. One shared texture and the existing instanced draw call.
+ const shadowPixels=new Uint8Array(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const r=Math.hypot((x-31.5)/31.5,(y-31.5)/31.5);
+  const i=(y*64+x)*4;shadowPixels.set([255,255,255,Math.round(255*Math.max(0,1-r*r)**1.65)],i);
+ }
+ const shadowMap=new T.DataTexture(shadowPixels,64,64);shadowMap.minFilter=shadowMap.magFilter=T.LinearFilter;shadowMap.needsUpdate=true;
+ const shadow=batch(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({map:shadowMap,color:0x101822,transparent:true,opacity:.76,depthWrite:false}),1450,'Contact shadow');
  const stripes=batch(boxes,new T.MeshLambertMaterial({color:0xdeddd3}),3500,'Parking lines');
  const lamps=batch(boxes,new T.MeshBasicMaterial(),480,'Brake and driving lights');
  const lenses=batch(new T.CircleGeometry(.142,12),new T.MeshBasicMaterial(),24,'Intersection signals');

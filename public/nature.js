@@ -1,3 +1,4 @@
+import {leafTransmission} from './cinematic.js';
 import {nursingGrade} from './nursingWalk.js';
 import * as THREE from './three.module.min.js';
 
@@ -275,6 +276,7 @@ export function grove(scene, trees, bushes, quality, progressive=false) {
   const sprays=quality>0 ? new THREE.MeshLambertMaterial({
     vertexColors:true,map:leafMap(true),alphaTest:.5,side:THREE.DoubleSide
   }) : null;
+  if(quality>0){leafTransmission(leaf);if(sprays)leafTransmission(sprays);}
   const palette = [0x6e913f,0x527633,0x819630,0x39612f,0x577d37,0x9caa40,0x658a38,0x53762e,
     0x79993b,0xe79620,0x889e3c,0x538338,0x9ca342,0xc45324,0x68833d,0x788938];
   const shrubs=[0x40692e,0x588237,0x709238,0x335c31,0x61783b,0x73863a,0x485f2d,0x627d32];

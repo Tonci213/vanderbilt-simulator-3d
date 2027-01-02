@@ -35,6 +35,11 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
      float visible=1.-smoothstep(.065,.28,max(fw.x,fw.y));
      float grain=fract(sin(dot(floor(uv*35.),vec2(87.7,19.1)))*6943.21);
      diffuseColor.rgb*=1.+(grain-.5)*.22*visible;
+     if(kind<5.5){
+      vec2 photoUV=vec2((uv.x+1984.)/5120.,1.-(uv.y+2752.)/3840.);
+      float tone=dot(texture2D(cityPhoto,clamp(photoUV,0.,1.)).rgb,vec3(.2126,.7152,.0722));
+      diffuseColor.rgb*=mix(1.,clamp(tone*1.75+.67,.80,1.20),cityPhotoReady*.45);
+     }
      if(kind>5.5){
       vec2 p=abs(fract(uv/2.5)-.5),a=max(fwidth(uv/2.5),vec2(.002));
       diffuseColor.rgb*=1.-.23*max(smoothstep(.495-a.x,.499+a.x,p.x),smoothstep(.495-a.y,.499+a.y,p.y))*(1.-smoothstep(.16,.7,max(a.x,a.y)));

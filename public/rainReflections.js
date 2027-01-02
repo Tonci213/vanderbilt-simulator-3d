@@ -203,7 +203,10 @@ export function wetRoadShader(shader,uniforms,world,mask){
    vec4 water=texture2D(rainRoadMap,vec2(rainUV.x,1.-rainUV.y));
    float fade=1.-smoothstep(.34,.49,d);
    float grazing=1.-abs(dot(normalize(vViewPosition),normal));
-   outgoingLight=mix(outgoingLight,water.rgb*.79,(.21+.38*grazing)*fade*water.a);
+   // Water film lowers microsurface roughness in each puddle. Dry patches
+   // retain diffuse aggregate, and damp edges never become a perfect mirror.
+   float roughness=mix(.86,.19,smoothstep(.04,.82,water.a));
+   outgoingLight=mix(outgoingLight,water.rgb*.79,(.16+.45*grazing)*(1.-roughness*.47)*fade*water.a);
   }
  }
  #include <opaque_fragment>`);

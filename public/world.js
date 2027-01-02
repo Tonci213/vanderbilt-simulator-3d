@@ -1,3 +1,5 @@
+import {roofAtlas} from './campusOrtho.js';
+import {cinematicPass,cinematicSettings,hdrSkyTexture,tireSpray} from './cinematic.js';
 import {crewRenderer} from './rescueTeam.js';
 import {galleryShrubs} from './colonnadePlanting.js';
 import {groundLighting} from './surfaceLight.js';
@@ -232,13 +234,17 @@ function terrain(scene,quality,land,rainUniforms,finish,size=quality===0?2048:40
  const districtMaps=[edgehill,alumni];
  const area=tiles.map(([x,z,w])=>new T.Vector3(x+1075,1030-z-w,w));
  let mat=new T.MeshLambertMaterial({map:tex});
- mat.addEventListener('dispose',()=>[noise,...districtMaps,land.walkMask.value].forEach(tex=>tex.dispose()));
+ // Public-domain NAIP orthophotography provides the real campus pavement's
+ // broad tone. Keep the surveyed markings and micro-texture independent.
+ const photoReady={value:0},photo=new T.TextureLoader().load(roofAtlas,()=>{photoReady.value=1});
+ photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=2;
+ mat.addEventListener('dispose',()=>[noise,photo,...districtMaps,land.walkMask.value].forEach(tex=>tex.dispose()));
  mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,land);
-  s.uniforms.detailMap={value:noise};
+  s.uniforms.detailMap={value:noise};s.uniforms.campusPhoto={value:photo};s.uniforms.campusPhotoReady=photoReady;
   s.uniforms.edgehill={value:edgehill};s.uniforms.alumni={value:alumni};
   s.uniforms.tile0={value:area[0]};s.uniforms.tile1={value:area[1]};
-  s.fragmentShader='uniform sampler2D detailMap, edgehill, alumni, walkMask; uniform vec2 walkCenter; uniform vec3 tile0, tile1; uniform vec3 meadow; uniform float frost,wet;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.fragmentShader='uniform sampler2D detailMap, edgehill, alumni, walkMask, campusPhoto; uniform float campusPhotoReady; uniform vec2 walkCenter; uniform vec3 tile0, tile1; uniform vec3 meadow; uniform float frost,wet;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  vec2 uv=vMapUv*2000.0;
  vec2 q=(uv-tile0.xy)/tile0.z;
  vec2 edge=min(q,1.-q);
@@ -249,6 +255,13 @@ function terrain(scene,quality,land,rainUniforms,finish,size=quality===0?2048:40
  float front=smoothstep(.0,.046,min(edge.x,edge.y));
  diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(alumni,q).rgb,front);
  ${jointShader}
+ vec2 campusUV=vec2((uv.x-75.)/2000.,(uv.y-30.)/2000.);
+ // Match only neutral paved areas and use luminance variation rather than
+ // painting an aerial tree or car over the actual 3D street.
+ vec3 aerial=texture2D(campusPhoto,clamp(campusUV,0.,1.)).rgb;
+ float pavement=1.-smoothstep(.018,.065,abs(diffuseColor.r-diffuseColor.g));
+ float photoTone=clamp(dot(aerial,vec3(.2126,.7152,.0722))*1.75+.67,.80,1.20);
+ diffuseColor.rgb*=mix(1.,photoTone,campusPhotoReady*pavement*.45);
  float gr=texture2D(detailMap,uv/6.0).r;
  if(diffuseColor.g>diffuseColor.r*1.1){
  diffuseColor.rgb=mix(diffuseColor.rgb*meadow,vec3(.69,.78,.86),frost*.92);
@@ -477,21 +490,23 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const renderer=new T.WebGLRenderer({canvas:canvasEl,context:gl,antialias:false,alpha:false,powerPreference:'high-performance'});
  let shaderFailure=false;
  renderer.debug.onShaderError=(ctx,program,vertex,fragment)=>{shaderFailure=true;console.error('3D shader compilation failed',ctx.getProgramInfoLog(program),ctx.getShaderInfoLog(vertex),ctx.getShaderInfoLog(fragment))};
- renderer.shadowMap.enabled=quality>0;renderer.shadowMap.type=compact?T.PCFSoftShadowMap:T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+ renderer.shadowMap.enabled=quality>0;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.09,1800),glass=new Set();
  const {sky,uniforms}=skyDome(scene);
+ const hdr=hdrSkyTexture(T);uniforms.hdrImage={value:hdr.texture};
  const sun=new T.DirectionalLight(0xffe4bb,2.18),hemi=new T.HemisphereLight(0xe6f5ff,0xffdfc3,1.62);
  let warmShadow=quality===2?shadowWarmup():null,shadowCooldown=0,shadowEnabledAt=-Infinity;
  sun.castShadow=quality===1;sun.shadow.mapSize.setScalar(device.shadowSize);
  const scope=device.shadowScope;
  Object.assign(sun.shadow.camera,{left:-scope,right:scope,top:scope,bottom:-scope,near:1,far:425});sun.shadow.camera.updateProjectionMatrix();
- sun.shadow.normalBias=.056;sun.shadow.bias=-.00024;
+ sun.shadow.normalBias=.056;sun.shadow.bias=-.00024;sun.shadow.radius=2.1;
  scene.add(hemi,sun,sun.target);
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const rainUniforms={rainRoadMap:{value:null},rainOrigin:{value:new T.Vector2()},rainVisible:{value:0}};
  let roadFilm;
- const finish=groundLighting(T,background),portrait=portraitPass(T,renderer);
+ const finish=groundLighting(T,background),portrait=portraitPass(T,renderer),cinema=cinematicPass(T,renderer);
+ const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false;
  const updateVerge=terrain(scene,device.terrain,land,rainUniforms,finish,device.terrainSize);await progress(64);
  neighborhood(scene,glass);await progress(72);
  const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms,finish}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
@@ -513,7 +528,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const pathGlow=pathLights(T,scene,lamps,power);
  litWindows(scene,power,uniforms);
  const disposeLawn=installLawnProjection(T,scene);
- const animateWeather=precipitation(T,scene,quality);
+ const animateWeather=precipitation(T,scene,quality),spray=tireSpray(T,scene,compact);
  const shade=scene.getObjectByName('Canopy shade');
  // Retain all nearby shadow casters, trim distant tree instances outside the view.
  const foliage=scene.children.filter(o=>o.userData.botany).map(o=>{
@@ -613,6 +628,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    land.wet.value=+c.wet;
    skyVec.set(sin(c.az),c.alt,-cos(c.az)).normalize();
    uniforms.sunDir.value.copy(skyVec);
+   hdr.update(c,skyVec);
    ss=1e4;
    const colors={zenith:c.sky[0],mid:c.sky[1],horizon:c.sky[2],light:c.cloud};
    for(const name in colors)phaseTargets[name]=color(colors[name]);
@@ -874,6 +890,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    shadowAt(obj.shadow,p.x,p.z,ground,p.yaw,.046);
   }
   aircraftModel.update(s.drone,t,camera);
+  spray(s,climate,t,s.room?0:floorOf(s)+lawnDatum(s.x,s.z));
   if(e?.exit){
    const background=stage.background,auto=renderer.autoClear;
    try{
@@ -882,7 +899,10 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    }finally{renderer.autoClear=auto;stage.background=background}
   }else {
    const focus=subjectDistance(s,orbit);
-   if(focus)portrait.render(stage,camera,focus);else renderer.render(stage,camera);
+   const cinemaSettings=cinematicSettings({quality,compact,scale:resolution.scale,wet:climate?.wet,night:climate?.night,speed:s.speed,mode:s.mode,room:!!s.room,reduced:reducedMotion,transition:!!e||!!exterior});
+   if(focus)portrait.render(stage,camera,focus);
+   else if(cinemaSettings.enabled)cinema.render(stage,camera,cinemaSettings,rainUniforms);
+   else renderer.render(stage,camera);
   }
   assertContext()
  }
@@ -892,7 +912,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    return {x:(v.x+1)*viewWidth/2,y:(1-v.y)*viewHeight/2};
  }
  function dispose(){
-  portrait.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
+  portrait.dispose();cinema.dispose();hdr.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
   const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
   try{
    scene.traverse(o=>{if(o.skeleton)skeletons.add(o.skeleton);if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map)}});
