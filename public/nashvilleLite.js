@@ -7,7 +7,7 @@ import {tilesAround,cityTreeHeight,surfaceColors,surfaceHeight,wallColors} from 
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
 const raised=(ring,h)=>ring.map(([x,z])=>[x,h,z]);
 const face=(pts,color)=>({pts,bridge:color,x:pts.reduce((v,p)=>v+p[0],0)/pts.length,z:pts.reduce((v,p)=>v+p[2],0)/pts.length});
-export function cityLite(){
+export function cityLite(viewDistance=380){
  const cache=new Map();
  const temple=templeFaces.map(f=>face(f.pts,f.color));
  function make(tile){
@@ -58,7 +58,7 @@ export function cityLite(){
   return {ground,walls,roofs,pitches,measured,trees,revision:tile.roofRevision||0}
  }
  return function draw(x,y,z,polygon,queue,enqueue){
-  const near=new Set(tilesAround(x,z,380));
+  const near=new Set(tilesAround(x,z,viewDistance));
   for(const t of cache.keys())if(!near.has(t))cache.delete(t);
   for(const tile of near){
    requestMeasuredRoofs(tile);

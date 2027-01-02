@@ -54,3 +54,18 @@ for(let m=0;m<pickup.length;m+=.4)assert(rescueFootprintClear(pickup.pose(m)));
 const end=pickup.pose(pickup.length-2.2);
 const [across,along]=bridgeUV(end.x,end.z);
 assert(across<0&&Math.abs(along-26)<2);
+
+// The two fixed training routes must still match the live road network after
+// map edits, including yaw at bends and the last point with vehicle clearance.
+const {fromPickup,fromBridge}=await import('./public/junctionHospitalRoute.js');
+for(const [path,distance,withApproach] of [[fromPickup,pickup.length-2.2,false],[fromBridge,pickup.length,true]]){
+ const {x,z}=pickup.pose(distance);
+ const attach=points=>withApproach?[...pickup.points,...points]:points;
+ const planned=safeRescueTrack(attach(streetRoute([x,z],[233,317])));
+ const stored=safeRescueTrack(attach(path));
+ assert(Math.abs(planned.length-stored.length)<.001,'fixed drive has the same clearance endpoint');
+ for(let m=0;m<=planned.length;m+=2){
+  const a=planned.pose(m),b=stored.pose(m);
+  assert(Math.hypot(a.x-b.x,a.z-b.z)<.001&&Math.cos(a.yaw-b.yaw)>.99999,'fixed drive follows the live lane');
+ }
+}

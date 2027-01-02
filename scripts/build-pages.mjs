@@ -30,7 +30,7 @@ try{
     .map(f=>relative(source,join(f.parentPath,f.name)))
     .filter(path=>!path.split(sep).some(part=>part.startsWith('.')))
     .sort();
-  const media=files.filter(path=>/^nashville-roofs-[a-f0-9]+\.bin$/.test(path)||/\.(?:mp3|woff2|webp|jpg|jpeg|png)$/i.test(path));
+  const media=files.filter(path=>path==='stretcher-transfer.mp4'||/^nashville-roofs-[a-f0-9]+\.bin$/.test(path)||/\.(?:mp3|woff2|webp|jpg|jpeg|png)$/i.test(path));
   await copy(join(root,'game.html'),join(stage,'game.html'));
   for(const path of files){
     if(/\.(?:js|mjs|css|json)$/.test(path)&&!/^campus-(?:play|style)-/.test(path))
@@ -42,7 +42,7 @@ try{
   const {main,css}=await campusAssets();
   const html=(await readFile('game.html','utf8'))
     .replace(/<link rel="stylesheet" href="[\w-]+\.css">\s*/g,'')
-    .replace('</head>','<link rel="modulepreload" href="'+main+'"><link rel="stylesheet" href="'+css+'">\n</head>')
+    .replace('</head>','<link rel="stylesheet" href="'+css+'">\n</head>')
     .replace('src="app.js"','src="'+main+'"');
   if(!html.includes('src="'+main+'"')||!html.includes('href="'+css+'"'))
     throw Error('Could not link the compiled assets in game.html.');

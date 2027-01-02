@@ -89,7 +89,8 @@ const translations={
 };
 const get=(k,d)=>{try{return localStorage.getItem('vu3d_'+k)??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('vu3d_'+k,v)}catch{}};
 const touch=()=>matchMedia('(pointer:coarse),(any-pointer:coarse),(max-width:800px),(max-height:540px)').matches;
-const compatibility=new URLSearchParams(location.search).get('lite')==='1';
+const mobileRescue=document.documentElement.dataset.rescueRenderer==='canvas';
+const compatibility=mobileRescue||new URLSearchParams(location.search).get('lite')==='1';
 let firstRendered=false,lastRender=0;
 function softwareGpu(gl){
  try{const info=gl.getExtension('WEBGL_debug_renderer_info');return /swiftshader|llvmpipe|software renderer|softpipe/i.test([gl.getParameter(gl.RENDERER),info&&gl.getParameter(info.UNMASKED_RENDERER_WEBGL)].filter(Boolean).join(' '))}catch{return false}
@@ -1139,7 +1140,9 @@ function tick(){
   frame=requestAnimationFrame(tick);return
  }
  if(ambulance.active){
-  const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
+  const now=performance.now();
+  if(mobileRescue&&now-last<1000/30-1){frame=requestAnimationFrame(tick);return}
+  const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
   campusSound.silent();
   if(!document.hidden){try{
    const elapsed=dt*ambulance.rate;t+=elapsed;
@@ -1195,7 +1198,7 @@ function renewCanvas(){
 const obstacleCount=obstacles.length;
 async function lite(){
  obstacles.splice(obstacleCount);const {software}=await import('./software.js');
- soft=true;return software(renewCanvas(),0)
+ soft=true;return software(renewCanvas(),0,mobileRescue)
 }
 function bindContextLoss(canvas){canvas.onwebglcontextlost=e=>{e.preventDefault();if(running&&firstRendered)recover()}}
 function verifyFrame(){engine.render(crosswalk.view(),[],t,s.climate.period);if(engine.ready&&!engine.ready())throw Error('No verified frame drawn');rendered()}
@@ -1272,7 +1275,7 @@ async function start(loadingLabel='',firstPlace=gateStart){
   if(!life.active&&touch())tip(tr('Drag the left stick to move. Swipe to look around.','Geser joystick kiri untuk berjalan. Usap layar untuk melihat sekitar.','Mueve el mando izquierdo para caminar. Desliza para mirar.'),5);else if(!life.active)tip(tr('↑ ↓ Move  ·  ← → Turn','↑ ↓ Maju/mundur  ·  ← → Belok','↑ ↓ Avanzar o retroceder  ·  ← → Girar')+'\n'+tr('For an automatic tour choose Vandy Cart or Bus Tour below.','Untuk tur otomatis, pilih Vandy Cart atau Bus Tour di bawah.','Elige Vandy Cart o Tour en bus abajo para la visita automática.'),7);
   if(soft&&q===2)tip(tr('WebGL High is unavailable in this browser. Compatibility rendering is active; your progress and missions are unchanged.','Grafik WebGL High tidak tersedia di browser ini. Mode kompatibilitas aktif; misi dan progres tetap tersimpan.','WebGL de alta calidad no está disponible en este navegador. Modo compatible activo; tu progreso se conserva.'),10);
   await loadStep(100);last=performance.now();frame=requestAnimationFrame(tick);
-  if(touch())setTimeout(()=>{if(running&&!recovering){warmLibrary();if(!life.active)narrator.prime()}},1600)
+  if(touch()&&!mobileRescue)setTimeout(()=>{if(running&&!recovering&&!ambulance.active&&!practice.active){warmLibrary();if(!life.active)narrator.prime()}},1600)
  }catch(e){
   save('starting','0');console.error(e);try{engine?.dispose?.()}catch{}engine=null;renewCanvas();returnHome();show(title('Vanderbilt Simulator',tr('Campus could not load','Kampus gagal dimuat','No se pudo cargar el campus'))+'<p>'+tr('The campus could not draw a complete frame. Your saved progress is safe. Try High again after closing other tabs.','Kampus belum berhasil menggambar satu frame lengkap. Progres tersimpan aman. Tutup tab lain lalu coba High lagi.','No se pudo dibujar un cuadro completo. Tu progreso guardado está seguro. Cierra otras pestañas e inténtalo en calidad alta.')+'</p>'+btn(L('close')))
  }finally{busy=false;$('#loading').hidden=true}

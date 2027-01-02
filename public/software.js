@@ -126,7 +126,7 @@ function foliage(palette,r) {
  }
  return image;
 }
-export function software(canvas,quality=1) {
+export function software(canvas,quality=1,mobileRescue=false) {
  const g=canvas.getContext('2d',{alpha:false});
  let roadFilm,blurLayer;
  function softenBackground(){
@@ -139,7 +139,7 @@ export function software(canvas,quality=1) {
  let w,h,f,s,co,sp,cp,X,Y,Z,night,dusk,now,centerX,centerY,climate,canopy;
  const resize=()=>{
    const size=gameViewport(canvas);w=size.width;h=size.height;
-   const scale=pixelRatio(w,h,window.devicePixelRatio,quality);
+   const scale=pixelRatio(w,h,window.devicePixelRatio,quality,1,mobileRescue);
    const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
    if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;
    g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
@@ -213,7 +213,7 @@ export function software(canvas,quality=1) {
  }
 
  const updateVerge=liteVerge(g,quality,project);
- const drawCity=cityLite(),drawSite=siteCanvas();
+ const drawCity=cityLite(mobileRescue?155:380),drawSite=siteCanvas();
  const surfaces=[],objects=[],clouds=[],stars=[],span=bridgeFaces().concat(schoolFaces());
  // Shared architecture also contains public art well beyond the crossing.
  // Index stationary faces once so distant pieces cost no draw calls.

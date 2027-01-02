@@ -1,5 +1,6 @@
 import {transferCaption} from './transferMotion.js';
 import {junctionPickupTrack} from './junctionResponse.js';
+import {fromBridge,fromPickup} from './junctionHospitalRoute.js';
 import {bridgeXY,bridgeUV} from './peabodyFrame.js';
 import {collides} from './geography.js';
 import {rescuePose,treatmentCamera} from './rescueTeam.js';
@@ -83,9 +84,13 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
   let ride;
   if(event.training&&event.junctionDrive){
    const approach=junctionPickupTrack(),end=approach.pose(approach.length);
-   const onward=await streetRouteAsync([end.x,end.z],dest.spawn);
+   const onward=dest===hospital?fromBridge:await streetRouteAsync([end.x,end.z],dest.spawn);
    ride=await safeRescueTrackAsync([...approach.points,...onward])
-  }else ride=await safeRescueTrackAsync(await streetRouteAsync([pickup.x,pickup.z],dest.spawn));
+  }else{
+   const fixedPickup=event.training&&event.junctionPickup&&dest===hospital;
+   const points=fixedPickup?fromPickup:await streetRouteAsync([pickup.x,pickup.z],dest.spawn);
+   ride=await safeRescueTrackAsync(points);
+  }
   if(active!==pending)return;
   const duration=len=>Math.max(4,len/7);
   const gender=helperFor(event).gender==='male'?'female':'male';
@@ -208,7 +213,11 @@ export function createAmbulanceTrip({s,life,tr,close,clear,readLines,audible,$})
    incident:stage<3?{car:s.incident?.car,shift:0,fall}:null,meeting:null,drone:null};
   const cast=stage===5?[]:castOnRoad;
   if(medic)cast.push({...medic,variant:38,belowBridge:true,mode:'walk',familyLook:staff,yaw:stage===1?facing(medic,patient):face,speed:stage===5&&f===1?0:1.5});
-  engine.render(view,cast,t,s.climate.period)
+  engine.render(view,cast,t,s.climate.period);
+  if(!run.bootComplete&&run.event.training&&stage>=(run.event.junctionDrive?4:3)){
+   run.bootComplete=true;
+   window.dispatchEvent(new Event('campus-rescue-ready'));
+  }
  }
  return {get rate(){return playback()},get roadFocus(){return driving(active?.saved?.stage)?active?.focus:null},get active(){return !!active},get training(){return !!active?.event?.training},start,tick,stop}
 }

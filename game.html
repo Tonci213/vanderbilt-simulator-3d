@@ -219,5 +219,63 @@ html[lang="en"] .deviceAdvice .deviceCopy>[lang="en"],html[lang="id"] .deviceAdv
  <div id="tourProgress"></div>
 </section>
 <dialog id="modal"><div class="panel"><button class="close round" aria-label="Close"><i data-icon="x"></i></button><div id="inside"></div></div></dialog>
-<script type="module" src="app.js"></script>
+<dialog id="rescueRecovery" aria-labelledby="recoveryTitle">
+ <h2 id="recoveryTitle"></h2><p></p>
+ <button type="button" data-retry></button>
+ <a href="stretcher-transfer.mp4" data-recording></a>
+ <button type="button" data-home></button>
+</dialog>
+<style>
+ #rescueRecovery{box-sizing:border-box;width:min(90vw,27rem);padding:1.5rem;border:1px solid #46605b;border-radius:1rem;background:#142322;color:#f5f2e9}
+ #rescueRecovery::backdrop{background:#0b1417e8}
+ #rescueRecovery h2{font-size:1.4rem;margin:0 0 .5rem}
+ #rescueRecovery p{line-height:1.5;margin:0 0 1rem}
+ #rescueRecovery button,#rescueRecovery a{display:block;box-sizing:border-box;width:100%;margin:.45rem 0 0;padding:.7rem;text-align:center;border:1px solid #738e85;border-radius:.5rem;color:inherit;background:#243b36;font:inherit}
+ #rescueRecovery a[hidden],#rescueRecovery button[hidden]{display:none}
+</style>
+<script type="module" id="campusEntry" data-src="app.js">
+ const entry=document.getElementById('campusEntry');
+ const route=location.hash.toLowerCase();
+ const rescue=['#stretcher-transfer','#ambulance-pickup','#ambulance-21st'].includes(route);
+ const appleTouch=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const guarded=rescue&&appleTouch;
+ const key='vu-rescue-start:'+route;
+ const storage={
+  read(){try{return Number(sessionStorage.getItem(key))||0}catch{return 0}},
+  mark(){try{sessionStorage.setItem(key,String(Date.now()))}catch{}},
+  clear(){try{sessionStorage.removeItem(key)}catch{}}
+ };
+ const recovery=document.getElementById('rescueRecovery');
+ function showRecovery(){
+  const language=(navigator.language||'en').split('-')[0];
+  const copy=({
+   id:['Adegan terputus','Coba buka kembali adegan atau tonton rekaman permainannya.','Coba lagi','Tonton rekaman permainan','Ke menu utama','Halaman game gagal dibuka. Coba muat ulang.'],
+   es:['La escena se interrumpió','Puedes volver a abrir la escena o ver la grabación del juego.','Reintentar','Ver la grabación','Volver al inicio','No se pudo abrir el juego. Puedes volver a intentarlo.']
+  })[language]||['Scene interrupted','You can try the scene again or watch the gameplay recording.','Try again','Watch gameplay','Return home','The game could not load. You can try again.'];
+  recovery.querySelector('h2').textContent=copy[0];
+  recovery.querySelector('p').textContent=rescue?copy[1]:copy[5];
+  const retry=recovery.querySelector('[data-retry]'),video=recovery.querySelector('[data-recording]'),home=recovery.querySelector('[data-home]');
+  retry.textContent=copy[2];video.textContent=copy[3];home.textContent=copy[4];
+  video.hidden=!rescue;home.hidden=!rescue;
+  retry.onclick=()=>{storage.clear();location.reload()};
+  home.onclick=()=>{storage.clear();history.replaceState(null,'',location.pathname+location.search);location.reload()};
+  recovery.oncancel=e=>e.preventDefault();
+  if(!recovery.open)recovery.showModal();
+ }
+ const age=Date.now()-storage.read();
+ if(guarded&&age>=0&&age<10*60*1000){
+  showRecovery();
+ }else{
+  if(guarded){
+   document.documentElement.dataset.rescueRenderer='canvas';
+   storage.mark();
+   window.addEventListener('pagehide',storage.clear,{once:true});
+   window.addEventListener('campus-rescue-ready',storage.clear,{once:true});
+  }
+  import(new URL(entry.dataset.src,document.baseURI).href).catch(error=>{
+   console.error('Campus startup failed',error);
+   showRecovery();
+  });
+ }
+</script>
 </body></html>
