@@ -1,3 +1,4 @@
+import {weatheringMap,shadeMasonry} from './masonryWeathering.js';
 import {lensHeight} from './pathLamp.js';
 import {siteMeshes} from './siteRendering.js';
 import {planarPool,lampMist} from './aquaticGraphics.js';
@@ -80,7 +81,7 @@ const post=(g,c,x,y,z,r,h)=>node(g,pole,c,x,y,z,r,h,r);
 function group(g,x,z,a=0){const p=new T.Group();g.add(p);p.position.set(x,0,z);p.rotation.y=a;return p}
 // Static vertices are already placed in metres. Keep the mortar bond aligned
 // across separate wall segments, and filter the joints away at a distance.
-function masonry(power) {
+function masonry(power,wear) {
  const mat=new T.MeshLambertMaterial({vertexColors:true});
  mat.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 wallPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwallPos = position;');
@@ -130,6 +131,7 @@ function masonry(power) {
        totalEmissiveRadiance+=lampPower*room*vec3(.91,.49,.18);
      }
    `);
+   shadeMasonry(shader,wear,'float(baseWall.r>.104 && baseWall.r>baseWall.g*1.08 && baseWall.b<baseWall.g*1.08)');
  };
  return mat;
 }
@@ -146,7 +148,7 @@ function flatten(scene,root,glass){
   const lens=m.name==='path-lens';
   const key=map||(lens?'path-lens':pane?'window-pane':'flat');
   if(!materials.has(key)){
-   const material=map||lens?m:masonry(scene.userData.lampPower);
+   const material=map||lens?m:masonry(scene.userData.lampPower,scene.userData.masonryWear);
    if(pane)material.name='window-pane';
    materials.set(key,material);
   }
@@ -508,6 +510,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  Object.assign(sun.shadow.camera,{left:-scope,right:scope,top:scope,bottom:-scope,near:1,far:425});sun.shadow.camera.updateProjectionMatrix();
  sun.shadow.normalBias=.056;sun.shadow.bias=-.00024;sun.shadow.radius=2.1;
  scene.add(hemi,sun,sun.target);
+ const wear=scene.userData.masonryWear=weatheringMap(T);
  const power=scene.userData.lampPower={value:0};
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const rainUniforms={rainRoadMap:{value:null},rainOrigin:{value:new T.Vector2()},rainVisible:{value:0}};
@@ -517,7 +520,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const survey=siteMeshes(scene);
  const updateVerge=terrain(scene,device.terrain,land,rainUniforms,finish,device.terrainSize);await progress(64);
  const roofWinter={value:0};neighborhood(scene,glass,roofWinter);await progress(72);
- const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms,finish}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
+ const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms,finish,wear}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
  const updateAmbulance=ambulanceMesh(T,scene),updateCrew=crewRenderer(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
@@ -535,6 +538,16 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const {fallen,lamps}=grounds(scene,quality,glass,device);await progress(86);
  const pathGlow=pathLights(T,scene,lamps,power),beams=lampMist(T,scene,lamps,power,compact);
  litWindows(scene,power,uniforms);
+ const treated=new Set();
+ for(const mesh of scene.children){
+  const mat=mesh.material;
+  if(!mat||treated.has(mat)||!(mat.name.startsWith('brick#')||mat.name==='facade'||mat.name==='campus-elevation'))continue;
+  treated.add(mat);
+  const compile=mat.onBeforeCompile,cacheKey=mat.customProgramCacheKey();
+  const mask=mat.name.startsWith('brick#')?'1.0':'(1.-smoothstep(.0,.035,diffuseColor.b-diffuseColor.r))';
+  mat.onBeforeCompile=(shader,renderer)=>{compile.call(mat,shader,renderer);shadeMasonry(shader,wear,mask)};
+  mat.customProgramCacheKey=()=>cacheKey+'-masonry-wear';
+ }
  const disposeLawn=installLawnProjection(T,scene);
  const animateWeather=precipitation(T,scene,quality),spray=tireSpray(T,scene,compact);
  const shade=scene.getObjectByName('Canopy shade');
@@ -927,7 +940,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    return {x:(v.x+1)*viewWidth/2,y:(1-v.y)*viewHeight/2};
  }
  function dispose(){
-  survey.dispose();portrait.dispose();cinema.dispose();aquatic.dispose();hdr.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
+  survey.dispose();portrait.dispose();cinema.dispose();aquatic.dispose();wear.dispose();hdr.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
   const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
   try{
    scene.traverse(o=>{if(o.skeleton)skeletons.add(o.skeleton);if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map)}});

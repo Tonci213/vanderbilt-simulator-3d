@@ -14,7 +14,12 @@ let shader={uniforms:{},vertexShader:T.ShaderLib.basic.vertexShader,fragmentShad
 mat.onBeforeCompile(shader);assert(shader.fragmentShader.includes('poolFlow'));assert(shader.vertexShader.includes('poolWorld'));
 pool.update(scene,camera,1,true);assert(draws===1&&water.visible&&target===null&&renderer.clippingPlanes.length===0);
 pool.update(scene,camera,1.01,true);assert.equal(draws,1);pool.update(scene,camera,1.2,true);assert.equal(draws,2);
-pool.update(scene,camera,2,false);assert.equal(draws,2);pool.dispose();
+pool.update(scene,camera,2,false);assert.equal(draws,2);
+camera.lookAt(0,2,15);pool.update(scene,camera,3,true);assert.equal(draws,2,'skip reflection when looking away');
+const mirror=shader.uniforms.poolMirror;assert(mirror.value);
+pool.update(null,camera,4,false);assert.equal(mirror.value,null,'release target on exit');
+camera.lookAt(0,0,0);pool.update(scene,camera,5,true);assert.equal(draws,3);assert(mirror.value);
+pool.dispose();
 const mist=lampMist(T,scene,[[0,0],[4,5],[100,0]],{value:1},true);
 mist(new T.Vector3(0,0,0),{wet:true},true);const batch=scene.children.at(-1);assert.equal(batch.count,2);
 mist(new T.Vector3(0,0,0),{wet:false,night:false},true);assert(!batch.visible);

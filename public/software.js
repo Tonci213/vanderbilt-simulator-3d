@@ -1,3 +1,4 @@
+import {weatheringTile,wearWidth,wearHeight} from './masonryWeathering.js';
 import {cityTreeHeight} from './nashville.js';
 import {overPixel} from './pixelBlend.js';
 import {lensHeight} from './pathLamp.js';
@@ -1137,6 +1138,19 @@ export function software(canvas,quality=1,mobileRescue=false) {
    tint.addColorStop(1,'#2028313a');
    g.fillStyle=tint;g.fill();
  }
+ let weatherPattern;
+ function splashMarks(o,dist){
+   if(dist>40||o.base>.15||o.type>2||o.finish==='grille')return;
+   const foot=project(o.x,0,o.z),side=project(o.x+o.nz,0,o.z-o.nx),up=project(o.x,1,o.z);
+   if(!foot||!side||!up||!trace(o.wall))return;
+   weatherPattern??=g.createPattern(weatheringTile(),'repeat-x');
+   const sx=wearWidth/128,sy=wearHeight/64;
+   const phase=((o.x*o.nz-o.z*o.nx)/sx)%128;
+   g.save();g.clip();
+   g.transform((side.x-foot.x)*sx,(side.y-foot.y)*sx,(foot.x-up.x)*sy,(foot.y-up.y)*sy,foot.x,foot.y);
+   g.translate(-phase,-64);g.globalAlpha*=Math.min(1,(40-dist)/8);
+   g.fillStyle=weatherPattern;g.fillRect(phase-o.len/sx,0,2*o.len/sx,64);g.restore();
+ }
  function drawWall(o,dist) {
    const haze=min(13,max(0,Math.floor((dist-34)/17)));
    const light=haze||((o.nx*.65+o.nz)<0?-1:0);
@@ -1151,6 +1165,7 @@ export function software(canvas,quality=1,mobileRescue=false) {
      }
    }
    if(o.finish)masonryFinish(o,dist);
+   splashMarks(o,dist);
    if(dist>120||o.plain)return true;
    // Batch all matching panes on this face into a single Canvas paint.
    for(const [color,panes,limit=120] of o.details??(o.details=detailWall(o))){
@@ -1293,13 +1308,18 @@ export function software(canvas,quality=1,mobileRescue=false) {
      g.fillStyle=grd;g.fillRect(0,max(0,horizon)-.5,w,h);
    }
  }
- const haze=[];
+ // Match the WebGL horizon and exponential visibility using cached Canvas colours.
+ const haze=new Map();
+ let horizonRGB=[183,202,211];
  function tint(c,level) {
    if(!level||c.length!==7)return c;
-   const table=haze[level]??(haze[level]={});
+   let table=haze.get(level);
+   if(!table){table={};haze.set(level,table)}
    if(!table[c]){
-     const v=parseInt(c.slice(1),16),a=Math.max(0,level)*.045,k=level<0?.8:1-a;
-     table[c]='rgb('+[v>>16,(v>>8)&255,v&255].map((x,i)=>Math.round(k*x+a*[183,202,211][i])).join(',')+')';
+     const distance=Math.max(0,level)*17+34;
+     const fog=1-Math.exp(-((distance*climate.haze)**2));
+     const v=parseInt(c.slice(1),16),a=level>0?Math.min(.89,fog):0,k=level<0?.8:1-a;
+     table[c]='rgb('+[v>>16,(v>>8)&255,v&255].map((x,i)=>Math.round(k*x+a*horizonRGB[i])).join(',')+')';
    }
    return table[c];
  }
@@ -1854,7 +1874,12 @@ export function software(canvas,quality=1,mobileRescue=false) {
    f=h/(2*Math.tan((w<h?80:71)*PI/360))*(state.zoom||1)*(ride?.zoom??(comparing?.895:1));
    const {season='fall',weather='clear',period=day||'day',hour}=state.climate||{};
    if(!climate||climate.hour!==hour||climate.season!==season||climate.period!==period||climate.weather!==weather){
-     climate=skyConditions(season,weather,period,hour);
+     const next=skyConditions(season,weather,period,hour);
+     if(!climate||next.haze!==climate.haze||next.sky[2]!==climate.sky[2]){
+       const rgb=parseInt(next.sky[2].slice(1),16);
+       horizonRGB=[rgb>>16,(rgb>>8)&255,rgb&255];haze.clear();
+     }
+     climate=next;
      canopy=seasonImages(season);
    }
    now=time;night=climate.night;dusk=period==='sunset';

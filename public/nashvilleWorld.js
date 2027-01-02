@@ -1,3 +1,4 @@
+import {shadeMasonry} from './masonryWeathering.js';
 import {triangulationRings,trimSide,eaveStrip} from './worldFootprints.js';
 import {wetRoadShader} from './rainReflections.js';
 import {reflectedSky} from './skyReflection.js';
@@ -10,7 +11,7 @@ import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {cellSize,cityTreeHeight,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
 
-export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
+export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish,wear}={}){
  const cityMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const night={value:0};
  const seasons={value:0},frost={value:0};
@@ -96,6 +97,7 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
    float roomHash=fract(sin(dot(floor(cityFacade.xy),vec2(17.27,41.13)))*935.41);
    totalEmissiveRadiance+=vec3(.40,.235,.105)*cityNight*step(.69,roomHash)*paneMask;`);
   finish?.apply(shader,'cityFacade.xy','float(cityFacade.z==-5. || cityFacade.z==-6. || cityFacade.z==-10.)');
+  if(wear)shadeMasonry(shader,wear,'((cityFacade.z>=0. && cityFacade.z<3.) ? (1.-paneMask) : float(cityFacade.z<=-2. && cityFacade.z>=-4.))');
   reflectedSky(shader,sky,'paneMask');
   if(rainUniforms){
    shader.vertexShader='varying float roadReceiver;\n'+shader.vertexShader.replace('#include <begin_vertex>',

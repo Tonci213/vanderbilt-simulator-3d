@@ -13,21 +13,23 @@ export function planarPool(T,renderer,compact=false){
  const height=-.16,clock={value:0},amount={value:0},mirrorTex={value:null},mirrorMatrix={value:new T.Matrix4()};
  const flow=new T.DataTexture(flowPixels(),64,64);flow.wrapS=flow.wrapT=T.RepeatWrapping;flow.minFilter=flow.magFilter=T.LinearFilter;flow.needsUpdate=true;
  let target,view,stage,water,last=-Infinity;
+ const waterBounds=new T.Box3(),frustum=new T.Frustum(),clipMatrix=new T.Matrix4(),reflectedLook=new T.Vector3();
  const plane=new T.Plane(new T.Vector3(0,1,0),-height),pos=new T.Vector3(),look=new T.Vector3(),up=new T.Vector3();
  function bind(mesh){
   if(!mesh?.material?.map)return;
-  const mat=mesh.material;mat.customProgramCacheKey=()=> 'rec-water-flow-mirror-v2';
+  const mat=mesh.material;mat.customProgramCacheKey=()=> 'rec-water-flow-mirror-v3';
   mat.onBeforeCompile=s=>{
    Object.assign(s.uniforms,{poolTime:clock,poolReflection:amount,poolMirror:mirrorTex,poolMatrix:mirrorMatrix,poolFlow:{value:flow}});
-   s.vertexShader='uniform mat4 poolMatrix; varying vec4 mirrorClip;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   s.vertexShader='uniform mat4 poolMatrix; varying vec4 mirrorClip; varying vec3 waterWorld;\n'+s.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
     vec4 poolWorld=vec4(transformed,1.);
     #ifdef USE_INSTANCING
       poolWorld=instanceMatrix*poolWorld;
     #endif
-    mirrorClip=poolMatrix*modelMatrix*poolWorld;
+    waterWorld=(modelMatrix*poolWorld).xyz;
+    mirrorClip=poolMatrix*vec4(waterWorld,1.);
    `);
-   s.fragmentShader='uniform float poolTime,poolReflection;uniform sampler2D poolMirror,poolFlow; varying vec4 mirrorClip;\n'+s.fragmentShader
+   s.fragmentShader='uniform float poolTime,poolReflection;uniform sampler2D poolMirror,poolFlow; varying vec4 mirrorClip; varying vec3 waterWorld;\n'+s.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
       vec2 flow=(texture2D(poolFlow,vMapUv*5.).rg-.5);
       float phase=poolTime*.12;
@@ -37,8 +39,13 @@ export function planarPool(T,renderer,compact=false){
       diffuseColor.rgb+=vec3(.015,.055,.065)*pow(max(0.,caustic),3.);
       if(poolReflection>.01&&mirrorClip.w>.001){
        vec2 q=mirrorClip.xy/mirrorClip.w*.5+.5+ripple;
-       if(all(greaterThan(q,vec2(.008)))&&all(lessThan(q,vec2(.992))))
-        diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(poolMirror,q).rgb,poolReflection*(.32+.1*caustic));
+       if(all(greaterThan(q,vec2(.008)))&&all(lessThan(q,vec2(.992)))){
+        vec3 eye=normalize(cameraPosition-waterWorld);
+        vec3 rippleNormal=normalize(vec3(flow.x*.09,1.,flow.y*.09));
+        float grazing=1.-clamp(dot(eye,rippleNormal),0.,1.);
+        float fresnel=.025+.92*pow(grazing,5.);
+        diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(poolMirror,q).rgb,poolReflection*fresnel);
+       }
       }
     `);
   };
@@ -47,12 +54,16 @@ export function planarPool(T,renderer,compact=false){
  function select(scene){
   if(stage===scene)return;stage=scene;water=null;amount.value=0;last=-Infinity;
   scene?.traverse(o=>{if(o.isMesh&&o.material?.name==='Rec animated pool water')water=o;});
-  if(water)bind(water);
+  if(water){bind(water);waterBounds.setFromObject(water);}
+  else if(target){target.dispose();target=null;mirrorTex.value=null;}
  }
  return {update(scene,camera,t,enabled){
   select(scene);if(!water)return;
   clock.value=t;amount.value=0;
   if(!enabled||camera.position.y<=height+.3)return;
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  if(!frustum.intersectsBox(waterBounds))return;
   if(!target){
    target=new T.WebGLRenderTarget(compact?320:640,compact?224:384,{depthBuffer:true});target.texture.colorSpace=T.LinearSRGBColorSpace;
    view=new T.PerspectiveCamera();mirrorTex.value=target.texture;
@@ -60,11 +71,11 @@ export function planarPool(T,renderer,compact=false){
   // Refresh at most every 100 ms. Between passes the actual reflection is
   // retained and its ripples continue to evolve.
   if(t-last<.10){amount.value=.78;return;}
-  last=t;camera.updateMatrixWorld();
+  last=t;
   pos.copy(camera.position);pos.y=2*height-pos.y;
   camera.getWorldDirection(look);look.y=-look.y;
   up.set(0,1,0).applyQuaternion(camera.quaternion);up.y=-up.y;
-  view.position.copy(pos);view.up.copy(up);view.lookAt(pos.clone().add(look));view.updateMatrixWorld();
+  view.position.copy(pos);view.up.copy(up);view.lookAt(reflectedLook.copy(pos).add(look));view.updateMatrixWorld();
   view.projectionMatrix.copy(camera.projectionMatrix);view.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
   mirrorMatrix.value.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse);
   const old=renderer.getRenderTarget(),clip=renderer.clippingPlanes,visible=water.visible;
