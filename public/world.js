@@ -1,3 +1,7 @@
+import {galleryShrubs} from './colonnadePlanting.js';
+import {groundLighting} from './surfaceLight.js';
+import {portraitPass,subjectDistance} from './portraitLens.js';
+import {galleryCamera} from './galleryCamera.js';
 import {rainField,wetRoadShader} from './rainReflections.js';
 import {gameViewport} from './viewport.js';
 import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
@@ -97,6 +101,14 @@ function masonry(power) {
        slope*=sign(fract(brickUV)-.5)*vec2(3.66,10.9);
        slope*=1.-smoothstep(.04,.28,max(fw.x,fw.y));
        brickSlope=vec3(slope.x*(1.-joint.y),slope.y*(1.-joint.x),.86*slope.x*(1.-joint.y));
+     }else if(baseWall.r>.27 && baseWall.g<baseWall.r*1.05 && baseWall.b<baseWall.r*.94 && baseWall.b>baseWall.r*.56){
+       vec2 block=vec2(wallPos.x*.86+wallPos.z*.77,wallPos.y*2.2);
+       block.x+=.5*mod(floor(block.y),2.);
+       vec2 edge=abs(fract(block)-.5),aa=max(fwidth(block),vec2(.0005));
+       float seam=max(smoothstep(.489-aa.x,.499+aa.x,edge.x),smoothstep(.484-aa.y,.499+aa.y,edge.y));
+       float nearWall=1.-smoothstep(.12,.64,max(aa.x,aa.y));
+       float fleck=fract(sin(dot(floor(block),vec2(17.131,43.82)))*15931.34);
+       diffuseColor.rgb*=1.+nearWall*((fleck-.5)*.09-seam*.16);
      }
    `).replace('#include <normal_fragment_maps>',`
      #include <normal_fragment_maps>
@@ -159,7 +171,7 @@ function flatten(scene,root,glass){
   const m=new T.Mesh(geo,b.mat);m.castShadow=m.receiveShadow=true;scene.add(m);
  }
 }
-function terrain(scene,quality,land,rainUniforms,size=quality===0?2048:4096){
+function terrain(scene,quality,land,rainUniforms,finish,size=quality===0?2048:4096){
  const updateVerge=installVerge(T,scene,quality,land);
  const tex=canvas(size,size,(c,w,h)=>{
   c.scale(w/2000,h/2000);c.translate(1075,970);
@@ -247,6 +259,7 @@ function terrain(scene,quality,land,rainUniforms,size=quality===0?2048:4096){
  }
  diffuseColor.rgb*=.5+.58*gr;
  }`);
+  finish.apply(s,'pavementWorld','(1.-frost)*(1.-smoothstep(.025,.095,abs(diffuseColor.r-diffuseColor.g)))*.76+coverage*.30');
   wetRoadShader(s,rainUniforms,'pavementWorld','true');
  };
  const ground=new T.Mesh(recLandscape(T),mat);ground.receiveShadow=true;scene.add(ground);
@@ -320,7 +333,7 @@ function grounds(scene,quality,glass,device){
  const trees=[],bushes=[],g=new T.Group();
  let localSeed=745;
  const localPlant=list=>(x,z,h,habit)=>list.push({x,z,h,habit,seed:(localSeed=48271*localSeed%2147483647)/2147483647});
- plantGardens(localPlant(trees),localPlant(bushes));
+ plantGardens(localPlant(trees),localPlant(bushes));bushes.push(...galleryShrubs);
  for(const {x,y,z,w,h,d,a,color} of fieldProps)box(g,color,x,y,z,w,h,d).rotation.y=a;
  function tree(x,z,h,habit){
   if(fleet.some(p=>Math.hypot(x-p.x,z-p.z)<4.4))return;
@@ -437,8 +450,11 @@ function skyDome(scene){
  vec3 sky=mix(horizon,mid,smoothstep(-.04,.31,height));
  sky=mix(sky,zenith,smoothstep(.15,.93,height));
  vec2 uv=uvv+vec2(clock*(.00064+cover*.001),0.);
- float cloud=texture2D(clouds,uv).a;
- if(cover>0.)cloud+=.58*texture2D(clouds,uv*vec2(2.,.83)+vec2(.37+clock*.00043,.093)).a;
+ float cloud;
+ // Cloud sheets use different altitudes. Translation and wind both shift the lower bank faster.
+ vec2 bankOffset=cameraPosition.xz*.000032;
+ cloud=texture2D(clouds,uv+bankOffset).a;
+ cloud+=(.16+.42*cover)*texture2D(clouds,uv*vec2(2.,.83)+vec2(.37+clock*.00043,.093)+bankOffset*2.4).a;
  if(stars>0.){
    vec2 cell=uvv*vec2(1030.,515.);
    float h=fract(sin(dot(floor(cell),vec2(51.34,23.78)))*35973.);
@@ -474,9 +490,10 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
  const land={meadow:{value:new T.Color()},wet:{value:0},frost:{value:0}};
  const rainUniforms={rainRoadMap:{value:null},rainOrigin:{value:new T.Vector2()},rainVisible:{value:0}};
  let roadFilm;
- const updateVerge=terrain(scene,device.terrain,land,rainUniforms,device.terrainSize);await progress(64);
+ const finish=groundLighting(T,background),portrait=portraitPass(T,renderer);
+ const updateVerge=terrain(scene,device.terrain,land,rainUniforms,finish,device.terrainSize);await progress(64);
  neighborhood(scene,glass);await progress(72);
- const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
+ const updateCity=addNashville(T,scene,{jobs:device.streamJobs,sky:uniforms,rainUniforms,finish}),updateControls=addRoadRender(T,scene,quality,{jobs:device.streamJobs});
  const updateAmbulance=ambulanceMesh(T,scene);
  const traffic=createTraffic(scene,T,quality);
  const parkedVehicles=createFleet(scene,T,{box,node,flatten});
@@ -739,7 +756,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
   const height=s.first?(cart?1.47:1.69):(cart?2.65:1.8);
   const cameraFloor=s.room?0:floorOf(s)+(s.y||0);
   const blocked=(a,b,eye=-Infinity)=>s.room?!s.room.clear(a,b,.16):collides(a,b,.16,cameraFloor+eye);
-  const orbit=isPlayerOrbit(s)?resolveOrbit(s,blocked):null;
+  const orbit=galleryCamera(s,blocked) || (isPlayerOrbit(s)?resolveOrbit(s,blocked):null);
   let back=orbit?.back??(visitor&&!s.first?7.15:followDistance(s));
   if(!orbit&&!s.first)for(let b=.32;b<back;b+=.22)if(blocked(x-sin(yaw)*b,z+cos(yaw)*b)){back=max(.05,b-.34);break}
   const floor=s.room?0:floorOf(s);
@@ -862,7 +879,10 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
     stage.background=null;renderer.autoClear=false;renderer.clearDepth();
     renderer.render(stage,camera);
    }finally{renderer.autoClear=auto;stage.background=background}
-  }else renderer.render(stage,camera);
+  }else {
+   const focus=subjectDistance(s,orbit);
+   if(focus)portrait.render(stage,camera,focus);else renderer.render(stage,camera);
+  }
   assertContext()
  }
  function project(x,y,z){
@@ -871,7 +891,7 @@ export async function build(canvasEl,quality,gl,profile=null,progress=()=>new Pr
    return {x:(v.x+1)*viewWidth/2,y:(1-v.y)*viewHeight/2};
  }
  function dispose(){
-  disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
+  portrait.dispose();finish.dispose();disposeLawn();disposeEntrance();syncFleet(false);obstacles.splice(count);
   const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
   try{
    scene.traverse(o=>{if(o.skeleton)skeletons.add(o.skeleton);if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map)}});

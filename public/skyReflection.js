@@ -2,15 +2,25 @@
 // Evaluate only on panes, after Lambert lighting and before fog/tone mapping.
 export function reflectedSky(shader,sky,mask){
  if(!sky)return;
+ shader.vertexShader='varying vec3 glassPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\nglassPosition=(modelMatrix*vec4(position,1.)).xyz;');
  for(const name of ['horizon','mid','zenith','sunDir','cover','stars']){
   shader.uniforms['glass_'+name]=sky[name];
  }
- shader.fragmentShader=`uniform vec3 glass_horizon,glass_mid,glass_zenith,glass_sunDir;
+ shader.fragmentShader=`varying vec3 glassPosition;uniform vec3 glass_horizon,glass_mid,glass_zenith,glass_sunDir;
  uniform float glass_cover,glass_stars;
  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
  float paneCoverage=clamp(${mask},0.,1.);
  if(paneCoverage>.005){
   vec3 eye=normalize(vViewPosition);
+  vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
+  vec3 worldEye=inverseTransformDirection(eye,viewMatrix);
+  vec3 tangent=vec3(worldNormal.z,0.,-worldNormal.x);
+  float incidence=max(.28,abs(dot(worldEye,worldNormal)));
+  vec2 interiorUV=vec2(dot(glassPosition,tangent),glassPosition.y)-.46*vec2(dot(worldEye,tangent),worldEye.y)/incidence;
+  float reveals=smoothstep(.02,.12,abs(fract(interiorUV.x/2.6)-.5));
+  float transom=smoothstep(.025,.125,abs(fract(interiorUV.y/2.8)-.5));
+  outgoingLight*=1.-.21*(1.-reveals*transom)*paneCoverage;
   vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
   float height=clamp(ray.y,0.,1.);
   vec3 skyColour=mix(glass_horizon,glass_mid,smoothstep(-.04,.31,height));

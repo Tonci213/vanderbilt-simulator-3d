@@ -441,21 +441,35 @@ export function bridgeParts(draw,sign,lite=false){
  for(let i=0;i<9;i++){
   const u=-94.9+i*2.98,v=plaza-5.28;
   box('#706f54',u,level-.095,v,2.99,.13,4.78);
-  for(let j=0;j<3;j++)box(['#67764e','#778453','#59734b'][(j+i)%3],
-   u+Math.sin(i*3+j)*.28,level+.05+.055*Math.sin(j+i),v+(j-1)*1.38,
-   2.22+(i%3)*.16,.25+.085*((i+j)%3),1.21);
+
  }
  // March 2026 walking panoramas looking along the MRB III north colonnade.
  // Its pale pier faces, overhead beams and recessed windows border the lawn.
  for(let i=0;i<8;i++){
-  const u=-105.35+i*4.55,front=plaza+2.85;
+  const u=-105.35+i*4.55,front=plaza+2.22;
   box('#c9c1b4',u,level+2.26,front+.18,4.57,4.52,.32);
-  box(i%4===0?'#475761':'#758382',u+.2,level+2.15,front-.018,3.41,2.14,.075);
-  for(const k of [-1,0,1])box('#a9aaa2',u+.2+k*1.04,level+2.14,front-.077,.061,2.17,.071);
+  box('#8b877e',u+.2,level+2.16,front+.01,3.57,2.31,.15);
+  box(i%4===0?'#4a5d68':'#586f76',u+.2,level+2.15,front-.085,3.41,2.14,.069);
+  box('#a5aaa4',u+.2,level+2.84,front-.14,3.44,.056,.061);
+  for(const k of [-1,0,1])box('#a9aaa2',u+.2+k*1.04,level+2.14,front-.14,.061,2.17,.071);
   box('#bfb9ac',u+2.12,level+2.22,front-.46,.62,4.43,1.28);
-  box('#d4ccbd',u,level+4.50,plaza+.57,4.57,.29,5.07);
+  // One continuous soffit, with inset joint lines and a slim outer fascia.
+  box('#aa9e8b',u,level+4.342,plaza-1.89,4.54,.09,.14);
+  box('#b8ad99',u+2.24,level+4.349,plaza+.58,.045,.024,4.96);
+  // Close the strip between the deck and the recessed windows. Keep a sill
+  // and a masonry base underneath the glass instead of exposed lower glazing.
+  box(galleryStone,u,level-.061,plaza+1.98,4.55,.20,1.18);
+  box('#b4ab99',u,level+.23,front-.08,4.55,.46,.24);
+  box('#d7cbb6',u+.2,level+1.065,front-.10,3.56,.105,.23);
+  if(i%2===0){
+    box('#968d7f',u,level+4.327,plaza+.55,.56,.045,.23);
+    box('#e5ddc5',u,level+4.301,plaza+.55,.43,.018,.14);
+  }
 
  }
+ if(lite){
+  for(let i=0;i<8;i++)box('#d4ccbd',-105.35+i*4.55,level+4.50,plaza+.57,4.55,.29,5.07);
+ }else box('#d4ccbd',-89.425,level+4.50,plaza+.57,36.40,.29,5.07);
  // Each landing, riser and railing is shared by the two world renderers.
  const worldBeam=(col,a,b,h,d)=>{
   const local=([x,y,z])=>{const [u,v]=bridgeUV(x,z);return [u,y,v]};
@@ -950,6 +964,7 @@ export function bridgeFaces(){
   const down=corners.map(([u,y,v])=>point(u,y-height*.5,v));
   const detail=height<.13||depth<.11?1:0;
   if(!detail||height<depth*.9)add(col,up,detail);
+  if(col==='#d4ccbd'&&height===.29)add('#c5baa7',down.slice().reverse(),detail);
   for(let i=0;i<4;i++){
    if(i%2&&depth<len*.38)continue;
    if(i%2===0&&len<depth*.38)continue;

@@ -98,7 +98,7 @@ let lang=Number(get('lang',defaultLanguage(navigator.language,Intl.DateTimeForma
 const languages=[{code:'en',name:'English'},{code:'id',name:'Bahasa Indonesia'},{code:'es',name:'Español'}];
 if(!languages[lang])lang=1;
 const tr=(en,id,es)=>[en,id,es][lang],L=k=>translations[k]?.[lang]||k;
-const s={x:0,y:0,z:0,face:0,yaw:0,pitch:.16,first:false,speed:0,steer:0,mode:'walk'};
+const s={portrait:new URLSearchParams(location.search).get('camera')==='portrait',x:0,y:0,z:0,face:0,yaw:0,pitch:.16,first:false,speed:0,steer:0,mode:'walk'};
 let stamps=new Set(get('stamps','').split(',').filter(id=>places.some(p=>p.id===id)));
 const modes=['walk','bus','bike'],keys=new Set();
 const crowd=createCrowd();
@@ -734,10 +734,11 @@ function cameraMenu(){
  if(s.mode!=='walk'||s.onBus||s.entry||s.drone)return cameraToggle();
  const names={back:tr('Behind','Belakang','Detrás'),left:tr('Left side','Sisi kiri','Izquierda'),front:tr('Front','Depan','Delante'),right:tr('Right side','Sisi kanan','Derecha')};
  show(title(tr('Camera angle','Sudut kamera','Ángulo de cámara'),tr('Orbit your player','Putar kamera mengelilingi pemain','Gira alrededor del jugador'))+
- '<p>'+tr('Swipe the game view to orbit freely. Pinch with two fingers or use the distance slider.','Usap area permainan untuk memutar kamera. Cubit dengan dua jari atau atur jarak kamera.','Desliza para girar. Pellizca o ajusta la distancia.')+'</p><div class="cameraChoices">'+Object.keys(angles).map(k=>'<button type="button" data-orbit="'+k+'">'+names[k]+'</button>').join('')+'</div><label class="cameraRange">'+tr('Camera distance','Jarak kamera','Distancia de cámara')+'<input id="cameraDistance" type="range" min="2.65" max="7.5" step=".25" value="'+cameraDistance(s.cameraDistance)+'"></label>'+btn(tr('First person','Orang pertama','Primera persona'),'id="firstCamera"',false)+btn(tr('Keep follow camera','Tetap kamera pemain','Mantener cámara'),'id="keepCamera"'),'cameraMenu');
+ '<p>'+tr('Swipe the game view to orbit freely. Pinch with two fingers or use the distance slider.','Usap area permainan untuk memutar kamera. Cubit dengan dua jari atau atur jarak kamera.','Desliza para girar. Pellizca o ajusta la distancia.')+'</p><div class="cameraChoices">'+Object.keys(angles).map(k=>'<button type="button" data-orbit="'+k+'">'+names[k]+'</button>').join('')+'</div><label class="cameraRange">'+tr('Camera distance','Jarak kamera','Distancia de cámara')+'<input id="cameraDistance" type="range" min="2.65" max="7.5" step=".25" value="'+cameraDistance(s.cameraDistance)+'"></label>'+btn(s.portrait?tr('Portrait focus: on','Fokus potret aktif','Enfoque de retrato activado'):tr('Portrait focus: off','Fokus potret nonaktif','Enfoque de retrato desactivado'),'id="portraitCamera" aria-pressed="'+String(!!s.portrait)+'"',false)+btn(tr('First person','Orang pertama','Primera persona'),'id="firstCamera"',false)+btn(tr('Keep follow camera','Tetap kamera pemain','Mantener cámara'),'id="keepCamera"'),'cameraMenu');
  $('#cameraDistance').oninput=e=>{s.cameraDistance=cameraDistance(Number(e.target.value))};
  const choose=k=>{s.first=false;s.viewPreset=null;s.zoom=1;s.yaw=s.face+angles[k];s.pitch=-.14;close()};
  all('[data-orbit]').forEach(b=>b.onclick=()=>choose(b.dataset.orbit));
+ $('#portraitCamera').onclick=()=>{s.portrait=!s.portrait;s.first=false;s.viewPreset=null;close()};
  $('#firstCamera').onclick=()=>{s.first=true;s.viewPreset=null;s.pitch=0;close()};
  $('#keepCamera').onclick=()=>{s.first=false;s.viewPreset=null;s.zoom=1;s.pitch=safeOrbitPitch(s.pitch);close()};
 }
@@ -1251,6 +1252,7 @@ const tour=createTour({s,narrator,onDetail:stampStop,inStory:()=>life.active,lan
  clear:()=>{flight.land();transit.cancel();rental.finish();clear();vy=0;waypoint=null;tipUntil=0;near=activePlace=activeStop=null;folded=false;insightKey=''; $('#insight').hidden=true; lastHud=0;},
  home:returnHome,onExit:()=>{lastHud=0;tipUntil=0;insightKey='';waypoint=null;paintUI()}});
 const climate=climateMenu({show,close,lang:()=>lang,tr,get,save,refresh:paintUI,
+ previewSeason:new URLSearchParams(location.search).get('season'),
  previewWeather:new URLSearchParams(location.search).get('weather')});
 const directory=back=>openDirectory({show,close,tr,lang:()=>lang,back:back||close,visit:life.active?id=>life.select(id):null,
  mark:running&&!tour.isOn()&&!s.room?p=>{waypoint=p;close();notice(L('guide')+' · '+p.name)}:null});
@@ -1543,7 +1545,8 @@ if(location.hash==='#peabody-bridge')$('#bridgeStart').click();
 async function openCampusLandmark(){
  const key=location.hash;
  const id=key==='#susan-gray-school'?'susan-gray-entrance':key.slice(1);
- const place=key==='#one-magnolia'?byId.magnolia:directoryPlaces.find(p=>p.survey&&p.id===id);
+ const gallery=key==='#mrb-colonnade';
+ const place=gallery?{...bridgeWest,id:'mrb-colonnade',spawn:bridgeXY(-90,-71.5),yaw:Math.PI/2+Math.atan2(2.3,19.4),name:'MRB III · North colonnade'}:key==='#one-magnolia'?byId.magnolia:directoryPlaces.find(p=>p.survey&&p.id===id);
  if((!place&&key!=='#21st-avenue')||life.active||s.room||s.onBus)return;
  if(running&&modal.open)close();
  const started=running;
@@ -1551,7 +1554,7 @@ async function openCampusLandmark(){
  if(!running)return;
  if(key!==location.hash)return openCampusLandmark();
  if(key==='#21st-avenue')lookout('street');
- else {if(started)teleport(place,true);tip(place.name,4)}
+ else {if(started)teleport(place,true);if(gallery){s.first=false;s.pitch=-.12}tip(place.name,4)}
 }
 window.addEventListener('hashchange',openCampusLandmark);
 openCampusLandmark();

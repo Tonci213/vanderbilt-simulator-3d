@@ -14,12 +14,14 @@ export function walkingShadow(T,scene){
  let previous=-Infinity,lastRig=null;
  function update(actor,visible,light,climate,now,floor){
   const {group,walkBones}=actor;
-  mesh.visible=!!(visible&&walkBones&&climate&&!climate.night&&climate.cover<.65&&group.position.y-floor<1.5);
+  mesh.visible=!!(visible&&walkBones&&climate&&!climate.night&&climate.cover<.85&&group.position.y-floor<1.5);
   if(!mesh.visible){previous=-Infinity;return}
   const dx=-light.x/Math.max(.43,light.y),dz=-light.z/Math.max(.43,light.y);
   const cx=group.position.x+dx*.85,cz=group.position.z+dz*.85;
   mesh.position.set(cx,floor+.066,cz);
-  material.opacity=.29*(1.-climate.cover);
+  material.opacity=.33*(1.-climate.cover*.91);
+  ctx.shadowColor='rgba(37,35,40,.30)';
+  ctx.shadowBlur=.7+climate.cover*2.2;
   if(now-previous<54&&lastRig===walkBones)return;
   previous=now;lastRig=walkBones;
   group.updateWorldMatrix(true,false);

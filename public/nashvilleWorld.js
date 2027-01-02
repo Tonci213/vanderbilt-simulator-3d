@@ -9,7 +9,7 @@ import {streetDetails,streetTile} from './nashvilleStreet.js';
 import {cellSize,tilesAround,surfaceColors,surfaceHeight,wallColors} from './nashville.js';
 import {templeFaces,roofModel,crossingPaint,lanePaint} from './nashvilleModel.js';
 
-export function addNashville(T,scene,{jobs=2,sky,rainUniforms}={}){
+export function addNashville(T,scene,{jobs=2,sky,rainUniforms,finish}={}){
  const cityMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const photoReady={value:0},photo=new T.TextureLoader().load(cityAtlas,()=>{photoReady.value=1});
  photo.colorSpace=T.SRGBColorSpace;photo.anisotropy=4;
@@ -73,6 +73,7 @@ export function addNashville(T,scene,{jobs=2,sky,rainUniforms}={}){
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.53,.47),visible*clamp(slab+rail,0.,1.));
     }
    }`);
+  finish?.apply(shader,'cityFacade.xy','float(cityFacade.z==-5. || cityFacade.z==-6. || cityFacade.z==-10.)');
   reflectedSky(shader,sky,'paneMask');
   if(rainUniforms){
    shader.vertexShader='varying float roadReceiver;\n'+shader.vertexShader.replace('#include <begin_vertex>',

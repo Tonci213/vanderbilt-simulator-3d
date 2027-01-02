@@ -1,3 +1,4 @@
+import {seasonSheet,drawSeasonSprite} from './seasonSprites.js';
 import {reflectedSky,paintedPanes} from './skyReflection.js';
 // Kept free of Three imports so the Canvas renderer can share the same weather.
 const skies = {
@@ -50,7 +51,9 @@ export function skyConditions(season='fall',weather='clear',period='day',hour) {
 // A single camera-centred, world-aligned volume. The particles wrap at its
 // edges, so they pass behind buildings and respond naturally to camera turns.
 export function precipitation(T,scene,quality) {
-  const uniforms={clock:{value:0},kind:{value:0},brightness:{value:1}};
+  const atlas=new T.CanvasTexture(seasonSheet());
+  atlas.colorSpace=T.SRGBColorSpace;
+  const uniforms={seasonAtlas:{value:atlas},clock:{value:0},kind:{value:0},brightness:{value:1}};
   const material=new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,
     vertexShader:`
@@ -88,13 +91,13 @@ export function precipitation(T,scene,quality) {
         float size=snow?.032+.059*b:(kind>2.5?.071:.126)*(.85+.49*b);
         float angle=phase+clock*(1.+b);
         vec2 face=position.xy;
-        if(!snow)face.y*=.11+.58*abs(cos(angle));
+        if(!snow)face*=1.42;
         eye.xy+=size*mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*face;
       }
       gl_Position=projectionMatrix*eye;
     }`,
     fragmentShader:`
-    uniform float kind,brightness;
+    uniform float kind,brightness,clock;uniform sampler2D seasonAtlas;
     varying vec2 coord;
     varying float opacity,variation;
     void main(){
@@ -103,14 +106,17 @@ export function precipitation(T,scene,quality) {
       if(kind<.5){
         mask=(1.-abs(coord.x))*(1.-coord.y*coord.y);
       }else if(kind>1.5){
-        mask=1.-smoothstep(.78,1.,abs(coord.y)+coord.x*coord.x);
-        tint=kind>2.5?mix(vec3(1.,.65,.78),vec3(1.,.96,.91),variation)
-            :mix(vec3(.79,.083,.012),vec3(1.,.68,.056),variation);
+        float frame=mod(floor(clock*8.+variation*8.),8.);
+        vec2 local=clamp(coord*.5+.5,.02,.98);
+        vec4 leaf=texture2D(seasonAtlas,vec2((frame+local.x)/8.,(local.y+float(kind<2.5))*.5));
+        mask=leaf.a;tint=leaf.rgb*(.90+.18*variation);
+        if(mask<.12)discard;
       }
       gl_FragColor=vec4(tint*brightness,opacity*mask);
       #include <colorspace_fragment>
     }`
   });
+  material.addEventListener('dispose',()=>atlas.dispose());
   const maxDrops=[1150,1750,2300][quality];
   const batch=new T.InstancedMesh(new T.PlaneGeometry(1,1),material,maxDrops);
   batch.frustumCulled=false;
@@ -148,6 +154,7 @@ export function drawPrecipitation(g,w,h,climate,time,yaw) {
     if(rain){g.moveTo(x,y);g.lineTo(x+2*speed,y-14*speed);continue}
     g.fillStyle=snow?'#f7fcff':petal?'#ffdae6':i%2?'#ffbd43':'#e06725';
     const size=snow?1.83*speed:(petal?3.4:4.6)*speed;
+    if(!snow){drawSeasonSprite(g,petal,time,a,x,y,size);continue}
     g.beginPath();
     g.ellipse(x,y,size,snow?size:size*(.2+.48*Math.abs(Math.sin(i+time*1.51))),time*1.23+i,0,Math.PI*2);
     g.fill();
@@ -218,6 +225,16 @@ export function litWindows(scene,power,sky) {
       reflectedSky(shader,sky,m.name==='window-pane'?'1.0':paintedPanes);
       if(m.name==='glass'||m.name==='window-pane')return;
       shader.uniforms.lampPower=power;
+      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        float glassDepth=smoothstep(.014,.095,diffuseColor.b-diffuseColor.r);
+        vec3 surfaceDx=dFdx(-vViewPosition),surfaceDy=dFdy(-vViewPosition);
+        vec3 tx=cross(surfaceDy,normal),ty=cross(normal,surfaceDx);
+        float det=dot(surfaceDx,tx);
+        vec3 grad=dFdx(glassDepth)*tx+dFdy(glassDepth)*ty;
+        float edgeWeight=1.-smoothstep(12.,65.,length(vViewPosition));
+        normal=normalize(normal+.018*edgeWeight*sign(det)*grad/max(.0002,abs(det)));
+      `);
       const grid=m.name==='facade'?'vec2(1.)':'vec2(3.,2.)';
       shader.fragmentShader='uniform float lampPower;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
         #include <emissivemap_fragment>

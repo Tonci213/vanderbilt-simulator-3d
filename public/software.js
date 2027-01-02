@@ -1,3 +1,6 @@
+import {galleryShrubs} from './colonnadePlanting.js';
+import {subjectDistance} from './portraitLens.js';
+import {galleryCamera} from './galleryCamera.js';
 import {rainField,drawRainRoad} from './rainReflections.js';
 import {gameViewport} from './viewport.js';
 import {isPlayerOrbit,orbitResolver} from './playerCamera.js';
@@ -117,7 +120,14 @@ function foliage(palette,r) {
 }
 export function software(canvas,quality=1) {
  const g=canvas.getContext('2d',{alpha:false});
- let roadFilm;
+ let roadFilm,blurLayer;
+ function softenBackground(){
+   blurLayer??=document.createElement('canvas');
+   const bw=Math.max(1,Math.round(w*.24)),bh=Math.max(1,Math.round(h*.24));
+   if(blurLayer.width!==bw||blurLayer.height!==bh){blurLayer.width=bw;blurLayer.height=bh}
+   blurLayer.getContext('2d').drawImage(canvas,0,0,bw,bh);
+   g.save();g.globalAlpha=1;g.imageSmoothingEnabled=true;g.drawImage(blurLayer,0,0,w,h);g.restore();
+ }
  let w,h,f,s,co,sp,cp,X,Y,Z,night,dusk,now,centerX,centerY,climate,canopy;
  const resize=()=>{
    const size=gameViewport(canvas);w=size.width;h=size.height;
@@ -1030,7 +1040,7 @@ export function software(canvas,quality=1) {
        for(let j=0;j<count;j+=step){
          const end=min(j+step,count),u=x+(a-x)*j/count,v=z+(d-z)*j/count;
          const c=x+(a-x)*end/count,f=z+(d-z)*end/count;
-         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type:style?.type??type,bay,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor:style?.wall||wallColor,baseColor:style?.base,upper,plain:b.magnoliaShell||b.passageBase,nx,nz,column:j,
+         walls.push({x:(u+c)/2,z:(v+f)/2,len:len*(end-j)/count,H,type:style?.type??type,bay,anchor,storeys:facadeLevels(b,[3.92,3.86,4.03,4.25,3.33][type]),wallColor:b.undercroft?'#b7afa1':style?.wall||wallColor,baseColor:style?.base,upper,plain:b.undercroft||b.magnoliaShell||b.passageBase,nx,nz,column:j,
            base:b.base||0,wall:[[u,b.base||0,v],[c,b.base||0,f],[c,H,f],[u,H,v]]});
        }
      }
@@ -1115,6 +1125,15 @@ export function software(canvas,quality=1) {
    const haze=min(13,max(0,Math.floor((dist-34)/17)));
    const light=haze||((o.nx*.65+o.nz)<0?-1:0);
    if(!polygon(o.wall,tint(o.wallColor||elevationColors[o.type],light)))return false;
+   if(dist<75){
+     const a=project(...o.wall[0]),b=project(...o.wall[3]);
+     if(a&&b&&a.y>b.y+3){
+       const tone=g.createLinearGradient(0,a.y,0,b.y);
+       tone.addColorStop(0,'rgba(45,36,29,.21)');tone.addColorStop(.25,'rgba(83,66,53,.035)');
+       tone.addColorStop(.92,'rgba(255,238,211,.055)');tone.addColorStop(1,'rgba(54,45,38,.10)');
+       g.fillStyle=tone;g.fill();
+     }
+   }
    if(o.finish)masonryFinish(o,dist);
    if(dist>120||o.plain)return true;
    // Batch all matching panes on this face into a single Canvas paint.
@@ -1203,6 +1222,7 @@ export function software(canvas,quality=1) {
  let n=0;
  plantGardens((x,z,h,habit)=>{objects.push({x,z,size:h,tree:true,index:treeIndex(habit,(n++)%3)});shade(x,z,h*.36)},
  (x,z,h)=>objects.push({x,z,size:h,shrub:images[5]}));
+ for(const {x,z,h,baseY} of galleryShrubs)objects.push({x,z,size:h,baseY,shrub:images[5]});
  setTourTrees(objects.filter(o=>o.tree));
  grid=null;mask.width=mask.height=0;
  function skyBackground(yaw) {
@@ -1316,6 +1336,18 @@ export function software(canvas,quality=1) {
    }
    g.restore();
  }
+ const steps=new Map();
+ function footSwing(o){
+   const key=o.player?'player':o.variant??o.i;
+   let step=steps.get(key);
+   if(!step){step={x:o.x,z:o.z,phase:(o.i||0)*2.3,time:now,weight:0};steps.set(key,step)}
+   const dt=Math.min(.14,Math.max(0,now-step.time)),delta=Math.hypot(o.x-step.x,o.z-step.z);
+   const distance=delta<1.25?Math.min(delta,(o.speed||0)*dt*1.3):0;
+   step.phase=(step.phase+distance*5.95)%tau;
+   step.weight+=((dt?Math.min(1,distance/dt):0)-step.weight)*(1-Math.exp(-dt*15));
+   step.x=o.x;step.z=o.z;step.time=now;
+   return Math.sin(step.phase)*step.weight;
+ }
  function person(o) {
    const p=project(o.x,o.y||0,o.z), q=project(o.x,(o.y||0)+1.83,o.z);
    if (!p||!q||q.y>=p.y)return;
@@ -1323,7 +1355,7 @@ export function software(canvas,quality=1) {
    if(t>h*.04)return;
    g.save();g.translate(p.x,p.y);g.scale(t,t);
    const bike=o.mode==='bike', cart=o.mode==='cart', board=o.mode==='scooter',skate=o.mode==='skate',walk=!bike&&!cart&&!board&&!skate;
-   const swing=sin(now*8+o.i)*min(1,abs(o.speed||0)*.9);
+   const swing=walk?footSwing(o):sin(now*8+o.i)*min(1,abs(o.speed||0)*.9);
    const look=o.player?o.avatar||defaultLook:o.familyLook||classmateLook(o.variant);
    const raincoat=(bike||board||skate)&&climate.wet;
    const clothes=resolveWear(look,climate);
@@ -1666,6 +1698,7 @@ export function software(canvas,quality=1) {
    if(dynamic||interior.key!==key)rasterize(interior,key,dynamic,state.entry?.finish,closed,state.entry?.exit);
    const {surface,depth}=interior,W=surface.width,H=surface.height;
    g.drawImage(surface,0,0,w,h);
+   if(chat)softenBackground();
    if(closed)return;
    const actors=[],speaking=chat&&performance.now()<chat.until;
    npcs.forEach((o,i)=>{
@@ -1785,7 +1818,7 @@ export function software(canvas,quality=1) {
    let pitch=state.pitch||0;
    const cameraFloor=state.room?0:floorOf(state)+(state.y||0);
    const blocked=(a,b,eye=-Infinity)=>state.room?!state.room.clear(a,b,.16):collides(a,b,.16,cameraFloor+eye);
-   const orbit=isPlayerOrbit(state)?resolveOrbit(state,blocked):null;
+   const orbit=galleryCamera(state,blocked) || (isPlayerOrbit(state)?resolveOrbit(state,blocked):null);
    let back=orbit?.back??(visitor&&follow?7.15:followDistance(state));
    if(!orbit&&follow)for(let d=.32;d<back;d+=.22) {
      if(blocked(state.x-s*d,state.z+co*d)){back=max(.05,d-.34);break}
@@ -1890,7 +1923,10 @@ export function software(canvas,quality=1) {
    if(approach?.actor)enqueue({...state,...approach.actor,i:0,mode:'walk',player:true});
    else if(!state.boardSeated&&(state.boardCamera||chat||!!orbit||follow&&back>(visitor?2.09:1.15)))enqueue({...state,i:0,player:true,boarding:!!state.boardCamera&&!visitor||undefined,y:floorOf(state)+(chat?0:state.y),...(chat?{mode:'walk',chat:true,speed:0}:{})});
    queue.sort((a,b)=>b.sort-a.sort);
-   for(const {o,dist} of queue) {
+   let blurBoundary=subjectDistance(state,orbit);
+   if(blurBoundary)blurBoundary=blurBoundary*1.75+1;
+   for(const {o,dist,sort} of queue) {
+     if(blurBoundary&&sort<blurBoundary){softenBackground();blurBoundary=0}
      g.globalAlpha=max(.23,1-max(0,dist-56)*.003);
      if(o.fixture){g.globalAlpha=1;drawRoadFixture(o.fixture,X,Y,Z,polygon,project,g,time,night||dusk)}
      else if(o.bridge){
@@ -1946,7 +1982,7 @@ export function software(canvas,quality=1) {
      else if(o.rental)drawVehicle(o,dist);
      else if(o.lamp)lamppost(o);
      else if(o.shrub) {
-       const base=nursingGrade(o.x,o.z),p=project(o.x,base+.47*o.size,o.z);
+       const base=o.baseY??nursingGrade(o.x,o.z),p=project(o.x,base+.47*o.size,o.z);
        if(!p)continue;
        const v=o.size*f/((o.x-X)*s*cp-(o.z-Z)*co*cp+(base+.47*o.size-Y)*sp);
        if(v>0&&v<h*.97)g.drawImage(o.shrub,0,0,384,311,p.x-.77*v,p.y-v*.57,v*1.54,v);

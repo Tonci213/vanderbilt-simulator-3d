@@ -260,9 +260,9 @@ function shadows(scene,trees,bushes) {
   const matrix = new THREE.Matrix4();
   let i=0;
   for(const list of [trees,bushes]) {
-    for (const {x,z,h} of list) {
+    for (const {x,z,h,baseY} of list) {
       const d=list===trees ? h*.98 : h*2.1, off=list===trees ? h*.13 : 0;
-      m.setMatrixAt(i++,matrix.makeScale(d,1,d*.92).setPosition(x-off,.021+(nursingGrade(x-off,z-off*.7)),z-off*.7));
+      m.setMatrixAt(i++,matrix.makeScale(d,1,d*.92).setPosition(x-off,.021+(baseY??nursingGrade(x-off,z-off*.7)),z-off*.7));
     }
   }
   m.name = 'Canopy shade';
@@ -281,7 +281,7 @@ export function grove(scene, trees, bushes, quality, progressive=false) {
   const trunks=[0x72543c,0x604939,0x79614f,0x735f4c];
   function plant(list,small) {
     const buckets=Array.from({length:small ? 2 : 5},()=>[]);
-    for (const {x,z,h,seed,habit} of list) {
+    for (const {x,z,h,seed,habit,baseY} of list) {
       const r = random(seed);
       const bucket = buckets[Math.floor(r()*buckets.length)];
       const t = small ? shrubs : palette;
@@ -289,7 +289,7 @@ export function grove(scene, trees, bushes, quality, progressive=false) {
       const wood=new THREE.Color(trunks[Math.floor(r()*trunks.length)]);
       const scale=h*(small ? .75+.52*r() : .94+.15*r());
       const transform=new THREE.Matrix4().makeRotationY(r()*TAU)
-        .scale(new V(scale,h,scale*(.91+.16*r()))).setPosition(x,(nursingGrade(x,z)),z);
+        .scale(new V(scale,h,scale*(.91+.16*r()))).setPosition(x,baseY??nursingGrade(x,z),z);
       bucket.push({transform,color,wood,habit:habit||0});
     }
     buckets.forEach((items,id)=>{

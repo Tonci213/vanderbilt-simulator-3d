@@ -147,6 +147,7 @@ function pedestrian(root,variant,profile,onRig){
   if(variant&&profile?.role)sizeGuest(root,rig,profile);
   else hips.scale.setScalar(stature*(variant?.918+(variant*7%11)*.014:1));
   let cycle=offset,blend=0,umbrella;
+  let lastX,lastZ,lastYaw,turn=0,motion=0;
   let attend=0,voice=0,started=0,wasSpeaking=false,gaze=0;
   const pulse=(x,width)=>Math.abs(x)>=width?0:.5+.5*cos(PI*x/width);
   return (t,speed,steer,dt,climate,person,entry)=>{
@@ -168,16 +169,27 @@ function pedestrian(root,variant,profile,onRig){
     if(rain&&!umbrella)umbrella=umbrellaMesh(torso,variant);
     if(umbrella)umbrella.visible=!!rain;
 
-    blend+=(clamp(speed/.95)-blend)*(1-Math.exp(-dt*19));
+    const {x,z}=root.position,yaw=root.rotation.y;
+    const distance=lastX===undefined?0:Math.hypot(x-lastX,z-lastZ);
+    const travel=dt>0&&distance<1.25?Math.min(distance,speed*dt*1.3):0;
+    const yawDelta=lastYaw===undefined?0:Math.atan2(sin(yaw-lastYaw),cos(yaw-lastYaw));
+    turn+=((Math.abs(yawDelta)<.9&&dt>0?clamp(yawDelta/dt,-2.7,2.7):0)-turn)*(1-Math.exp(-dt*8));
+    motion+=((dt>0?travel/dt:0)-motion)*(1-Math.exp(-dt*14));
+    lastX=x;lastZ=z;lastYaw=yaw;
+    blend+=(clamp(motion/.95)-blend)*(1-Math.exp(-dt*19));
     const run=clamp((speed-2)/2.9),swing=.17+.099*clamp(speed/2)+.066*run;
     const breath=.77*sin(t*1.89+offset)+.23*cos(t*3.24+offset);
-    cycle=(cycle+dt*TAU*clamp(speed/(4.25*swing+run*.94),0,2.12))%TAU;
+    cycle=(cycle+TAU*Math.min(travel/(4*swing+run*.94),dt*2.12))%TAU;
     let base=.905+.003*breath*(1-blend)+blend*(-.021-.033*run-(.027+.021*run)*cos(cycle*2));
     hips.position.x=.022*sin(cycle)*blend+.021*rest*shift;
     torso.rotation.set(-.022-blend*(.053+.16*run)+.008*breath,
       .13*blend*cos(cycle)-.1*steer,-.042*sin(cycle)*blend-.096*steer);
     head.rotation.set(-torso.rotation.x*.72+.013*breath,
       -.55*torso.rotation.y-.18*steer+sin(t*.86+offset)*(.125-.11*attend)*(1-blend),-torso.rotation.z*.65+.019*cos(t*1.83+offset)*(1-blend));
+    if(!engaged){
+      torso.rotation.z+=turn*.040*blend;head.rotation.y+=turn*.073;
+      head.rotation.z-=turn*.022*blend;
+    }
     if(person?.companion&&!chat){
       // Partners occasionally glance at each other, with independent gait.
       head.rotation.y-=person.companion*.54*Math.pow(Math.max(0,cos(t*1.5+offset)),3);
@@ -207,7 +219,11 @@ function pedestrian(root,variant,profile,onRig){
       const rise=support?Math.max(support(u,(dz-.155)*scale),support(u,(dz+.055)*scale))/scale:0;
       side.targetZ=dz;
       side.targetY=.089+rise+lift*blend*(.111+run*(.22+.108*cos(a*PI)));
-      side.pitch=blend*lift*(-.32-.59*run+.36*a);
+      const contact=f<stance?f/stance:0;
+      const heel=f<stance?Math.max(0,1-contact/.22):0;
+      const toe=f<stance?Math.max(0,(contact-.72)/.28):0;
+      side.pitch=blend*(lift*(-.32-.59*run+.36*a)+.16*heel-.27*toe);
+      side.targetY+=blend*(.016*heel+.024*toe);
       if(rise<0)base=Math.min(base,Math.max(.706,side.targetY+sqrt(.836**2-dz*dz)));
     }
     hips.position.y=base*scale;
@@ -349,7 +365,7 @@ function bicycle(root,variant,profile){
     pp.build();
   }
   p.build();
-  let angle=.17;
+  let angle=.17,bank=0,handle=0;
   return (t,speed,steer,dt,climate,person)=>{
     pose(t,climate,person,speed);
     const next=person?.rentalColor||gold;
@@ -362,15 +378,18 @@ function bicycle(root,variant,profile){
      applied=next;
     }
     const lean=clamp(speed/4);
-    frame.rotation.z=-steer*.151*lean;
-    fork.rotation.y=-steer*.295;
+    bank+=(-steer*.151*lean-bank)*(1-Math.exp(-dt*5.4));
+    handle+=(-steer*.295-handle)*(1-Math.exp(-dt*11));
+    frame.rotation.z=bank;
+    fork.rotation.y=handle;
     for(const wheel of wheels)wheel.rotation.x=(wheel.rotation.x-dt*speed/.345)%TAU;
     angle=(angle-dt*clamp(speed/.764,0,11.1))%TAU;
     chain.rotation.x=angle;
     pedals.forEach(a=>a.rotation.x=-angle);
     torso.rotation.x=-.377+.013*sin(t*3)+.023*lean*cos(2*angle);
     torso.rotation.z=lean*.042*sin(angle);
-    head.rotation.set(.31,-steer*.241,-frame.rotation.z*.5);
+    head.rotation.set(.31-.014*lean*cos(angle*2),handle*.79,-frame.rotation.z*.5);
+    torso.rotation.y=.028*lean*sin(angle);
     for(const side of sides){
       leg(side,.332-.17*side.s*cos(angle)+.104-hips.position.y,.036-.17*side.s*sin(angle)+.048-hips.position.z,-.085);
       reach(side,torso.rotation.x,1.084-hips.position.y,-.405-hips.position.z+side.s*sin(-fork.rotation.y)*.233,.058);
